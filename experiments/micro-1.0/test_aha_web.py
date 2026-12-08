@@ -120,6 +120,47 @@ class WebTests(unittest.TestCase):
         clock[0]=IDLE_SECONDS
         self.assertEqual(sessions.operate({"action":"close","session":token})["status"],"session_missing")
 
+    def test_explicit_memory_answer_separate_from_knowledge(self):
+        from unittest.mock import patch
+        one=self.memory("open")[1]["session"]
+        two=self.memory("open")[1]["session"]
+        fields={"subject":"koppen","field":"farge"}
+        for value,replace in [("rød",False),("blå",True)]:
+            self.memory("save",one,**fields,value=value,source_excerpt="Fargen er "+value,
+                        confirmed=True,replace=replace)
+        def query(token,when):
+            return {"memory_query":{"session":token,**fields,"when":when}}
+        with patch("aha_web.ask",side_effect=AssertionError("Retrieval must not run")) as ask:
+            for when,value in [("current","blå"),("original","rød")]:
+                status,_,body=self.post(query(one,when))
+                self.assertEqual(status,200)
+                result=json.loads(body)
+                self.assertEqual(result["status"],"memory_answer")
+                self.assertEqual(result["answer"],value)
+                self.assertEqual(result["answer_origin"],"session_memory")
+                self.assertEqual(result["evidence"],[])
+                self.assertIn(value,result["memory"]["source_excerpt"])
+                self.assertNotIn("experimental_generation",result)
+            missing=json.loads(self.post(query(two,"current"))[2])
+            self.assertEqual(missing["status"],"memory_not_found")
+            self.assertIsNone(missing["answer"])
+            self.assertEqual(self.post({**query(one,"current"),"question":"Bok"})[0],400)
+            self.assertEqual(self.post({**query(one,"current"),"draft":True})[0],400)
+            ask.assert_not_called()
+        ordinary=json.loads(self.post({"question":self.title})[2])
+        self.assertNotIn("memory",ordinary)
+        self.memory("forget",one,**fields,confirmed=True)
+        self.assertEqual(json.loads(self.post(query(one,"original"))[2])["status"],"memory_not_found")
+        self.memory("close",one)
+        self.assertEqual(json.loads(self.post(query(one,"current"))[2])["status"],"memory_session_missing")
+
+    def test_invalid_memory_selector(self):
+        token=self.memory("open")[1]["session"]
+        self.assertEqual(self.post({"memory_query":{"session":token}})[0],400)
+        self.assertEqual(self.post({"memory_query":{"session":token,"subject":"x","field":"y","when":"unknown"}})[0],400)
+        self.assertEqual(self.post({"memory_query":{"session":token,"subject":"x","field":"y","when":"current"}},
+                                   {"Origin":"https://external.invalid"})[0],403)
+
 
 if __name__=="__main__":
     unittest.main()

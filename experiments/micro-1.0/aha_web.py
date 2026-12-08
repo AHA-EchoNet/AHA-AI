@@ -77,6 +77,12 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 data=json.loads(self.rfile.read(size))
                 if self.path=="/api/memory":
                     return self.reply(200,sessions.operate(data))
+                # Memory answers are an explicit, mutually exclusive route.
+                # No retrieval, model inference or fallback runs on this path.
+                if isinstance(data,dict) and "memory_query" in data:
+                    if set(data)!={"memory_query"}:
+                        raise ValueError("Memory and knowledge requests must be separate")
+                    return self.reply(200,sessions.answer(data["memory_query"]))
                 if not isinstance(data,dict) or set(data)-{"question","draft","topic"}:
                     raise ValueError()
                 question=data.get("question")

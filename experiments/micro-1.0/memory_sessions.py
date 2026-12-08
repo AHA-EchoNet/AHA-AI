@@ -59,3 +59,24 @@ class MemorySessions:
         if data["confirmed"] is not True:
             raise ValueError("Explicit deletion confirmation required")
         return mem.forget(subject,field)
+
+
+    def answer(self,query):
+        if not isinstance(query,dict) or set(query)!={"session","subject","field","when"}:
+            raise ValueError("Explicit memory selector required")
+        result=self.operate({"action":"recall",**query})
+        base={"answer":None,"evidence":[],"answer_origin":"session_memory"}
+        if result["status"]=="session_missing":
+            return {**base,"status":"memory_session_missing",
+                    "message":"Hukommelsesøkten er ikke tilgjengelig."}
+        if result["status"]=="not_found":
+            return {**base,"status":"memory_not_found",
+                    "message":"Ingen bekreftet opplysning er registrert for dette emnet."}
+        if result["status"]!="recorded_user_statement":
+            raise ValueError("Unexpected memory status")
+        return {**base,"status":"memory_answer","answer":result["value"],
+                "message":"Dette er en opplysning du registrerte i denne økten, ikke et verifisert faktum.",
+                "memory":{"subject":query["subject"],"field":query["field"],
+                          "when":query["when"],"turn":result["turn"],
+                          "source_excerpt":result["source_excerpt"],
+                          "superseded":result["superseded"]}}
