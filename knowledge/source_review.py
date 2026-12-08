@@ -1,0 +1,168 @@
+"""Prepare metadata-only source review queues, and run explicit approved imports."""
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+import aha_language
+import aha_writing
+import historygo_text
+import historygo_quiz
+from freeze_corpus import freeze
+
+ADAPTERS = {
+    "language": ("EchoNetAHA/AHA-EchoNet", aha_language.export, "entries", None),
+    "writing": ("Paradispartiet/Skrivekunstakademiet", aha_writing.export, "passages", None),
+    "place": ("Paradispartiet/History-Go", historygo_text.export, "records", "place"),
+    "fagverk": ("Paradispartiet/History-Go", historygo_text.export, "records", "fagverk"),
+    "quiz_sets": ("Paradispartiet/History-Go", historygo_quiz.export, "questions", "sets"),
+    "quiz_cards": ("Paradispartiet/History-Go", historygo_quiz.export, "questions", "cards"),
+}
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def source_identity(kind, repo, revision, path):
+    if kind not in ADAPTERS or repo != ADAPTERS[kind][0]:
+        raise ValueError("Unsupported source or repository")
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("Pin a full commit SHA")
+    if any(p in ("", ".", "..") for p in path.split("/")) or "\\" in path:
+        raise ValueError("Invalid source path")
+    if kind=="language":
+        valid=path==aha_language.PATH
+    elif kind=="writing":
+        valid=aha_writing.source_path(path)
+    else:
+        prefix={"place":"data/places/","fagverk":"data/fagverk/",
+                "quiz_sets":"data/quiz/","quiz_cards":"data/quizcards/"}[kind]
+        valid=path.startswith(prefix) and path.endswith(".json")
+    if not valid:
+        raise ValueError("Invalid adapter source path")
+
+
+def pending():
+    return {"training_approved":False,"redistribution_approved":False,
+            "public_content":False,"rights":"","reviewer":"",
+            "group_id":"","canonical_fact_ids":[]}
+
+
+def prepare(raw,kind,repo,revision,path):
+    source_identity(kind,repo,revision,path)
+    _,_,field,layout=ADAPTERS[kind]
+    entries={}
+    excluded=0
+    if kind=="writing":
+        lines=raw.decode("utf-8").splitlines()
+        # Suggest nonoverlapping heading-delimited ranges, not approved text.
+        starts=[i for i,line in enumerate(lines) if re.match(r"^#{1,6} ",line)]
+        if lines and (not starts or starts[0]!=0):
+            starts.insert(0,0)
+        for start,end in zip(starts,starts[1:]+[len(lines)]):
+            if not any(line.strip() for line in lines[start:end]):
+                continue
+            excerpt="\n".join(lines[start:end])
+            entries[f"lines-{start+1}-{end}"]={**pending(),"title":"",
+                "start_line":start+1,"end_line":end,"passage_sha256":sha(excerpt.encode("utf-8"))}
+    else:
+        doc=json.loads(raw)
+        if kind=="language":
+            if doc["schema_version"]!=1 or not isinstance(doc["entries"],list):
+                raise ValueError("Unsupported dictionary schema")
+            seen=set()
+            for row in doc["entries"]:
+                key=row["id"]
+                if not re.fullmatch(r"sp-\d{5}",key) or key in seen:
+                    raise ValueError("Invalid dictionary ID")
+                seen.add(key)
+                if row["status"]=="kildekontrollert" and aha_language.verified_sources(row):
+                    entries[key]=pending()
+                else:
+                    excluded+=1
+        else:
+            candidates=(historygo_text.candidates(doc,layout) if kind in ("place","fagverk")
+                        else historygo_quiz.candidates(doc,layout))
+            entries={key:pending() for key in sorted(candidates)}
+    return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,
+            "revision":revision,"path":path,"sha256":sha(raw),
+            **({"layout":layout} if layout else {}),
+            field:entries,"excluded_candidates":excluded}
+
+
+def approved_export(raw,review):
+    kind=review["adapter"]
+    source_identity(kind,review["repository"],review["revision"],review["path"])
+    if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
+        raise ValueError("Review source mismatch")
+    _,export,field,layout=ADAPTERS[kind]
+    if layout and review.get("layout")!=layout:
+        raise ValueError("Review layout mismatch")
+    selected={}
+    for key,decision in review[field].items():
+        flags=[decision.get(k) for k in ("training_approved","redistribution_approved","public_content")]
+        if flags==[False,False,False]:
+            continue
+        if any(flag is not True for flag in flags):
+            raise ValueError("Partial approval: "+key)
+        selected[key]=decision
+    if not selected:
+        raise ValueError("No explicitly approved records")
+    return export(raw,{**review,field:selected})
+
+
+def batch_import(jobs,out):
+    """Only local snapshots and review files, no automatic downloads or publication."""
+    if not isinstance(jobs,list) or not jobs:
+        raise ValueError("Provide source/review pairs")
+    out=Path(out)
+    if out.exists():
+        raise FileExistsError(out)
+    rows=[]
+    seen=set()
+    for source,review_path in jobs:
+        review=json.loads(Path(review_path).read_text(encoding="utf-8"))
+        identity=(review["repository"],review["revision"],review["path"],review["adapter"])
+        if identity in seen:
+            raise ValueError("Duplicate source review")
+        seen.add(identity)
+        rows.extend(approved_export(Path(source).read_bytes(),review))
+    # Freeze checks canonical fact grouping and split separation across ALL adapters.
+    import tempfile
+    with tempfile.TemporaryDirectory() as temp:
+        payload=Path(temp)/"reviewed.jsonl"
+        payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
+        return freeze([payload],out,demo=False)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    sub=p.add_subparsers(dest="command",required=True)
+    q=sub.add_parser("prepare")
+    q.add_argument("source",type=Path)
+    q.add_argument("--adapter",choices=tuple(ADAPTERS),required=True)
+    q.add_argument("--repo",required=True)
+    q.add_argument("--revision",required=True)
+    q.add_argument("--path",required=True)
+    q.add_argument("--out",type=Path,required=True)
+    b=sub.add_parser("import")
+    b.add_argument("--pair",nargs=2,action="append",required=True,metavar=("SOURCE","REVIEW"))
+    b.add_argument("--out",type=Path,required=True)
+    args=p.parse_args()
+    if args.command=="prepare":
+        review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path)
+        with args.out.open("x",encoding="utf-8") as f:
+            json.dump(review,f,ensure_ascii=False,indent=2)
+            f.write("\n")
+        print(json.dumps({"candidates":len(review[ADAPTERS[args.adapter][2]]),
+                          "excluded":review["excluded_candidates"],"approved":0}))
+    else:
+        report=batch_import(args.pair,args.out)
+        print(json.dumps({"corpus_id":report["corpus_id"],"mode":report["mode"],
+                          "splits":report["splits"]},ensure_ascii=False,indent=2))
+
+
+if __name__=="__main__":
+    main()
