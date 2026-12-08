@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from role_evidence import source_answer
+from role_auto import answer_unmarked
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations
@@ -79,6 +80,19 @@ def answer_from_record(root, bundle, question, allow_demo=False):
     if row is None:
         return {**base,"status":"not_in_retrieval"}
     result = source_answer(insert_spans(row["text"],bundle),question)
+    return cited_result(row,result,base)
+
+
+def answer_unmarked_record(root, corpus_id, record_id, question, allow_demo=False):
+    row,mode = verified_record(root,corpus_id,record_id,allow_demo)
+    base = {"corpus_id":corpus_id,"record_id":record_id,"corpus_mode":mode}
+    if row is None:
+        return {**base,"status":"not_in_retrieval"}
+    result = answer_unmarked(row["text"],question)
+    return cited_result(row,result,base)
+
+
+def cited_result(row, result, base):
     if result["status"] in ("answered","ambiguous"):
         refs = [{"url":a["source"]["url"],"revision":a["source"]["revision"],
                  **({"origin":a["origin"]} if "origin" in a else {})}
@@ -90,13 +104,21 @@ def answer_from_record(root, bundle, question, allow_demo=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("corpus",type=Path)
-    p.add_argument("annotations",type=Path)
+    p.add_argument("annotations_or_record",help="annotation JSON file, or a record ID with --infer-spans")
     p.add_argument("question")
     p.add_argument("--allow-demo",action="store_true")
+    p.add_argument("--infer-spans",action="store_true")
+    p.add_argument("--corpus-id",help="required frozen manifest hash when locating spans automatically")
     a = p.parse_args()
+    if a.infer_spans != bool(a.corpus_id):
+        p.error("--infer-spans and --corpus-id must be supplied together")
     try:
-        result = answer_from_record(a.corpus,json.loads(a.annotations.read_text(encoding="utf-8")),
-                                    a.question,a.allow_demo)
+        if a.infer_spans:
+            result = answer_unmarked_record(a.corpus,a.corpus_id,a.annotations_or_record,
+                                            a.question,a.allow_demo)
+        else:
+            bundle = json.loads(Path(a.annotations_or_record).read_text(encoding="utf-8"))
+            result = answer_from_record(a.corpus,bundle,a.question,a.allow_demo)
     except (ValueError, OSError, KeyError, TypeError) as err:
         p.error(str(err))
     print(json.dumps(result,ensure_ascii=False,indent=2))

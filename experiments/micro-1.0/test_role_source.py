@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 
-from role_source import ANNOTATION_FORMAT, answer_from_record, sha
+from role_source import ANNOTATION_FORMAT, answer_from_record, answer_unmarked_record, sha
 from freeze_corpus import freeze
 from knowledge import split_for
 
@@ -67,3 +67,21 @@ class RoleSourceTests(unittest.TestCase):
                 f.write(b" ")
             with self.assertRaisesRegex(ValueError,"index checksum"):
                 answer_from_record(out,bundle,"Hvem åpnet?",allow_demo=True)
+
+    def test_automatic_lookup_keeps_provenance_without_opening_exam(self):
+        with tempfile.TemporaryDirectory() as d:
+            out,bundle = self.setup_bundle(Path(d))
+            shutil.rmtree(out/"trainer")
+            shutil.rmtree(out/"evaluation")
+            args=(out,bundle["corpus_id"],bundle["record_id"])
+            with self.assertRaisesRegex(ValueError,"explicitly opt"):
+                answer_unmarked_record(*args,"Hvem åpna?")
+            a=answer_unmarked_record(*args,"Hvem åpna?",allow_demo=True)
+            m=answer_from_record(out,bundle,"Hvem åpna?",allow_demo=True)
+            self.assertEqual(a["span_mode"],"automatic-narrow-v1")
+            for key in ("status","answer","quote","citations","corpus_id","record_id"):
+                self.assertEqual(a[key],m[key])
+            with (out/"retrieval"/"search.jsonl").open("ab") as f:
+                f.write(b" ")
+            with self.assertRaisesRegex(ValueError,"index checksum"):
+                answer_unmarked_record(*args,"Hvem åpna?",allow_demo=True)

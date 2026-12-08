@@ -41,6 +41,28 @@ revision and available source locators. This checks the source version and
 what the selected text says, not whether the source is true. Synthetic
 sources require `--allow-demo`; no real AHA records have been imported here.
 
+## Use plain text in the supported format
+
+The automatic span recognizer accepts two ordinary, short Bokmål sentences.
+It uses explicit lists of common given names, object words and action forms.
+It recognizes some short noun phrases (such as `den blå koppen`) and some
+fronted objects and time phrases. For unsupported or unclear text it returns
+`unsupported`; it does not assume that any capitalized word is a person.
+The manual annotation route remains available.
+
+```sh
+python experiments/micro-1.0/role_auto.py \
+  --scene 'Åsa åpnet esken. Rune åpnet ikke døren.' \
+  --question 'Hvem åpnet?'
+python experiments/micro-1.0/role_source.py FROZEN_CORPUS EXACT_RECORD_ID 'Hvem åpnet?' \
+  --infer-spans --corpus-id EXACT_MANIFEST_SHA256
+```
+
+The second command validates the same frozen retrieval record and returns
+the same citation fields without an annotation file. Auto-recognition is a
+controlled input convenience, not a model that recognizes names and objects
+in unrestricted Norwegian.
+
 ## What the checks show
 
 The existing synthetic validation set is entirely inside the supported
@@ -50,3 +72,7 @@ controlled examples, not a claim of general Norwegian comprehension.
 Separate controls cover switched roles, possible spelling variants, negative
 questions, ambiguity, unsupported wording, missing evidence, changed records,
 and refusal to read held-out data. No model was retrained or replaced.
+All 128 of the prior synthetic validation examples also passed after
+removing their annotation markers. They use the covered vocabulary and
+format; tests separately check that unrecognized names and less direct
+wording cause abstention instead of a guess.
