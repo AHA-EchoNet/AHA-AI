@@ -36,3 +36,30 @@ was not run for this comparison.
 
 Use `evaluate.py ... --split validation` for iteration on a frozen corpus
 with validation quizzes. The default `--split test` is for a final exam.
+
+## Check for shortcuts before interpreting a score
+
+On the original Norwegian practice fixture, a rule fitted only on the
+training questions scores 24/32 on validation and 32/32 on test. It finds
+the first familiar name in the sentence and skips familiar words to guess
+the object. Holding out template families was not enough to remove this
+position cue. Scores on that fixture alone do not demonstrate comprehension.
+
+```sh
+python experiments/micro-1.0/role_contrast.py position /tmp/aha-practice-corpus
+python experiments/micro-1.0/role_contrast.py contrast /tmp/aha-practice-run/micro.pt /tmp/aha-practice-tokenizer.json
+```
+
+The second command runs six paired Bokmål scenes. Both halves have the same
+words and the same ordering of names and objects. Swapping actions changes
+who did what; some pairs include unknown names, object-first word order or
+negation. The model gets no answer choices. Always guessing the first
+candidate scores 12/24 individually but 0/6 complete pairs. A complete pair
+needs both people and both objects correct. The command fails rather than
+dropping part of the scene during answer generation.
+
+The step-175 prompt-boundary checkpoint scored 0/24 and 0/6 pairs locally.
+All 24 prompts fit the 64-token model, with up to 12 generated tokens and
+the whole prompt visible at every step. This is a small, public development
+check, not a final exam. Do not train on these scenes or claim broad ability
+from them; reserve separately authored prompts for a final evaluation.
