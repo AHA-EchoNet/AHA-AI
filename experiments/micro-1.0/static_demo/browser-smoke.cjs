@@ -3,6 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const http=require("node:http");
+const crypto=require("node:crypto");
 const {chromium,webkit}=require("playwright");
 const [site,engine,shots]=process.argv.slice(2);
 if(!site||!["chromium","webkit"].includes(engine)||!shots)throw Error("Usage: SITE ENGINE SCREENSHOT_DIR");
@@ -96,7 +97,11 @@ function bundle(name,prefix){
     }
     assert.ok(requests.every(r=>r.method==="GET"&&(r.url==="/"||Object.hasOwn(files,r.url.slice(1)))));
     assert.ok(requests.some(r=>r.url==="/micro-weights.js"));
-    console.log(JSON.stringify({engine,synthetic_records:data.rows.length,checks:outcomes,model_tokens:expected.ids.length}));
+    const digest=raw=>crypto.createHash("sha256").update(raw).digest("hex");
+    const fingerprint=digest(fs.readdirSync(dir).sort().map(name=>name+":"+digest(fs.readFileSync(path.join(dir,name)))+"\n").join(""));
+    const report={engine,site_sha256:fingerprint,synthetic_records:data.rows.length,checks:outcomes,model_tokens:expected.ids.length};
+    fs.writeFileSync(path.join(shots,"browser-report.json"),JSON.stringify(report,null,2)+"\n");
+    console.log(JSON.stringify(report));
   }finally{
     if(browser)await browser.close();
     await new Promise(resolve=>server.close(resolve));

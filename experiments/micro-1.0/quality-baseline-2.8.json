@@ -1,0 +1,33 @@
+{
+  "format": "aha-quality-baseline-v1",
+  "revision": "04b6a79cd762a77416f4708ca02bda3ef53e508c",
+  "knowledge": {
+    "run": 48143813286,
+    "tests": 130
+  },
+  "micro": {
+    "run": 48143813052,
+    "tests": 76,
+    "grammar_validation": {
+      "parameters": 875264,
+      "questions": 84,
+      "correct": 26,
+      "best_validation_loss": 1.82995371654392
+    },
+    "synthetic_practice_test": {
+      "questions": 32,
+      "correct": 0
+    }
+  },
+  "browser": {
+    "run": 48143813289,
+    "python_tests": 4,
+    "parity_cases": 4,
+    "max_logit_error": 8.204483543661212e-7,
+    "combinations": 6,
+    "synthetic_records": 10,
+    "model_parameters": 136960,
+    "artifact_id": 16207921273
+  },
+  "production_ready": false
+}
