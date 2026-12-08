@@ -1,0 +1,42 @@
+name: AHA dialogue update experiment
+on:
+  push:
+    paths:
+      - 'knowledge/norwegian_dialogue.py'
+      - 'knowledge/test_norwegian_dialogue.py'
+      - 'experiments/micro-1.0/dialogue_validation.py'
+      - '.github/workflows/dialogue-experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dialogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 43]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          python knowledge/norwegian_dialogue.py --out /tmp/aha-dialogue.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/aha-dialogue.jsonl --out /tmp/aha-dialogue --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-dialogue --out /tmp/aha-dialogue-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/train.py /tmp/aha-dialogue /tmp/aha-dialogue-tokenizer.json --out /tmp/aha-dialogue-baseline --steps 300 --batch 8 --preset wide-long --seed ${{ matrix.seed }} --allow-demo
+          python experiments/micro-1.0/grammar_validation.py /tmp/aha-dialogue /tmp/aha-dialogue-baseline/micro-best.pt /tmp/aha-dialogue-tokenizer.json --out /tmp/aha-dialogue-baseline/grammar-report.json
+          python experiments/micro-1.0/answer_grammar.py /tmp/aha-dialogue /tmp/aha-dialogue-tokenizer.json --out /tmp/aha-dialogue-answer --baseline /tmp/aha-dialogue-baseline/grammar-report.json --steps 300 --seed ${{ matrix.seed }}
+          python experiments/micro-1.0/dialogue_validation.py /tmp/aha-dialogue /tmp/aha-dialogue-baseline/micro-best.pt /tmp/aha-dialogue-tokenizer.json --out /tmp/aha-dialogue-baseline/dialogue.json
+          python experiments/micro-1.0/dialogue_validation.py /tmp/aha-dialogue /tmp/aha-dialogue-answer/micro-best.pt /tmp/aha-dialogue-tokenizer.json --out /tmp/aha-dialogue-answer/dialogue.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-dialogue-${{ matrix.seed }}
+          path: |
+            /tmp/aha-dialogue-baseline/dialogue.json
+            /tmp/aha-dialogue-answer/dialogue.json
+            /tmp/aha-dialogue-answer/comparison.json
+          retention-days: 14

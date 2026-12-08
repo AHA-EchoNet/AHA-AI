@@ -1,9 +1,9 @@
 import unittest
+from context_memory import prompt_ids, paired, window, BLOCK, CLIPPED
 from aha_tokenizer import learn
 from knowledge import normalize
 from norwegian_context import records
 from knowledge import split_for
-from context_memory import prompt_ids, paired, window, BLOCK, CLIPPED
 from aha_tokenizer import PAD
 
 class ContextMemoryTests(unittest.TestCase):
