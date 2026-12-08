@@ -52,26 +52,34 @@ def parse_clause(clause):
             "person":match["person"],"object":match["object"],"quote":plain(clause)}
 
 
+def parse_question(question):
+    if not isinstance(question,str) or len(question)>4096:
+        return None
+    normalized = " ".join(question.split())
+    for kind,pattern in QUESTIONS.items():
+        match = pattern.fullmatch(normalized)
+        if match and (predicate := FORM.get(match["verb"].casefold())):
+            return kind,predicate,bool(match["neg"])
+    return None
+
+
 def source_answer(scene, question):
     def result(status, **data):
         return {"mode":FORMAT,"status":status,**data}
 
     if not isinstance(scene,str) or not isinstance(question,str) or len(scene)+len(question)>4096:
         return result("unsupported")
-    query = " ".join(question.split())
-    kind, match = next(((kind,m) for kind,pat in QUESTIONS.items()
-                        if (m := pat.fullmatch(query))), (None,None))
+    parsed = parse_question(question)
     parts = TWO.fullmatch(scene)
-    if not parts or not match or match["verb"].casefold() not in FORM:
+    if not parts or parsed is None:
         return result("unsupported")
+    kind,predicate,expected_negation = parsed
     entries = [parse_clause(sentence) for sentence in parts.groups()]
     if any(entry is None for entry in entries):
         return result("unsupported")
     if any(entries[0][role].casefold() == entries[1][role].casefold() for role in QUESTIONS):
         return result("unsupported")
 
-    predicate = FORM[match["verb"].casefold()]
-    expected_negation = bool(match["neg"])
     matches = [e for e in entries if e["predicate"] == predicate
                and e["negative"] == expected_negation]
     if not matches:

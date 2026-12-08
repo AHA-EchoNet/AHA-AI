@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens
+from role_find import find_grounded, scope_rows
 
 INDEX = "retrieval/search.jsonl"
 STOP = set("hva hvem hvor hvordan hvorfor hvilken hvilket hvilke når er var har hadde kan skal vil og eller i på av til fra for om en ei et den det de som med jeg du meg deg seg sin sitt dette denne fortell forklar betyr ligger".split())
@@ -37,11 +38,15 @@ def load_index(root, corpus_id, allow_demo=False):
     return rows,m["mode"]
 
 
-def retrieve(rows, question, limit=3):
+def validate_query(question, limit):
     if not isinstance(question,str) or not question.strip() or len(question)>2000:
         raise ValueError("Question must contain 1..2000 characters")
     if type(limit) is not int or not 1<=limit<=10:
         raise ValueError("Limit must be 1..10")
+
+
+def retrieve(rows, question, limit=3):
+    validate_query(question,limit)
     terms=tokens(question)-STOP
     if not terms:
         return []
@@ -63,10 +68,25 @@ def retrieve(rows, question, limit=3):
             for score,r,overlap in sorted(ranked,key=lambda x:(-x[0],x[1]["id"]))[:limit]]
 
 
-def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, token_budget=None):
+def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, token_budget=None, topic=None):
+    validate_query(question,limit)
     rows,mode=load_index(root,corpus_id,allow_demo)
+    rows=scope_rows(rows,topic)
+    base={"question":question,"corpus_id":corpus_id,"corpus_mode":mode}
+    grounded=find_grounded(rows,question)
+    if grounded is not None:
+        status=grounded["status"]
+        messages={
+            "answered":"Svaret står i ett kildeutdrag i dette søket.",
+            "ambiguous":"Mer enn ett svar passer. Prøv et emne fra kildetittelen.",
+            "needs_review":"Minst én mulig kilde er uklar. Jeg svarer ikke uten tydelig støtte.",
+            "not_in_source":"Jeg fant ikke støtte for et svar i dette kildesøket.",
+        }
+        return {**base,"status":"grounded_answer" if status=="answered" else status,
+                "answer":grounded.get("answer"),"evidence":grounded.get("evidence",[]),
+                "grounded":grounded,"message":messages[status]}
     evidence=retrieve(rows,question,limit)
-    result={"question":question,"corpus_id":corpus_id,"corpus_mode":mode,
+    result={**base,
             "status":"sources_found" if evidence else "no_relevant_source",
             "answer":None,"evidence":evidence,
             "message":("Her er mulige relevante kildeutdrag. De er ikke et verifisert svar."
@@ -90,6 +110,7 @@ def main():
     p.add_argument("corpus_id")
     p.add_argument("question")
     p.add_argument("--allow-demo",action="store_true")
+    p.add_argument("--topic",help="optional exact words from the source title")
     p.add_argument("--checkpoint",type=Path)
     p.add_argument("--tokenizer",type=Path)
     p.add_argument("--experimental-draft",action="store_true")
@@ -111,7 +132,7 @@ def main():
     elif a.checkpoint or a.tokenizer:
         p.error("Model files require --experimental-draft")
     print(json.dumps(ask(a.corpus,a.corpus_id,a.question,a.allow_demo,
-                         predict=predict,token_budget=budget),ensure_ascii=False,indent=2))
+                         predict=predict,token_budget=budget,topic=a.topic),ensure_ascii=False,indent=2))
 
 
 if __name__=="__main__":

@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const conversation=$("conversation"), question=$("question"), send=$("send");
+const conversation=$("conversation"), question=$("question"), topic=$("topic"), send=$("send");
 let ready=false,busy=false;
 function node(tag,text,cls){
   const el=document.createElement(tag);
@@ -9,7 +9,14 @@ function node(tag,text,cls){
   return el;
 }
 function render(result,target){
-  target.replaceChildren(node("p",result.message));
+  target.replaceChildren();
+  if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
+  target.append(node("p",result.message));
+  if(result.grounded?.candidates?.length){
+    const list=node("ul",undefined,"candidate-sources");
+    for(const candidate of result.grounded.candidates) list.append(node("li",candidate.title));
+    target.append(list);
+  }
   for(const hit of result.evidence){
     const section=node("article",undefined,"source");
     section.append(node("h3",hit.title),node("p",hit.quote));
@@ -47,21 +54,22 @@ async function init(){
 }
 $("clear").addEventListener("click",()=>{
   if(busy) return;
-  conversation.replaceChildren();question.value="";question.focus();
+  conversation.replaceChildren();question.value="";topic.value="";question.focus();
 });
 $("ask").addEventListener("submit",async event=>{
   event.preventDefault();
   const text=question.value.trim();
+  const scope=topic.value.trim();
   if(!ready||busy||!text) return;
   busy=true;send.disabled=true;$("clear").disabled=true;
   const turn=node("article",undefined,"turn"), reply=node("div",undefined,"response");
-  turn.append(node("p",text,"user"),reply);
+  turn.append(node("p",text+(scope?"\nEmne: "+scope:""),"user"),reply);
   reply.append(node("p","Søker i kildene …"));
   conversation.append(turn);question.value="";
   try{
     const response=await fetch("/api/ask",{method:"POST",headers:{
       "Content-Type":"application/json","X-AHA-Request":"1"},
-      body:JSON.stringify({question:text,draft:!$("draft-option").hidden&&$("draft").checked})});
+      body:JSON.stringify({question:text,topic:scope,draft:!$("draft-option").hidden&&$("draft").checked})});
     const result=await response.json();
     if(!response.ok){reply.replaceChildren(node("p",result.error||"Forespørselen mislyktes.","error"));return;}
     render(result,reply);

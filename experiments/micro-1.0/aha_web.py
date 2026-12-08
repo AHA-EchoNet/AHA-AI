@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from aha_assistant import ask, load_index
+from role_find import topic_terms
 
 STATIC=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),
@@ -72,18 +73,20 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 if not 1<=size<=MAX_BODY:
                     return self.reply(413,{"error":"For stor eller tom forespørsel."})
                 data=json.loads(self.rfile.read(size))
-                if not isinstance(data,dict) or set(data)-{"question","draft"}:
+                if not isinstance(data,dict) or set(data)-{"question","draft","topic"}:
                     raise ValueError()
                 question=data.get("question")
                 draft=data.get("draft",False)
+                topic=data.get("topic")
                 if (not isinstance(question,str) or not question.strip() or len(question)>2000
                         or type(draft) is not bool or (draft and predict is None)):
                     raise ValueError()
+                topic_terms(topic)
             except (ValueError,UnicodeError):
                 return self.reply(400,{"error":"Ugyldig spørsmål eller innstilling."})
             try:
                 result=ask(root,corpus_id,question,allow_demo,
-                           predict=predict if draft else None,token_budget=budget)
+                           predict=predict if draft else None,token_budget=budget,topic=topic)
             except Exception:
                 # Do not expose filesystem paths, raw source data or stack traces.
                 return self.reply(503,{"error":"Kunnskapsmotoren kunne ikke behandle spørsmålet."})
