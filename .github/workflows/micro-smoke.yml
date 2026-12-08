@@ -37,3 +37,20 @@ jobs:
             /tmp/aha-run/samples.json
             /tmp/aha-run/exam-report.json
           retention-days: 14
+
+      - name: Expanded Norwegian practice experiment
+        run: |
+          python knowledge/norwegian_practice.py --out /tmp/aha-practice.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/aha-practice.jsonl --out /tmp/aha-practice-corpus --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-practice-corpus --out /tmp/aha-practice-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/train.py /tmp/aha-practice-corpus /tmp/aha-practice-tokenizer.json --out /tmp/aha-practice-run --steps 150 --batch 8 --allow-demo
+          python experiments/micro-1.0/generate.py /tmp/aha-practice-run/micro.pt /tmp/aha-practice-tokenizer.json --prompt "På biblioteket" --prompt "Det norske språket" --count 40 --out /tmp/aha-practice-run/samples.json
+          python experiments/micro-1.0/evaluate.py /tmp/aha-practice-corpus /tmp/aha-practice-run/micro.pt /tmp/aha-practice-tokenizer.json --out /tmp/aha-practice-run/exam-report.json --allow-demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded-synthetic-practice-report
+          path: |
+            /tmp/aha-practice-run/report.json
+            /tmp/aha-practice-run/samples.json
+            /tmp/aha-practice-run/exam-report.json
+          retention-days: 14
