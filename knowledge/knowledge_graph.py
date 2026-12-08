@@ -35,10 +35,10 @@ def build_graph(rows):
     edges=set()
     records={}
     fact_groups={}
-    def add(kind,key,**fields):
+    def add(node_type,key,**fields):
         # Typed IDs avoid collisions between a record, group and fact.
-        ident=f"{kind}:{key}"
-        value={"id":ident,"type":kind,**fields}
+        ident=f"{node_type}:{key}"
+        value={"id":ident,"type":node_type,**fields}
         if ident in nodes and nodes[ident]!=value:
             raise ValueError("Conflicting graph node")
         nodes[ident]=value
