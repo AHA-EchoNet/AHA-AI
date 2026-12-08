@@ -16,6 +16,11 @@ In the same source, asking who *didn't* fetch anything returns Eirin. If both
 sentences affirm the action, the tool returns `ambiguous` and both quotes,
 without choosing an answer. It deliberately rejects indirect speech and
 unsupported kinds of negation rather than taking a word match as proof.
+A time-limited negative is not an unqualified fact: “Åsa åpnet ikke
+esken før pausen” does not support answering Åsa to “Hvem åpnet ikke?”.
+When that time limit matters, the tool gives `unsupported` with reason
+`time_scope_required`, rather than dropping the qualifier. The current
+question grammar does not support explicit time-scoped questions.
 
 ## Link a quote to the verified source
 

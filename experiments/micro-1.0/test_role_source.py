@@ -13,21 +13,21 @@ TEXT="Åsa åpnet esken. Rune åpnet ikke døren."
 
 
 class RoleSourceTests(unittest.TestCase):
-    def setup_bundle(self, root):
+    def setup_bundle(self, root, text=TEXT):
         record = next(json.loads(line) for line in DEMO.read_text(encoding="utf-8").splitlines()
                       if json.loads(line)["kind"] == "place")
         record.update(id="quote-test-user-source",title="Fiktiv kildetekst",
                       group_id=next(g for i in range(100)
                                     if split_for(g:=f"quote-source-{i}")=="train"),
                       origin={"record_key":"demo:note:13","claim_ids":["demo:q:open"]})
-        record["content"]={"text":TEXT}
+        record["content"]={"text":text}
         source = root/"source.jsonl"
         source.write_text(json.dumps(record,ensure_ascii=False)+"\n",encoding="utf-8")
         out = root/"corpus"
         meta=freeze([DEMO,source],out,demo=True)
         bundle={"format":ANNOTATION_FORMAT,"corpus_id":meta["corpus_id"],
-                "record_id":record["id"],"text_sha256":sha(TEXT.encode("utf-8")),
-                "spans":[{"start":TEXT.index(word),"end":TEXT.index(word)+len(word),
+                "record_id":record["id"],"text_sha256":sha(text.encode("utf-8")),
+                "spans":[{"start":text.index(word),"end":text.index(word)+len(word),
                           "role":role,"text":word}
                          for word,role in (("Åsa","p"),("esken","o"),("Rune","p"),("døren","o"))]}
         return out,bundle
@@ -85,3 +85,16 @@ class RoleSourceTests(unittest.TestCase):
                 f.write(b" ")
             with self.assertRaisesRegex(ValueError,"index checksum"):
                 answer_unmarked_record(*args,"Hvem åpna?",allow_demo=True)
+
+    def test_time_limited_source_never_cites_an_unsupported_general_answer(self):
+        text="Åsa åpnet ikke esken før pausen. Rune lukket døren."
+        with tempfile.TemporaryDirectory() as d:
+            out,bundle = self.setup_bundle(Path(d),text)
+            a=answer_unmarked_record(out,bundle["corpus_id"],bundle["record_id"],
+                                     "Hvem åpnet ikke?",allow_demo=True)
+            m=answer_from_record(out,bundle,"Hvem åpnet ikke?",allow_demo=True)
+            for result in (a,m):
+                self.assertEqual((result["status"],result["reason"]),
+                                 ("unsupported","time_scope_required"))
+                self.assertNotIn("answer",result)
+                self.assertNotIn("citations",result)

@@ -56,9 +56,19 @@ class RoleAutoTests(unittest.TestCase):
         r=answer_unmarked(scene,"Hva åpnet noen?")
         self.assertEqual(r.get("answer"),"Den gamle boka")
 
-    def test_time_suffix_is_not_swallowed_into_unmarked_object(self):
+    def test_time_suffix_is_kept_as_a_separate_scope(self):
         scene="Mina hentet esken i går. Kaja hentet ikke posen før pausen."
         r=answer_unmarked(scene,"Hva henta noen?")
         self.assertEqual((r["answer"],r["quote"]),("esken","Mina hentet esken i går."))
         r=answer_unmarked(scene,"Hva hentet noen ikke?")
-        self.assertEqual(r.get("answer"),"posen")
+        self.assertEqual((r["status"],r["reason"]),("unsupported","time_scope_required"))
+        self.assertNotIn("answer",r)
+
+    def test_unmarked_time_limit_survives_fronting_and_sentence_order(self):
+        other="Rune lukket døren."
+        for neg in ("Åsa åpnet ikke esken før pausen.",
+                    "Før pausen åpnet Åsa ikke esken."):
+            for scene in (neg+" "+other,other+" "+neg):
+                result=answer_unmarked(scene,"Hvem åpna ikke?")
+                self.assertEqual(result.get("reason"),"time_scope_required")
+                self.assertNotIn("answer",result)

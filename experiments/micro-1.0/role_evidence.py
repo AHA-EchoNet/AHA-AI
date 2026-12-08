@@ -16,6 +16,7 @@ OBJECT = rf"\[o:(?P<object>{SURFACE})\]"
 VERB = rf"(?P<verb>{WORD})"
 NEG = r"(?P<neg> ikke)?"
 TIME = r"(?:om morgenen|i går|senere|da|før pausen|i dag)"
+TIMED = rf"(?P<time>{TIME})"
 FORM = {
     "flyttet":"flyttet","flytta":"flyttet","fant":"fant","tok":"tok",
     "løftet":"løftet","løfta":"løftet","mistet":"mistet","mista":"mistet",
@@ -24,9 +25,9 @@ FORM = {
     "lukket":"lukket","lukka":"lukket",
 }
 SHAPES = tuple(re.compile(p,re.IGNORECASE) for p in (
-    rf"{PERSON} {VERB}{NEG} {OBJECT}(?: {TIME})?",
-    rf"{OBJECT} {VERB} {PERSON}{NEG}(?: {TIME})?",
-    rf"{TIME} {VERB} {PERSON}{NEG} {OBJECT}",
+    rf"{PERSON} {VERB}{NEG} {OBJECT}(?: {TIMED})?",
+    rf"{OBJECT} {VERB} {PERSON}{NEG}(?: {TIMED})?",
+    rf"{TIMED} {VERB} {PERSON}{NEG} {OBJECT}",
 ))
 QUESTIONS = {
     "person":re.compile(rf"hvem {VERB}{NEG}\?",re.IGNORECASE),
@@ -47,6 +48,7 @@ def parse_clause(clause):
     if not match or match["verb"].casefold() not in FORM:
         return None
     return {"predicate":FORM[match["verb"].casefold()],"negative":bool(match["neg"]),
+            "time_qualifier":match["time"],
             "person":match["person"],"object":match["object"],"quote":plain(clause)}
 
 
@@ -74,6 +76,11 @@ def source_answer(scene, question):
                and e["negative"] == expected_negation]
     if not matches:
         return result("not_in_source")
+    # The supported questions have no time qualifier. A dated occurrence
+    # supports an occurrence, but a dated non-occurrence does not establish
+    # an unqualified negative. Do not discard the clause and guess another.
+    if expected_negation and any(e["time_qualifier"] is not None for e in matches):
+        return result("unsupported",reason="time_scope_required")
     if len(matches) != 1:
         return result("ambiguous",quotes=[e["quote"] for e in matches])
     entry, = matches

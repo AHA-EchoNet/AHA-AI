@@ -38,6 +38,30 @@ class RoleEvidenceTests(unittest.TestCase):
         self.check(negative,"Hvem løftet?","not_in_source")
         self.check(negative,"Hvem løftet ikke?","ambiguous")
 
+    def test_preserves_the_scope_of_a_negative(self):
+        other = "[p:Rune] lukket [o:døren]."
+        for scoped in (
+            "[p:Åsa] åpnet ikke [o:esken] før pausen.",
+            "Før pausen åpnet [p:Åsa] ikke [o:esken].",
+            "[o:Esken] åpnet [p:Åsa] ikke i går.",
+        ):
+            for scene in (scoped+" "+other,other+" "+scoped):
+                for question in ("Hvem åpna ikke?","Hva åpnet noen ikke?"):
+                    with self.subTest(scene=scene,question=question):
+                        r=self.check(scene,question,"unsupported")
+                        self.assertEqual(r["reason"],"time_scope_required")
+                self.check(scene,"Hvem åpnet?","not_in_source")
+        plain = "[p:Åsa] åpnet ikke [o:esken]."
+        self.check(plain+" "+other,"Hvem åpnet ikke?","answered","Åsa")
+        other_neg = "[p:Rune] lukket ikke [o:døren] i går."
+        self.check(plain+" "+other_neg,"Hvem åpnet ikke?","answered","Åsa")
+        scoped_pos = "Før pausen åpnet [p:Åsa] [o:esken]."
+        r=self.check(scoped_pos+" "+other,"Hvem åpnet?","answered","Åsa")
+        self.assertEqual(r["quote"],"Før pausen åpnet Åsa esken.")
+        mixed=plain+" [p:Rune] åpnet ikke [o:døren] før pausen."
+        self.assertEqual(self.check(mixed,"Hvem åpnet ikke?","unsupported")["reason"],
+                         "time_scope_required")
+
     def test_modal_reported_speech_extra_scope_and_bad_markup_fail_closed(self):
         tail = " [p:Arne] fant [o:nøkkelen]."
         for bad in (
