@@ -11,12 +11,16 @@ from urllib.parse import urlparse
 from aha_assistant import load_index, STOP
 from freeze_corpus import freeze
 from knowledge import tokens
+from knowledge_graph import build_graph, sha
+from semantic_links import validate_links
+from study_reasoning import prerequisites
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question
 
 HERE=Path(__file__).resolve().parent
 DEMO=HERE.parents[1]/"knowledge"/"examples"/"demo.jsonl"
 ROLE_DEMO=DEMO.with_name("static-role-demo.jsonl")
+STUDY_DEMO=DEMO.with_name("static-study-demo.jsonl")
 
 
 def source_routes(rows):
@@ -44,13 +48,40 @@ def source_routes(rows):
     return {"questions":questions,"outcomes":outcomes}
 
 
+def study_demo(rows,corpus_id):
+    """A fixed synthetic example; run the same Python rules before export."""
+    _,records=build_graph(rows)
+    def ref(key):
+        text=records[key]["text"]
+        return {"record_id":key,"start":0,"end":len(text),"quote":text,
+                "text_sha256":sha(text.encode("utf-8"))}
+    links=[]
+    for key in ("demo-study-light","demo-study-water"):
+        links.append({"id":"study-"+key,"from":key,"to":"demo-4",
+                      "relation":"prerequisite_for","approved":True,
+                      "reviewer":"Synthetic demo fixture only",
+                      "rationale":"Pedagogisk eksempel: grunnbegrepet brukes i forklaringen av fotosyntese.",
+                      "evidence":[ref(key),ref("demo-4")]})
+    bundle={"format":"aha-semantic-links-v1","corpus_id":corpus_id,"links":links}
+    approved=validate_links(bundle,corpus_id,records)
+    result=prerequisites(approved,records,"demo-4")
+    if result["status"]!="documented_plan":
+        raise ValueError("Synthetic study plan unavailable")
+    # Only demo source IDs and exact excerpts; no reviewer or private metadata.
+    return {"target_id":"demo-4","status":result["status"],"sequence":result["sequence"],
+            "evidence":[{"id":e["id"],"from":e["from"],"to":e["to"],
+                         "relation":e["relation"],
+                         "excerpts":[{"record_id":r["record_id"],"quote":r["quote"]}
+                                     for r in e["evidence"]]} for e in result["evidence"]]}
+
+
 def build(out):
     out=Path(out)
     if out.exists():
         raise FileExistsError(out)
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)/"corpus"
-        report=freeze([DEMO,ROLE_DEMO],root,demo=True)
+        report=freeze([DEMO,ROLE_DEMO,STUDY_DEMO],root,demo=True)
         rows,mode=load_index(root,report["corpus_id"],True)
         if mode!="demo" or any(
             not r["id"].startswith("demo-") or
@@ -62,6 +93,7 @@ def build(out):
         data={"mode":"demo","corpus_id":report["corpus_id"],
               "stopwords":sorted(STOP),
               "routes":source_routes(rows),
+              "study":study_demo(rows,report["corpus_id"]),
               "rows":[{**{k:r[k] for k in ("id","title","kind","text")},
                        "revision":r["source"]["revision"]} for r in rows]}
         out.mkdir(parents=True,exist_ok=False)

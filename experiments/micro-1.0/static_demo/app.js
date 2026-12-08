@@ -70,3 +70,34 @@ if(data&&data.mode==="demo"&&typeof globalThis.AHA_SEARCH==="function"){
   }
   send.disabled=false;
 }else{$("mode").textContent="Demomaterialet kunne ikke lastes.";}
+
+(function(){
+  const panel=$("study-output");
+  const button=$("study-run");
+  if($("micro-panel"))$("micro-nav").hidden=false;
+  button.addEventListener("click",()=>{
+    panel.replaceChildren();
+    const plan=data?.study;
+    if(data?.mode!=="demo"||plan?.status!=="documented_plan"){
+      panel.append(node("p","Ingen dokumentert læringssti tilgjengelig."));return;
+    }
+    const rows=new Map(data.rows.map(row=>[row.id,row]));
+    const list=node("ol",undefined,"study-steps");
+    for(const step of plan.sequence){
+      const row=rows.get(step.record_id);
+      if(!row){panel.replaceChildren(node("p","Læringsstien kunne ikke vises."));return;}
+      const li=node("li");
+      li.append(node("h3",step.title),node("p",row.text),
+                node("p","Syntetisk kilde · "+row.id+" · "+row.revision,"footnote"));
+      list.append(li);
+    }
+    panel.append(node("p","Foreslått rekkefølge fra dokumenterte demo-forbindelser."),list);
+    for(const edge of plan.evidence){
+      const details=node("details");
+      details.append(node("summary",rows.get(edge.from).title+" → "+rows.get(edge.to).title));
+      for(const excerpt of edge.excerpts)details.append(source(rows.get(excerpt.record_id),excerpt.quote));
+      panel.append(details);
+    }
+    panel.append(node("p","Læringssti, ikke et nytt faktasvar eller en logisk slutning.","footnote"));
+  });
+})();

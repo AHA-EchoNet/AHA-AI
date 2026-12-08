@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from build_static_demo import build, build_single_file, DEMO, ROLE_DEMO
+from build_static_demo import build, build_single_file, DEMO, ROLE_DEMO, STUDY_DEMO
 from aha_assistant import load_index
 from freeze_corpus import freeze
 from role_find import find_grounded, scope_rows
@@ -54,7 +54,7 @@ class StaticDemoTests(unittest.TestCase):
             raw=(out/"data.js").read_text(encoding="utf-8")
             data=json.loads(raw.removeprefix("globalThis.AHA_DEMO = ").strip().removesuffix(";"))
             corpus=root/"corpus"
-            report=freeze([DEMO,ROLE_DEMO],corpus,demo=True)
+            report=freeze([DEMO,ROLE_DEMO,STUDY_DEMO],corpus,demo=True)
             rows,_=load_index(corpus,report["corpus_id"],True)
             cases=[]
             expected=[]
@@ -87,3 +87,19 @@ class StaticDemoTests(unittest.TestCase):
                                     input=json.dumps({"data":data,"cases":cases}),
                                     text=True,capture_output=True,check=True,timeout=15)
             self.assertEqual(json.loads(compared.stdout),expected)
+
+    def test_study_demo_uses_only_retrieval_excerpts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"site"
+            build(out)
+            data=json.loads((out/"data.js").read_text().removeprefix("globalThis.AHA_DEMO = ").strip().removesuffix(";"))
+            plan=data["study"]
+            self.assertEqual(plan["status"],"documented_plan")
+            self.assertEqual([r["record_id"] for r in plan["sequence"]],
+                             ["demo-study-light","demo-study-water","demo-4"])
+            rows={r["id"]:r for r in data["rows"]}
+            self.assertEqual(len(plan["evidence"]),2)
+            for edge in plan["evidence"]:
+                self.assertEqual(edge["relation"],"prerequisite_for")
+                for excerpt in edge["excerpts"]:
+                    self.assertEqual(excerpt["quote"],rows[excerpt["record_id"]]["text"])

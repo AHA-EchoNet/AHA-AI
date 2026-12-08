@@ -71,6 +71,11 @@ function bundle(name,prefix){
       await page.locator("#send").tap();
       assert.match(await page.locator(".response").last().innerText(),/lar være å gjette/);
       assert.equal(await page.locator(".response").last().locator(".grounded-answer").count(),0);
+      await page.locator("#study-run").tap();
+      assert.equal(await page.locator(".study-steps li").count(),3);
+      assert.equal(await page.locator(".study-steps li h3").last().innerText(),"Fotosyntese");
+      await page.locator("#study-output summary").first().tap();
+      assert.equal(await page.locator("#study-output details[open] .source").count(),2);
       await page.locator("#micro-prompt").fill("På biblioteket");
       await page.locator("#micro-run").tap();
       await page.waitForFunction(()=>!document.getElementById("micro-run").disabled,{},{timeout:35000});
@@ -87,7 +92,7 @@ function bundle(name,prefix){
       assert.equal(await page.locator(".turn").count(),0);
       assert.equal(await page.locator("#topic").inputValue(),"");
       await context.close();
-      outcomes.push({width,height,search:true,abstention:true,grounded:true,worker:true,clear:true,no_external_requests:true});
+      outcomes.push({width,height,search:true,abstention:true,grounded:true,study:true,worker:true,clear:true,no_external_requests:true});
     }
     assert.ok(requests.every(r=>r.method==="GET"&&(r.url==="/"||Object.hasOwn(files,r.url.slice(1)))));
     assert.ok(requests.some(r=>r.url==="/micro-weights.js"));

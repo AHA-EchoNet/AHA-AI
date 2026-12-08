@@ -12,3 +12,12 @@ input[type=text]{display:block;margin:.4rem 0 1rem;width:100%;border:1px solid v
 .grounded-answer{margin:0;font-size:1.15rem;color:var(--accent);overflow-wrap:anywhere}
 .source-options{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
 .source-options button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;color:var(--accent)}
+
+.mode-nav{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
+.mode-nav a{color:var(--accent);border:1px solid var(--line);border-radius:.6rem;padding:.65rem .85rem;text-decoration:none;min-height:44px}
+.mode-nav a[hidden]{display:none}
+#ask,#study-panel,#micro-panel{scroll-margin-top:100px}
+#study-panel{margin-top:2rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;min-width:0}
+.study-steps{padding-left:1.6rem}.study-steps li{padding:.5rem 0}.study-steps h3{margin:.2rem 0}
+#study-output details{margin:.6rem 0;padding:.6rem;border-bottom:1px solid var(--line)}
+#study-output summary{cursor:pointer;overflow-wrap:anywhere;min-height:44px}
