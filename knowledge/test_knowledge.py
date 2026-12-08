@@ -74,6 +74,26 @@ class Tests(unittest.TestCase):
         self.rows[0]['canonical_fact_ids']='not-a-list'
         with self.assertRaisesRegex(ValueError,'must be a list'):
             self.run_build(self.rows)
+    def test_known_adapter_locators_survive_normalization(self):
+        examples = {
+            'language': {'entry_id':'sp-00001', 'verified_source_urls':['https://example.invalid/source']},
+            'place': {'record_key':'place:desc', 'claim_ids':[]},
+            'subject': {'record_key':'section:p1', 'claim_ids':['fact-1']},
+            'quiz': {'question_key':'card:1', 'knowledge_unit':'ku-1', 'source_question_id':'source-q1'},
+        }
+        for kind, origin in examples.items():
+            with self.subTest(kind=kind):
+                row = copy.deepcopy(next(r for r in self.rows if r['kind'] == kind))
+                row['origin'] = origin
+                self.assertEqual(normalize(row)['evidence'][0]['origin'], origin)
+    def test_origin_rejects_invalid_line_types_and_non_https_reference(self):
+        for kind, origin in [('writing', {'start_line':True, 'end_line':9}),
+                             ('language', {'verified_source_urls':['http://example.invalid/']} )]:
+            with self.subTest(kind=kind):
+                row = copy.deepcopy(next(r for r in self.rows if r['kind'] == kind))
+                row['origin'] = origin
+                with self.assertRaises(ValueError):
+                    normalize(row)
     def test_search_cites_source(self):
         self.run_build(self.rows); result=search(self.root/'out'/'search.jsonl','Akershus festning')
         self.assertEqual(result[0]['title'],'Akershus festning');self.assertIn('revision',result[0]['source'])

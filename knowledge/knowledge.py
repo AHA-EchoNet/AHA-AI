@@ -19,6 +19,65 @@ def clean(value):
 def fingerprint(value):
     return hashlib.sha256(clean(value).casefold().encode()).hexdigest()
 
+def locator_id(value):
+    value = clean(value)
+    if len(value) > 512 or any(c.isspace() for c in value):
+        raise ValueError('Invalid origin identifier')
+    return value
+
+def reviewed_origin(kind, raw):
+    if not isinstance(raw, dict):
+        raise ValueError('Origin must be an object')
+    origin = {}
+    keys = {'writing': ('passage_id',), 'language': ('entry_id',),
+            'subject': ('record_key',), 'place': ('record_key',),
+            'quiz': ('question_key', 'knowledge_unit', 'source_question_id')}
+    for key in keys[kind]:
+        if raw.get(key) is not None:
+            value = raw[key]
+            if key == 'source_question_id' and type(value) is int and value >= 0:
+                origin[key] = value
+            else:
+                origin[key] = locator_id(value)
+    if kind == 'writing' and {'start_line', 'end_line'} & raw.keys():
+        start, end = raw.get('start_line'), raw.get('end_line')
+        if type(start) is not int or type(end) is not int or not 1 <= start <= end:
+            raise ValueError('Invalid reviewed origin lines')
+        origin.update(start_line=start, end_line=end)
+    if kind == 'writing' and 'passage_sha256' in raw:
+        sha = raw['passage_sha256']
+        if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-f]{64}', sha):
+            raise ValueError('Invalid reviewed origin digest')
+        origin['passage_sha256'] = sha
+    if kind in ('subject', 'place') and 'claim_ids' in raw:
+        if not isinstance(raw['claim_ids'], list):
+            raise ValueError('Origin claim IDs must be a list')
+        origin['claim_ids'] = sorted({locator_id(value) for value in raw['claim_ids']})
+    if kind == 'language' and 'verified_source_urls' in raw:
+        if not isinstance(raw['verified_source_urls'], list):
+            raise ValueError('Origin source URLs must be a list')
+        urls = set()
+        for value in raw['verified_source_urls']:
+            url = clean(value)
+            parsed = urlparse(url)
+            if parsed.scheme != 'https' or not parsed.hostname or parsed.username is not None or parsed.password is not None:
+                raise ValueError('Origin evidence must use HTTPS URLs without credentials')
+            urls.add(url)
+        origin['verified_source_urls'] = sorted(urls)
+    return origin
+
+def citations(row):
+    return row.get('evidence', [{'source': row['source']}])
+
+def merge_duplicate_evidence(kept, duplicate):
+    by_key = {json.dumps(item, ensure_ascii=False, sort_keys=True): item
+              for row in (kept, duplicate) for item in citations(row)}
+    if len(by_key) > 1 or any('origin' in item for item in by_key.values()):
+        kept['evidence'] = [by_key[key] for key in sorted(by_key)]
+    facts = set(kept.get('canonical_fact_ids', [])) | set(duplicate.get('canonical_fact_ids', []))
+    if facts:
+        kept['canonical_fact_ids'] = sorted(facts)
+
 def normalize(row):
     if row.get('approved') is not True or row.get('public_content') is not True:
         raise ValueError('Content needs explicit rights and privacy review')
@@ -31,6 +90,7 @@ def normalize(row):
     kind = row['kind']; language = row['language']
     if kind not in KINDS or not isinstance(language, str) or not LANG.fullmatch(language):
         raise ValueError('Unsupported kind or language')
+    origin = reviewed_origin(kind, row.get('origin', {}))
     title = clean(row['title']); content = row['content']
     qa = None
     if kind == 'language' and content.get('format') == 'definition':
@@ -60,6 +120,7 @@ def normalize(row):
     if len(body) > 100000: raise ValueError('Split overly large documents before import')
     return {'id': clean(row['id']), 'kind': kind, 'language': language, 'title': title,
             'group_id': group, 'text': body, 'qa': qa, 'source': provenance,
+            **({'evidence': [{'source': provenance, 'origin': origin}]} if origin else {}),
             **({'canonical_fact_ids': fact_ids} if fact_ids else {}),
             'fingerprint': fingerprint(body)}
 
@@ -93,9 +154,11 @@ def build(paths, out):
                     raise ValueError(f'Canonical fact in different groups: {fact_id}')
             key = row['fingerprint']
             if key in seen:
-                if seen[key] != row['group_id']: raise ValueError('Duplicate text in different groups')
+                kept = seen[key]
+                if kept['group_id'] != row['group_id']: raise ValueError('Duplicate text in different groups')
+                merge_duplicate_evidence(kept, row)
                 continue
-            seen[key] = row['group_id']; row['split'] = split_for(row['group_id']); records.append(row)
+            seen[key] = row; row['split'] = split_for(row['group_id']); records.append(row)
     if not records: raise ValueError('No reviewed records')
     records.sort(key=lambda r:r['id'])
     out = Path(out)
@@ -129,7 +192,9 @@ def search(path, query, limit=5):
         r=json.loads(line)
         score=2*len(terms & tokens(r['title']))+len(terms & tokens(r['text']))
         if score: matches.append((score,r))
-    return [{'score':score,'title':r['title'],'text':r['text'],'source':r['source']} for score,r in sorted(matches,key=lambda p:(-p[0],p[1]['id']))[:limit]]
+    return [{'score':score,'title':r['title'],'text':r['text'],'source':r['source'],
+             'evidence':citations(r)}
+            for score,r in sorted(matches,key=lambda p:(-p[0],p[1]['id']))[:limit]]
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(); sub=p.add_subparsers(dest='cmd',required=True)

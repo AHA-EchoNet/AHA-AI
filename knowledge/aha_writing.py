@@ -44,7 +44,8 @@ def export(raw, review):
             raise ValueError("Overlapping reviewed passages")
         spans.append((start, end))
         passage = "\n".join(lines[start-1:end])
-        if hashlib.sha256(passage.encode("utf-8")).hexdigest() != decision["passage_sha256"]:
+        passage_sha256 = hashlib.sha256(passage.encode("utf-8")).hexdigest()
+        if passage_sha256 != decision["passage_sha256"]:
             raise ValueError(f"Reviewed passage digest mismatch: {key}")
         facts = decision["canonical_fact_ids"]
         if not isinstance(facts, list) or not facts:
@@ -60,7 +61,8 @@ def export(raw, review):
                           "rights": clean(decision["rights"]),
                           "reviewer": clean(decision["reviewer"])},
                "content": {"text": passage},
-               "origin": {"passage_id": key, "start_line": start, "end_line": end}}
+               "origin": {"passage_id": key, "start_line": start, "end_line": end,
+                          "passage_sha256": passage_sha256}}
         normalize(row)
         rows.append(row)
     return rows

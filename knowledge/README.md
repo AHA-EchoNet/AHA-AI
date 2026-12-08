@@ -35,7 +35,9 @@ Use consistent group_id values across repositories for related records whose reu
 - search.jsonl: train-only non-quiz data for an initial lexical retrieval experiment, isolated from held-out data.
 - report.json: counts and warnings.
 
-Search ranks exact token overlap and returns source metadata. It does not generate text or use embeddings, and is not yet connected to the AHA Micro model. A production search index can include approved published content, but must be evaluated separately from closed-book or held-out retrieval tests.
+Search ranks exact token overlap and returns the primary `source` plus an `evidence` list. The list retains reviewed origin fields when available: academy passage IDs, line ranges and passage digests; History Go record keys, claim IDs and quiz IDs; dictionary entry IDs and verified links. Unknown origin fields are not exported. Exact duplicates in one group contribute all distinct references and reviewed fact IDs to a single text; cross-group conflicts still fail before any files are written. The frozen package hashes the records with these references, but tokenization and training read only `text`.
+
+Search does not generate text or use embeddings, and is not yet connected to the AHA Micro model. A production search index can include approved published content, but must be evaluated separately from closed-book or held-out retrieval tests.
 
 ## Next steps
 
