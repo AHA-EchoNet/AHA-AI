@@ -28,7 +28,16 @@ def answer_window(row,tok,block):
     return x+[PAD]*(block-len(x)),y+[PAD]*(block-len(y))
 
 
-def experiment(root,tokenizer,out,steps=300,seed=42):
+SCALE_PRESETS={
+    "wide-long":PRESETS["wide-long"],
+    "scale-base":dict(block=256,width=128,heads=4,layers=4),
+    "scale-large":dict(block=256,width=256,heads=4,layers=4),
+}
+
+
+def experiment(root,tokenizer,out,steps=300,seed=42,preset="wide-long"):
+    if preset not in SCALE_PRESETS:
+        raise ValueError("Unknown answer-training preset")
     if not 1<=steps<=2000:
         raise ValueError("Experiment steps must be 1..2000")
     out=Path(out)
@@ -43,7 +52,7 @@ def experiment(root,tokenizer,out,steps=300,seed=42):
     torch.manual_seed(seed)
     torch.set_num_threads(2)
     rng=random.Random(seed)
-    model=Micro(tok.vocab_size,**PRESETS["wide-long"])
+    model=Micro(tok.vocab_size,**SCALE_PRESETS[preset])
     block=model.config["block"]
     training=[answer_window(r,tok,block) for r in tr]
     validation=[answer_window(r,tok,block) for r in va]
@@ -56,6 +65,11 @@ def experiment(root,tokenizer,out,steps=300,seed=42):
     for step in range(1,steps+1):
         model.train()
         x,y=batch([rng.choice(training) for _ in range(8)])
+        if preset!="wide-long":
+            # Padding is never a supervised target. Trim trailing pad columns
+            # identically for both scaling arms to reduce CPU time.
+            active=int((x!=PAD).sum(dim=1).max())
+            x,y=x[:,:active],y[:,:active]
         count=int((y!=PAD).sum())
         opt.zero_grad(set_to_none=True)
         loss=total_loss(model,x,y)/count
@@ -83,7 +97,7 @@ def experiment(root,tokenizer,out,steps=300,seed=42):
                 "state_dict":state},checkpoint)
     scores=grammar_eval(root,checkpoint,tokenizer)
     report={"mode":"demo","corpus_id":cid,"objective":"answer-only-v1",
-            "seed":seed,"steps":steps,"batch_size":8,
+            "seed":seed,"steps":steps,"batch_size":8,"preset":preset,"config":model.config,
             "parameters":sum(p.numel() for p in model.parameters()),
             "supervised_tokens":supervised,"best":best,"history":history,
             "grammar_validation":scores}

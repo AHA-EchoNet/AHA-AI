@@ -1,0 +1,56 @@
+name: AHA Micro fixed scaling experiment
+on:
+  push:
+    paths:
+      - 'experiments/micro-1.0/scaling_experiment.py'
+      - 'experiments/micro-1.0/test_scaling_experiment.py'
+      - '.github/workflows/micro-scaling.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [scale-base, scale-large]
+        seed: [42, 43]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          python knowledge/norwegian_grammar.py --out /tmp/grammar.jsonl
+          python knowledge/norwegian_syntax_v2.py --out /tmp/syntax.jsonl
+          python knowledge/norwegian_dialogue.py --out /tmp/dialogue.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/grammar.jsonl /tmp/syntax.jsonl /tmp/dialogue.jsonl --out /tmp/aha-scale --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-scale --out /tmp/aha-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/scaling_experiment.py train /tmp/aha-scale /tmp/aha-tokenizer.json --out /tmp/aha-model --preset ${{ matrix.preset }} --seed ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-${{ matrix.preset }}-${{ matrix.seed }}
+          path: /tmp/aha-model/scaling-report.json
+          retention-days: 14
+  compare:
+    needs: train
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scale-*
+          path: /tmp/aha-scaling
+      - run: python experiments/micro-1.0/scaling_experiment.py compare /tmp/aha-scaling/*/scaling-report.json --out /tmp/aha-scale-comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-scaling-comparison
+          path: /tmp/aha-scale-comparison.json
+          retention-days: 14
