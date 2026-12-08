@@ -28,8 +28,10 @@ on the synthetic test (27/64 complete pairs), against 64/128 and 0/64 from
 guessing the first span. All test names, objects and sentence templates were
 held apart from training, but the action vocabulary was shared. Most of the
 gain came from negation: 54/64, versus 36/64 on the different-action questions.
-This is a limited signal under annotated conditions, not a general model
-quality measure. It does not supersede the free-text generator's score.
+A second initialization (seed 43, same configuration) scored 56/128 on
+validation with 6/64 complete pairs; it was not run on the test split. The
+stronger result is therefore not reliable across runs. Neither result
+supersedes the free-text generator's score.
 
 Use `evaluate --split test` only after freezing experiment choices, and use
 new independent examples for further final measurements. No external corpus,
