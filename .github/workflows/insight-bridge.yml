@@ -1,0 +1,38 @@
+name: AHA existing Insight Engine bridge
+on:
+  push:
+    paths:
+      - 'experiments/insight-bridge/**'
+      - '.github/workflows/insight-bridge.yml'
+  pull_request:
+    paths:
+      - 'experiments/insight-bridge/**'
+      - '.github/workflows/insight-bridge.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upstream-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: EchoNetAHA/AHA-EchoNet
+          ref: 007f27cccf76a4a9aff5c49681a944009798c6d0
+          path: upstream-insight
+          persist-credentials: false
+          sparse-checkout: |
+            js/ahaInsightQualityGateV2.js
+            js/ahaInsightRelationClassifierV2.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and test existing modules without production calls
+        run: |
+          test "$(git -C upstream-insight rev-parse HEAD)" = "007f27cccf76a4a9aff5c49681a944009798c6d0"
+          AHA_UPSTREAM_ROOT="$PWD/upstream-insight" node --test experiments/insight-bridge/insight-bridge.test.cjs
