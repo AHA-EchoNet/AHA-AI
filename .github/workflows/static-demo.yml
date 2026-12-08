@@ -61,7 +61,8 @@ jobs:
 
   browser:
     needs: model
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 supports Noble but not the newer ubuntu-latest image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
