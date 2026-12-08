@@ -1,9 +1,15 @@
 import tempfile
 import unittest
 import json
+import re
+import shutil
+import subprocess
 from pathlib import Path
 
-from build_static_demo import build
+from build_static_demo import build, build_single_file, DEMO, ROLE_DEMO
+from aha_assistant import load_index
+from freeze_corpus import freeze
+from role_find import find_grounded, scope_rows
 
 
 class StaticDemoTests(unittest.TestCase):
@@ -22,3 +28,62 @@ class StaticDemoTests(unittest.TestCase):
             self.assertNotIn("Tidevann",raw)
             with self.assertRaises(FileExistsError):
                 build(out)
+
+    def test_single_file_has_only_inline_assets_and_hashed_csp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"site"
+            build(out)
+            html=Path(tmp)/"aha.html"
+            build_single_file(out,html)
+            page=html.read_text(encoding="utf-8")
+            self.assertNotRegex(page,r'<(?:script|link)\b[^>]+(?:src|href)=')
+            self.assertEqual(len(re.findall(r"'sha256-[\w+/=]+'",page)),4)
+            self.assertIn("default-src 'none'",page)
+            self.assertNotIn("unsafe-inline",page)
+            self.assertIn("Vaktlogg Pakkhuset",page)
+            self.assertNotIn("AHA_MICRO_WEIGHTS",page)
+            with self.assertRaises(FileExistsError):
+                build_single_file(out,html)
+
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_static_choice_matches_the_backend_across_questions_and_topics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            out=root/"site"
+            build(out)
+            raw=(out/"data.js").read_text(encoding="utf-8")
+            data=json.loads(raw.removeprefix("globalThis.AHA_DEMO = ").strip().removesuffix(";"))
+            corpus=root/"corpus"
+            report=freeze([DEMO,ROLE_DEMO],corpus,demo=True)
+            rows,_=load_index(corpus,report["corpus_id"],True)
+            cases=[]
+            expected=[]
+            for question in (*data["routes"]["questions"], " HVEM  ÅPNA? ", "Hva er fotosyntese?"):
+                for topic in ("","Pakkhuset","Verkstedet","Vaktlogg Sidebygget","Ukjent tittel"):
+                    cases.append([question,topic])
+                    result=find_grounded(scope_rows(rows,topic),question)
+                    if result is None:
+                        expected.append(None)
+                    elif result["status"] == "answered":
+                        item,=result["evidence"]
+                        expected.append({"status":"answered","answer":result["answer"],
+                                         "quote":item["quote"],"id":item["record_id"]})
+                    else:
+                        expected.append({"status":result["status"],
+                                         "titles":[r["title"] for r in result["candidates"]]})
+            js = """
+              const fs=require('node:fs');
+              const {findGrounded}=require(process.argv[1]);
+              const {data,cases}=JSON.parse(fs.readFileSync(0,'utf8'));
+              const out=cases.map(([q,t])=>{
+                const r=findGrounded(data,q,t);
+                if(!r)return null;
+                if(r.status==='answered')return {status:r.status,answer:r.answer,quote:r.quote,id:r.source.id};
+                return {status:r.status,titles:r.titles||[]};
+              });
+              process.stdout.write(JSON.stringify(out));
+            """
+            compared=subprocess.run(["node","-e",js,str(out/"search.js")],
+                                    input=json.dumps({"data":data,"cases":cases}),
+                                    text=True,capture_output=True,check=True,timeout=15)
+            self.assertEqual(json.loads(compared.stdout),expected)

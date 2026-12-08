@@ -56,6 +56,21 @@ function bundle(name,prefix){
       await page.locator("#question").fill("kvantebananzxyz");
       await page.locator("#send").tap();
       assert.match(await page.locator(".response").last().innerText(),/ingen tilstrekkelig relevant kilde/);
+      await page.getByRole("button",{name:"Hvem åpnet?",exact:true}).tap();
+      const ambiguous=page.locator(".response").last();
+      assert.match(await ambiguous.innerText(),/Flere kilder eller svar passer/);
+      assert.equal(await ambiguous.locator(".grounded-answer").count(),0);
+      await ambiguous.getByRole("button",{name:"Velg Vaktlogg Pakkhuset",exact:true}).tap();
+      const scoped=page.locator(".response").last();
+      assert.equal(await scoped.locator(".grounded-answer").innerText(),"Svar: Åsa");
+      assert.match(await scoped.locator(".source").innerText(),/Åsa åpnet esken\./);
+      await page.getByRole("button",{name:"Hvem lukket?",exact:true}).tap();
+      assert.equal(await page.locator(".response").last().locator(".grounded-answer").innerText(),
+                   "Svar: Rune");
+      await page.locator("#question").fill("Hvem hentet ikke?");
+      await page.locator("#send").tap();
+      assert.match(await page.locator(".response").last().innerText(),/lar være å gjette/);
+      assert.equal(await page.locator(".response").last().locator(".grounded-answer").count(),0);
       await page.locator("#micro-prompt").fill("På biblioteket");
       await page.locator("#micro-run").tap();
       await page.waitForFunction(()=>!document.getElementById("micro-run").disabled,{},{timeout:35000});
@@ -70,8 +85,9 @@ function bundle(name,prefix){
       await page.screenshot({path:path.join(shots,engine+"-"+width+"x"+height+".png"),fullPage:true});
       await page.locator("#clear").tap();
       assert.equal(await page.locator(".turn").count(),0);
+      assert.equal(await page.locator("#topic").inputValue(),"");
       await context.close();
-      outcomes.push({width,height,search:true,abstention:true,worker:true,clear:true,no_external_requests:true});
+      outcomes.push({width,height,search:true,abstention:true,grounded:true,worker:true,clear:true,no_external_requests:true});
     }
     assert.ok(requests.every(r=>r.method==="GET"&&(r.url==="/"||Object.hasOwn(files,r.url.slice(1)))));
     assert.ok(requests.some(r=>r.url==="/micro-weights.js"));
