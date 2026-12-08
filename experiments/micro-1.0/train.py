@@ -12,7 +12,28 @@ from torch import nn
 from torch.nn import functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "knowledge"))
-from aha_tokenizer import PAD, checked_split, load
+from aha_tokenizer import BOS, EOS, PAD, checked_trainer_rows, load
+from knowledge import quiz_parts
+
+PROMPT_BOUNDARY = "prompt-boundary-v1"
+WHOLE_TEXT = "whole-text-v1"
+
+
+def training_parts(row, quiz_tokenization):
+    if row["kind"] != "quiz" or quiz_tokenization == WHOLE_TEXT:
+        return row["text"]
+    parts = quiz_parts(row["qa"])
+    if "".join(parts) != row["text"]:
+        raise ValueError("Quiz text does not match its structured question and answer")
+    return parts
+
+
+def encode_document(text_or_parts, tokenizer):
+    if isinstance(text_or_parts, str):
+        return tokenizer.encode(text_or_parts, boundaries=True)
+    # Training must see the exact same tokens through "Svar:" as generation.
+    # Keep the ordinary tokenizer and text, but prevent merges across this cut.
+    return [BOS] + [i for part in text_or_parts for i in tokenizer.encode(part)] + [EOS]
 
 
 class Micro(nn.Module):
@@ -46,7 +67,7 @@ class Micro(nn.Module):
 def windows(texts, tokenizer, block):
     rows = []
     for text in texts:
-        ids = tokenizer.encode(text, boundaries=True)
+        ids = encode_document(text, tokenizer)
         # No concatenation across records; each target appears once per document.
         for start in range(0, len(ids)-1, block):
             x = ids[start:start+block]
@@ -81,17 +102,19 @@ def evaluate(model, rows, batch_size):
 
 
 def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_demo=False,
-          validation_interval=25):
+          validation_interval=25, quiz_tokenization=PROMPT_BOUNDARY):
     if steps < 1 or batch_size < 1:
         raise ValueError("Positive steps and batch size required")
     if type(validation_interval) is not int or validation_interval < 1:
         raise ValueError("Positive validation interval required")
+    if quiz_tokenization not in (PROMPT_BOUNDARY, WHOLE_TEXT):
+        raise ValueError("Unsupported quiz tokenization")
     out = Path(out)
     if out.exists():
         raise FileExistsError(out)
     tok, metadata = load(tokenizer_path)
-    corpus_id, mode, train_text, train_sha = checked_split(root,"train")
-    val_id, val_mode, val_text, _ = checked_split(root,"validation")
+    corpus_id, mode, train_rows, train_sha = checked_trainer_rows(root,"train")
+    val_id, val_mode, val_rows, _ = checked_trainer_rows(root,"validation")
     if corpus_id != val_id or mode != val_mode or metadata["corpus_id"] != corpus_id or metadata["mode"] != mode or metadata["train_sha256"] != train_sha:
         raise ValueError("Corpus and tokenizer do not match")
     if mode != "reviewed" and not (mode == "demo" and allow_demo):
@@ -101,7 +124,8 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
     rng = random.Random(seed)
     model = Micro(tok.vocab_size)
     block = model.config["block"]
-    tr, va = windows(train_text,tok,block), windows(val_text,tok,block)
+    tr, va = (windows((training_parts(row,quiz_tokenization) for row in rows),tok,block)
+              for rows in (train_rows,val_rows))
     optimizer = torch.optim.AdamW(model.parameters(),lr=0.001)
     initial, val_tokens = evaluate(model,va,batch_size)
     history = [{"step":0,"validation_loss":initial}]
@@ -141,7 +165,8 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
     checkpoint = out/"micro.pt"
     best_checkpoint = out/"micro-best.pt"
     checkpoint_metadata = {"config":model.config,"corpus_id":corpus_id,
-                           "tokenizer_sha256":tokenizer_sha,"mode":mode}
+                           "tokenizer_sha256":tokenizer_sha,"mode":mode,
+                           "quiz_tokenization":quiz_tokenization}
     torch.save({**checkpoint_metadata, **history[-1], "state_dict":model.state_dict()},checkpoint)
     torch.save({**checkpoint_metadata, **best, "state_dict":best_state}, best_checkpoint)
     saved = torch.load(checkpoint,map_location="cpu",weights_only=True)
@@ -162,7 +187,8 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
               "checkpoint_sha256":hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
               "best_checkpoint_sha256":hashlib.sha256(best_checkpoint.read_bytes()).hexdigest(),
               "config":model.config,"parameters":sum(p.numel() for p in model.parameters()),
-              "training_records":len(train_text),"validation_records":len(val_text),
+              "training_records":len(train_rows),"validation_records":len(val_rows),
+              "quiz_tokenization":quiz_tokenization,
               "train_windows":len(tr),"validation_windows":len(va),
               "validation_tokens":val_tokens,"tokens_processed":tokens_processed,
               "steps":steps,"batch_size":batch_size,"seed":seed,
@@ -183,10 +209,12 @@ def main():
     p.add_argument("--batch",type=int,default=8)
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--validation-interval",type=int,default=25)
+    p.add_argument("--quiz-tokenization",choices=(PROMPT_BOUNDARY,WHOLE_TEXT),
+                   default=PROMPT_BOUNDARY)
     p.add_argument("--allow-demo",action="store_true")
     a=p.parse_args()
     print(json.dumps(train(a.corpus,a.tokenizer,a.out,a.steps,a.batch,a.seed,
-                           a.allow_demo,a.validation_interval),indent=2))
+                           a.allow_demo,a.validation_interval,a.quiz_tokenization),indent=2))
 
 
 if __name__=="__main__":

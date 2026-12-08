@@ -92,7 +92,7 @@ def learn(texts, vocab_size=1024, min_frequency=2):
     return Tokenizer(merges)
 
 
-def checked_split(root, split):
+def checked_trainer_rows(root, split):
     # Deliberately verify only the manifest and the requested trainer file.
     # The evaluation and retrieval directories are not opened.
     if split not in ("train", "validation"):
@@ -114,7 +114,12 @@ def checked_split(root, split):
     if not records or any(r["split"] != split or not isinstance(r["text"], str)
                           or not r["text"].strip() for r in records):
         raise ValueError("Invalid trainer records")
-    return corpus_id, manifest["mode"], [r["text"] for r in records], info["sha256"]
+    return corpus_id, manifest["mode"], records, info["sha256"]
+
+
+def checked_split(root, split):
+    corpus_id, mode, records, train_sha = checked_trainer_rows(root, split)
+    return corpus_id, mode, [r["text"] for r in records], train_sha
 
 
 def fit(root, out, vocab_size=1024, min_frequency=2, allow_demo=False):

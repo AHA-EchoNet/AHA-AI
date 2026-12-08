@@ -19,6 +19,13 @@ def clean(value):
 def fingerprint(value):
     return hashlib.sha256(clean(value).casefold().encode()).hexdigest()
 
+def quiz_prompt(question):
+    return f'Spørsmål: {question}\nSvar:'
+
+def quiz_parts(qa):
+    return (quiz_prompt(qa['question']),
+            f" {qa['answer']}\nForklaring: {qa['explanation']}")
+
 def locator_id(value):
     value = clean(value)
     if len(value) > 512 or any(c.isspace() for c in value):
@@ -108,8 +115,7 @@ def normalize(row):
         question, answer = clean(content['question']), clean(content['answer'])
         explanation = clean(content['explanation'])
         qa = {'question': question, 'answer': answer, 'explanation': explanation}
-        body = f'Sporsmal: {question}\nSvar: {answer}\nForklaring: {explanation}'
-        body = body.replace('Sporsmal:', 'Sp\u00f8rsm\u00e5l:', 1)
+        body = ''.join(quiz_parts(qa))
     else:
         body = clean(content['text'])
     group = clean(row['group_id']).casefold()

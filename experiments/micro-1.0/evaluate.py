@@ -8,6 +8,8 @@ from pathlib import Path
 
 import torch
 from generate import generate, open_model
+from aha_tokenizer import checked_trainer_rows
+from knowledge import quiz_prompt
 
 
 def sha(raw):
@@ -48,9 +50,20 @@ def load_exam(root, expected_corpus_id, expected_mode):
     if sha(data) != info["sha256"] or len(data) != info["bytes"]:
         raise ValueError("Exam checksum mismatch")
     rows = [json.loads(line) for line in data.splitlines() if line.strip()]
+    return validate_questions(rows, "test")
+
+
+def load_validation_questions(root, expected_corpus_id, expected_mode):
+    actual_id, mode, rows, _ = checked_trainer_rows(root, "validation")
+    if actual_id != expected_corpus_id or mode != expected_mode:
+        raise ValueError("Validation corpus ID or mode mismatch")
+    return validate_questions([row for row in rows if row["kind"] == "quiz"], "validation")
+
+
+def validate_questions(rows, split):
     ids = set()
     for row in rows:
-        if (row["split"] != "test" or row["kind"] != "quiz"
+        if (row["split"] != split or row["kind"] != "quiz"
                 or row["id"] in ids or not row["qa"]["question"].strip()
                 or not normalized(row["qa"]["answer"])):
             raise ValueError("Invalid held-out exam row")
@@ -65,7 +78,7 @@ def assess(rows, predict):
     for row in rows:
         qa = row["qa"]
         # No gold answer, explanation, retrieval context or multiple choices is passed.
-        prompt = "Spørsmål: "+qa["question"]+"\nSvar:"
+        prompt = quiz_prompt(qa["question"])
         sample = predict(prompt)
         answer = answer_line(sample["continuation"])
         correct = bool(normalized(answer)) and normalized(answer) == normalized(qa["answer"])
@@ -85,15 +98,18 @@ def main():
     p.add_argument("tokenizer", type=Path)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--count", type=int, default=40)
+    p.add_argument("--split", choices=("validation","test"), default="test")
     p.add_argument("--allow-demo", action="store_true")
     args = p.parse_args()
     torch.set_num_threads(2)
     model,tok,meta = open_model(args.checkpoint,args.tokenizer)
     if meta["mode"] != "reviewed" and not (meta["mode"]=="demo" and args.allow_demo):
         raise ValueError("Demo evaluation requires explicit opt-in")
-    rows = load_exam(args.corpus,meta["corpus_id"],meta["mode"])
+    load_questions = load_exam if args.split == "test" else load_validation_questions
+    rows = load_questions(args.corpus,meta["corpus_id"],meta["mode"])
     result = assess(rows,lambda prompt:generate(model,tok,prompt,count=args.count,temperature=0))
     result.update(mode=meta["mode"],corpus_id=meta["corpus_id"],
+                  split=args.split,quiz_tokenization=meta["quiz_tokenization"],
                   checkpoint_sha256=sha(args.checkpoint.read_bytes()),
                   tokenizer_sha256=sha(args.tokenizer.read_bytes()),max_tokens=args.count,
                   method="closed-book-greedy-exact-match-v1")

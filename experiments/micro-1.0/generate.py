@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 import torch
-from train import Micro
+from train import Micro, PROMPT_BOUNDARY, WHOLE_TEXT
 from aha_tokenizer import BOS, EOS, PAD, load
 
 
@@ -19,10 +19,13 @@ def open_model(checkpoint, tokenizer_path):
             or checkpoint["mode"] != metadata["mode"]
             or checkpoint["config"]["vocab"] != tokenizer.vocab_size):
         raise ValueError("Checkpoint and tokenizer metadata mismatch")
+    protocol = checkpoint.get("quiz_tokenization", WHOLE_TEXT)
+    if protocol not in (PROMPT_BOUNDARY, WHOLE_TEXT):
+        raise ValueError("Unsupported checkpoint quiz tokenization")
     model = Micro(**checkpoint["config"])
     model.load_state_dict(checkpoint["state_dict"], strict=True)
     model.eval()
-    return model, tokenizer, metadata
+    return model, tokenizer, {**metadata, "quiz_tokenization": protocol}
 
 
 @torch.no_grad()
@@ -90,6 +93,7 @@ def main():
     torch.set_num_threads(2)
     model, tok, metadata = open_model(a.checkpoint, a.tokenizer)
     report = {"mode": metadata["mode"], "corpus_id": metadata["corpus_id"],
+              "quiz_tokenization": metadata["quiz_tokenization"],
               "checkpoint_sha256": hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
               "experimental": True, "samples": [
                   generate(model,tok,prompt,a.count,a.temperature,a.top_k,a.seed+i)
