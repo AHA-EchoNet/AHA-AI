@@ -38,8 +38,12 @@ jobs:
           AHA_UPSTREAM_ROOT="$PWD/upstream-insight" node --test experiments/insight-bridge/*.test.cjs
           node experiments/insight-bridge/cross-domain-fixture.cjs >/tmp/aha-cross-domain-fixture.json
           node experiments/insight-bridge/cross-domain.cjs "$PWD/upstream-insight" /tmp/aha-cross-domain-fixture.json >/tmp/aha-cross-domain-report.json
+          node experiments/insight-bridge/hypothesis-fixture.cjs >/tmp/aha-hypothesis-fixture.json
+          node experiments/insight-bridge/hypothesis-review.cjs "$PWD/upstream-insight" /tmp/aha-hypothesis-fixture.json >/tmp/aha-hypothesis-worksheet.json
       - uses: actions/upload-artifact@v4
         with:
           name: aha-cross-domain-synthetic-report
-          path: /tmp/aha-cross-domain-report.json
+          path: |
+            /tmp/aha-cross-domain-report.json
+            /tmp/aha-hypothesis-worksheet.json
           retention-days: 14
