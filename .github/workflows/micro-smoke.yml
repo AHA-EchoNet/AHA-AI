@@ -62,3 +62,18 @@ jobs:
           name: synthetic-capacity-comparison
           path: /tmp/aha-capacity/comparison.json
           retention-days: 14
+
+      - name: Norwegian grammar validation experiment
+        run: |
+          python knowledge/norwegian_grammar.py --out /tmp/aha-grammar.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/aha-grammar.jsonl --out /tmp/aha-grammar-corpus --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-grammar-corpus --out /tmp/aha-grammar-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/train.py /tmp/aha-grammar-corpus /tmp/aha-grammar-tokenizer.json --out /tmp/aha-grammar-run --steps 300 --batch 8 --preset wide-long --allow-demo
+          python experiments/micro-1.0/grammar_validation.py /tmp/aha-grammar-corpus /tmp/aha-grammar-run/micro-best.pt /tmp/aha-grammar-tokenizer.json --out /tmp/aha-grammar-run/grammar-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-grammar-validation
+          path: |
+            /tmp/aha-grammar-run/report.json
+            /tmp/aha-grammar-run/grammar-report.json
+          retention-days: 14
