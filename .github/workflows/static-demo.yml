@@ -1,0 +1,37 @@
+name: AHA static browser demo
+on:
+  push:
+    paths:
+      - 'experiments/micro-1.0/static_demo/**'
+      - 'experiments/micro-1.0/build_static_demo.py'
+      - 'experiments/micro-1.0/test_static_demo.py'
+      - '.github/workflows/static-demo.yml'
+  pull_request:
+    paths:
+      - 'experiments/micro-1.0/static_demo/**'
+      - 'experiments/micro-1.0/build_static_demo.py'
+      - 'experiments/micro-1.0/test_static_demo.py'
+      - '.github/workflows/static-demo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s experiments/micro-1.0 -p test_static_demo.py -v
+      - run: node --test experiments/micro-1.0/static_demo/search.test.cjs
+      - run: python experiments/micro-1.0/build_static_demo.py --out /tmp/aha-static-demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-static-demo
+          path: /tmp/aha-static-demo
+          include-hidden-files: true
+          retention-days: 14

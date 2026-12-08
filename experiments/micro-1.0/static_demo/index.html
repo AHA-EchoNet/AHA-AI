@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AHA AI · Nettprototype</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./data.js" defer></script>
+<script src="./search.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header><div class="brand">AHA <span>AI</span></div><div class="version">1.8 · Nettprototype</div></header>
+<main>
+<section class="intro"><p class="eyebrow">AHA Knowledge Engine</p><h1>Hva vil du utforske?</h1><p>Prøv et lokalt kunnskapssøk med syntetisk demonstrasjonsmateriale.</p><p id="mode" role="status">Klargjør demonstrasjon …</p></section>
+<div id="examples" aria-label="Eksempelspørsmål"></div>
+<section id="conversation" aria-label="Samtale" aria-live="polite"></section>
+<form id="ask">
+<label for="question">Ditt spørsmål</label>
+<textarea id="question" rows="3" maxlength="2000" placeholder="Skriv et spørsmål" required></textarea>
+<div class="actions"><button type="button" id="clear">Ny samtale</button><button type="submit" id="send" disabled>Spør AHA</button></div>
+</form>
+<p class="footnote">Kun demodata · Ingen modellgenerering · Spørsmål sendes ikke til en server</p>
+</main>
+</body>
+</html>
