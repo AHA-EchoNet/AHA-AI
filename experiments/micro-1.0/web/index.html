@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AHA AI · 1.7</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="brand">AHA <span>AI</span></div><div class="version">1.7 · Lokal prototype</div></header>
+<main>
+<section class="intro"><p class="eyebrow">AHA Knowledge Engine</p><h1>Hva vil du utforske?</h1><p>Still spørsmål til vårt kunnskapsgrunnlag. AHA viser relevante kilder, ikke oppdiktede svar.</p><p id="mode" role="status">Kobler til kunnskapsmotoren …</p></section>
+<section id="conversation" aria-label="Samtale" aria-live="polite"></section>
+<form id="ask">
+<label for="question">Ditt spørsmål</label>
+<textarea id="question" rows="3" maxlength="2000" placeholder="Hva er fotosyntese?" required></textarea>
+<div class="actions"><label id="draft-option" hidden><input id="draft" type="checkbox"> Eksperimentell Micro-tekst</label><button type="button" id="clear">Ny samtale</button><button type="submit" id="send" disabled>Spør AHA</button></div>
+</form>
+<p class="footnote">Lokal test · Samtalen lagres ikke · Ingen ekstern AI</p>
+</main>
+</body>
+</html>

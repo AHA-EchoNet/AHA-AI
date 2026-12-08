@@ -1,0 +1,125 @@
+"""Loopback-only AHA AI browser prototype; no accounts or stored conversations."""
+import argparse
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+from aha_assistant import ask, load_index
+
+STATIC=Path(__file__).resolve().parent/"web"
+ASSETS={"/":("index.html","text/html; charset=utf-8"),
+        "/app.js":("app.js","text/javascript; charset=utf-8"),
+        "/style.css":("style.css","text/css; charset=utf-8")}
+MAX_BODY=16384
+
+
+def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None):
+    _,mode=load_index(root,corpus_id,allow_demo)
+
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(10)
+
+        def log_message(self,*args):
+            # Do not persist user questions or request metadata.
+            pass
+
+        def send(self,status,data,ctype):
+            self.send_response(status)
+            self.send_header("Content-Type",ctype)
+            self.send_header("Content-Length",str(len(data)))
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Referrer-Policy","no-referrer")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'none'; script-src 'self'; style-src 'self'; "
+                             "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def reply(self,status,payload):
+            self.send(status,json.dumps(payload,ensure_ascii=False).encode("utf-8"),
+                      "application/json; charset=utf-8")
+
+        def trusted(self):
+            port=self.server.server_port
+            hosts={f"127.0.0.1:{port}",f"localhost:{port}"}
+            host=self.headers.get("Host")
+            origin=self.headers.get("Origin")
+            return host in hosts and (origin is None or origin==f"http://{host}")
+
+        def do_GET(self):
+            if not self.trusted():
+                return self.reply(403,{"error":"Kun lokal tilgang."})
+            if self.path=="/api/info":
+                return self.reply(200,{"mode":mode,"draft_available":predict is not None,
+                                       "corpus_id":corpus_id})
+            if self.path not in ASSETS:
+                return self.reply(404,{"error":"Siden finnes ikke."})
+            name,ctype=ASSETS[self.path]
+            self.send(200,(STATIC/name).read_bytes(),ctype)
+
+        def do_POST(self):
+            if not self.trusted() or self.headers.get("X-AHA-Request")!="1":
+                return self.reply(403,{"error":"Kun lokal tilgang."})
+            if self.path!="/api/ask":
+                return self.reply(404,{"error":"Siden finnes ikke."})
+            if self.headers.get_content_type()!="application/json" or self.headers.get("Transfer-Encoding"):
+                return self.reply(415,{"error":"JSON kreves."})
+            try:
+                size=int(self.headers.get("Content-Length","0"))
+                if not 1<=size<=MAX_BODY:
+                    return self.reply(413,{"error":"For stor eller tom forespørsel."})
+                data=json.loads(self.rfile.read(size))
+                if not isinstance(data,dict) or set(data)-{"question","draft"}:
+                    raise ValueError()
+                question=data.get("question")
+                draft=data.get("draft",False)
+                if (not isinstance(question,str) or not question.strip() or len(question)>2000
+                        or type(draft) is not bool or (draft and predict is None)):
+                    raise ValueError()
+            except (ValueError,UnicodeError):
+                return self.reply(400,{"error":"Ugyldig spørsmål eller innstilling."})
+            try:
+                result=ask(root,corpus_id,question,allow_demo,
+                           predict=predict if draft else None,token_budget=budget)
+            except Exception:
+                # Do not expose filesystem paths, raw source data or stack traces.
+                return self.reply(503,{"error":"Kunnskapsmotoren kunne ikke behandle spørsmålet."})
+            self.reply(200,result)
+
+    return HTTPServer(("127.0.0.1",port),Handler)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("corpus",type=Path)
+    p.add_argument("corpus_id")
+    p.add_argument("--port",type=int,default=8765)
+    p.add_argument("--allow-demo",action="store_true")
+    p.add_argument("--checkpoint",type=Path)
+    p.add_argument("--tokenizer",type=Path)
+    a=p.parse_args()
+    if bool(a.checkpoint)!=bool(a.tokenizer):
+        p.error("Supply both model files or neither")
+    predict=budget=None
+    if a.checkpoint:
+        import torch
+        from generate import open_model,generate
+        torch.set_num_threads(2)
+        model,tok,meta=open_model(a.checkpoint,a.tokenizer)
+        if meta["corpus_id"]!=a.corpus_id or (meta["mode"]!="reviewed" and not a.allow_demo):
+            p.error("Model and corpus mismatch or demo opt-in missing")
+        budget=lambda prompt:1+len(tok.encode(prompt))+16<=model.config["block"]
+        predict=lambda prompt:generate(model,tok,prompt,count=16,temperature=0)
+    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget) as server:
+        print(f"AHA AI: http://127.0.0.1:{server.server_port}",flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__=="__main__":
+    main()
