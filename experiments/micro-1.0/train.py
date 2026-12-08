@@ -80,9 +80,12 @@ def evaluate(model, rows, batch_size):
     return loss/count, count
 
 
-def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_demo=False):
+def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_demo=False,
+          validation_interval=25):
     if steps < 1 or batch_size < 1:
         raise ValueError("Positive steps and batch size required")
+    if type(validation_interval) is not int or validation_interval < 1:
+        raise ValueError("Positive validation interval required")
     out = Path(out)
     if out.exists():
         raise FileExistsError(out)
@@ -102,6 +105,7 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
     optimizer = torch.optim.AdamW(model.parameters(),lr=0.001)
     initial, val_tokens = evaluate(model,va,batch_size)
     history = [{"step":0,"validation_loss":initial}]
+    best, best_state = None, None
     tokens_processed = 0
     for step in range(1,steps+1):
         model.train()
@@ -115,9 +119,16 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
         nn.utils.clip_grad_norm_(model.parameters(),1.0)
         optimizer.step()
         tokens_processed += count
-        if step == steps or step % 25 == 0:
+        if step == steps or step % validation_interval == 0:
             value,_ = evaluate(model,va,batch_size)
-            history.append({"step":step,"validation_loss":value})
+            measurement = {"step":step,"validation_loss":value}
+            history.append(measurement)
+            if best is None or value < best["validation_loss"]:
+                best = measurement
+                # state_dict alone shares storage with the live parameters.
+                # Copy now, so later steps cannot mutate the selected model.
+                best_state = {name: value.detach().clone()
+                              for name, value in model.state_dict().items()}
     model.eval()
     with torch.no_grad():
         x,_ = batch(tr[:1])
@@ -128,8 +139,11 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
     out.mkdir(parents=True,exist_ok=False)
     tokenizer_sha = hashlib.sha256(Path(tokenizer_path).read_bytes()).hexdigest()
     checkpoint = out/"micro.pt"
-    torch.save({"state_dict":model.state_dict(),"config":model.config,
-                "corpus_id":corpus_id,"tokenizer_sha256":tokenizer_sha,"mode":mode},checkpoint)
+    best_checkpoint = out/"micro-best.pt"
+    checkpoint_metadata = {"config":model.config,"corpus_id":corpus_id,
+                           "tokenizer_sha256":tokenizer_sha,"mode":mode}
+    torch.save({**checkpoint_metadata, **history[-1], "state_dict":model.state_dict()},checkpoint)
+    torch.save({**checkpoint_metadata, **best, "state_dict":best_state}, best_checkpoint)
     saved = torch.load(checkpoint,map_location="cpu",weights_only=True)
     restored = Micro(**saved["config"])
     restored.load_state_dict(saved["state_dict"])
@@ -137,15 +151,24 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
     with torch.no_grad():
         if not torch.equal(model(x),restored(x)):
             raise RuntimeError("Checkpoint reload failed")
+    saved_best = torch.load(best_checkpoint,map_location="cpu",weights_only=True)
+    if (saved_best["step"] != best["step"] or
+            saved_best["validation_loss"] != best["validation_loss"] or
+            any(not torch.equal(tensor, saved_best["state_dict"][name])
+                for name,tensor in best_state.items())):
+        raise RuntimeError("Best checkpoint reload failed")
     final = history[-1]["validation_loss"]
     report = {"mode":mode,"corpus_id":corpus_id,"tokenizer_sha256":tokenizer_sha,
               "checkpoint_sha256":hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+              "best_checkpoint_sha256":hashlib.sha256(best_checkpoint.read_bytes()).hexdigest(),
               "config":model.config,"parameters":sum(p.numel() for p in model.parameters()),
               "training_records":len(train_text),"validation_records":len(val_text),
               "train_windows":len(tr),"validation_windows":len(va),
               "validation_tokens":val_tokens,"tokens_processed":tokens_processed,
               "steps":steps,"batch_size":batch_size,"seed":seed,
               "initial_validation_loss":initial,"final_validation_loss":final,
+              "best_validation_step":best["step"], "best_validation_loss":best["validation_loss"],
+              "validation_interval":validation_interval,
               "history":history,"causal_mask_test":True,"checkpoint_reload_test":True}
     (out/"report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     return report
@@ -159,9 +182,11 @@ def main():
     p.add_argument("--steps",type=int,default=100)
     p.add_argument("--batch",type=int,default=8)
     p.add_argument("--seed",type=int,default=42)
+    p.add_argument("--validation-interval",type=int,default=25)
     p.add_argument("--allow-demo",action="store_true")
     a=p.parse_args()
-    print(json.dumps(train(a.corpus,a.tokenizer,a.out,a.steps,a.batch,a.seed,a.allow_demo),indent=2))
+    print(json.dumps(train(a.corpus,a.tokenizer,a.out,a.steps,a.batch,a.seed,
+                           a.allow_demo,a.validation_interval),indent=2))
 
 
 if __name__=="__main__":
