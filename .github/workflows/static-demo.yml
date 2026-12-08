@@ -58,3 +58,31 @@ jobs:
           path: /tmp/aha-model-demo
           include-hidden-files: true
           retention-days: 14
+
+  browser:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: aha-synthetic-model-demo
+          path: /tmp/aha-model-demo
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node experiments/micro-1.0/static_demo/browser-smoke.cjs /tmp/aha-model-demo ${{ matrix.engine }} /tmp/aha-browser-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aha-browser-${{ matrix.engine }}-screenshots
+          path: /tmp/aha-browser-shots
+          if-no-files-found: ignore
+          retention-days: 14

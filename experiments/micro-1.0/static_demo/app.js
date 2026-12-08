@@ -30,7 +30,7 @@ function ask(text){
 $("ask").addEventListener("submit",e=>{e.preventDefault();ask(question.value.trim());});
 $("clear").addEventListener("click",()=>{conversation.replaceChildren();question.value="";question.focus();});
 if(data&&data.mode==="demo"&&typeof globalThis.AHA_SEARCH==="function"){
-  $("mode").textContent="Demomodus · "+data.rows.length+" søkbare utdrag · Ingen språkmodell tilkoblet";
+  $("mode").textContent="Demomodus · "+data.rows.length+" søkbare utdrag · "+($("micro-panel")?"Micro tilgjengelig separat":"Ingen språkmodell tilkoblet");
   for(const row of data.rows.slice(0,5)){
     const button=node("button",row.title);button.type="button";
     button.addEventListener("click",()=>ask(row.title));$("examples").append(button);
