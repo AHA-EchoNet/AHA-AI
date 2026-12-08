@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AHA AI · 1.7</title>
+<title>AHA AI · 3.7</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
-<header><div class="brand">AHA <span>AI</span></div><div class="version">1.7 · Lokal prototype</div></header>
+<header><div class="brand">AHA <span>AI</span></div><div class="version">3.7 · Lokal prototype</div></header>
 <main>
 <section class="intro"><p class="eyebrow">AHA Knowledge Engine</p><h1>Hva vil du utforske?</h1><p>Still spørsmål til vårt kunnskapsgrunnlag. AHA viser relevante kilder, ikke oppdiktede svar.</p><p id="mode" role="status">Kobler til kunnskapsmotoren …</p></section>
 <section id="conversation" aria-label="Samtale" aria-live="polite"></section>
@@ -19,7 +19,21 @@
 <input type="text" id="topic" maxlength="160" placeholder="F.eks. Pakkhuset">
 <div class="actions"><label id="draft-option" hidden><input id="draft" type="checkbox"> Eksperimentell Micro-tekst</label><button type="button" id="clear">Ny samtale</button><button type="submit" id="send" disabled>Spør AHA</button></div>
 </form>
-<p class="footnote">Lokal test · Samtalen lagres ikke · Ingen ekstern AI</p>
+<section id="memory-panel" aria-labelledby="memory-title">
+<h2 id="memory-title">Samtalehukommelse</h2>
+<p>Registrer bare opplysninger du ønsker å beholde i denne lokale økten. De sendes ikke til språkmodellen.</p>
+<button id="memory-open" type="button">Start hukommelsesøkt</button>
+<div id="memory-controls" hidden>
+<label for="memory-subject">Emne eller person</label><input type="text" id="memory-subject" maxlength="120">
+<label for="memory-field">Egenskap</label><input type="text" id="memory-field" maxlength="120">
+<label for="memory-value">Verdi</label><input type="text" id="memory-value" maxlength="1000">
+<label for="memory-excerpt">Din opprinnelige formulering</label><textarea id="memory-excerpt" maxlength="1000" rows="2"></textarea>
+<label><input type="checkbox" id="memory-confirm"> Jeg bekrefter lagring eller sletting</label>
+<div class="actions"><button type="button" data-memory="save">Lagre</button><button type="button" data-memory="replace">Korriger</button><button type="button" data-memory="current">Gjeldende</button><button type="button" data-memory="original">Opprinnelig</button><button type="button" data-memory="history">Historikk</button><button type="button" data-memory="forget">Slett opplysning</button><button type="button" data-memory="close">Avslutt og tøm økten</button></div>
+</div>
+<div id="memory-result" aria-live="polite" role="status"></div>
+</section>
+<p class="footnote">Lokal test · Ingen permanent lagring · Ingen ekstern AI</p>
 </main>
 </body>
 </html>

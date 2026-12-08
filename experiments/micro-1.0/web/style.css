@@ -3,3 +3,5 @@
 input[type=text]{display:block;margin:.4rem 0 1rem;width:100%;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--text);padding:.65rem .8rem;font:inherit}
 .grounded-answer{margin:0;font-size:1.15rem;color:var(--accent);overflow-wrap:anywhere}
 .candidate-sources{color:var(--muted);overflow-wrap:anywhere}
+
+#memory-panel{margin-top:2rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;min-width:0}#memory-controls{margin-top:1rem}#memory-controls[hidden],#memory-open[hidden]{display:none}#memory-controls .actions{margin-top:1rem}#memory-controls button{min-height:44px}#memory-result{margin-top:1rem;overflow-wrap:anywhere}#memory-result p{white-space:pre-wrap}

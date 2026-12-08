@@ -80,6 +80,46 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.post({"question":"Bok","draft":True})[0],400)
         self.assertEqual(self.post({"question":"x"*20000})[0],413)
 
+    def memory(self,action,session=None,**fields):
+        data={"action":action,**fields}
+        if session is not None:data["session"]=session
+        status,_,body=self.request("POST","/api/memory",json.dumps(data),
+                                  {"Content-Type":"application/json","X-AHA-Request":"1"})
+        return status,json.loads(body)
+
+    def test_memory_session_isolation_and_corrections(self):
+        one=self.memory("open")[1]["session"]
+        two=self.memory("open")[1]["session"]
+        fields={"subject":"koppen","field":"farge"}
+        self.assertEqual(self.memory("save",one,**fields,value="rød",source_excerpt="rød",
+                                     confirmed=False,replace=False)[0],400)
+        self.assertEqual(self.memory("save",one,**fields,value="rød",source_excerpt="rød",
+                                     confirmed=True,replace=False)[1]["status"],"remembered")
+        self.assertEqual(self.memory("recall",two,**fields,when="current")[1]["status"],"not_found")
+        self.assertEqual(self.memory("save",one,**fields,value="blå",source_excerpt="blå",
+                                     confirmed=True,replace=True)[1]["status"],"corrected")
+        self.assertEqual(self.memory("recall",one,**fields,when="original")[1]["value"],"rød")
+        self.assertEqual(self.memory("recall",one,**fields,when="current")[1]["value"],"blå")
+        self.assertEqual(self.memory("forget",one,**fields,confirmed=False)[0],400)
+        self.assertEqual(self.memory("forget",one,**fields,confirmed=True)[1]["entries"],2)
+        self.assertEqual(self.memory("history",one,**fields)[1]["events"],[])
+        self.assertEqual(self.memory("close",one)[1]["status"],"closed")
+        self.assertEqual(self.memory("recall",one,**fields,when="current")[1]["status"],"session_missing")
+
+    def test_memory_requires_same_origin_and_post(self):
+        self.assertEqual(self.request("GET","/api/memory")[0],404)
+        self.assertEqual(self.request("POST","/api/memory","{}",{"Content-Type":"application/json"})[0],403)
+        self.assertEqual(self.request("POST","/api/memory",'{"action":"open"}',
+            {"Content-Type":"application/json","X-AHA-Request":"1","Origin":"https://external.invalid"})[0],403)
+
+    def test_memory_idle_expiry(self):
+        from memory_sessions import MemorySessions,IDLE_SECONDS
+        clock=[0]
+        sessions=MemorySessions(clock=lambda:clock[0])
+        token=sessions.operate({"action":"open"})["session"]
+        clock[0]=IDLE_SECONDS
+        self.assertEqual(sessions.operate({"action":"close","session":token})["status"],"session_missing")
+
 
 if __name__=="__main__":
     unittest.main()

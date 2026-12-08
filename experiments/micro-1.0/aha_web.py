@@ -6,6 +6,7 @@ from pathlib import Path
 
 from aha_assistant import ask, load_index
 from role_find import topic_terms
+from memory_sessions import MemorySessions
 
 STATIC=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),
@@ -16,6 +17,7 @@ MAX_BODY=16384
 
 def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None):
     _,mode=load_index(root,corpus_id,allow_demo)
+    sessions=MemorySessions()
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -64,7 +66,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
         def do_POST(self):
             if not self.trusted() or self.headers.get("X-AHA-Request")!="1":
                 return self.reply(403,{"error":"Kun lokal tilgang."})
-            if self.path!="/api/ask":
+            if self.path not in ("/api/ask","/api/memory"):
                 return self.reply(404,{"error":"Siden finnes ikke."})
             if self.headers.get_content_type()!="application/json" or self.headers.get("Transfer-Encoding"):
                 return self.reply(415,{"error":"JSON kreves."})
@@ -73,6 +75,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 if not 1<=size<=MAX_BODY:
                     return self.reply(413,{"error":"For stor eller tom forespørsel."})
                 data=json.loads(self.rfile.read(size))
+                if self.path=="/api/memory":
+                    return self.reply(200,sessions.operate(data))
                 if not isinstance(data,dict) or set(data)-{"question","draft","topic"}:
                     raise ValueError()
                 question=data.get("question")
@@ -83,7 +87,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                     raise ValueError()
                 topic_terms(topic)
             except (ValueError,UnicodeError):
-                return self.reply(400,{"error":"Ugyldig spørsmål eller innstilling."})
+                return self.reply(400,{"error":"Ugyldig forespørsel eller manglende bekreftelse."})
             try:
                 result=ask(root,corpus_id,question,allow_demo,
                            predict=predict if draft else None,token_budget=budget,topic=topic)
