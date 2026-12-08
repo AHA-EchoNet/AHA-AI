@@ -13,6 +13,7 @@ function render(result,target){
   if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
   target.append(node("p",result.message));
   if(result.status==="routing_guidance"&&result.intent?.route==="memory_confirm"){
+    target.closest(".turn").classList.add("memory-suggestion");
     const choice=node("button","Hent fra samtalehukommelsen");choice.type="button";
     choice.addEventListener("click",async()=>{
       if(!memorySession){memoryResult.textContent="Start en hukommelsesøkt først.";$("memory-panel").scrollIntoView();return;}
@@ -96,7 +97,7 @@ async function memoryRequest(data){
   return result;
 }
 function purgeMemoryTurns(){
-  for(const turn of conversation.querySelectorAll(".memory-turn"))turn.remove();
+  for(const turn of conversation.querySelectorAll(".memory-turn,.memory-suggestion"))turn.remove();
 }
 function resetMemory(){
   purgeMemoryTurns();
