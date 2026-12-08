@@ -1,0 +1,36 @@
+{
+  "format": "aha-library-source-snapshot-v1",
+  "repository": "EchoNetAHA/AHA-EchoNet",
+  "revision": "007f27cccf76a4a9aff5c49681a944009798c6d0",
+  "tree": "a0c9fb851c16b72c2162d825810de9752b9ef5a8",
+  "libraries": [
+    {
+      "adapter": "language",
+      "path": "knowledge/sprakbibliotek/intake.nb.json",
+      "git_blob": "9afc9982933396aae2dad98088cb155acfc9bcda",
+      "entries": 1170,
+      "editorial_status": {
+        "kildekontrollert": 700,
+        "kandidat": 470
+      },
+      "verified_https_source": 700,
+      "queued_for_review": 700,
+      "editorial_and_source_ready": 700
+    },
+    {
+      "adapter": "idiom",
+      "path": "knowledge/klisjebibliotek/nb.json",
+      "git_blob": "b42723405ef372c0be3f1ae58e6a35400f3433a0",
+      "entries": 1005,
+      "editorial_status": {
+        "utkast": 1005
+      },
+      "verified_https_source": 842,
+      "verified_meaning_source": 438,
+      "queued_for_review": 438,
+      "editorial_and_source_ready": 0
+    }
+  ],
+  "training_approved": 0,
+  "notes": "Metadata-only inspection. Git blob IDs are not SHA-256 review digests. Source support counts use metadata, not independent review of cited sites. No content imported."
+}
