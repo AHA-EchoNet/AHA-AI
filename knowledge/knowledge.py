@@ -33,7 +33,12 @@ def normalize(row):
         raise ValueError('Unsupported kind or language')
     title = clean(row['title']); content = row['content']
     qa = None
-    if kind == 'language':
+    if kind == 'language' and content.get('format') == 'definition':
+        if 'translation' in content or 'target_language' in content:
+            raise ValueError('Definition must not be mixed with translation')
+        term, definition = clean(content['term']), clean(content['definition'])
+        body = f'{term} ({language}): {definition}'
+    elif kind == 'language':
         target_language = content['target_language']
         if not LANG.fullmatch(target_language): raise ValueError('Invalid target language')
         term, translation = clean(content['term']), clean(content['translation'])
