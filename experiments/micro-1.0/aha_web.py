@@ -7,6 +7,7 @@ from pathlib import Path
 from aha_assistant import ask, load_index
 from role_find import topic_terms
 from memory_sessions import MemorySessions
+from intent_router import classify, guidance
 
 STATIC=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),
@@ -92,6 +93,9 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                         or type(draft) is not bool or (draft and predict is None)):
                     raise ValueError()
                 topic_terms(topic)
+                intent=classify(question,draft)
+                if intent["route"] not in ("knowledge","knowledge_with_draft"):
+                    return self.reply(200,guidance(intent))
             except (ValueError,UnicodeError):
                 return self.reply(400,{"error":"Ugyldig forespørsel eller manglende bekreftelse."})
             try:
@@ -100,7 +104,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             except Exception:
                 # Do not expose filesystem paths, raw source data or stack traces.
                 return self.reply(503,{"error":"Kunnskapsmotoren kunne ikke behandle spørsmålet."})
-            self.reply(200,result)
+            self.reply(200,{**result,"intent":intent})
 
     return HTTPServer(("127.0.0.1",port),Handler)
 

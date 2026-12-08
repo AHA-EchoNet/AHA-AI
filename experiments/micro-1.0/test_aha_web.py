@@ -161,6 +161,24 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.post({"memory_query":{"session":token,"subject":"x","field":"y","when":"current"}},
                                    {"Origin":"https://external.invalid"})[0],403)
 
+    def test_intent_memory_suggestion_does_not_read(self):
+        from unittest.mock import patch
+        with patch("aha_web.ask",side_effect=AssertionError("Unexpected retrieval")) as ask, \
+             patch("memory_sessions.MemorySessions.answer",side_effect=AssertionError("Unexpected recall")) as recall:
+            for text,route in [("Hva husker du om «koppen»: «farge»?","memory_confirm"),
+                               ("Glem koppen","memory_clarify"),
+                               ("Skriv et utkast til en novelle","draft_opt_in")]:
+                status,_,body=self.post({"question":text})
+                self.assertEqual(status,200)
+                result=json.loads(body)
+                self.assertEqual(result["intent"]["route"],route)
+                self.assertIsNone(result["answer"])
+                self.assertEqual(result["evidence"],[])
+            ask.assert_not_called()
+            recall.assert_not_called()
+        result=json.loads(self.post({"question":self.title})[2])
+        self.assertEqual(result["intent"]["route"],"knowledge")
+
 
 if __name__=="__main__":
     unittest.main()

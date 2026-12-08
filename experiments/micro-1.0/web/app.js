@@ -12,6 +12,13 @@ function render(result,target){
   target.replaceChildren();
   if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
   target.append(node("p",result.message));
+  if(result.status==="routing_guidance"&&result.intent?.route==="memory_confirm"){
+    const choice=node("button","Hent fra samtalehukommelsen");choice.type="button";
+    choice.addEventListener("click",async()=>{
+      if(!memorySession){memoryResult.textContent="Start en hukommelsesøkt først.";$("memory-panel").scrollIntoView();return;}
+      await askMemory(result.intent.when,result.intent.subject,result.intent.field);
+    });target.append(choice);
+  }
   if(result.grounded?.candidates?.length){
     const list=node("ul",undefined,"candidate-sources");
     for(const candidate of result.grounded.candidates) list.append(node("li",candidate.title));
@@ -173,9 +180,9 @@ for(const button of document.querySelectorAll("[data-memory]")){
 }
 
 
-async function askMemory(when){
+async function askMemory(when,selectedSubject=null,selectedField=null){
   if(!ready||busy||memoryBusy||!memorySession)return;
-  const subject=$("memory-subject").value.trim(),field=$("memory-field").value.trim();
+  const subject=selectedSubject??$("memory-subject").value.trim(),field=selectedField??$("memory-field").value.trim();
   if(!subject||!field){memoryResult.textContent="Velg emne og egenskap først.";return;}
   memoryBusy=true;busy=true;send.disabled=true;$("clear").disabled=true;
   const turn=node("article",undefined,"turn memory-turn"),reply=node("div",undefined,"response");
