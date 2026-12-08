@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import aha_language
+import aha_idiom
 import aha_writing
 import historygo_text
 import historygo_quiz
@@ -13,6 +14,7 @@ from freeze_corpus import freeze
 
 ADAPTERS = {
     "language": ("EchoNetAHA/AHA-EchoNet", aha_language.export, "entries", None),
+    "idiom": ("EchoNetAHA/AHA-EchoNet", aha_idiom.export, "entries", None),
     "writing": ("Paradispartiet/Skrivekunstakademiet", aha_writing.export, "passages", None),
     "place": ("Paradispartiet/History-Go", historygo_text.export, "records", "place"),
     "fagverk": ("Paradispartiet/History-Go", historygo_text.export, "records", "fagverk"),
@@ -34,6 +36,8 @@ def source_identity(kind, repo, revision, path):
         raise ValueError("Invalid source path")
     if kind=="language":
         valid=path==aha_language.PATH
+    elif kind=="idiom":
+        valid=path==aha_idiom.PATH
     elif kind=="writing":
         valid=aha_writing.source_path(path)
     else:
@@ -80,6 +84,13 @@ def prepare(raw,kind,repo,revision,path):
                 seen.add(key)
                 if row["status"]=="kildekontrollert" and aha_language.verified_sources(row):
                     entries[key]=pending()
+                else:
+                    excluded+=1
+        elif kind=="idiom":
+            for key,row in aha_idiom.candidates(doc).items():
+                if aha_idiom.meaning_sources(row):
+                    entries[key]={**pending(),"meaning_reviewed":False,
+                                  "editorial_status":row["status"]}
                 else:
                     excluded+=1
         else:
