@@ -29,6 +29,9 @@ jobs:
           python experiments/micro-1.0/train.py /tmp/aha-corpus /tmp/aha-tokenizer.json --out /tmp/aha-run --steps 25 --batch 4 --allow-demo
       - run: python experiments/micro-1.0/generate.py /tmp/aha-run/micro.pt /tmp/aha-tokenizer.json --prompt "Hva er historie?" --prompt "Det norske språket" --count 40 --out /tmp/aha-run/samples.json
       - run: python experiments/micro-1.0/evaluate.py /tmp/aha-corpus /tmp/aha-run/micro.pt /tmp/aha-tokenizer.json --out /tmp/aha-run/exam-report.json --allow-demo
+      - name: Source-first assistant smoke
+        run: |
+          python experiments/micro-1.0/aha_assistant.py /tmp/aha-corpus "$(cat /tmp/aha-corpus/manifest.sha256)" "Hva er fotosyntese?" --allow-demo
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-micro-report

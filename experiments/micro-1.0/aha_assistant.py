@@ -1,0 +1,118 @@
+"""Source-first AHA query interface. Unverified model text is never an answer."""
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
+from knowledge import citations, tokens
+
+INDEX = "retrieval/search.jsonl"
+STOP = set("hva hvem hvor hvordan hvorfor hvilken hvilket hvilke når er var har hadde kan skal vil og eller i på av til fra for om en ei et den det de som med jeg du meg deg seg sin sitt dette denne fortell forklar betyr ligger".split())
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def load_index(root, corpus_id, allow_demo=False):
+    root=Path(root)
+    raw=(root/"manifest.json").read_bytes()
+    if sha(raw)!=corpus_id or (root/"manifest.sha256").read_text().strip()!=corpus_id:
+        raise ValueError("Retrieval corpus checksum mismatch")
+    m=json.loads(raw)
+    if m["format"]!="aha-corpus-v1" or (m["mode"]!="reviewed" and not (allow_demo and m["mode"]=="demo")):
+        raise ValueError("Reviewed corpus required; demo requires explicit opt-in")
+    data=(root/INDEX).read_bytes()
+    info=m["files"][INDEX]
+    if sha(data)!=info["sha256"] or len(data)!=info["bytes"]:
+        raise ValueError("Retrieval index checksum mismatch")
+    rows=[json.loads(line) for line in data.splitlines() if line.strip()]
+    seen=set()
+    for r in rows:
+        if r["split"]!="train" or r["kind"] not in ("language","writing","subject","place") or r["id"] in seen:
+            raise ValueError("Ineligible retrieval row")
+        seen.add(r["id"])
+    return rows,m["mode"]
+
+
+def retrieve(rows, question, limit=3):
+    if not isinstance(question,str) or not question.strip() or len(question)>2000:
+        raise ValueError("Question must contain 1..2000 characters")
+    if type(limit) is not int or not 1<=limit<=10:
+        raise ValueError("Limit must be 1..10")
+    terms=tokens(question)-STOP
+    if not terms:
+        return []
+    ranked=[]
+    for r in rows:
+        title=tokens(r["title"])-STOP
+        body=tokens(r["text"])-STOP
+        overlap=terms & (title|body)
+        # Conservative lexical baseline: at least half of the content terms.
+        if not overlap or 2*len(overlap)<len(terms):
+            continue
+        score=3*len(terms&title)+len(terms&body)
+        ranked.append((score,r,overlap))
+    return [{"record_id":r["id"],"title":r["title"],"kind":r["kind"],
+             "quote":r["text"],"score":score,"matched_terms":sorted(overlap),
+             "citations":[{"url":e["source"]["url"],"revision":e["source"]["revision"],
+                           **({"origin":e["origin"]} if "origin" in e else {})}
+                          for e in citations(r)]}
+            for score,r,overlap in sorted(ranked,key=lambda x:(-x[0],x[1]["id"]))[:limit]]
+
+
+def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, token_budget=None):
+    rows,mode=load_index(root,corpus_id,allow_demo)
+    evidence=retrieve(rows,question,limit)
+    result={"question":question,"corpus_id":corpus_id,"corpus_mode":mode,
+            "status":"sources_found" if evidence else "no_relevant_source",
+            "answer":None,"evidence":evidence,
+            "message":("Her er mulige relevante kildeutdrag. De er ikke et verifisert svar."
+                       if evidence else "Jeg fant ingen tilstrekkelig relevant kilde.")}
+    if predict is not None and evidence:
+        # A draft is a separately labeled experiment, not a sourced assertion.
+        prompt=f"Kilde:\n{evidence[0]['quote']}\nSpørsmål: {question}\nSvar:"
+        if token_budget is None or not token_budget(prompt):
+            result["experimental_generation"]={"status":"context_too_long"}
+        else:
+            sample=predict(prompt)
+            result["experimental_generation"]={"status":"unverified",
+                "text":sample["continuation"],"valid_utf8":sample["valid_utf8"],
+                "warning":"Modelltekst er ikke faktasjekket og kan være feil."}
+    return result
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("corpus",type=Path)
+    p.add_argument("corpus_id")
+    p.add_argument("question")
+    p.add_argument("--allow-demo",action="store_true")
+    p.add_argument("--checkpoint",type=Path)
+    p.add_argument("--tokenizer",type=Path)
+    p.add_argument("--experimental-draft",action="store_true")
+    a=p.parse_args()
+    predict=budget=None
+    if a.experimental_draft:
+        if not a.checkpoint or not a.tokenizer:
+            p.error("Experimental draft requires checkpoint and tokenizer")
+        import torch
+        from generate import open_model,generate
+        torch.set_num_threads(2)
+        model,tok,meta=open_model(a.checkpoint,a.tokenizer)
+        if meta["corpus_id"]!=a.corpus_id:
+            p.error("Model and source corpus do not match")
+        if meta["mode"]!="reviewed" and not a.allow_demo:
+            p.error("Synthetic model requires --allow-demo")
+        budget=lambda prompt:1+len(tok.encode(prompt))+16<=model.config["block"]
+        predict=lambda prompt:generate(model,tok,prompt,count=16,temperature=0)
+    elif a.checkpoint or a.tokenizer:
+        p.error("Model files require --experimental-draft")
+    print(json.dumps(ask(a.corpus,a.corpus_id,a.question,a.allow_demo,
+                         predict=predict,token_budget=budget),ensure_ascii=False,indent=2))
+
+
+if __name__=="__main__":
+    main()
