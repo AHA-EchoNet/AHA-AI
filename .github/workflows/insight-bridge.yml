@@ -35,4 +35,11 @@ jobs:
       - name: Verify and test existing modules without production calls
         run: |
           test "$(git -C upstream-insight rev-parse HEAD)" = "007f27cccf76a4a9aff5c49681a944009798c6d0"
-          AHA_UPSTREAM_ROOT="$PWD/upstream-insight" node --test experiments/insight-bridge/insight-bridge.test.cjs
+          AHA_UPSTREAM_ROOT="$PWD/upstream-insight" node --test experiments/insight-bridge/*.test.cjs
+          node experiments/insight-bridge/cross-domain-fixture.cjs >/tmp/aha-cross-domain-fixture.json
+          node experiments/insight-bridge/cross-domain.cjs "$PWD/upstream-insight" /tmp/aha-cross-domain-fixture.json >/tmp/aha-cross-domain-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-cross-domain-synthetic-report
+          path: /tmp/aha-cross-domain-report.json
+          retention-days: 14
