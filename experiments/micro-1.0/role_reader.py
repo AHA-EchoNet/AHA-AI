@@ -18,6 +18,7 @@ from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "knowledge"))
 from aha_tokenizer import BOS, EOS, PAD, Tokenizer, learn
+from role_evidence import source_answer
 
 TAG = re.compile(r"\[([po]):([^\[\]]+)\]")
 LEXEME = re.compile(r"[^\W\d_]+|[^\s]", re.UNICODE)
@@ -276,14 +277,19 @@ def main():
     ask.add_argument("--scene",required=True)
     ask.add_argument("--question",required=True)
     ask.add_argument("--role",choices=("person","object"),required=True)
+    evidence=sub.add_parser("evidence")
+    evidence.add_argument("--scene",required=True)
+    evidence.add_argument("--question",required=True)
     a=p.parse_args()
     if a.command=="train":
         report = train_experiment(a.out,a.steps,a.seed)
     elif a.command=="evaluate":
         report = test_experiment(a.checkpoint_dir,a.split)
-    else:
+    elif a.command=="ask":
         report = select_span(a.checkpoint_dir,a.scene,a.question,
                              "p" if a.role=="person" else "o")
+    else:
+        report = source_answer(a.scene,a.question)
     print(json.dumps(report,indent=2,ensure_ascii=False))
 
 

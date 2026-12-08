@@ -39,3 +39,10 @@ project content, pretrained model weights or service is used. Local weights
 are not part of this draft. Before connecting the reader to AHA sources,
 check the corpus rights and test candidate extraction on actual source
 passages; this experiment assumes those spans are given.
+
+## Source-only answers
+
+For the supported two-sentence format, the separate
+[source evidence path](ROLE_EVIDENCE.md) can return the exact supporting
+sentence or decline to answer. It does not use this model's weights or treat
+a forced model choice as evidence.
