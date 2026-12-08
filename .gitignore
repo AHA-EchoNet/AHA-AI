@@ -1,0 +1,8 @@
+# Local model and dataset artifacts
+__pycache__/
+*.pyc
+*.pt
+*.safetensors
+/knowledge/run-*/
+/knowledge/corpus-*/
+/knowledge/reviewed*.jsonl
