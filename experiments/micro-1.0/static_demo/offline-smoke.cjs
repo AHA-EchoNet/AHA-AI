@@ -12,10 +12,13 @@ if(!file||!["chromium","webkit"].includes(engine)||!shots)throw Error("Usage: FI
     const checks=[];
     fs.mkdirSync(shots,{recursive:true});
     for(const [width,height] of [[390,844],[820,1180],[1180,820]]){
-      const context=await browser.newContext({viewport:{width,height},hasTouch:true,offline:true});
+      const context=await browser.newContext({viewport:{width,height},hasTouch:true});
       const page=await context.newPage(), errors=[],remote=[];
       page.on("pageerror",e=>errors.push(String(e)));
       page.on("request",req=>{if(/^https?:/i.test(req.url()))remote.push(req.url());});
+      // WebKit rejects local navigation in simulated offline mode. Block all
+      // HTTP(S) traffic explicitly instead; retain a real file:// navigation.
+      await context.route(/^https?:\/\//i,route=>route.abort());
       await page.goto(pathToFileURL(path.resolve(file)).href);
       assert.match(await page.title(),/3.0 Alpha/);
       assert.equal(await page.locator("#send").isEnabled(),true);
@@ -33,7 +36,7 @@ if(!file||!["chromium","webkit"].includes(engine)||!shots)throw Error("Usage: FI
       assert.deepEqual(remote,[]);
       await page.screenshot({path:path.join(shots,"offline-"+engine+"-"+width+"x"+height+".png"),fullPage:true});
       await context.close();
-      checks.push({width,height,file_url:true,offline:true,grounded:true,study:true,no_external_requests:true});
+      checks.push({width,height,file_url:true,http_blocked:true,grounded:true,study:true,no_external_requests:true});
     }
     fs.writeFileSync(path.join(shots,"offline-report.json"),JSON.stringify({engine,checks},null,2)+"\n");
     console.log(JSON.stringify({engine,checks}));

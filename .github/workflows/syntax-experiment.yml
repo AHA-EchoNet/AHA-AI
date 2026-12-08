@@ -1,0 +1,36 @@
+name: AHA syntax composition experiment
+on:
+  push:
+    paths:
+      - 'knowledge/norwegian_syntax.py'
+      - 'knowledge/test_norwegian_syntax.py'
+      - '.github/workflows/syntax-experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          python knowledge/norwegian_syntax.py --out /tmp/aha-syntax.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/aha-syntax.jsonl --out /tmp/aha-syntax --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-syntax --out /tmp/aha-syntax-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/train.py /tmp/aha-syntax /tmp/aha-syntax-tokenizer.json --out /tmp/aha-syntax-baseline --steps 300 --batch 8 --preset wide-long --allow-demo
+          python experiments/micro-1.0/grammar_validation.py /tmp/aha-syntax /tmp/aha-syntax-baseline/micro-best.pt /tmp/aha-syntax-tokenizer.json --out /tmp/aha-syntax-baseline/grammar-report.json
+          python experiments/micro-1.0/answer_grammar.py /tmp/aha-syntax /tmp/aha-syntax-tokenizer.json --out /tmp/aha-syntax-answer --baseline /tmp/aha-syntax-baseline/grammar-report.json --steps 300
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-syntax-composition-report
+          path: |
+            /tmp/aha-syntax-baseline/report.json
+            /tmp/aha-syntax-baseline/grammar-report.json
+            /tmp/aha-syntax-answer/answer-report.json
+            /tmp/aha-syntax-answer/comparison.json
+          retention-days: 14
