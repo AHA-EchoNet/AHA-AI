@@ -1,0 +1,93 @@
+{
+  "format": "aha-source-inventory-v1",
+  "date": "2026-12-08",
+  "scope": "Pinned Git tree metadata and two register JSON inspections; no approvals or source text",
+  "sources": [
+    {
+      "repo": "Paradispartiet/History-Go",
+      "revision": "ccf0d3a93ca45c78f82b599d57f801c9f744d48b",
+      "tree": "f583aa72425e1b84262b672f088ae595eb80360c",
+      "truncated": false,
+      "groups": {
+        "places": {
+          "files": 2131,
+          "bytes": 19163510
+        },
+        "fagverk": {
+          "files": 1860,
+          "bytes": 28017311
+        },
+        "quiz": {
+          "files": 882,
+          "bytes": 38037170
+        },
+        "quizcards": {
+          "files": 140,
+          "bytes": 6001781
+        }
+      }
+    },
+    {
+      "repo": "EchoNetAHA/AHA-EchoNet",
+      "revision": "a7028ea78508f0caaa159592fc01ab90c65ded91",
+      "tree": "df7b5d12b3c35b2d6c8c61b77a574b89026f7ef3",
+      "truncated": false,
+      "groups": {
+        "sprakbibliotek": {
+          "files": 2,
+          "bytes": 1255028
+        },
+        "klisjebibliotek": {
+          "files": 10,
+          "bytes": 1162651
+        }
+      },
+      "registers": {
+        "sprakbibliotek": {
+          "path": "knowledge/sprakbibliotek/intake.nb.json",
+          "entries": 1170,
+          "source_checked": 650,
+          "candidate": 520
+        },
+        "klisjebibliotek": {
+          "path": "knowledge/klisjebibliotek/nb.json",
+          "entries": 1005,
+          "draft": 1005
+        }
+      }
+    },
+    {
+      "repo": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "tree": "62ad9600d86d71980170932c572a3239015e45b6",
+      "truncated": false,
+      "groups": {
+        "avistegning": {
+          "files": 21,
+          "bytes": 86816
+        },
+        "historieskriving": {
+          "files": 6,
+          "bytes": 20229
+        },
+        "journalistikk": {
+          "files": 6,
+          "bytes": 18050
+        },
+        "klisjefangeriet": {
+          "files": 1,
+          "bytes": 5203
+        },
+        "retorikk": {
+          "files": 5,
+          "bytes": 17864
+        },
+        "skrivekunst": {
+          "files": 4,
+          "bytes": 14652
+        }
+      }
+    }
+  ],
+  "production_records_imported": 0
+}
