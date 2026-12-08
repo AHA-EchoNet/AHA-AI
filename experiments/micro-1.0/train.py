@@ -18,6 +18,12 @@ from knowledge import quiz_parts
 PROMPT_BOUNDARY = "prompt-boundary-v1"
 WHOLE_TEXT = "whole-text-v1"
 
+PRESETS = {
+    "small": dict(block=64, width=64, heads=4, layers=2),
+    "wide": dict(block=64, width=128, heads=4, layers=4),
+    "wide-long": dict(block=128, width=128, heads=4, layers=4),
+}
+
 
 def training_parts(row, quiz_tokenization):
     if row["kind"] != "quiz" or quiz_tokenization == WHOLE_TEXT:
@@ -102,7 +108,9 @@ def evaluate(model, rows, batch_size):
 
 
 def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_demo=False,
-          validation_interval=25, quiz_tokenization=PROMPT_BOUNDARY):
+          validation_interval=25, quiz_tokenization=PROMPT_BOUNDARY, preset="small"):
+    if preset not in PRESETS:
+        raise ValueError("Unknown model preset")
     if steps < 1 or batch_size < 1:
         raise ValueError("Positive steps and batch size required")
     if type(validation_interval) is not int or validation_interval < 1:
@@ -122,7 +130,7 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
     torch.manual_seed(seed)
     torch.set_num_threads(2)
     rng = random.Random(seed)
-    model = Micro(tok.vocab_size)
+    model = Micro(tok.vocab_size, **PRESETS[preset])
     block = model.config["block"]
     tr, va = (windows((training_parts(row,quiz_tokenization) for row in rows),tok,block)
               for rows in (train_rows,val_rows))
@@ -186,7 +194,7 @@ def train(root, tokenizer_path, out, steps=100, batch_size=8, seed=42, allow_dem
     report = {"mode":mode,"corpus_id":corpus_id,"tokenizer_sha256":tokenizer_sha,
               "checkpoint_sha256":hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
               "best_checkpoint_sha256":hashlib.sha256(best_checkpoint.read_bytes()).hexdigest(),
-              "config":model.config,"parameters":sum(p.numel() for p in model.parameters()),
+              "preset":preset,"config":model.config,"parameters":sum(p.numel() for p in model.parameters()),
               "training_records":len(train_rows),"validation_records":len(val_rows),
               "quiz_tokenization":quiz_tokenization,
               "train_windows":len(tr),"validation_windows":len(va),
@@ -211,10 +219,11 @@ def main():
     p.add_argument("--validation-interval",type=int,default=25)
     p.add_argument("--quiz-tokenization",choices=(PROMPT_BOUNDARY,WHOLE_TEXT),
                    default=PROMPT_BOUNDARY)
+    p.add_argument("--preset",choices=tuple(PRESETS),default="small")
     p.add_argument("--allow-demo",action="store_true")
     a=p.parse_args()
     print(json.dumps(train(a.corpus,a.tokenizer,a.out,a.steps,a.batch,a.seed,
-                           a.allow_demo,a.validation_interval,a.quiz_tokenization),indent=2))
+                           a.allow_demo,a.validation_interval,a.quiz_tokenization,a.preset),indent=2))
 
 
 if __name__=="__main__":

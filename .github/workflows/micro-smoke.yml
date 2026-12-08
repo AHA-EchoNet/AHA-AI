@@ -54,3 +54,11 @@ jobs:
             /tmp/aha-practice-run/samples.json
             /tmp/aha-practice-run/exam-report.json
           retention-days: 14
+
+      - name: Compare model capacity and context on validation only
+        run: python experiments/micro-1.0/compare_presets.py /tmp/aha-practice-corpus /tmp/aha-practice-tokenizer.json --out /tmp/aha-capacity --steps 150
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-capacity-comparison
+          path: /tmp/aha-capacity/comparison.json
+          retention-days: 14
