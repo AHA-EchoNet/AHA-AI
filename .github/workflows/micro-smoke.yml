@@ -80,3 +80,14 @@ jobs:
             /tmp/aha-grammar-run/report.json
             /tmp/aha-grammar-run/grammar-report.json
           retention-days: 14
+
+      - name: Compare answer-only objective on the same grammar validation set
+        run: |
+          python experiments/micro-1.0/answer_grammar.py /tmp/aha-grammar-corpus /tmp/aha-grammar-tokenizer.json --out /tmp/aha-answer-grammar --baseline /tmp/aha-grammar-run/grammar-report.json --steps 300
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-answer-grammar-comparison
+          path: |
+            /tmp/aha-answer-grammar/answer-report.json
+            /tmp/aha-answer-grammar/comparison.json
+          retention-days: 14
