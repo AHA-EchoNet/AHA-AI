@@ -1,4 +1,4 @@
-# AHA AI — 4.0 integrert alpha
+# AHA AI — 4.9 utviklingsalpha
 
 AHA AI utvikler en selvstendig norsk språkmodell og en kunnskapsmotor som bevarer kildene bak svarene. Dette er en teknisk alfaversjon med syntetiske demonstrasjonsdata, ikke en produksjonsklar chatbot.
 
@@ -21,11 +21,15 @@ AHA AI utvikler en selvstendig norsk språkmodell og en kunnskapsmotor som bevar
 | [Semantic Engine](knowledge/SEMANTIC_LINKS.md) | Faglige forbindelser med eksakt kildebelegg |
 | [Reasoning Engine](knowledge/STUDY_REASONING.md) | Avgrensede, dokumenterte læringsstier |
 | [AHA Micro](experiments/micro-1.0/BROWSER_MICRO.md) | Modell trent fra tilfeldige startvekter |
+| [Innsiktsmotor V2](experiments/insight-bridge/README.md) | Eksisterende AHA-moduler, syntetisk skrivebeskyttet integrasjon |
+| [Betinget resonnering](experiments/insight-bridge/CONDITIONAL_REASONING.md) | Eksplisitte premisser, separat strukturell kontroll |
 | [Memory Engine](knowledge/CONVERSATION_MEMORY.md) | Bekreftet økthukommelse, korrigering og sletting |
 | [Intent Engine](experiments/micro-1.0/INTENT_ROUTER.md) | Avgrenset spørsmålsruting, eksplisitt bekreftelse |
 | [Privat treningspilot](experiments/micro-1.0/REVIEWED_PILOT.md) | Klargjøring av trening på godkjent bokmålskorpus |
 
 ## Kvalitet
+
+[4.9 kvalitetsgjennomgang](knowledge/ALPHA_QUALITY_REVIEW.md): tekniske tester bestått, modellkvalitet utilstrekkelig for beta. Innsiktsmotoren V2 er gjenbrukt gjennom en separat [syntetisk testadapter](experiments/insight-bridge/README.md), ikke integrert i chatten ennå.
 
 Hold modellens egen kunnskap adskilt fra oppslag i kilder. Test på kunnskapsgrupper som ikke finnes i treningsdata eller oppslagsregister. Et kildeoppslag er ikke bevis for hva modellen har lært.
 
