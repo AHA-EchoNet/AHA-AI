@@ -13,4 +13,7 @@ AHA AI er et utviklingsprosjekt for en egen norsk språkmodell og en kunnskapsmo
 
 ## Status
 
-Dette er oppstarten av repositoriet. Tidligere lokale prototyper, modellvekter og læreinnhold er ikke lagt inn i denne commiten. Første mål er en liten, sporbar prøveimport med en test som fanger opp samme faktum på tvers av kilder. Import til trening og viderepublisering vurderes hver for seg.
+Prototypene er lagt inn som kildekode. Modellvekter og virkelig læreinnhold er ikke inkludert. Første mål er en liten, sporbar prøveimport. Import til trening og viderepublisering vurderes hver for seg.
+
+- [Kunnskapsmotor 0.3](knowledge/README.md): fem formater, syntetiske eksempler og kontroll av samme faktum på tvers av kilder.
+- [AHA Micro 0.1](experiments/micro-0.1/README.md) og [0.2](experiments/micro-0.2/README.md): opprinnelige treningseksperimenter.

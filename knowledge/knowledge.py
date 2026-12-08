@@ -1,0 +1,134 @@
+"""AHA Knowledge Engine: explicit, reviewed import of structured learning data."""
+import argparse
+import hashlib
+import json
+import re
+import unicodedata
+from pathlib import Path
+from collections import Counter
+from urllib.parse import urlparse
+
+KINDS = {'language', 'writing', 'subject', 'place', 'quiz'}
+LANG = re.compile(r'^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$')
+
+def clean(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError('Expected nonempty text')
+    return ' '.join(unicodedata.normalize('NFC', value).split())
+
+def fingerprint(value):
+    return hashlib.sha256(clean(value).casefold().encode()).hexdigest()
+
+def normalize(row):
+    if row.get('approved') is not True or row.get('public_content') is not True:
+        raise ValueError('Content needs explicit rights and privacy review')
+    source = row['source']
+    url = clean(source['url'])
+    parsed = urlparse(url)
+    if parsed.scheme != 'https' or not parsed.hostname:
+        raise ValueError('Source must have an HTTPS URL')
+    provenance = {k: clean(source[k]) for k in ('url', 'revision', 'rights', 'reviewer')}
+    kind = row['kind']; language = row['language']
+    if kind not in KINDS or not isinstance(language, str) or not LANG.fullmatch(language):
+        raise ValueError('Unsupported kind or language')
+    title = clean(row['title']); content = row['content']
+    qa = None
+    if kind == 'language':
+        target_language = content['target_language']
+        if not LANG.fullmatch(target_language): raise ValueError('Invalid target language')
+        term, translation = clean(content['term']), clean(content['translation'])
+        body = f'{term} ({language}) = {translation} ({target_language}).'
+        if content.get('example'): body += ' ' + clean(content['example'])
+    elif kind == 'quiz':
+        question, answer = clean(content['question']), clean(content['answer'])
+        explanation = clean(content['explanation'])
+        qa = {'question': question, 'answer': answer, 'explanation': explanation}
+        body = f'Sporsmal: {question}\nSvar: {answer}\nForklaring: {explanation}'
+        body = body.replace('Sporsmal:', 'Sp\u00f8rsm\u00e5l:', 1)
+    else:
+        body = clean(content['text'])
+    group = clean(row['group_id']).casefold()
+    fact_ids = row.get('canonical_fact_ids', [])
+    if not isinstance(fact_ids, list):
+        raise ValueError('canonical_fact_ids must be a list of reviewed IDs')
+    fact_ids = sorted({clean(fact_id) for fact_id in fact_ids})
+    if len(body) > 100000: raise ValueError('Split overly large documents before import')
+    return {'id': clean(row['id']), 'kind': kind, 'language': language, 'title': title,
+            'group_id': group, 'text': body, 'qa': qa, 'source': provenance,
+            **({'canonical_fact_ids': fact_ids} if fact_ids else {}),
+            'fingerprint': fingerprint(body)}
+
+def split_for(group):
+    bucket = int(hashlib.sha256(('aha-v1:' + group).encode()).hexdigest()[:8], 16) % 100
+    return 'test' if bucket < 10 else 'validation' if bucket < 20 else 'train'
+
+def read_jsonl(path):
+    with Path(path).open(encoding='utf-8') as handle:
+        for lineno, line in enumerate(handle, 1):
+            if line.strip():
+                try:
+                    row = json.loads(line)
+                    if not isinstance(row, dict): raise ValueError('Expected object')
+                    yield normalize(row)
+                except (ValueError, KeyError, TypeError, AttributeError) as e:
+                    raise ValueError(f'{path}:{lineno}: {e}') from e
+
+def build(paths, out):
+    # Fail closed before creating output files. Duplicate text across source groups
+    # must be resolved manually so related facts cannot cross the evaluation boundary.
+    records, ids, seen, fact_groups = [], set(), {}, {}
+    for path in paths:
+        for row in read_jsonl(path):
+            if row['id'] in ids: raise ValueError(f"Duplicate ID: {row['id']}")
+            ids.add(row['id'])
+            # Check before exact-text deduplication: a second source may add a
+            # verified fact ID even if the wording has already appeared.
+            for fact_id in row.get('canonical_fact_ids', []):
+                if fact_groups.setdefault(fact_id, row['group_id']) != row['group_id']:
+                    raise ValueError(f'Canonical fact in different groups: {fact_id}')
+            key = row['fingerprint']
+            if key in seen:
+                if seen[key] != row['group_id']: raise ValueError('Duplicate text in different groups')
+                continue
+            seen[key] = row['group_id']; row['split'] = split_for(row['group_id']); records.append(row)
+    if not records: raise ValueError('No reviewed records')
+    records.sort(key=lambda r:r['id'])
+    out = Path(out)
+    if out.exists(): raise ValueError('Output directory already exists; use a new directory')
+    out.mkdir(parents=True)
+    def write(name, rows):
+        (out / name).write_text(''.join(json.dumps(r, ensure_ascii=False, sort_keys=True)+'\n' for r in rows),encoding='utf-8')
+    for split in ('train','validation','test'):
+        write(split+'.jsonl', [r for r in records if r['split']==split])
+    write('search.jsonl', [r for r in records if r['split']=='train' and r['kind']!='quiz'])
+    write('exam.jsonl', [r for r in records if r['split']=='test' and r['qa']])
+    counts = dict(Counter(r['split'] for r in records))
+    report = {'records':len(records),'groups':len({r['group_id'] for r in records}),
+              'canonical_facts_checked':len(fact_groups),
+              'by_kind':dict(Counter(r['kind'] for r in records)), 'by_split':counts,
+              'duplicates_removed':len(ids)-len(records),
+              'search_records':sum(r['split']=='train' and r['kind']!='quiz' for r in records),
+              'exam_questions':sum(r['split']=='test' and r['qa'] is not None for r in records),
+              'warnings':[f'No records in {s}' for s in ('train','validation','test') if not counts.get(s)]}
+    (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    return report
+
+def tokens(text):
+    return set(re.findall(r'\w+', unicodedata.normalize('NFC',text).casefold()))
+
+def search(path, query, limit=5):
+    terms=tokens(query)
+    if not terms: return []
+    matches=[]
+    for line in Path(path).read_text(encoding='utf-8').splitlines():
+        r=json.loads(line)
+        score=2*len(terms & tokens(r['title']))+len(terms & tokens(r['text']))
+        if score: matches.append((score,r))
+    return [{'score':score,'title':r['title'],'text':r['text'],'source':r['source']} for score,r in sorted(matches,key=lambda p:(-p[0],p[1]['id']))[:limit]]
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(); sub=p.add_subparsers(dest='cmd',required=True)
+    b=sub.add_parser('build'); b.add_argument('inputs',nargs='+'); b.add_argument('--out',required=True)
+    s=sub.add_parser('search'); s.add_argument('index'); s.add_argument('query')
+    a=p.parse_args(); result=build(a.inputs,a.out) if a.cmd=='build' else search(a.index,a.query)
+    print(json.dumps(result,ensure_ascii=False,indent=2))
