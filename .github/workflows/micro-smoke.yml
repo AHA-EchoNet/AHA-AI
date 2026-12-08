@@ -27,8 +27,11 @@ jobs:
           python knowledge/freeze_corpus.py freeze knowledge/examples/demo.jsonl --out /tmp/aha-corpus --demo
           python knowledge/aha_tokenizer.py fit /tmp/aha-corpus --out /tmp/aha-tokenizer.json --vocab 512 --allow-demo
           python experiments/micro-1.0/train.py /tmp/aha-corpus /tmp/aha-tokenizer.json --out /tmp/aha-run --steps 25 --batch 4 --allow-demo
+      - run: python experiments/micro-1.0/generate.py /tmp/aha-run/micro.pt /tmp/aha-tokenizer.json --prompt "Hva er historie?" --prompt "Det norske språket" --count 40 --out /tmp/aha-run/samples.json
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-micro-report
-          path: /tmp/aha-run/report.json
+          path: |
+            /tmp/aha-run/report.json
+            /tmp/aha-run/samples.json
           retention-days: 14
