@@ -14,9 +14,6 @@ from norwegian_context import SEPARATOR
 
 BLOCK=256
 CLIPPED=128
-FILLER=(" Vinduet stod på gløtt. På gaten gikk folk forbi. "
-        "Klokken hang over døren. En rolig lyd kom fra gangen. "
-        "Senere ble lampen slått på. Utenfor beveget grenene seg.")
 
 
 def prompt_ids(row,tok):
@@ -27,14 +24,17 @@ def prompt_ids(row,tok):
         raise ValueError("Missing context delimiter")
     # Select filler length using only the common suffix, never the gold answer.
     filler=""
-    for _ in range(30):
+    sentences=(" Vinduet stod på gløtt.", " På gaten gikk folk forbi.",
+               " Klokken hang over døren.", " En rolig lyd kom fra gangen.",
+               " Senere ble lampen slått på.", " Utenfor beveget grenene seg.")
+    for i in range(80):
         suffix=filler+SEPARATOR+question
         if len(tok.encode(suffix))>=CLIPPED+16:
             ids=[BOS]+tok.encode(quiz_prompt(early+suffix))
             if len(ids)>BLOCK-16:
                 raise ValueError("Augmented question too long")
             return ids
-        filler+=FILLER
+        filler+=sentences[i%len(sentences)]
     raise ValueError("Could not construct long suffix")
 
 
