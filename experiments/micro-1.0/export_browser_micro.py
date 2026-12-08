@@ -65,7 +65,7 @@ def export(out, reference):
             "form-action 'none'","form-action 'none'; worker-src 'self'").replace(
             '<script src="./app.js" defer></script>',
             '<script src="./app.js" defer></script>\n<script src="./micro-ui.js" defer></script>')
-        html=html.replace("1.8 · Nettprototype","2.8 · Testversjon").replace("AHA AI · Nettprototype","AHA AI · 2.8 testversjon")
+        html=html.replace("3.0 Alpha · Kildedemo","3.0 Alpha · Modellprototype").replace("AHA AI · 3.0 Alpha kildedemo","AHA AI · 3.0 Alpha modellprototype")
         html=html.replace('<p class="footnote">Kun demodata · Ingen modellgenerering · Spørsmål sendes ikke til en server</p>',
             '<section id="micro-panel"><h2>Prøv AHA Micro</h2><p>Eksperimentell tekst fra egne modellvekter. Ikke et faktasvar.</p>'
             '<label for="micro-prompt">Tekststart</label><textarea id="micro-prompt" rows="2" maxlength="2000">På biblioteket</textarea>'

@@ -1,19 +1,30 @@
-# AHA AI
+# AHA AI — 3.0 Alpha
 
-AHA AI er et utviklingsprosjekt for en egen norsk språkmodell og en kunnskapsmotor som kan vise hvilke kilder et svar bygger på.
+AHA AI utvikler en selvstendig norsk språkmodell og en kunnskapsmotor som bevarer kildene bak svarene. Dette er en teknisk alfaversjon med syntetiske demonstrasjonsdata, ikke en produksjonsklar chatbot.
 
-- **AHA Knowledge Engine** skal koble sammen språklistene, Skrivekunstakademiet, Fagverket, PlaceCard og quizene. Hver oppføring skal beholde kilde, versjon og bruksrettigheter ved import.
-- **AHA Micro** er modellsporet: små, eksperimentelle språkmodeller som trenes fra tilfeldige startvekter, uten å bygge videre på en eksisterende språkmodell.
+## Prøv prototypen
 
-## To forskjellige tester
+- [Verifisert 2.9 modellpakke (ZIP)](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/48146043766/artifacts/16208682749) — pakk ut og start en lokal webserver.
+- [Kvalitetsrapport for 2.9](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/48146043766/artifacts/16207609867).
+- [Alpha-veiledning](experiments/micro-1.0/ALPHA.md) — bygg, lokal test, kjente begrensninger og iPad-sjekkliste.
+- [Siste automatiske bygg](https://github.com/AHA-EchoNet/AHA-AI/actions/workflows/static-demo.yml) — se etter vellykket release-gate før bruk. CI-artefakter er tidsbegrenset.
 
-**Uten kilder:** Mål hva modellen har lært. Hold hver testet kunnskapsgruppe utenfor både treningsdataene og oppslagsregisteret. Dersom samme faktum finnes i et stedskort og en quiz, må de ligge i samme gruppe før datasettet deles.
+## Systemet
 
-**Med kilder:** Mål hvor godt systemet finner og bruker kilder. Test med nye spørsmålsformuleringer, og kontroller at svaret viser til riktig kilde. Et godt oppslag er ikke i seg selv bevis på hva modellen har lært.
+| Komponent | Oppgave |
+|---|---|
+| [Knowledge Engine](knowledge/README.md) | Kildekontrollert import, frosne korpus og gruppedeling |
+| [Kildeimport](knowledge/SOURCE_REVIEW.md) | Syv adaptertyper, eksplisitt rettighetskontroll |
+| [Knowledge Graph](knowledge/KNOWLEDGE_GRAPH.md) | Dokumenterte metadataforbindelser |
+| [Semantic Engine](knowledge/SEMANTIC_LINKS.md) | Faglige forbindelser med eksakt kildebelegg |
+| [Reasoning Engine](knowledge/STUDY_REASONING.md) | Avgrensede, dokumenterte læringsstier |
+| [AHA Micro](experiments/micro-1.0/BROWSER_MICRO.md) | Modell trent fra tilfeldige startvekter |
+| [Privat treningspilot](experiments/micro-1.0/REVIEWED_PILOT.md) | Klargjøring av trening på godkjent bokmålskorpus |
 
-## Status
+## Kvalitet
 
-Prototypene er lagt inn som kildekode. Modellvekter og virkelig læreinnhold er ikke inkludert. Første mål er en liten, sporbar prøveimport. Import til trening og viderepublisering vurderes hver for seg.
+Hold modellens egen kunnskap adskilt fra oppslag i kilder. Test på kunnskapsgrupper som ikke finnes i treningsdata eller oppslagsregister. Et kildeoppslag er ikke bevis for hva modellen har lært.
 
-- [Kunnskapsmotor 0.3](knowledge/README.md): fem formater, syntetiske eksempler og kontroll av samme faktum på tvers av kilder.
-- [AHA Micro 0.1](experiments/micro-0.1/README.md) og [0.2](experiments/micro-0.2/README.md): opprinnelige treningseksperimenter.
+Produksjonskorpus, uavhengig slutteksamen, fysisk iPad-test og publiseringsgodkjenning gjenstår. Ingen modellvekter eller virkelig læreinnhold er sjekket inn. GitHub Pages er ikke aktivert.
+
+Tidligere eksperimenter: [Micro 0.1](experiments/micro-0.1/README.md), [Micro 0.2](experiments/micro-0.2/README.md).
