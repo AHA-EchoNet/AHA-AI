@@ -58,6 +58,7 @@ async function init(){
       "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":"Godkjent kildekorpus · lokal tilgang";
     $("draft-option").hidden=!info.draft_available;
     $("insight-panel").hidden=!info.insight_demo_available;
+    $("dialectical-panel").hidden=!info.insight_demo_available;
     $("reading-panel").hidden=!info.reading_demo_available;
     ready=true;send.disabled=false;
   }catch{$("mode").textContent="Kunnskapsmotoren er utilgjengelig.";}
@@ -67,7 +68,7 @@ $("clear").addEventListener("click",async()=>{
   busy=true;send.disabled=true;$("clear").disabled=true;
   try{
     if(!(await closeMemory()))return;
-    conversation.replaceChildren();$("insight-result").replaceChildren();
+    conversation.replaceChildren();$("insight-result").replaceChildren();resetDialectical();
     $("reading-result").replaceChildren();$("reading-source").value="";$("reading-question").value="";$("reading-mode").value="reference";
     question.value="";topic.value="";$("draft").checked=false;question.focus();
   }finally{busy=false;send.disabled=!ready;$("clear").disabled=false;}
@@ -312,4 +313,58 @@ $("reading-run").addEventListener("click",async()=>{
   }catch{readingResult.textContent="Leselab kunne ikke behandle forespørselen.";}
   finally{for(const id of controls)$(id).disabled=false;
     insightBusy=false;send.disabled=!ready;$("clear").disabled=false;}
+});
+
+let dialecticalData=null;
+function resetDialectical(){
+  dialecticalData=null;
+  $("dialectical-card").replaceChildren();$("dialectical-card").hidden=true;
+  $("dialectical-status").textContent="Prøv hvordan en ny tanke kan utfordre en tidligere innsikt.";
+  $("dialectical-run").hidden=false;
+}
+$("dialectical-run").addEventListener("click",async()=>{
+  if(!ready||busy||memoryBusy||insightBusy||$("dialectical-panel").hidden||dialecticalData)return;
+  insightBusy=true;send.disabled=true;$("clear").disabled=true;$("dialectical-run").disabled=true;
+  $("dialectical-status").textContent="Undersøker fiktiv ny kunnskap …";
+  try{
+    const res=await fetch("/api/insight-demo",{method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
+      body:JSON.stringify({action:"dialectical-preview"})});
+    const d=await res.json();
+    if(!res.ok||d.format!=="aha-dialectical-chat-demo-v1"||d.mode!=="synthetic"||d.reviewer!=="authored_demo"||
+       d.model_called!==false||d.truth_verified!==false||d.canonical_write!==false||d.persistent_write!==false||
+       d.discussion.trigger_ingest!==false||d.proposal.request_id!==d.discussion.request_id)throw Error();
+    dialecticalData=d;
+    const p=d.proposal,card=$("dialectical-card");
+    card.replaceChildren(node("p","Fiktivt innsiktsforslag · skrevet for demoen","memory-label"),
+      node("h3",p.contribution),node("p",p.open_question));
+    const actions=node("div",undefined,"actions");
+    const discuss=node("button","Tenk videre"),dismiss=node("button","Avvis");
+    discuss.type=dismiss.type="button";discuss.id="dialectical-discuss";dismiss.id="dialectical-dismiss";
+    discuss.addEventListener("click",()=>{
+      if(!dialecticalData||busy||memoryBusy||insightBusy)return;
+      const x=dialecticalData.discussion;
+      const turn=node("article",undefined,"turn dialectical-turn"),body=node("div",undefined,"response");
+      turn.append(node("p","Videre tenkning · fiktivt eksempel","memory-label"),body);
+      body.append(node("h3",x.proposal.contribution),node("p",x.conversation_goal));
+      for(const [label,side] of [["Tidligere innsikt",x.prior],["Ny kunnskap",x.incoming]]){
+        const section=node("details");section.append(node("summary",label),node("p",side.claim));
+        for(const e of side.evidence)section.append(node("p",e.quote,"memory-quote"));
+        body.append(section);
+      }
+      body.append(node("p",x.proposal.uncertainty,"footnote"),node("h3",x.question),
+        node("p","Dette er et åpent refleksjonsspørsmål. Ingen AI-samtale er startet automatisk.","footnote"));
+      conversation.append(turn);card.hidden=true;card.replaceChildren();
+      $("dialectical-status").textContent="Innsikten er åpnet i samtalen.";
+      turn.scrollIntoView({block:"nearest"});
+    });
+    dismiss.addEventListener("click",()=>{
+      if(!dialecticalData||busy||memoryBusy||insightBusy)return;
+      card.hidden=true;card.replaceChildren();
+      $("dialectical-status").textContent="Forslaget er avvist for denne økten.";
+    });
+    actions.append(discuss,dismiss);card.append(actions);card.hidden=false;
+    $("dialectical-run").hidden=true;$("dialectical-status").textContent="Ett forslag til videre tenkning";
+  }catch{$("dialectical-status").textContent="Innsiktsforslaget kunne ikke vises.";}
+  finally{insightBusy=false;send.disabled=!ready;$("clear").disabled=false;$("dialectical-run").disabled=false;}
 });

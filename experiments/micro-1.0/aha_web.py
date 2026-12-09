@@ -8,7 +8,7 @@ from aha_assistant import ask, load_index
 from role_find import topic_terms
 from memory_sessions import MemorySessions
 from intent_router import classify, guidance
-from insight_demo import load_preview
+from insight_demo import load_preview, load_dialectical_preview
 from reading_lab import read
 
 STATIC=Path(__file__).resolve().parent/"web"
@@ -89,10 +89,15 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                         return self.reply(404,{"error":"Leselab er ikke aktivert."})
                     return self.reply(200,read(data))
                 if self.path=="/api/insight-demo":
-                    if data!={"action":"preview"}:
+                    if data not in ({"action":"preview"},{"action":"dialectical-preview"}):
                         raise ValueError("Fixed synthetic preview only")
                     if insight_preview is None:
                         return self.reply(404,{"error":"Innsiktsdemo er ikke aktivert."})
+                    if data=={"action":"dialectical-preview"}:
+                        try:
+                            return self.reply(200,load_dialectical_preview(insight_demo_root))
+                        except Exception:
+                            return self.reply(503,{"error":"Innsiktsforslaget er utilgjengelig."})
                     return self.reply(200,insight_preview)
                 if self.path=="/api/memory":
                     return self.reply(200,sessions.operate(data))

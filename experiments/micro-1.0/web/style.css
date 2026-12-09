@@ -11,3 +11,14 @@ input[type=text]{display:block;margin:.4rem 0 1rem;width:100%;border:1px solid v
 #insight-panel{margin-top:2rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;min-width:0;overflow-wrap:anywhere}#insight-panel[hidden]{display:none}#insight-run{min-height:44px}.insight-hypothesis{border-top:1px solid var(--line);padding:.8rem 0}.insight-steps{padding-left:1.5rem}.insight-steps li{margin:.5rem 0}.insight-audit{color:var(--accent)}
 
 #reading-panel{margin-top:2rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;min-width:0}#reading-panel[hidden]{display:none}#reading-mode{display:block;max-width:100%;font:inherit;color:var(--text);background:var(--bg);padding:.6rem;margin:.4rem 0}#reading-example{margin-bottom:1rem}#reading-result{margin-top:1rem;overflow-wrap:anywhere}#reading-run{min-height:44px}
+
+#dialectical-panel{margin:1.5rem 0;padding:.9rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#dialectical-panel[hidden],#dialectical-card[hidden],#dialectical-run[hidden]{display:none}
+.insight-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.insight-heading h2{font-size:1rem;margin:0;color:var(--accent)}
+#dialectical-status{font-size:.9rem;color:var(--muted);margin:.5rem 0}
+#dialectical-card h3{font-size:1.15rem;line-height:1.4;margin:.5rem 0}
+#dialectical-panel button{min-height:44px}
+#dialectical-discuss{color:var(--accent);font-weight:600}
+.dialectical-turn details{margin:.75rem 0;border-bottom:1px solid var(--line);padding:.5rem 0}
+.dialectical-turn summary{cursor:pointer;color:var(--accent);font-weight:600}

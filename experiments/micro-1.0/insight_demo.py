@@ -20,3 +20,20 @@ def load_preview(upstream):
             or data["reasoning"]["truth"] is not None):
         raise ValueError("Invalid synthetic preview")
     return data
+
+def load_dialectical_preview(upstream):
+    script = SCRIPT.with_name("dialectical-chat-demo.cjs")
+    result = subprocess.run(["node", str(script), str(Path(upstream).resolve())],
+                            capture_output=True, check=True, timeout=20)
+    if len(result.stdout) > 65536:
+        raise ValueError("Dialectical preview too large")
+    data = json.loads(result.stdout)
+    if (data.get("format") != "aha-dialectical-chat-demo-v1"
+            or data.get("mode") != "synthetic" or data.get("reviewer") != "authored_demo"
+            or any(data.get(k) is not False for k in
+                   ("model_called", "truth_verified", "canonical_write", "persistent_write"))
+            or data["proposal"]["semantic_value_verified"] is not False
+            or data["discussion"]["trigger_ingest"] is not False
+            or data["discussion"]["request_id"] != data["proposal"]["request_id"]):
+        raise ValueError("Invalid dialectical preview")
+    return data
