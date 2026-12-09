@@ -7,6 +7,8 @@ on:
       - 'experiments/micro-1.0/reference_grammar.py'
       - 'experiments/micro-1.0/role_evidence.py'
       - 'experiments/micro-1.0/insight_demo.py'
+      - 'experiments/micro-1.0/dialectical_probe.py'
+      - 'experiments/micro-1.0/test_dialectical_probe.py'
       - 'experiments/insight-bridge/**'
       - 'experiments/micro-1.0/web/**'
       - 'experiments/micro-1.0/memory_sessions.py'
@@ -21,6 +23,8 @@ on:
       - 'experiments/micro-1.0/reference_grammar.py'
       - 'experiments/micro-1.0/role_evidence.py'
       - 'experiments/micro-1.0/insight_demo.py'
+      - 'experiments/micro-1.0/dialectical_probe.py'
+      - 'experiments/micro-1.0/test_dialectical_probe.py'
       - 'experiments/insight-bridge/**'
       - 'experiments/micro-1.0/web/**'
       - 'experiments/micro-1.0/memory_sessions.py'
@@ -64,6 +68,17 @@ jobs:
           python knowledge/freeze_corpus.py freeze knowledge/examples/demo.jsonl --out /tmp/aha-chat --demo
           python knowledge/aha_tokenizer.py fit /tmp/aha-chat --out /tmp/aha-chat-tokenizer.json --vocab 512 --allow-demo
           python experiments/micro-1.0/train.py /tmp/aha-chat /tmp/aha-chat-tokenizer.json --out /tmp/aha-chat-model --steps 25 --batch 4 --preset wide-long --allow-demo
+      - name: Probe actual local Micro dialectical classification
+        if: matrix.engine == 'chromium'
+        run: |
+          python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_probe.py -v
+          python experiments/micro-1.0/dialectical_probe.py /tmp/aha-chat-model/micro-best.pt /tmp/aha-chat-tokenizer.json --out /tmp/aha-dialectical-micro.json
+      - uses: actions/upload-artifact@v4
+        if: matrix.engine == 'chromium'
+        with:
+          name: aha-dialectical-micro-probe
+          path: /tmp/aha-dialectical-micro.json
+          retention-days: 14
       - name: Test complete user flows against local server
         shell: bash
         run: |
