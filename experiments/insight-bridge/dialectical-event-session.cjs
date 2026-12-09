@@ -72,6 +72,22 @@ function createSession(root,{reviewer,enabled=false}={}){
     item.disposition=disposition;
     return status();
   }
-  return {submit,drain,status,setEnabled,respond};
+  function discussion(id){
+    if(!active||!snapshot||!current().includes(id))throw Error("No current discussion");
+    const item=completed.get(id);
+    if(item?.result.status!=="candidate_for_human_review"||item.disposition!=="discuss")throw Error("Explicit discussion selection required");
+    const packet=screen(root,snapshot.input).packets.find(p=>p.request_id===id);
+    if(!packet)throw Error("Stale discussion");
+    const side=s=>({claim:s.claim,source_id:s.source_id,source_sha256:s.source_sha256,
+      evidence:s.evidence.map(e=>({quote:e.quote,role:e.role,start_utf16:e.start_utf16,end_utf16:e.end_utf16,role_verified:false}))});
+    return {format:"aha-dialectical-discussion-v1",mode:"synthetic",request_id:id,
+      prior:side(packet.prior),incoming:side(packet.incoming),
+      proposal:structuredClone(item.result),
+      conversation_goal:"Undersøk forslaget kritisk. Bevar det som fortsatt holder, utforsk alternativer og la motsetningen stå åpen om nødvendig.",
+      question:item.result.open_question,
+      source_only:true,trigger_ingest:false,model_called:false,
+      truth_verified:false,review_required:true,canonical_write:false,persistent_write:false};
+  }
+  return {submit,drain,status,setEnabled,respond,discussion};
 }
 module.exports={createSession};
