@@ -1,0 +1,36 @@
+name: AHA evidence reading and abstention v2
+on:
+  push:
+    paths:
+      - 'knowledge/norwegian_evidence_v2.py'
+      - 'knowledge/test_norwegian_evidence_v2.py'
+      - 'experiments/micro-1.0/evidence_v2_experiment.py'
+      - 'experiments/micro-1.0/test_evidence_v2_experiment.py'
+      - '.github/workflows/evidence-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train-and-evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 43]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          python knowledge/norwegian_evidence_v2.py --out /tmp/evidence.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/evidence.jsonl --out /tmp/aha-evidence --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-evidence --out /tmp/aha-evidence-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/evidence_v2_experiment.py /tmp/aha-evidence /tmp/aha-evidence-tokenizer.json --out /tmp/aha-evidence-model --seed ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-evidence-v2-${{ matrix.seed }}
+          path: /tmp/aha-evidence-model/evidence-report.json
+          retention-days: 14
