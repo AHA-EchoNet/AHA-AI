@@ -1,0 +1,26 @@
+{
+  "format": "aha-private-review-plan-v1",
+  "sources": [
+    {
+      "adapter": "language",
+      "repository": "EchoNetAHA/AHA-EchoNet",
+      "revision": "46863f42193929d0601b9505b89c5bb8da8b0a08",
+      "path": "knowledge/sprakbibliotek/intake.nb.json",
+      "git_blob": "fb43f598346eda1933253e79b5fa26523f84d42a"
+    },
+    {
+      "adapter": "idiom",
+      "repository": "EchoNetAHA/AHA-EchoNet",
+      "revision": "46863f42193929d0601b9505b89c5bb8da8b0a08",
+      "path": "knowledge/klisjebibliotek/nb.json",
+      "git_blob": "c95c9de415aed0fe005131615a8b439ab5fd154a"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/01-tradisjon.md",
+      "git_blob": "1996d55c83457a631a48fbbec31c23a17a7b4b0a"
+    }
+  ]
+}

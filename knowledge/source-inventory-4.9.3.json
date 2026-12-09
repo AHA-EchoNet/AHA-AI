@@ -1,0 +1,68 @@
+{
+  "format": "aha-source-inventory-4.9.3",
+  "sources": [
+    {
+      "repository": "EchoNetAHA/AHA-EchoNet",
+      "revision": "46863f42193929d0601b9505b89c5bb8da8b0a08",
+      "groups": [
+        {
+          "adapter": "language",
+          "files": 1,
+          "bytes": 1456543,
+          "entries": 1170,
+          "source_checked": 875,
+          "review_candidates": 875
+        },
+        {
+          "adapter": "idiom",
+          "files": 1,
+          "bytes": 1228695,
+          "entries": 1005,
+          "draft": 1005,
+          "verified_https_source": 888,
+          "verified_meaning_source": 441,
+          "review_candidates": 441
+        }
+      ]
+    },
+    {
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "groups": [
+        {
+          "adapter": "writing",
+          "files": 43,
+          "bytes": 162814
+        }
+      ]
+    },
+    {
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "groups": [
+        {
+          "adapter": "place",
+          "files": 2132,
+          "bytes": 19201801
+        },
+        {
+          "adapter": "fagverk",
+          "files": 1860,
+          "bytes": 28017311
+        },
+        {
+          "adapter": "quiz_sets",
+          "files": 882,
+          "bytes": 38037217
+        },
+        {
+          "adapter": "quiz_cards",
+          "files": 140,
+          "bytes": 6001781
+        }
+      ]
+    }
+  ],
+  "training_approved": 0,
+  "notes": "Metadata counts from complete recursive trees and source-library status fields. Includes archives and possible duplicates. No text or approvals imported."
+}
