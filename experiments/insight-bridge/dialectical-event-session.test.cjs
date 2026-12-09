@@ -97,3 +97,30 @@ test("semantic rejection never creates a visible insight",async()=>{
   const r=await s.drain();
   assert.equal(r.outcome,"reviewed");assert.equal(r.inbox.length,0);assert.equal(r.pending,0);
 });
+
+test("discussion requires explicit selection and includes prior and new source claims",async()=>{
+  const s=createSession(root,{reviewer:reply,enabled:true});
+  const e=event();s.submit(e);const r=await s.drain();const id=r.inbox[0].request_id;
+  assert.throws(()=>s.discussion(id),/Explicit discussion/);
+  s.respond(id,"discuss");
+  const d=s.discussion(id);
+  assert.equal(d.prior.claim,e.input.fixture.sources[0].candidates[0].insight);
+  assert.equal(d.incoming.claim,e.input.fixture.sources[1].candidates[0].insight);
+  assert.equal(d.prior.source_sha256,e.input.fixture.sources[0].source_sha256);
+  assert.equal(d.incoming.source_sha256,e.input.fixture.sources[1].source_sha256);
+  assert.equal(d.question,r.inbox[0].open_question);
+  assert.equal(d.trigger_ingest,false);assert.equal(d.model_called,false);
+  assert.equal(d.canonical_write,false);assert.equal(d.persistent_write,false);
+  assert.equal(d.truth_verified,false);
+  assert.equal(d.prior.evidence[0].role_verified,false);
+  d.proposal.contribution="mutated";
+  assert.equal(s.discussion(id).proposal.contribution,r.inbox[0].contribution);
+  s.respond(id,"dismissed");assert.throws(()=>s.discussion(id),/Explicit discussion/);
+});
+test("discussion cannot open a superseded or cleared insight",async()=>{
+  const s=createSession(root,{reviewer:reply,enabled:true});
+  s.submit(event());const r=await s.drain();const id=r.inbox[0].request_id;s.respond(id,"discuss");
+  s.submit(event("psychology-condition"));
+  assert.throws(()=>s.discussion(id),/No current discussion/);
+  s.setEnabled(false);assert.throws(()=>s.discussion(id),/No current discussion/);
+});
