@@ -1,4 +1,4 @@
-# AHA AI — 4.9 utviklingsalpha
+# AHA AI — 4.9.2 utviklingsalpha
 
 AHA AI utvikler en selvstendig norsk språkmodell og en kunnskapsmotor som bevarer kildene bak svarene. Dette er en teknisk alfaversjon med syntetiske demonstrasjonsdata, ikke en produksjonsklar chatbot.
 
@@ -29,7 +29,7 @@ AHA AI utvikler en selvstendig norsk språkmodell og en kunnskapsmotor som bevar
 
 ## Kvalitet
 
-[4.9 kvalitetsgjennomgang](knowledge/ALPHA_QUALITY_REVIEW.md): tekniske tester bestått, modellkvalitet utilstrekkelig for beta. Innsiktsmotoren V2 er gjenbrukt gjennom en separat [syntetisk testadapter](experiments/insight-bridge/README.md), ikke integrert i chatten ennå.
+[4.9 kvalitetsgjennomgang](knowledge/ALPHA_QUALITY_REVIEW.md): tekniske tester bestått, modellkvalitet utilstrekkelig for beta. Innsiktsmotoren V2 er gjenbrukt gjennom en separat [syntetisk testadapter](experiments/insight-bridge/README.md), med en ny [lokal syntetisk forhåndsvisning](experiments/micro-1.0/INSIGHT_CHAT_PREVIEW.md). Reell samtaleanalyse gjenstår.
 
 Hold modellens egen kunnskap adskilt fra oppslag i kilder. Test på kunnskapsgrupper som ikke finnes i treningsdata eller oppslagsregister. Et kildeoppslag er ikke bevis for hva modellen har lært.
 

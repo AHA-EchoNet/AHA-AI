@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AHA AI · 4.0</title>
+<title>AHA AI · 4.9.2</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
-<header><div class="brand">AHA <span>AI</span></div><div class="version">4.0 · Integrert alpha</div></header>
+<header><div class="brand">AHA <span>AI</span></div><div class="version">4.9.2 · Utviklingsalpha</div></header>
 <main>
 <section class="intro"><p class="eyebrow">AHA Knowledge Engine</p><h1>Hva vil du utforske?</h1><p>Still spørsmål til vårt kunnskapsgrunnlag. AHA viser relevante kilder, ikke oppdiktede svar.</p><p id="mode" role="status">Kobler til kunnskapsmotoren …</p></section>
 <section id="conversation" aria-label="Samtale" aria-live="polite"></section>
@@ -20,6 +20,12 @@
 <input type="text" id="topic" maxlength="160" placeholder="F.eks. Pakkhuset">
 <div class="actions"><label id="draft-option" hidden><input id="draft" type="checkbox"> Eksperimentell Micro-tekst</label><button type="button" id="clear">Ny samtale</button><button type="submit" id="send" disabled>Spør AHA</button></div>
 </form>
+<section id="insight-panel" hidden aria-labelledby="insight-title">
+<h2 id="insight-title">Innsiktsmotoren</h2>
+<p>Utforsk et fast, fiktivt eksempel på tverrfaglig innsikt, konkurrerende hypoteser og betinget resonnering. Samtalen og hukommelsen brukes ikke.</p>
+<button id="insight-run" type="button">Vis innsiktsanalyse</button>
+<div id="insight-result" role="status" aria-live="polite"></div>
+</section>
 <section id="memory-panel" aria-labelledby="memory-title">
 <h2 id="memory-title">Samtalehukommelse</h2>
 <p>Registrer bare opplysninger du ønsker å beholde i denne lokale økten. Velg «Spør om gjeldende» eller «Spør om opprinnelig» for å hente et svar i samtalen. Opplysningene sendes ikke til språkmodellen.</p>

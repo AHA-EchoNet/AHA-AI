@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'experiments/micro-1.0/aha_web.py'
+      - 'experiments/micro-1.0/insight_demo.py'
+      - 'experiments/insight-bridge/**'
       - 'experiments/micro-1.0/web/**'
       - 'experiments/micro-1.0/memory_sessions.py'
       - 'experiments/micro-1.0/local-chat-smoke.cjs'
@@ -12,6 +14,8 @@ on:
   pull_request:
     paths:
       - 'experiments/micro-1.0/aha_web.py'
+      - 'experiments/micro-1.0/insight_demo.py'
+      - 'experiments/insight-bridge/**'
       - 'experiments/micro-1.0/web/**'
       - 'experiments/micro-1.0/memory_sessions.py'
       - 'experiments/micro-1.0/local-chat-smoke.cjs'
@@ -31,6 +35,16 @@ jobs:
         engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EchoNetAHA/AHA-EchoNet
+          ref: 007f27cccf76a4a9aff5c49681a944009798c6d0
+          path: upstream-insight
+          persist-credentials: false
+          sparse-checkout: |
+            js/ahaInsightQualityGateV2.js
+            js/ahaInsightRelationClassifierV2.js
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -47,7 +61,7 @@ jobs:
       - name: Test complete user flows against local server
         shell: bash
         run: |
-          python experiments/micro-1.0/aha_web.py /tmp/aha-chat "$(cat /tmp/aha-chat/manifest.sha256)" --port 8765 --allow-demo --checkpoint /tmp/aha-chat-model/micro-best.pt --tokenizer /tmp/aha-chat-tokenizer.json >/tmp/aha-chat-server.log 2>&1 &
+          python experiments/micro-1.0/aha_web.py /tmp/aha-chat "$(cat /tmp/aha-chat/manifest.sha256)" --port 8765 --allow-demo --checkpoint /tmp/aha-chat-model/micro-best.pt --tokenizer /tmp/aha-chat-tokenizer.json --insight-demo-root "$PWD/upstream-insight" >/tmp/aha-chat-server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do

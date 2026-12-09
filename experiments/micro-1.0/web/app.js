@@ -57,19 +57,24 @@ async function init(){
     $("mode").textContent=info.mode==="demo"?
       "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":"Godkjent kildekorpus · lokal tilgang";
     $("draft-option").hidden=!info.draft_available;
+    $("insight-panel").hidden=!info.insight_demo_available;
     ready=true;send.disabled=false;
   }catch{$("mode").textContent="Kunnskapsmotoren er utilgjengelig.";}
 }
 $("clear").addEventListener("click",async()=>{
-  if(busy) return;
-  if(!(await closeMemory()))return;
-  conversation.replaceChildren();question.value="";topic.value="";question.focus();
+  if(busy||memoryBusy||insightBusy) return;
+  busy=true;send.disabled=true;$("clear").disabled=true;
+  try{
+    if(!(await closeMemory()))return;
+    conversation.replaceChildren();$("insight-result").replaceChildren();
+    question.value="";topic.value="";$("draft").checked=false;question.focus();
+  }finally{busy=false;send.disabled=!ready;$("clear").disabled=false;}
 });
 $("ask").addEventListener("submit",async event=>{
   event.preventDefault();
   const text=question.value.trim();
   const scope=topic.value.trim();
-  if(!ready||busy||!text) return;
+  if(!ready||busy||memoryBusy||insightBusy||!text) return;
   busy=true;send.disabled=true;$("clear").disabled=true;
   const turn=node("article",undefined,"turn"), reply=node("div",undefined,"response");
   turn.append(node("p",text+(scope?"\nEmne: "+scope:""),"user"),reply);
@@ -140,7 +145,7 @@ async function closeMemory(){
   finally{memoryBusy=false;}
 }
 $("memory-open").addEventListener("click",async()=>{
-  if(memoryBusy||memorySession)return;
+  if(busy||insightBusy||memoryBusy||memorySession)return;
   memoryBusy=true;
   try{
     const r=await memoryRequest({action:"open"});
@@ -152,6 +157,7 @@ $("memory-open").addEventListener("click",async()=>{
 });
 for(const button of document.querySelectorAll("[data-memory]")){
   button.addEventListener("click",async()=>{
+    if(busy||insightBusy||memoryBusy)return;
     const action=button.dataset.memory;
     if(action==="close"){if(await closeMemory())memoryResult.textContent="Økten er tømt.";return;}
     if(memoryBusy||!memorySession)return;
@@ -182,7 +188,7 @@ for(const button of document.querySelectorAll("[data-memory]")){
 
 
 async function askMemory(when,selectedSubject=null,selectedField=null){
-  if(!ready||busy||memoryBusy||!memorySession)return;
+  if(!ready||busy||memoryBusy||insightBusy||!memorySession)return;
   const subject=selectedSubject??$("memory-subject").value.trim(),field=selectedField??$("memory-field").value.trim();
   if(!subject||!field){memoryResult.textContent="Velg emne og egenskap først.";return;}
   memoryBusy=true;busy=true;send.disabled=true;$("clear").disabled=true;
@@ -212,3 +218,49 @@ async function askMemory(when,selectedSubject=null,selectedField=null){
   }catch(e){reply.replaceChildren(node("p",e.message,"error"));}
   finally{memoryBusy=false;busy=false;send.disabled=!ready;$("clear").disabled=false;}
 }
+
+
+let insightBusy=false;
+$("insight-run").addEventListener("click",async()=>{
+  if(!ready||busy||memoryBusy||insightBusy||$("insight-panel").hidden)return;
+  insightBusy=true;
+  $("insight-run").disabled=true;send.disabled=true;$("clear").disabled=true;
+  const target=$("insight-result");
+  target.replaceChildren(node("p","Henter lokal innsiktsdemo …"));
+  try{
+    const response=await fetch("/api/insight-demo",{method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
+      body:JSON.stringify({action:"preview"})});
+    const data=await response.json();
+    if(!response.ok||data.mode!=="synthetic"||data.canonical_write!==false||
+        data.review_required!==true||data.audit.truth_verified!==false)throw Error();
+    const fragment=document.createDocumentFragment();
+    fragment.append(node("p","Syntetisk eksempel · ikke verifisert faglig innsikt","memory-label"),
+      node("h3","Mulig felles prinsipp"));
+    for(const side of [data.worksheet.connection.left,data.worksheet.connection.right]){
+      const section=node("article",undefined,"source");
+      section.append(node("h3",side.domain),node("p",side.insight),node("p","Fiktivt kildebelegg:"));
+      for(const anchor of side.anchors)section.append(node("p",anchor.quote));
+      fragment.append(section);
+    }
+    fragment.append(node("h3","Konkurrerende hypoteser"));
+    for(const hypothesis of data.worksheet.hypotheses){
+      const section=node("article",undefined,"insight-hypothesis");
+      section.append(node("strong",hypothesis.claim),node("p","Forventning: "+hypothesis.prediction),
+        node("p","Mulig motbevis: "+hypothesis.falsifier),node("p","Begrensning: "+hypothesis.limitations));
+      fragment.append(section);
+    }
+    fragment.append(node("h3","Betinget resonnement"));
+    const list=node("ol",undefined,"insight-steps");
+    for(const step of data.reasoning.trace){
+      const label=step.status==="conditional_derivation"?"Betinget slutning":step.status==="source_bound_assignment"?"Oppgitt premiss":"Uavklart";
+      const li=node("li",label+" · "+step.atom);
+      if(step.assumption)li.append(node("p",step.assumption));
+      list.append(li);
+    }
+    fragment.append(list,node("p","Strukturell kontroll: bestått. Faglig sannhet er ikke verifisert.","insight-audit"),
+      node("p","Ingen modellgenerering, lagring eller bruk av samtalehukommelsen.","footnote"));
+    target.replaceChildren(fragment);
+  }catch{target.replaceChildren(node("p","Innsiktsdemoen kunne ikke vises.","error"));}
+  finally{insightBusy=false;$("insight-run").disabled=false;send.disabled=!ready;$("clear").disabled=false;}
+});

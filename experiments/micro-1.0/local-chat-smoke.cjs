@@ -43,7 +43,14 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       };
       await page.goto(base);
       await page.waitForFunction(()=>!document.querySelector("#send").disabled);
-      assert.match(await page.title(),/4\.0/);
+      assert.match(await page.title(),/4\.9\.2/);
+      assert.ok(await $("#insight-panel").isVisible());
+      const beforeInsight=requests.length;
+      await click("#insight-run");
+      await waitText(".insight-audit","Faglig sannhet er ikke verifisert");
+      assert.equal(await $(".insight-hypothesis").count(),2);
+      assert.equal(await $(".insight-steps li").count(),4);
+      assert.deepEqual(requests.slice(beforeInsight),[{path:"/api/insight-demo",body:{action:"preview"}}]);
       await ask("Hva er fotosyntese?");
       assert.ok(await $(".source").count()>0);
       await ask("kvantebananzxyz");
@@ -78,12 +85,13 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await click("#clear");
       await page.waitForFunction(()=>document.querySelector("#conversation").children.length===0&&!document.querySelector("#memory-open").hidden);
       assert.equal(await $("#memory-value").inputValue(),"");
+      assert.equal(await $("#insight-result").innerText(),"");
       assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
       assert.deepEqual(errors,[]);
       assert.deepEqual(external,[]);
       assert.ok(requests.filter(r=>r.path==="/api/ask"&&!r.body.memory_query).every(r=>!r.body.session));
-      checks.push({width,height,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
+      checks.push({width,height,insight_demo:true,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
       await ctx.close();
     }
     const report={engine,checks};

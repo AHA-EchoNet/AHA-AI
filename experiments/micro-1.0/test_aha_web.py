@@ -180,5 +180,18 @@ class WebTests(unittest.TestCase):
         self.assertEqual(result["intent"]["route"],"knowledge")
 
 
+    def test_insight_demo_disabled_by_default_and_rejects_user_input(self):
+        info=json.loads(self.request("GET","/api/info")[2])
+        self.assertFalse(info["insight_demo_available"])
+        headers={"Content-Type":"application/json","X-AHA-Request":"1"}
+        def post(data,extra=None):
+            return self.request("POST","/api/insight-demo",json.dumps(data),{**headers,**(extra or {})})
+        self.assertEqual(post({"action":"preview"})[0],404)
+        self.assertEqual(post({"action":"preview","question":"private"})[0],400)
+        self.assertEqual(post({"action":"preview","session":"private"})[0],400)
+        self.assertEqual(post({"action":"preview"},{"Origin":"https://external.invalid"})[0],403)
+        self.assertEqual(self.request("GET","/api/insight-demo")[0],404)
+
+
 if __name__=="__main__":
     unittest.main()
