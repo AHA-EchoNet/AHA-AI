@@ -22,6 +22,8 @@ PRESETS = {
     "small": dict(block=64, width=64, heads=4, layers=2),
     "wide": dict(block=64, width=128, heads=4, layers=4),
     "wide-long": dict(block=128, width=128, heads=4, layers=4),
+    # Experimental only: fresh weights and larger positional embeddings.
+    "wide-insight": dict(block=1024, width=128, heads=4, layers=4),
 }
 
 
