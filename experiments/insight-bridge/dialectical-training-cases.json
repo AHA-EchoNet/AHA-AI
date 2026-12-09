@@ -1,0 +1,386 @@
+{
+  "format": "aha-dialectical-training-v1",
+  "mode": "synthetic",
+  "cases": [
+    {
+      "id": "training-library",
+      "split": "train",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Biblioteket har åpent om kvelden.",
+          "Besøkstallene økte blant personer i arbeid."
+        ],
+        "claim": "Utvidet åpningstid kan gjøre biblioteket mer tilgjengelig for personer i arbeid."
+      },
+      "incoming": {
+        "sentences": [
+          "Et annet bibliotek utvidet åpningstiden.",
+          "Bussene sluttet å gå før biblioteket stengte."
+        ],
+        "claim": "Utvidet åpningstid kan ha liten verdi uten transportmuligheter."
+      }
+    },
+    {
+      "id": "training-library-repeat",
+      "split": "train",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Biblioteket katalogiserte bøker etter emne.",
+          "Lesere fant bøker ved hjelp av emnesøk."
+        ],
+        "claim": "Emnekatalogen er nyttig for å finne bøker."
+      },
+      "incoming": {
+        "sentences": [
+          "En annen filial katalogiserte bøker etter emne.",
+          "Besøkende brukte emnesøk for å finne bøker."
+        ],
+        "claim": "En katalog ordnet etter emne er nyttig for å finne bøker."
+      }
+    },
+    {
+      "id": "training-music",
+      "split": "train",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Et kor øvde lenge på en vanskelig sats.",
+          "Koret sang satsen presist på øvingen."
+        ],
+        "claim": "Repetisjon kan støtte presisjon i korsang."
+      },
+      "incoming": {
+        "sentences": [
+          "Et kor øvde like lenge uten pauser.",
+          "Mot slutten ble intonasjonen dårligere."
+        ],
+        "claim": "Repetisjon uten pauser kan være forbundet med svakere presisjon."
+      }
+    },
+    {
+      "id": "training-music-object",
+      "split": "train",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Koret registrerte frammøte.",
+          "Listen viste hvem som deltok."
+        ],
+        "claim": "Frammøtelisten viser hvem som var på øving."
+      },
+      "incoming": {
+        "sentences": [
+          "Koret registrerte noteark i et arkiv.",
+          "Arkivet viste hvilke partiturer som var tilgjengelige."
+        ],
+        "claim": "Notearkivet viser ikke hvem som var på øving."
+      }
+    },
+    {
+      "id": "training-garden",
+      "split": "train",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Frøene fikk vann hver dag.",
+          "De spirte i en potte med drenering."
+        ],
+        "claim": "Regelmessig vanning kan støtte spiring."
+      },
+      "incoming": {
+        "sentences": [
+          "Frøene fikk vann hver dag i en tett potte.",
+          "Jorden ble vannmettet og få frø spirte."
+        ],
+        "claim": "Regelmessig vanning er ikke tilstrekkelig uten passende jordforhold."
+      }
+    },
+    {
+      "id": "training-garden-repeat",
+      "split": "train",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Gartneren merket bedene med plantenavn.",
+          "Besøkende kunne finne navnene."
+        ],
+        "claim": "Planteskilt gjør plantenavn tilgjengelige."
+      },
+      "incoming": {
+        "sentences": [
+          "Et annet bed fikk skilt med navn.",
+          "Besøkende leste navnene på skiltene."
+        ],
+        "claim": "Planteskilt gjør det mulig å lese plantenavn."
+      }
+    },
+    {
+      "id": "training-sport",
+      "split": "train",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Et lag øvde på samme pasningsmønster.",
+          "Pasningene satt godt i øvingssituasjonen."
+        ],
+        "claim": "Faste øvelser kan styrke presisjonen i et pasningsmønster."
+      },
+      "incoming": {
+        "sentences": [
+          "Laget møtte et annet forsvarsmønster.",
+          "Spillerne slet med å finne løsninger utenfor øvelsen."
+        ],
+        "claim": "Presisjon i faste øvelser betyr ikke nødvendigvis fleksibilitet i kamp."
+      }
+    },
+    {
+      "id": "training-sport-object",
+      "split": "train",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Laget telte avslutninger på mål.",
+          "Statistikken viste antall avslutninger."
+        ],
+        "claim": "Avslutningsstatistikk beskriver antallet avslutninger."
+      },
+      "incoming": {
+        "sentences": [
+          "Laget målte lengden på treningsøkter.",
+          "Registreringen viste hvor lenge laget trente."
+        ],
+        "claim": "Treningslengde beskriver ikke antall avslutninger."
+      }
+    },
+    {
+      "id": "training-transport",
+      "split": "train",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "En ny bussrute gikk rett til sentrum.",
+          "Reisende nær holdeplassen fikk kortere reisetid."
+        ],
+        "claim": "Direkte ruter kan redusere reisetiden for reisende nær holdeplassen."
+      },
+      "incoming": {
+        "sentences": [
+          "En annen gruppe måtte bytte buss for å nå ruten.",
+          "Den totale reisen ble lengre for gruppen."
+        ],
+        "claim": "En direkte rute kan likevel gi lengre totalreise når tilgangen krever omvei."
+      }
+    },
+    {
+      "id": "training-transport-repeat",
+      "split": "train",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "En buss hadde elektronisk rutetavle.",
+          "Passasjerer kunne lese avgangstidene."
+        ],
+        "claim": "Rutetavlen viser avgangstider."
+      },
+      "incoming": {
+        "sentences": [
+          "En annen buss hadde en skjerm med avgangstider.",
+          "Reisende leste tidene på skjermen."
+        ],
+        "claim": "Avgangstidene er synlige på en elektronisk rutetavle."
+      }
+    },
+    {
+      "id": "training-craft",
+      "split": "train",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "En snekker brukte samme mal for alle stolene.",
+          "Stolene ble like i formen."
+        ],
+        "claim": "En fast mal kan gi ensartet form."
+      },
+      "incoming": {
+        "sentences": [
+          "En annen snekker brukte samme mal på tre med ulik fuktighet.",
+          "Stolene endret form ulikt etter tørking."
+        ],
+        "claim": "En fast mal garanterer ikke ensartet form når materialegenskapene varierer."
+      }
+    },
+    {
+      "id": "training-craft-object",
+      "split": "train",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Verkstedet registrerte målene på bordplatene.",
+          "Målingene viste lengde og bredde."
+        ],
+        "claim": "Målregistreringen beskriver størrelsen på bordplatene."
+      },
+      "incoming": {
+        "sentences": [
+          "Verkstedet registrerte fargen på verktøyene.",
+          "Registreringen viste verktøyenes farger."
+        ],
+        "claim": "Verktøyregistreringen beskriver ikke størrelsen på bordplatene."
+      }
+    },
+    {
+      "id": "training-language",
+      "split": "train",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Elever lærte ord ved å repetere oversettelser.",
+          "De gjenkjente ordene på en ordprøve."
+        ],
+        "claim": "Ordrepetisjon kan støtte gjenkjenning av oversettelser."
+      },
+      "incoming": {
+        "sentences": [
+          "De samme elevene skulle bruke ordene i en samtale.",
+          "Flere fant ikke ordene spontant."
+        ],
+        "claim": "Gjenkjenning av oversettelser betyr ikke nødvendigvis spontan bruk i samtale."
+      }
+    },
+    {
+      "id": "training-language-repeat",
+      "split": "train",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Elever brukte en ordliste med oversettelser.",
+          "De slo opp ukjente ord."
+        ],
+        "claim": "Ordlisten gir tilgang til oversettelser."
+      },
+      "incoming": {
+        "sentences": [
+          "Andre elever slo opp ord i en tospråklig liste.",
+          "Listen inneholdt oversettelser."
+        ],
+        "claim": "En tospråklig ordliste gir tilgang til oversettelser."
+      }
+    },
+    {
+      "id": "training-weather",
+      "split": "train",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "To gårder fikk samme mengde regn.",
+          "På den første gården ble vannet holdt i jorden."
+        ],
+        "claim": "Regn kan øke tilgjengelig vann i jord."
+      },
+      "incoming": {
+        "sentences": [
+          "Den andre gården lå i en bratt skråning.",
+          "Mye vann rant bort fra jordet."
+        ],
+        "claim": "Samme nedbørsmengde kan gi ulik vanntilgang avhengig av terreng."
+      }
+    },
+    {
+      "id": "training-weather-object",
+      "split": "train",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "En stasjon registrerte nedbør.",
+          "Målingene viste regnmengde."
+        ],
+        "claim": "Nedbørsmåling beskriver regnmengde."
+      },
+      "incoming": {
+        "sentences": [
+          "En stasjon registrerte soltimer.",
+          "Målingene viste antall soltimer."
+        ],
+        "claim": "Soltimemåling beskriver ikke regnmengde."
+      }
+    },
+    {
+      "id": "training-archive",
+      "split": "validation",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Et arkiv digitaliserte dokumentene sine.",
+          "Forskere kunne åpne dokumentene hjemmefra."
+        ],
+        "claim": "Digitalisering kan bedre fjernadgang til dokumenter."
+      },
+      "incoming": {
+        "sentences": [
+          "Et annet arkiv digitaliserte dokumenter uten søkbar tekst.",
+          "Forskere slet med å finne relevante dokumenter."
+        ],
+        "claim": "Digitalisering gir ikke nødvendigvis god gjenfinning."
+      }
+    },
+    {
+      "id": "training-archive-repeat",
+      "split": "validation",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Et arkiv ga dokumentene datoetiketter.",
+          "Brukere fant dokumenter fra et bestemt år."
+        ],
+        "claim": "Datoetiketter støtter søk etter år."
+      },
+      "incoming": {
+        "sentences": [
+          "Et annet arkiv merket dokumentene med årstall.",
+          "Brukere fant dokumenter etter år."
+        ],
+        "claim": "Årsmerking støtter søk etter dokumenter fra et bestemt år."
+      }
+    },
+    {
+      "id": "training-museum-light",
+      "split": "validation",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "En utstilling brukte sterkt lys for å vise detaljer.",
+          "Besøkende kunne se små detaljer."
+        ],
+        "claim": "Sterkere lys kan gjøre detaljer lettere å se."
+      },
+      "incoming": {
+        "sentences": [
+          "En annen utstilling viste lysfølsomme tekstiler.",
+          "Tekstilene tålte bare svak belysning."
+        ],
+        "claim": "Sterkere lys kan komme i konflikt med bevaring."
+      }
+    },
+    {
+      "id": "training-museum-object",
+      "split": "validation",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Utstillingen registrerte antall besøkende.",
+          "Telleren viste besøkstall."
+        ],
+        "claim": "Besøkstelleren måler antall besøk."
+      },
+      "incoming": {
+        "sentences": [
+          "Utstillingen registrerte temperatur i salen.",
+          "Sensoren viste temperaturen."
+        ],
+        "claim": "Temperatursensoren måler ikke antall besøk."
+      }
+    }
+  ]
+}
