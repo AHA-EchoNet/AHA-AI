@@ -56,3 +56,22 @@ def reflect_dialectical(upstream, payload):
                    "canonical_write", "persistent_write", "trigger_ingest", "semantic_value_verified"))):
         raise ValueError("Invalid reflection")
     return data
+
+def encounter_dialectical(upstream, source_id):
+    if source_id not in ("film-reading", "repeat-reading"):
+        raise ValueError("Unknown synthetic reading source")
+    script = SCRIPT.with_name("dialectical-knowledge-event.cjs")
+    result = subprocess.run(["node", str(script), str(Path(upstream).resolve()), source_id],
+                            capture_output=True, check=True, timeout=20)
+    if len(result.stdout) > 65536:
+        raise ValueError("Knowledge event too large")
+    data = json.loads(result.stdout)
+    if (data.get("format") != "aha-dialectical-knowledge-event-v1"
+            or data.get("mode") != "synthetic" or data.get("reviewer") != "authored_demo"
+            or data["event"]["source_id"] != source_id
+            or data["event"]["origin"] != "approved_source"
+            or data["event"]["type"] != "aha:ingested"
+            or any(data.get(k) is not False for k in
+                   ("model_called", "canonical_write", "persistent_write", "truth_verified"))):
+        raise ValueError("Invalid knowledge event")
+    return data

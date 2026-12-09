@@ -315,22 +315,35 @@ $("reading-run").addEventListener("click",async()=>{
     insightBusy=false;send.disabled=!ready;$("clear").disabled=false;}
 });
 
-let dialecticalData=null;
+let dialecticalData=null,dialecticalEpoch=0,dialecticalPending=false;
+const encounteredSources=new Set();
 function resetDialectical(){
-  dialecticalData=null;
+  dialecticalEpoch++;dialecticalPending=false;encounteredSources.clear();dialecticalData=null;
+  $("dialectical-reading").replaceChildren();$("dialectical-reading").hidden=true;
+  $("dialectical-repeat").hidden=false;$("dialectical-repeat").disabled=false;
+  $("dialectical-run").disabled=false;
   $("dialectical-card").replaceChildren();$("dialectical-card").hidden=true;
   $("dialectical-status").textContent="Prøv hvordan en ny tanke kan utfordre en tidligere innsikt.";
   $("dialectical-run").hidden=false;
 }
-$("dialectical-run").addEventListener("click",async()=>{
-  if(!ready||busy||memoryBusy||insightBusy||$("dialectical-panel").hidden||dialecticalData)return;
-  insightBusy=true;send.disabled=true;$("clear").disabled=true;$("dialectical-run").disabled=true;
+async function encounterSource(sourceId){
+  if(!ready||$("dialectical-panel").hidden||dialecticalPending||encounteredSources.has(sourceId)||dialecticalData)return;
+  const epoch=dialecticalEpoch;dialecticalPending=true;
+  $("dialectical-run").disabled=true;$("dialectical-repeat").disabled=true;
   $("dialectical-status").textContent="Undersøker fiktiv ny kunnskap …";
   try{
     const res=await fetch("/api/insight-demo",{method:"POST",cache:"no-store",
       headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
-      body:JSON.stringify({action:"dialectical-preview"})});
-    const d=await res.json();
+      body:JSON.stringify({action:"knowledge-encounter",source_id:sourceId})});
+    const event=await res.json();
+    if(epoch!==dialecticalEpoch)return;
+    if(!res.ok||event.format!=="aha-dialectical-knowledge-event-v1"||event.mode!=="synthetic"||
+      event.event?.source_id!==sourceId||event.event?.origin!=="approved_source"||
+      event.model_called!==false||event.canonical_write!==false||event.persistent_write!==false||event.truth_verified!==false)throw Error();
+    encounteredSources.add(sourceId);
+    $("dialectical-reading").replaceChildren(node("p",event.event.source_text));$("dialectical-reading").hidden=false;
+    if(event.insight===null){$("dialectical-status").textContent="Ingen ny innsikt – kilden tilfører ingen vesentlig ny forståelse.";$("dialectical-repeat").hidden=true;return;}
+    const d=event.insight;
     if(!res.ok||d.format!=="aha-dialectical-chat-demo-v1"||d.mode!=="synthetic"||d.reviewer!=="authored_demo"||
        d.model_called!==false||d.truth_verified!==false||d.canonical_write!==false||d.persistent_write!==false||
        d.discussion.trigger_ingest!==false||d.proposal.request_id!==d.discussion.request_id)throw Error();
@@ -365,10 +378,12 @@ $("dialectical-run").addEventListener("click",async()=>{
       $("dialectical-status").textContent="Forslaget er avvist for denne økten.";
     });
     actions.append(discuss,dismiss);card.append(actions);card.hidden=false;
-    $("dialectical-run").hidden=true;$("dialectical-status").textContent="Ett forslag til videre tenkning";
-  }catch{$("dialectical-status").textContent="Innsiktsforslaget kunne ikke vises.";}
-  finally{insightBusy=false;send.disabled=!ready;$("clear").disabled=false;$("dialectical-run").disabled=false;}
-});
+    $("dialectical-run").hidden=true;$("dialectical-repeat").hidden=true;$("dialectical-status").textContent="Ett forslag til videre tenkning";
+  }catch{if(epoch===dialecticalEpoch)$("dialectical-status").textContent="Innsiktsforslaget kunne ikke vises.";}
+  finally{if(epoch===dialecticalEpoch){dialecticalPending=false;$("dialectical-run").disabled=false;$("dialectical-repeat").disabled=false;}}
+}
+$("dialectical-run").addEventListener("click",()=>encounterSource("film-reading"));
+$("dialectical-repeat").addEventListener("click",()=>encounterSource("repeat-reading"));
 
 function addReflectionControls(target,x){
   const detail=node("details");detail.id="reflection-editor";

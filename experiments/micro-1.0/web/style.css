@@ -28,3 +28,6 @@ input[type=text]{display:block;margin:.4rem 0 1rem;width:100%;border:1px solid v
 #reflection-form [hidden]{display:none}
 #reflection-form textarea{min-height:64px}
 #reflection-result{margin-top:1rem;overflow-wrap:anywhere}
+
+#dialectical-repeat[hidden],#dialectical-reading[hidden]{display:none}
+#dialectical-reading{border-left:2px solid var(--line);padding-left:.75rem;color:var(--muted);margin:.75rem 0}
