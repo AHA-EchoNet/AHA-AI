@@ -73,11 +73,29 @@ def main():
     cases = json.loads(CORPUS.read_text(encoding="utf-8"))["cases"]
     result = probe(cases, lambda prompt: generate(model, tok, prompt, count=4, temperature=0),
                    lambda prompt: 1 + len(tok.encode(prompt)), model.config["block"])
+    # Separate diagnostic: forced choice measures preference, not ability to
+    # produce a valid answer. Both answer mappings still must be correct.
+    def forced(prompt):
+        from aha_tokenizer import BOS
+        ids = [BOS] + tok.encode(prompt)
+        a, b = tok.encode("A"), tok.encode("B")
+        if len(a) != 1 or len(b) != 1 or a == b:
+            raise ValueError("Expected distinct one-token answer choices")
+        with torch.no_grad():
+            logits = model(torch.tensor([ids], dtype=torch.long))[0, -1]
+            sa, sb = float(logits[a[0]]), float(logits[b[0]])
+        import math
+        answer = "" if not math.isfinite(sa) or not math.isfinite(sb) or sa == sb else ("A" if sa > sb else "B")
+        return {"continuation": answer, "valid_utf8": True}
+    constrained = probe(cases, forced, lambda prompt: 1 + len(tok.encode(prompt)),
+                        model.config["block"])
+    result["forced_choice_diagnostic"] = constrained["summaries"]
+    result["forced_choice_items"] = constrained["items"]
     result.update(checkpoint_sha256=hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
                   corpus_id=meta["corpus_id"], model_config=model.config)
     with args.out.open("x", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
-    print("DIALECTICAL_MICRO " + json.dumps({k:v for k,v in result.items() if k != "items"}, ensure_ascii=False))
+    print("DIALECTICAL_MICRO " + json.dumps({k:v for k,v in result.items() if k not in ("items", "forced_choice_items")}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
