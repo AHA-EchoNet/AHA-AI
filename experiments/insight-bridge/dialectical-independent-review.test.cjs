@@ -15,7 +15,7 @@ function judgment(w){
   return {worksheet_id:w.worksheet_id,reviewer_id:"test-reviewer",cases:w.cases.map((c,i)=>{
     const model=c.options.find(o=>o.proposal?.claim==="Testbidrag "+i);
     const r=Object.fromEntries(c.options.map(o=>[o.id,o.proposal?ratings(2):null]));
-    if(i===1)r[model.id].source_fidelity=0;
+    if(i===1&&model)r[model.id].source_fidelity=0;
     return {id:c.id,preferred:model?.id||"none",worth_inquiry:i<4,ratings:r,reason:"Synthetic test rating"};
   })};
 }
