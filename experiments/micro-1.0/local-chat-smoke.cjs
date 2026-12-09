@@ -43,7 +43,7 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       };
       await page.goto(base);
       await page.waitForFunction(()=>!document.querySelector("#send").disabled);
-      assert.match(await page.title(),/4\.9\.9/);
+      assert.match(await page.title(),/5\.0/);
       assert.ok(await $("#insight-panel").isVisible());
       const beforeInsight=requests.length;
       await click("#insight-run");

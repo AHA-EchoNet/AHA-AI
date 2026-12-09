@@ -1,8 +1,10 @@
-# AHA AI — 4.9.9 utviklingsalpha
+# AHA AI — 5.0 lokal utviklingsalpha
 
 AHA AI utvikler en selvstendig norsk språkmodell og en kunnskapsmotor som bevarer kildene bak svarene. Dette er en teknisk alfaversjon med syntetiske demonstrasjonsdata, ikke en produksjonsklar chatbot.
 
 ## Prøv prototypen
+
+- [5.0 lokal oppstart](experiments/micro-1.0/ALPHA_5.md) — én kommando for syntetisk demo med kunnskapsmotor, hukommelse, Leselab og Innsiktsmotorens forhåndsvisning. Valgfri lokal Micro-trening.
 
 - [Verifisert 2.9 modellpakke (ZIP)](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/48146043766/artifacts/16208682749) — pakk ut og start en lokal webserver.
 - [Kvalitetsrapport for 2.9](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/48146043766/artifacts/16207609867).
