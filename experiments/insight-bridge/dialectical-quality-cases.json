@@ -145,14 +145,14 @@
           "Kameragruppen brukte en fast liste med opptak.",
           "Listen gjorde det mulig å sjekke hvilke opptak som manglet."
         ],
-        "claim": "En fast opptaksliste gir oversikt over manglende opptak i filmproduksjonen."
+        "claim": "En fast opptaksliste er et grunnlag for oversikt over manglende opptak i filmproduksjonen."
       },
       "incoming": {
         "sentences": [
           "Et annet kamerateam brukte en liste over planlagte opptak.",
           "Teamet sjekket hvilke opptak som ikke var gjennomført."
         ],
-        "claim": "En liste over planlagte opptak gir oversikt over hvilke opptak som gjenstår i filmproduksjonen."
+        "claim": "Oversikten over gjenstående opptak i filmproduksjonen er basert på en liste over planlagte opptak."
       },
       "reference_revision": null,
       "weak_revision": "En opptaksliste gir en god oversikt over opptak som mangler."
@@ -167,14 +167,14 @@
           "Elevene skrev sammendrag av fagtekster.",
           "Læreren vurderte om sammendragene gjenga hovedpoengene."
         ],
-        "claim": "Sammendrag av fagtekster kan synliggjøre elevenes forståelse av hovedpoengene."
+        "claim": "Elevenes sammendrag av fagtekster er et grunnlag for vurdering av forståelse av fagtekstenes sentrale hovedpoenger."
       },
       "incoming": {
         "sentences": [
           "Elevene leverte sammendrag i et digitalt system.",
           "Systemet registrerte ikke hvor lang tid elevene brukte."
         ],
-        "claim": "Digital levering av sammendrag av fagtekster dokumenterer ikke elevenes tidsbruk."
+        "claim": "Digitale sammendrag av fagtekster inneholder ikke nødvendigvis opplysninger om elevenes tidsbruk under arbeidet."
       },
       "reference_revision": null,
       "weak_revision": "Sammendrag er en motsetningsfylt læringsmetode."
@@ -189,14 +189,14 @@
           "To avdelinger brukte samme rapportmal.",
           "Rapportene kunne sammenlignes på tvers av avdelingene."
         ],
-        "claim": "En felles rapportmal gir grunnlag for sammenligning på tvers av avdelingene."
+        "claim": "En felles rapportmal er et grunnlag for sammenligning av rapporter på tvers av avdelingene."
       },
       "incoming": {
         "sentences": [
           "To andre avdelinger brukte samme rapportmal.",
           "Rapportene kunne sammenlignes, men ble ikke publisert offentlig."
         ],
-        "claim": "En felles rapportmal gir grunnlag for sammenligning også når rapportene ikke publiseres offentlig."
+        "claim": "Sammenligning av rapporter på tvers av avdelingene er mulig med en felles rapportmal selv om rapportene ikke publiseres offentlig."
       },
       "reference_revision": null,
       "weak_revision": "Offentlig publisering er nødvendig for at rapporter kan sammenlignes."
@@ -211,14 +211,14 @@
           "Et lokalt museum registrerte gjenstander fra en havn.",
           "Registeret samlet opplysninger om gjenstandenes opprinnelse."
         ],
-        "claim": "Et museumsregister kan gi oversikt over opprinnelsen til gjenstander fra havnen."
+        "claim": "Museets gjenstandsregister er en kilde til opplysninger om opprinnelsen til gjenstander fra den lokale havnen."
       },
       "incoming": {
         "sentences": [
           "Et lokalt museum registrerte besøkende ved inngangen.",
           "Registeret samlet ikke opplysninger om gjenstandenes opprinnelse."
         ],
-        "claim": "Et besøksregister ved museets inngang gir ikke oversikt over opprinnelsen til gjenstander fra havnen."
+        "claim": "Museets besøksregister ved inngangen inneholder ikke opplysninger om opprinnelsen til gjenstander fra den lokale havnen."
       },
       "reference_revision": null,
       "weak_revision": "Museumsregistre gir motstridende kunnskap om opprinnelse."
@@ -233,14 +233,14 @@
           "Deltakerne skrev ned hvilke valg de hadde tatt.",
           "De kunne senere lese sine egne begrunnelser."
         ],
-        "claim": "Skriftlig registrering av valg gir tilgang til tidligere begrunnelser ved senere refleksjon."
+        "claim": "Skriftlige notater om tidligere valg er en kilde til egne begrunnelser under senere refleksjon."
       },
       "incoming": {
         "sentences": [
           "En annen gruppe skrev ned valg og begrunnelser.",
           "Deltakerne kunne senere lese tilbake begrunnelsene for valgene."
         ],
-        "claim": "Notater om tidligere valg gjør begrunnelsene tilgjengelige når deltakerne reflekterer senere."
+        "claim": "Ved senere refleksjon er begrunnelsene for tidligere valg tilgjengelige gjennom deltakernes skriftlige notater."
       },
       "reference_revision": null,
       "weak_revision": "Det å skrive ned valg gjør det enklere å lese dem senere."
@@ -255,14 +255,14 @@
           "Et kjøkken sorterte råvarer etter leveringsdato.",
           "Sorteringen gjorde det lettere å finne de eldste råvarene."
         ],
-        "claim": "Sortering etter leveringsdato gir oversikt over hvilke råvarer som er eldst."
+        "claim": "Sortering av råvarer etter leveringsdato er et grunnlag for oversikt over de eldste råvarene i kjøkkenet."
       },
       "incoming": {
         "sentences": [
           "Et kjøkken sorterte råvarer etter allergener.",
           "Sorteringen ga ikke oversikt over leveringsdatoene."
         ],
-        "claim": "Sortering etter allergener gir ikke oversikt over hvilke råvarer som er eldst."
+        "claim": "Sortering av råvarer etter allergener er ikke et grunnlag for oversikt over leveringsdatoene til råvarene i kjøkkenet."
       },
       "reference_revision": null,
       "weak_revision": "Sortering av råvarer er selvmotsigende."
