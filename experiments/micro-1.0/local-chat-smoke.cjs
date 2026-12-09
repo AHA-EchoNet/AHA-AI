@@ -60,6 +60,18 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await waitText(".dialectical-turn","Hvilke begrensninger");
       assert.equal(await $(".dialectical-turn details").count(),2);
       assert.equal(requests.length,beforeDialectical+1);
+      await click("#reflection-editor summary");
+      await $("#reflection-outcome").selectOption("revise");
+      await $("#reflection-claim").fill("Ulike begrensninger kan flytte utforskningen mellom virkemidler.");
+      await $("#reflection-preserved").fill("Frihet kan åpne for variasjon.");
+      await $("#reflection-changed").fill("Skiller mellom ulike handlingsrom.");
+      await $("#reflection-alternative").fill("Forskjellen kan skyldes gruppenes erfaring.");
+      await $("#reflection-open_question").fill("Hvordan kan erfaring kontrolleres?");
+      await click("#reflection-form button");
+      await waitText("#reflection-result","Ditt refleksjonsutkast");
+      assert.match(await $("#reflection-result").innerText(),/Hvordan kan erfaring kontrolleres/);
+      assert.equal(requests.at(-1).body.action,"dialectical-reflect");
+      assert.equal(requests.length,beforeDialectical+2);
       await click("#clear");
       await page.waitForFunction(()=>document.querySelector("#conversation").children.length===0);
       await click("#dialectical-run");

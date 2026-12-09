@@ -8,7 +8,7 @@ from aha_assistant import ask, load_index
 from role_find import topic_terms
 from memory_sessions import MemorySessions
 from intent_router import classify, guidance
-from insight_demo import load_preview, load_dialectical_preview
+from insight_demo import load_preview, load_dialectical_preview, reflect_dialectical
 from reading_lab import read
 
 STATIC=Path(__file__).resolve().parent/"web"
@@ -89,6 +89,17 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                         return self.reply(404,{"error":"Leselab er ikke aktivert."})
                     return self.reply(200,read(data))
                 if self.path=="/api/insight-demo":
+                    if isinstance(data,dict) and data.get("action")=="dialectical-reflect":
+                        if insight_preview is None:
+                            return self.reply(404,{"error":"Innsiktsdemo er ikke aktivert."})
+                        if set(data)!={"action","reflection"} or not isinstance(data["reflection"],dict):
+                            raise ValueError("Invalid reflection request")
+                        try:
+                            return self.reply(200,reflect_dialectical(insight_demo_root,data["reflection"]))
+                        except ValueError:
+                            raise
+                        except Exception:
+                            return self.reply(503,{"error":"Refleksjonen kunne ikke behandles."})
                     if data not in ({"action":"preview"},{"action":"dialectical-preview"}):
                         raise ValueError("Fixed synthetic preview only")
                     if insight_preview is None:

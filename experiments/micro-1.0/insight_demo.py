@@ -37,3 +37,22 @@ def load_dialectical_preview(upstream):
             or data["discussion"]["request_id"] != data["proposal"]["request_id"]):
         raise ValueError("Invalid dialectical preview")
     return data
+
+def reflect_dialectical(upstream, payload):
+    script = SCRIPT.with_name("dialectical-chat-reflect.cjs")
+    try:
+        result = subprocess.run(["node", str(script), str(Path(upstream).resolve())],
+                                input=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                                capture_output=True, check=True, timeout=20)
+    except subprocess.CalledProcessError as exc:
+        raise ValueError("Invalid reflection") from exc
+    if len(result.stdout) > 65536:
+        raise ValueError("Reflection too large")
+    data = json.loads(result.stdout)
+    if (data.get("format") != "aha-dialectical-chat-reflection-v1"
+            or data.get("mode") != "synthetic" or data.get("author") != "user_draft"
+            or data.get("request_id") != payload.get("request_id")
+            or any(data.get(k) is not False for k in ("model_called", "truth_verified",
+                   "canonical_write", "persistent_write", "trigger_ingest", "semantic_value_verified"))):
+        raise ValueError("Invalid reflection")
+    return data
