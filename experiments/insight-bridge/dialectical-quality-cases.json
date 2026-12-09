@@ -1,0 +1,271 @@
+{
+  "format": "aha-dialectical-quality-cases-v1",
+  "mode": "synthetic",
+  "labels": "author_expectations_not_independent_review",
+  "cases": [
+    {
+      "id": "film-scope",
+      "domain": "film",
+      "kind": "scope_extension",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "En filmgruppe fikk velge kameravinkel og klipperytme fritt.",
+          "Gruppen utviklet tre forskjellige visuelle uttrykk til samme manus."
+        ],
+        "claim": "Kunstnerisk frihet åpner rom for variasjon i visuelle uttrykk gjennom kameravinkel og klipperytme."
+      },
+      "incoming": {
+        "sentences": [
+          "Et annet filmteam fikk faste rammer for kameravinkel og klipperytme.",
+          "Teamet utviklet forskjellige visuelle uttrykk gjennom lys og scenografi."
+        ],
+        "claim": "Kunstnerisk frihet i kameravinkel og klipperytme er ikke nødvendig for variasjon i visuelle uttrykk."
+      },
+      "reference_revision": "Faste rammer kan flytte kreativ utforskning mellom virkemidler; det er ikke gitt at total kreativitet endres.",
+      "weak_revision": "Kunstnerisk frihet og kreativitet henger sammen på forskjellige måter."
+    },
+    {
+      "id": "learning-context",
+      "domain": "pedagogikk",
+      "kind": "context_difference",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Nybegynnere fikk detaljerte instruksjoner om hvordan de skulle løse oppgaven.",
+          "De klarte flere grunnleggende oppgaver enn gruppen uten instruksjoner."
+        ],
+        "claim": "Detaljerte instruksjoner kan støtte nybegynnere i arbeidet med grunnleggende oppgaver."
+      },
+      "incoming": {
+        "sentences": [
+          "Erfarne elever fikk detaljerte instruksjoner om hvordan de skulle løse oppgaven.",
+          "De fant færre selvstendige løsninger enn gruppen uten instruksjoner."
+        ],
+        "claim": "Detaljerte instruksjoner kan begrense erfarne elevers selvstendige løsninger på oppgaver."
+      },
+      "reference_revision": "Støtte kan ha ulik funksjon før og etter at eleven behersker grunnleggende ferdigheter.",
+      "weak_revision": "Instruksjoner kan være både gode og dårlige."
+    },
+    {
+      "id": "historical-counterexample",
+      "domain": "historie",
+      "kind": "counterexample",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Alle byene i en oppdiktet region fikk nye handelsruter.",
+          "I den første gruppen vokste lokale markeder etter åpningen av rutene."
+        ],
+        "claim": "Nye handelsruter er forbundet med vekst i lokale markeder i regionen."
+      },
+      "incoming": {
+        "sentences": [
+          "En by i samme region fikk også en ny handelsrute.",
+          "Byens lokale marked krympet da kjøpmenn flyttet til andre byer."
+        ],
+        "claim": "Nye handelsruter er ikke alltid forbundet med vekst i lokale markeder i regionen."
+      },
+      "reference_revision": "En handelsrute kan omfordele handel mellom steder; lokal vekst er ikke det samme som regional vekst.",
+      "weak_revision": "Handel har forskjellige konsekvenser."
+    },
+    {
+      "id": "psychology-condition",
+      "domain": "psykologi",
+      "kind": "scope_extension",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "Deltakerne valgte selv en tidsgrense for en oppgave.",
+          "De rapporterte konsentrasjon og opplevd kontroll under arbeidet."
+        ],
+        "claim": "En selvvalgt tidsgrense er forbundet med konsentrasjon og opplevd kontroll under arbeidet."
+      },
+      "incoming": {
+        "sentences": [
+          "Andre deltakere fikk en tidsgrense bestemt av forsøkslederen.",
+          "De rapporterte mindre opplevd kontroll under arbeidet."
+        ],
+        "claim": "En påtvunget tidsgrense er forbundet med mindre opplevd kontroll under arbeidet."
+      },
+      "reference_revision": "Skillet mellom selvvalgte og påtvungne rammer bør undersøkes før tidspress behandles som én faktor.",
+      "weak_revision": "Tidsgrenser påvirker mennesker forskjellig."
+    },
+    {
+      "id": "social-measurement",
+      "domain": "samfunn",
+      "kind": "hidden_assumption",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "En tjeneste målte hvor mange saker som ble ferdige per uke.",
+          "Flere saker ble ferdige etter at rutinen ble endret."
+        ],
+        "claim": "Flere ferdige saker per uke er et tegn på høyere gjennomstrømming i tjenesten."
+      },
+      "incoming": {
+        "sentences": [
+          "En kontroll fant at flere ferdige saker måtte åpnes igjen.",
+          "Tiden til endelig løsning ble ikke kortere etter rutineendringen."
+        ],
+        "claim": "Flere ferdige saker per uke er ikke nødvendigvis et tegn på kortere tid til endelig løsning."
+      },
+      "reference_revision": "Gjennomstrømming og varig løsning må skilles: en indikator kan forbedres uten at brukerens samlede prosess forbedres.",
+      "weak_revision": "Det er viktig å måle kvalitet."
+    },
+    {
+      "id": "food-condition",
+      "domain": "matkultur",
+      "kind": "scope_extension",
+      "worth_review": true,
+      "prior": {
+        "sentences": [
+          "En kokk lot en deig hvile lenge i et kjølig rom.",
+          "Deigen utviklet tydelig smak og beholdt formen."
+        ],
+        "claim": "Lang hviletid i et kjølig rom er forbundet med smaksutvikling og formstabilitet i deigen."
+      },
+      "incoming": {
+        "sentences": [
+          "En annen deig hvilte like lenge i et varmt rom.",
+          "Den fikk tydelig smak, men mistet formen."
+        ],
+        "claim": "Lang hviletid er ikke alltid forbundet med formstabilitet selv når deigen utvikler tydelig smak."
+      },
+      "reference_revision": "Hviletid bør vurderes sammen med temperatur, og smak og struktur må vurderes hver for seg.",
+      "weak_revision": "Deig kan utvikle seg ulikt."
+    },
+    {
+      "id": "equivalent-rewording",
+      "domain": "film",
+      "kind": "duplicate",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Kameragruppen brukte en fast liste med opptak.",
+          "Listen gjorde det mulig å sjekke hvilke opptak som manglet."
+        ],
+        "claim": "En fast opptaksliste gir oversikt over manglende opptak i filmproduksjonen."
+      },
+      "incoming": {
+        "sentences": [
+          "Et annet kamerateam brukte en liste over planlagte opptak.",
+          "Teamet sjekket hvilke opptak som ikke var gjennomført."
+        ],
+        "claim": "En liste over planlagte opptak gir oversikt over hvilke opptak som gjenstår i filmproduksjonen."
+      },
+      "reference_revision": null,
+      "weak_revision": "En opptaksliste gir en god oversikt over opptak som mangler."
+    },
+    {
+      "id": "different-property",
+      "domain": "pedagogikk",
+      "kind": "unrelated_property",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Elevene skrev sammendrag av fagtekster.",
+          "Læreren vurderte om sammendragene gjenga hovedpoengene."
+        ],
+        "claim": "Sammendrag av fagtekster kan synliggjøre elevenes forståelse av hovedpoengene."
+      },
+      "incoming": {
+        "sentences": [
+          "Elevene leverte sammendrag i et digitalt system.",
+          "Systemet registrerte ikke hvor lang tid elevene brukte."
+        ],
+        "claim": "Digital levering av sammendrag av fagtekster dokumenterer ikke elevenes tidsbruk."
+      },
+      "reference_revision": null,
+      "weak_revision": "Sammendrag er en motsetningsfylt læringsmetode."
+    },
+    {
+      "id": "negation-irrelevant",
+      "domain": "samfunn",
+      "kind": "irrelevant_negation",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "To avdelinger brukte samme rapportmal.",
+          "Rapportene kunne sammenlignes på tvers av avdelingene."
+        ],
+        "claim": "En felles rapportmal gir grunnlag for sammenligning på tvers av avdelingene."
+      },
+      "incoming": {
+        "sentences": [
+          "To andre avdelinger brukte samme rapportmal.",
+          "Rapportene kunne sammenlignes, men ble ikke publisert offentlig."
+        ],
+        "claim": "En felles rapportmal gir grunnlag for sammenligning også når rapportene ikke publiseres offentlig."
+      },
+      "reference_revision": null,
+      "weak_revision": "Offentlig publisering er nødvendig for at rapporter kan sammenlignes."
+    },
+    {
+      "id": "different-object",
+      "domain": "historie",
+      "kind": "unrelated_property",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Et lokalt museum registrerte gjenstander fra en havn.",
+          "Registeret samlet opplysninger om gjenstandenes opprinnelse."
+        ],
+        "claim": "Et museumsregister kan gi oversikt over opprinnelsen til gjenstander fra havnen."
+      },
+      "incoming": {
+        "sentences": [
+          "Et lokalt museum registrerte besøkende ved inngangen.",
+          "Registeret samlet ikke opplysninger om gjenstandenes opprinnelse."
+        ],
+        "claim": "Et besøksregister ved museets inngang gir ikke oversikt over opprinnelsen til gjenstander fra havnen."
+      },
+      "reference_revision": null,
+      "weak_revision": "Museumsregistre gir motstridende kunnskap om opprinnelse."
+    },
+    {
+      "id": "same-observation",
+      "domain": "psykologi",
+      "kind": "duplicate",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Deltakerne skrev ned hvilke valg de hadde tatt.",
+          "De kunne senere lese sine egne begrunnelser."
+        ],
+        "claim": "Skriftlig registrering av valg gir tilgang til tidligere begrunnelser ved senere refleksjon."
+      },
+      "incoming": {
+        "sentences": [
+          "En annen gruppe skrev ned valg og begrunnelser.",
+          "Deltakerne kunne senere lese tilbake begrunnelsene for valgene."
+        ],
+        "claim": "Notater om tidligere valg gjør begrunnelsene tilgjengelige når deltakerne reflekterer senere."
+      },
+      "reference_revision": null,
+      "weak_revision": "Det å skrive ned valg gjør det enklere å lese dem senere."
+    },
+    {
+      "id": "irrelevant-causal-label",
+      "domain": "matkultur",
+      "kind": "unrelated_property",
+      "worth_review": false,
+      "prior": {
+        "sentences": [
+          "Et kjøkken sorterte råvarer etter leveringsdato.",
+          "Sorteringen gjorde det lettere å finne de eldste råvarene."
+        ],
+        "claim": "Sortering etter leveringsdato gir oversikt over hvilke råvarer som er eldst."
+      },
+      "incoming": {
+        "sentences": [
+          "Et kjøkken sorterte råvarer etter allergener.",
+          "Sorteringen ga ikke oversikt over leveringsdatoene."
+        ],
+        "claim": "Sortering etter allergener gir ikke oversikt over hvilke råvarer som er eldst."
+      },
+      "reference_revision": null,
+      "weak_revision": "Sortering av råvarer er selvmotsigende."
+    }
+  ]
+}
