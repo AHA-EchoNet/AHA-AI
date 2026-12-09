@@ -49,6 +49,7 @@ function score(p,review){
     exact(r,["id","preferred","worth_inquiry","ratings","reason"]);
     const item=w.cases.find(c=>c.id===r.id);
     if(!item||seen.has(r.id)||!["A","B","C","none"].includes(r.preferred)||typeof r.worth_inquiry!=="boolean"||typeof r.reason!=="string"||!r.reason.trim())throw Error("Invalid case judgment");
+    if(r.preferred!=="none"&&!item.options.find(o=>o.id===r.preferred)?.proposal)throw Error("Select none rather than an empty option");
     seen.add(r.id);
     exact(r.ratings,["A","B","C"]);
     for(const opt of item.options){
@@ -68,7 +69,7 @@ function score(p,review){
     const qualityPass=shown&&r.worth_inquiry&&modelRating.source_fidelity===2&&modelRating.novelty===2&&
       modelRating.preserves_valid_prior>=1&&modelRating.handles_tension>=1&&modelRating.productive_question>=1;
     details.push({id:r.id,available,shown,worth_inquiry:r.worth_inquiry,
-      preferred_model:available&&r.preferred===modelId,quality_pass:qualityPass,
+      preferred_model:shown&&r.preferred===modelId,quality_pass:qualityPass,
       correct_suppression:available&&!shown&&!r.worth_inquiry,reason:r.reason,
       model_rating:modelRating});
   }
@@ -79,7 +80,7 @@ function score(p,review){
     cases:details,total:details.length,reviewable:available.length,shown:shown.length,
     coverage:ratio(available.length,details.length),
     quality_pass_rate:ratio(shown.filter(r=>r.quality_pass).length,shown.length),
-    preferred_model_rate:ratio(available.filter(r=>r.preferred_model).length,available.length),
+    preferred_model_rate:ratio(shown.filter(r=>r.preferred_model).length,shown.length),
     incorrect_suppression:available.filter(r=>!r.shown&&r.worth_inquiry).length,
     useful_cases_missed_before_review:details.filter(r=>!r.available&&r.worth_inquiry).length,
     reviewer_identity_verified:false,independent_quality_verified:false,canonical_write:false};
