@@ -3,12 +3,18 @@ on:
   push:
     paths:
       - 'experiments/micro-1.0/dialectical_probe.py'
+      - 'experiments/micro-1.0/dialectical_finetune.py'
+      - 'experiments/micro-1.0/test_dialectical_finetune.py'
+      - 'experiments/insight-bridge/dialectical-training-cases.json'
       - 'experiments/micro-1.0/train.py'
       - 'experiments/insight-bridge/dialectical-quality-cases.json'
       - '.github/workflows/dialectical-context.yml'
   pull_request:
     paths:
       - 'experiments/micro-1.0/dialectical_probe.py'
+      - 'experiments/micro-1.0/dialectical_finetune.py'
+      - 'experiments/micro-1.0/test_dialectical_finetune.py'
+      - 'experiments/insight-bridge/dialectical-training-cases.json'
       - 'experiments/micro-1.0/train.py'
       - 'experiments/insight-bridge/dialectical-quality-cases.json'
       - '.github/workflows/dialectical-context.yml'
@@ -38,6 +44,10 @@ jobs:
             python experiments/micro-1.0/train.py /tmp/aha-context /tmp/aha-context-tokenizer.json --out "/tmp/aha-$preset" --steps 25 --batch 2 --preset "$preset" --seed 42 --allow-demo
             python experiments/micro-1.0/dialectical_probe.py "/tmp/aha-$preset/micro-best.pt" /tmp/aha-context-tokenizer.json --out "/tmp/aha-$preset/dialectical.json"
           done
+      - name: Train and evaluate focused dialectical classifier
+        run: |
+          python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_finetune.py -v
+          python experiments/micro-1.0/dialectical_finetune.py /tmp/aha-wide-insight/micro-best.pt /tmp/aha-context-tokenizer.json --steps 100 --out /tmp/aha-dialectical-finetune.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -47,5 +57,6 @@ jobs:
             /tmp/aha-wide-long/dialectical.json
             /tmp/aha-wide-insight/report.json
             /tmp/aha-wide-insight/dialectical.json
+            /tmp/aha-dialectical-finetune.json
           if-no-files-found: ignore
           retention-days: 14
