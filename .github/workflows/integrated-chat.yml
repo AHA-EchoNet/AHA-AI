@@ -1,0 +1,87 @@
+name: AHA integrated local chat
+on:
+  push:
+    paths:
+      - 'experiments/micro-1.0/aha_web.py'
+      - 'experiments/micro-1.0/alpha_launch.py'
+      - 'experiments/micro-1.0/test_alpha_launch.py'
+      - 'knowledge/examples/demo.jsonl'
+      - 'experiments/micro-1.0/reading_lab.py'
+      - 'experiments/micro-1.0/reference_grammar.py'
+      - 'experiments/micro-1.0/role_evidence.py'
+      - 'experiments/micro-1.0/insight_demo.py'
+      - 'experiments/insight-bridge/**'
+      - 'experiments/micro-1.0/web/**'
+      - 'experiments/micro-1.0/memory_sessions.py'
+      - 'experiments/micro-1.0/local-chat-smoke.cjs'
+      - 'knowledge/conversation_memory.py'
+      - 'knowledge/intent_router.py'
+      - '.github/workflows/integrated-chat.yml'
+  pull_request:
+    paths:
+      - 'experiments/micro-1.0/aha_web.py'
+      - 'experiments/micro-1.0/alpha_launch.py'
+      - 'experiments/micro-1.0/test_alpha_launch.py'
+      - 'knowledge/examples/demo.jsonl'
+      - 'experiments/micro-1.0/reading_lab.py'
+      - 'experiments/micro-1.0/reference_grammar.py'
+      - 'experiments/micro-1.0/role_evidence.py'
+      - 'experiments/micro-1.0/insight_demo.py'
+      - 'experiments/insight-bridge/**'
+      - 'experiments/micro-1.0/web/**'
+      - 'experiments/micro-1.0/memory_sessions.py'
+      - 'experiments/micro-1.0/local-chat-smoke.cjs'
+      - 'knowledge/conversation_memory.py'
+      - 'knowledge/intent_router.py'
+      - '.github/workflows/integrated-chat.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: EchoNetAHA/AHA-EchoNet
+          ref: 007f27cccf76a4a9aff5c49681a944009798c6d0
+          path: upstream-insight
+          persist-credentials: false
+          sparse-checkout: |
+            js/ahaInsightQualityGateV2.js
+            js/ahaInsightRelationClassifierV2.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Test complete user flows against local server
+        shell: bash
+        run: |
+          python experiments/micro-1.0/alpha_launch.py --upstream "$PWD/upstream-insight" --port 8765 --with-model >/tmp/aha-chat-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8765/api/info >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8765/api/info || { cat /tmp/aha-chat-server.log; exit 1; }
+          node experiments/micro-1.0/local-chat-smoke.cjs http://127.0.0.1:8765 ${{ matrix.engine }} /tmp/aha-chat-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aha-integrated-chat-${{ matrix.engine }}
+          path: /tmp/aha-chat-shots
+          if-no-files-found: ignore
+          retention-days: 14

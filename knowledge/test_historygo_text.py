@@ -1,0 +1,105 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from historygo_text import candidates, export
+from knowledge import build
+
+
+class HistoryGoTextTests(unittest.TestCase):
+    def setUp(self):
+        self.doc = {"id": "demo", "name": "Demo bridge",
+                    "desc": "A bridge opened in 1900.",
+                    "popupDesc": "A demonstration bridge opened in 1900.",
+                    "coordNote": "Not selected", "image": "not selected"}
+        self.decision = {"training_approved": True, "redistribution_approved": True,
+                         "public_content": True, "reviewer": "test",
+                         "rights": "Synthetic fixture", "group_id": "demo-topic-15",
+                         "canonical_fact_ids": ["demo:bridge"]}
+        self.review = {"layout": "place", "path": "data/places/demo.json",
+                       "revision": "a"*40, "records": {"demo:desc": self.decision}}
+
+    def run_export(self):
+        raw = json.dumps(self.doc).encode()
+        self.review["sha256"] = hashlib.sha256(raw).hexdigest()
+        return export(raw, self.review)
+
+    def fagverk(self):
+        self.doc = {"sections": [{"id": "s", "title": "Lesson",
+                    "paragraphs": ["The first paragraph.", "The second paragraph."],
+                    "paragraphClaimIds": [["source:1"], ["source:2"]]}],
+                    "concepts": [{"id": "c", "term": "Concept", "definition": "Definition."}]}
+        self.review.update(layout="fagverk", path="data/fagverk/demo.json",
+                           records={"s:p1": self.decision})
+
+    def test_place_selects_only_reviewed_field(self):
+        rows = self.run_export()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["kind"], "place")
+        self.assertEqual(rows[0]["content"]["text"], self.doc["desc"])
+        self.assertNotIn("coordNote", rows[0]["content"])
+
+    def test_fagverk_paragraph(self):
+        self.fagverk()
+        row = self.run_export()[0]
+        self.assertEqual(row["kind"], "subject")
+        self.assertEqual(row["origin"]["claim_ids"], ["source:1"])
+        self.assertEqual(row["canonical_fact_ids"], ["demo:bridge"])
+
+    def test_fagverk_concept(self):
+        self.fagverk()
+        self.review["records"] = {"concept:c": self.decision}
+        self.assertEqual(self.run_export()[0]["content"]["text"], "Definition.")
+
+    def test_claim_alignment(self):
+        self.fagverk()
+        self.doc["sections"][0]["paragraphClaimIds"].pop()
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_markup(self):
+        self.doc["desc"] = "<p>Unreviewed conversion</p>"
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_unapproved_redistribution(self):
+        self.decision["redistribution_approved"] = False
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_missing_facts(self):
+        self.decision["canonical_fact_ids"] = []
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_bad_digest(self):
+        self.review["sha256"] = "0"*64
+        with self.assertRaises(ValueError):
+            export(json.dumps(self.doc).encode(), self.review)
+
+    def test_path_traversal(self):
+        self.review["path"] = "data/places/../quiz/demo.json"
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_unknown_field(self):
+        self.review["records"] = {"demo:coordNote": self.decision}
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_build_keeps_test_group_out_of_search(self):
+        row = self.run_export()[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)/"input.jsonl"
+            p.write_text(json.dumps(row)+"\n", encoding="utf-8")
+            out = Path(tmp)/"out"
+            build([p], out)
+            self.assertEqual((out/"train.jsonl").read_text(), "")
+            self.assertEqual((out/"search.jsonl").read_text(), "")
+            self.assertEqual(len((out/"test.jsonl").read_text().splitlines()), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

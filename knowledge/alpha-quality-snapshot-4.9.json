@@ -1,0 +1,114 @@
+{
+  "format": "aha-alpha-quality-review-v1",
+  "reviewed_revision": "afecb0e019089f437dbd6b9598f1b56b7028c183",
+  "scaling_revision": "15657578ba170f98e99859c564a22a9fdd3ab343",
+  "evidence": {
+    "knowledge": {
+      "run": 48163263251,
+      "passed": 155,
+      "total": 155
+    },
+    "micro": {
+      "run": 48163263250,
+      "passed": 95,
+      "total": 95
+    },
+    "insight": {
+      "run": 48163263199,
+      "passed": 29,
+      "total": 29
+    },
+    "local_browser": {
+      "run": 48163263291,
+      "passed": 6,
+      "total": 6
+    },
+    "static_browser": {
+      "run": 48163263427,
+      "passed": true
+    },
+    "scaling": {
+      "run": 48162920534,
+      "corpus_id": "e04a083fdfd9ee96fb10b598b98e0b0d3fb86edfccd6a74210d1ddf58e6547aa",
+      "artifact": 16220340700,
+      "arms": [
+        {
+          "preset": "scale-base",
+          "seed": 42,
+          "parameters": 891648,
+          "validation_correct": 61,
+          "test_correct": 54,
+          "questions": 180,
+          "supervised_tokens": 29945
+        },
+        {
+          "preset": "scale-base",
+          "seed": 43,
+          "parameters": 891648,
+          "validation_correct": 109,
+          "test_correct": 108,
+          "questions": 180,
+          "supervised_tokens": 29729
+        },
+        {
+          "preset": "scale-large",
+          "seed": 42,
+          "parameters": 3356160,
+          "validation_correct": 49,
+          "test_correct": 46,
+          "questions": 180,
+          "supervised_tokens": 29945
+        },
+        {
+          "preset": "scale-large",
+          "seed": 43,
+          "parameters": 3356160,
+          "validation_correct": 59,
+          "test_correct": 60,
+          "questions": 180,
+          "supervised_tokens": 29729
+        }
+      ]
+    },
+    "domain": {
+      "run": 48163250627,
+      "corpus_id": "6d2011f99607753db0ea45c8e7d071243824eecee6810c1be1cf9b4999501ab9",
+      "arms": [
+        {
+          "seed": 42,
+          "artifact": 16219826118,
+          "questions": 72,
+          "full_correct": 25,
+          "no_source_correct": 24,
+          "answerable_questions": 48,
+          "answerable_correct": 25,
+          "unknown_questions": 24,
+          "unknown_correct": 0,
+          "contrast_pairs": 24,
+          "complete_pairs": 1
+        },
+        {
+          "seed": 43,
+          "artifact": 16220235667,
+          "questions": 72,
+          "full_correct": 28,
+          "no_source_correct": 28,
+          "answerable_questions": 48,
+          "answerable_correct": 28,
+          "unknown_questions": 24,
+          "unknown_correct": 0,
+          "contrast_pairs": 24,
+          "complete_pairs": 4
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "reviewed_production_corpus_missing",
+    "independent_real_world_exam_missing",
+    "human_insight_usefulness_review_missing",
+    "insight_reasoning_not_in_live_chat",
+    "physical_ipad_test_missing",
+    "publication_approval_missing"
+  ]
+}

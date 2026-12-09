@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AHA AI · 3.0 Alpha kildedemo</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./data.js" defer></script>
+<script src="./search.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header><div class="brand">AHA <span>AI</span></div><div class="version">3.0 Alpha · Kildedemo</div></header>
+<main>
+<section class="intro"><p class="eyebrow">AHA Knowledge Engine</p><h1>Hva vil du utforske?</h1><p>Prøv et lokalt kunnskapssøk med syntetisk demonstrasjonsmateriale.</p><p id="mode" role="status">Klargjør demonstrasjon …</p></section>
+<nav class="mode-nav" aria-label="Arbeidsområder"><a href="#ask">Kunnskapssøk</a><a href="#study-panel">Læringssti</a><a id="micro-nav" href="#micro-panel" hidden>Micro</a></nav>
+<div id="examples" aria-label="Eksempelspørsmål"></div>
+<section id="conversation" aria-label="Samtale" aria-live="polite"></section>
+<form id="ask">
+<label for="question">Ditt spørsmål</label>
+<textarea id="question" rows="3" maxlength="2000" placeholder="Skriv et spørsmål" required></textarea>
+<label for="topic">Avgrens etter kildetittel (valgfritt)</label>
+<input type="text" id="topic" maxlength="160" placeholder="F.eks. Pakkhuset">
+<div class="actions"><button type="button" id="clear">Ny samtale</button><button type="submit" id="send" disabled>Spør AHA</button></div>
+</form>
+<section id="study-panel" aria-labelledby="study-title"><h2 id="study-title">Læringssti</h2><p>Se hvordan grunnbegreper kan ordnes før et fagtema. Syntetisk eksempel, ikke en fullstendig fagplan.</p><button id="study-run" type="button">Utforsk fotosyntese</button><div id="study-output" aria-live="polite"></div></section>
+<p class="footnote">Kun demodata · Ingen modellgenerering · Spørsmål sendes ikke til en server</p>
+</main>
+</body>
+</html>

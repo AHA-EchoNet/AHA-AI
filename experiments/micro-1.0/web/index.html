@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AHA AI · 5.0</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="brand">AHA <span>AI</span></div><div class="version">5.0 · Lokal alpha</div></header>
+<main>
+<section class="intro"><p class="eyebrow">AHA Knowledge Engine</p><h1>Hva vil du utforske?</h1><p>Still spørsmål til vårt kunnskapsgrunnlag. AHA viser relevante kilder, ikke oppdiktede svar.</p><p id="mode" role="status">Kobler til kunnskapsmotoren …</p></section>
+<section id="conversation" aria-label="Samtale" aria-live="polite"></section>
+<form id="ask">
+<label for="question">Ditt spørsmål</label>
+<p class="footnote">Fagspørsmål behandles som før. Prøv også: Hva husker du om «koppen»: «farge»? Du må bekrefte før hukommelsen hentes.</p>
+<textarea id="question" rows="3" maxlength="2000" placeholder="Hva er fotosyntese?" required></textarea>
+<label for="topic">Avgrens etter kildetittel (valgfritt)</label>
+<input type="text" id="topic" maxlength="160" placeholder="F.eks. Pakkhuset">
+<div class="actions"><label id="draft-option" hidden><input id="draft" type="checkbox"> Eksperimentell Micro-tekst</label><button type="button" id="clear">Ny samtale</button><button type="submit" id="send" disabled>Spør AHA</button></div>
+</form>
+<section id="reading-panel" hidden aria-labelledby="reading-title">
+<h2 id="reading-title">Leselab</h2>
+<p>Prøv fiktive tekster i avgrensede, regelbaserte øvelser. Ingen modellgenerering eller bruk av samtalehukommelse.</p>
+<label for="reading-mode">Lesemetode</label>
+<select id="reading-mode"><option value="reference">Referanse i fiktiv liste</option><option value="annotated_action">Handling i to markerte setninger</option></select>
+<button type="button" id="reading-example">Sett inn eksempel</button>
+<label for="reading-source">Fiktiv kildetekst</label>
+<textarea id="reading-source" rows="3" maxlength="3000"></textarea>
+<label for="reading-question">Spørsmål til teksten</label>
+<input type="text" id="reading-question" maxlength="512">
+<button id="reading-run" type="button">Undersøk teksten</button>
+<div id="reading-result" role="status" aria-live="polite"></div>
+</section>
+<section id="insight-panel" hidden aria-labelledby="insight-title">
+<h2 id="insight-title">Innsiktsmotoren</h2>
+<p>Utforsk et fast, fiktivt eksempel på tverrfaglig innsikt, konkurrerende hypoteser og betinget resonnering. Samtalen og hukommelsen brukes ikke.</p>
+<button id="insight-run" type="button">Vis innsiktsanalyse</button>
+<div id="insight-result" role="status" aria-live="polite"></div>
+</section>
+<section id="memory-panel" aria-labelledby="memory-title">
+<h2 id="memory-title">Samtalehukommelse</h2>
+<p>Registrer bare opplysninger du ønsker å beholde i denne lokale økten. Velg «Spør om gjeldende» eller «Spør om opprinnelig» for å hente et svar i samtalen. Opplysningene sendes ikke til språkmodellen.</p>
+<button id="memory-open" type="button">Start hukommelsesøkt</button>
+<div id="memory-controls" hidden>
+<label for="memory-subject">Emne eller person</label><input type="text" id="memory-subject" maxlength="120">
+<label for="memory-field">Egenskap</label><input type="text" id="memory-field" maxlength="120">
+<label for="memory-value">Verdi</label><input type="text" id="memory-value" maxlength="1000">
+<label for="memory-excerpt">Din opprinnelige formulering</label><textarea id="memory-excerpt" maxlength="1000" rows="2"></textarea>
+<label><input type="checkbox" id="memory-confirm"> Jeg bekrefter lagring eller sletting</label>
+<div class="actions"><button type="button" data-memory="save">Lagre</button><button type="button" data-memory="replace">Korriger</button><button type="button" data-memory="current">Gjeldende</button><button type="button" data-memory="original">Opprinnelig</button><button type="button" data-memory="history">Historikk</button><button type="button" data-memory="ask-current">Spør om gjeldende</button><button type="button" data-memory="ask-original">Spør om opprinnelig</button><button type="button" data-memory="forget">Slett opplysning</button><button type="button" data-memory="close">Avslutt og tøm økten</button></div>
+</div>
+<div id="memory-result" aria-live="polite" role="status"></div>
+</section>
+<p class="footnote">Lokal test · Ingen permanent lagring · Ingen ekstern AI</p>
+</main>
+</body>
+</html>

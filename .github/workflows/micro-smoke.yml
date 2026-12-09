@@ -1,0 +1,93 @@
+name: AHA Micro smoke training
+on:
+  push:
+    paths:
+      - 'experiments/micro-1.0/**'
+      - 'knowledge/**'
+      - '.github/workflows/micro-smoke.yml'
+  pull_request:
+    paths:
+      - 'experiments/micro-1.0/**'
+      - 'knowledge/**'
+      - '.github/workflows/micro-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m unittest discover -s experiments/micro-1.0 -v
+      - run: |
+          python knowledge/freeze_corpus.py freeze knowledge/examples/demo.jsonl --out /tmp/aha-corpus --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-corpus --out /tmp/aha-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/train.py /tmp/aha-corpus /tmp/aha-tokenizer.json --out /tmp/aha-run --steps 25 --batch 4 --allow-demo
+      - run: python experiments/micro-1.0/generate.py /tmp/aha-run/micro.pt /tmp/aha-tokenizer.json --prompt "Hva er historie?" --prompt "Det norske språket" --count 40 --out /tmp/aha-run/samples.json
+      - run: python experiments/micro-1.0/evaluate.py /tmp/aha-corpus /tmp/aha-run/micro.pt /tmp/aha-tokenizer.json --out /tmp/aha-run/exam-report.json --allow-demo
+      - name: Source-first assistant smoke
+        run: |
+          python experiments/micro-1.0/aha_assistant.py /tmp/aha-corpus "$(cat /tmp/aha-corpus/manifest.sha256)" "Hva er fotosyntese?" --allow-demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-micro-report
+          path: |
+            /tmp/aha-run/report.json
+            /tmp/aha-run/samples.json
+            /tmp/aha-run/exam-report.json
+          retention-days: 14
+
+      - name: Expanded Norwegian practice experiment
+        run: |
+          python knowledge/norwegian_practice.py --out /tmp/aha-practice.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/aha-practice.jsonl --out /tmp/aha-practice-corpus --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-practice-corpus --out /tmp/aha-practice-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/train.py /tmp/aha-practice-corpus /tmp/aha-practice-tokenizer.json --out /tmp/aha-practice-run --steps 150 --batch 8 --allow-demo
+          python experiments/micro-1.0/generate.py /tmp/aha-practice-run/micro.pt /tmp/aha-practice-tokenizer.json --prompt "På biblioteket" --prompt "Det norske språket" --count 40 --out /tmp/aha-practice-run/samples.json
+          python experiments/micro-1.0/evaluate.py /tmp/aha-practice-corpus /tmp/aha-practice-run/micro.pt /tmp/aha-practice-tokenizer.json --out /tmp/aha-practice-run/exam-report.json --allow-demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded-synthetic-practice-report
+          path: |
+            /tmp/aha-practice-run/report.json
+            /tmp/aha-practice-run/samples.json
+            /tmp/aha-practice-run/exam-report.json
+          retention-days: 14
+
+      - name: Compare model capacity and context on validation only
+        run: python experiments/micro-1.0/compare_presets.py /tmp/aha-practice-corpus /tmp/aha-practice-tokenizer.json --out /tmp/aha-capacity --steps 150
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-capacity-comparison
+          path: /tmp/aha-capacity/comparison.json
+          retention-days: 14
+
+      - name: Norwegian grammar validation experiment
+        run: |
+          python knowledge/norwegian_grammar.py --out /tmp/aha-grammar.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/aha-grammar.jsonl --out /tmp/aha-grammar-corpus --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-grammar-corpus --out /tmp/aha-grammar-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/train.py /tmp/aha-grammar-corpus /tmp/aha-grammar-tokenizer.json --out /tmp/aha-grammar-run --steps 300 --batch 8 --preset wide-long --allow-demo
+          python experiments/micro-1.0/grammar_validation.py /tmp/aha-grammar-corpus /tmp/aha-grammar-run/micro-best.pt /tmp/aha-grammar-tokenizer.json --out /tmp/aha-grammar-run/grammar-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-grammar-validation
+          path: |
+            /tmp/aha-grammar-run/report.json
+            /tmp/aha-grammar-run/grammar-report.json
+          retention-days: 14
+
+      - name: Compare answer-only objective on the same grammar validation set
+        run: |
+          python experiments/micro-1.0/answer_grammar.py /tmp/aha-grammar-corpus /tmp/aha-grammar-tokenizer.json --out /tmp/aha-answer-grammar --baseline /tmp/aha-grammar-run/grammar-report.json --steps 300
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-answer-grammar-comparison
+          path: |
+            /tmp/aha-answer-grammar/answer-report.json
+            /tmp/aha-answer-grammar/comparison.json
+          retention-days: 14

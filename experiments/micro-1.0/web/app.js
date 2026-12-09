@@ -1,0 +1,315 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const conversation=$("conversation"), question=$("question"), topic=$("topic"), send=$("send");
+let ready=false,busy=false;
+function node(tag,text,cls){
+  const el=document.createElement(tag);
+  if(text!==undefined) el.textContent=text;
+  if(cls) el.className=cls;
+  return el;
+}
+function render(result,target){
+  target.replaceChildren();
+  if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
+  target.append(node("p",result.message));
+  if(result.status==="routing_guidance"&&result.intent?.route==="memory_confirm"){
+    target.closest(".turn").classList.add("memory-suggestion");
+    const choice=node("button","Hent fra samtalehukommelsen");choice.type="button";
+    choice.addEventListener("click",async()=>{
+      if(!memorySession){memoryResult.textContent="Start en hukommelsesøkt først.";$("memory-panel").scrollIntoView();return;}
+      await askMemory(result.intent.when,result.intent.subject,result.intent.field);
+    });target.append(choice);
+  }
+  if(result.grounded?.candidates?.length){
+    const list=node("ul",undefined,"candidate-sources");
+    for(const candidate of result.grounded.candidates) list.append(node("li",candidate.title));
+    target.append(list);
+  }
+  for(const hit of result.evidence){
+    const section=node("article",undefined,"source");
+    section.append(node("h3",hit.title),node("p",hit.quote));
+    for(const ref of hit.citations){
+      try{
+        const url=new URL(ref.url);
+        if(url.protocol!=="https:"||url.username||url.password) continue;
+        const link=node("a","Kilde · "+url.hostname+" · "+ref.revision);
+        link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";
+        section.append(link);
+      }catch{}
+    }
+    target.append(section);
+  }
+  const draft=result.experimental_generation;
+  if(draft){
+    const block=node("div",undefined,"draft");
+    block.append(node("strong","Eksperimentell modelltekst – ikke faktasjekket"));
+    block.append(node("p",draft.status==="context_too_long"?
+      "Kilden og spørsmålet får ikke plass i modellens kontekstvindu.":draft.text));
+    if(draft.valid_utf8===false) block.append(node("p","Modellen genererte ugyldige språktegn."));
+    target.append(block);
+  }
+}
+async function init(){
+  try{
+    const response=await fetch("/api/info",{cache:"no-store"});
+    if(!response.ok) throw new Error();
+    const info=await response.json();
+    $("mode").textContent=info.mode==="demo"?
+      "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":"Godkjent kildekorpus · lokal tilgang";
+    $("draft-option").hidden=!info.draft_available;
+    $("insight-panel").hidden=!info.insight_demo_available;
+    $("reading-panel").hidden=!info.reading_demo_available;
+    ready=true;send.disabled=false;
+  }catch{$("mode").textContent="Kunnskapsmotoren er utilgjengelig.";}
+}
+$("clear").addEventListener("click",async()=>{
+  if(busy||memoryBusy||insightBusy) return;
+  busy=true;send.disabled=true;$("clear").disabled=true;
+  try{
+    if(!(await closeMemory()))return;
+    conversation.replaceChildren();$("insight-result").replaceChildren();
+    $("reading-result").replaceChildren();$("reading-source").value="";$("reading-question").value="";$("reading-mode").value="reference";
+    question.value="";topic.value="";$("draft").checked=false;question.focus();
+  }finally{busy=false;send.disabled=!ready;$("clear").disabled=false;}
+});
+$("ask").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const text=question.value.trim();
+  const scope=topic.value.trim();
+  if(!ready||busy||memoryBusy||insightBusy||!text) return;
+  busy=true;send.disabled=true;$("clear").disabled=true;
+  const turn=node("article",undefined,"turn"), reply=node("div",undefined,"response");
+  turn.append(node("p",text+(scope?"\nEmne: "+scope:""),"user"),reply);
+  reply.append(node("p","Søker i kildene …"));
+  conversation.append(turn);question.value="";
+  try{
+    const response=await fetch("/api/ask",{method:"POST",headers:{
+      "Content-Type":"application/json","X-AHA-Request":"1"},
+      body:JSON.stringify({question:text,topic:scope,draft:!$("draft-option").hidden&&$("draft").checked})});
+    const result=await response.json();
+    if(!response.ok){reply.replaceChildren(node("p",result.error||"Forespørselen mislyktes.","error"));return;}
+    render(result,reply);
+  }catch{reply.replaceChildren(node("p","Kunne ikke koble til lokal kunnskapsmotor.","error"));}
+  finally{busy=false;send.disabled=false;$("clear").disabled=false;question.focus();}
+});
+init();
+
+let memorySession=null,memoryBusy=false;
+const memoryResult=$("memory-result"), memoryControls=$("memory-controls");
+async function memoryRequest(data){
+  const response=await fetch("/api/memory",{method:"POST",cache:"no-store",
+    headers:{"Content-Type":"application/json","X-AHA-Request":"1"},body:JSON.stringify(data)});
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error||"Kunne ikke behandle forespørselen.");
+  return result;
+}
+function purgeMemoryTurns(){
+  for(const turn of conversation.querySelectorAll(".memory-turn,.memory-suggestion"))turn.remove();
+}
+function resetMemory(){
+  purgeMemoryTurns();
+  memorySession=null;
+  memoryControls.hidden=true;
+  $("memory-open").hidden=false;
+  for(const field of ["subject","field","value","excerpt"])$("memory-"+field).value="";
+  $("memory-confirm").checked=false;
+  memoryResult.replaceChildren();
+}
+function memoryStatus(result){
+  const messages={remembered:"Opplysningen er lagret i økten.",corrected:"Opplysningen er korrigert.",
+    unchanged:"Opplysningen er allerede registrert.",needs_confirmation:"Bruk Korriger for å erstatte en opplysning.",
+    not_found:"Ingen registrert opplysning.",removed_from_session:"Opplysningen og historikken er fjernet fra økten.",
+    capacity_reached:"Hukommelseskapasiteten er nådd.",session_capacity:"For mange åpne økter."};
+  memoryResult.replaceChildren();
+  if(result.status==="session_missing"){
+    resetMemory();memoryResult.textContent="Økten finnes ikke lenger.";return;
+  }
+  if(result.status==="recorded_user_statement"){
+    memoryResult.append(node("strong",result.value),node("p",result.source_excerpt),
+      node("p",result.superseded?"Opprinnelig · erstattet":"Gjeldende"),
+      node("p","Registrert brukeropplysning, ikke et verifisert faktum.","footnote"));
+  }else if(result.status==="history"){
+    for(const e of result.events){
+      memoryResult.append(node("p",e.turn+" · "+e.value+(e.superseded?" · erstattet":" · gjeldende")),node("p",e.source_excerpt,"footnote"));
+    }
+    if(!result.events.length)memoryResult.textContent="Ingen historikk.";
+  }else memoryResult.textContent=messages[result.status]||"Forespørsel behandlet.";
+}
+async function closeMemory(){
+  if(memoryBusy)return false;
+  if(!memorySession){resetMemory();return true;}
+  memoryBusy=true;
+  try{
+    const r=await memoryRequest({action:"close",session:memorySession});
+    if(!["closed","session_missing"].includes(r.status))throw Error("Økten kunne ikke tømmes.");
+    resetMemory();return true;
+  }catch(e){memoryResult.textContent=e.message;return false;}
+  finally{memoryBusy=false;}
+}
+$("memory-open").addEventListener("click",async()=>{
+  if(busy||insightBusy||memoryBusy||memorySession)return;
+  memoryBusy=true;
+  try{
+    const r=await memoryRequest({action:"open"});
+    if(r.status!=="opened"){memoryStatus(r);return;}
+    memorySession=r.session;memoryControls.hidden=false;$("memory-open").hidden=true;
+    memoryResult.textContent="Lokal hukommelsesøkt startet.";
+  }catch(e){memoryResult.textContent=e.message;}
+  finally{memoryBusy=false;}
+});
+for(const button of document.querySelectorAll("[data-memory]")){
+  button.addEventListener("click",async()=>{
+    if(busy||insightBusy||memoryBusy)return;
+    const action=button.dataset.memory;
+    if(action==="close"){if(await closeMemory())memoryResult.textContent="Økten er tømt.";return;}
+    if(memoryBusy||!memorySession)return;
+    if(action==="ask-current"||action==="ask-original"){
+      await askMemory(action==="ask-current"?"current":"original");return;
+    }
+    const data={session:memorySession,subject:$("memory-subject").value,field:$("memory-field").value};
+    if(action==="save"||action==="replace"){
+      Object.assign(data,{action:"save",value:$("memory-value").value,source_excerpt:$("memory-excerpt").value,
+        confirmed:$("memory-confirm").checked,replace:action==="replace"});
+    }else if(action==="current"||action==="original"){
+      Object.assign(data,{action:"recall",when:action});
+    }else if(action==="forget"){
+      Object.assign(data,{action:"forget",confirmed:$("memory-confirm").checked});
+    }else data.action="history";
+    memoryBusy=true;$("memory-confirm").checked=false;
+    try{
+      const result=await memoryRequest(data);memoryStatus(result);
+      if(result.status==="corrected")purgeMemoryTurns();
+      if(result.status==="removed_from_session"){
+        purgeMemoryTurns();
+        $("memory-value").value="";$("memory-excerpt").value="";
+      }
+    }catch(e){memoryResult.textContent=e.message;}
+    finally{memoryBusy=false;}
+  });
+}
+
+
+async function askMemory(when,selectedSubject=null,selectedField=null){
+  if(!ready||busy||memoryBusy||insightBusy||!memorySession)return;
+  const subject=selectedSubject??$("memory-subject").value.trim(),field=selectedField??$("memory-field").value.trim();
+  if(!subject||!field){memoryResult.textContent="Velg emne og egenskap først.";return;}
+  memoryBusy=true;busy=true;send.disabled=true;$("clear").disabled=true;
+  const turn=node("article",undefined,"turn memory-turn"),reply=node("div",undefined,"response");
+  turn.append(node("p","Hukommelsesspørsmål · "+subject+" · "+field+
+    (when==="current"?" · gjeldende":" · opprinnelig"),"user"),reply);
+  reply.append(node("p","Henter registrert opplysning …"));
+  conversation.append(turn);
+  try{
+    const response=await fetch("/api/ask",{method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
+      body:JSON.stringify({memory_query:{session:memorySession,subject,field,when}})});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.error||"Kunne ikke hente hukommelsen.");
+    if(result.status==="memory_session_missing"){
+      resetMemory();memoryResult.textContent="Økten finnes ikke lenger.";return;
+    }
+    reply.replaceChildren(node("p","Samtalehukommelse","memory-label"));
+    if(result.status==="memory_answer"){
+      reply.append(node("h3",result.answer,"grounded-answer"),
+        node("p",result.memory.source_excerpt,"memory-quote"),
+        node("p","Registrering "+result.memory.turn+
+          (result.memory.superseded?" · erstattet":" · gjeldende"),"footnote"));
+    }
+    reply.append(node("p",result.message));
+    turn.scrollIntoView({block:"nearest"});
+  }catch(e){reply.replaceChildren(node("p",e.message,"error"));}
+  finally{memoryBusy=false;busy=false;send.disabled=!ready;$("clear").disabled=false;}
+}
+
+
+let insightBusy=false;
+$("insight-run").addEventListener("click",async()=>{
+  if(!ready||busy||memoryBusy||insightBusy||$("insight-panel").hidden)return;
+  insightBusy=true;
+  $("insight-run").disabled=true;send.disabled=true;$("clear").disabled=true;
+  const target=$("insight-result");
+  target.replaceChildren(node("p","Henter lokal innsiktsdemo …"));
+  try{
+    const response=await fetch("/api/insight-demo",{method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
+      body:JSON.stringify({action:"preview"})});
+    const data=await response.json();
+    if(!response.ok||data.mode!=="synthetic"||data.canonical_write!==false||
+        data.review_required!==true||data.audit.truth_verified!==false)throw Error();
+    const fragment=document.createDocumentFragment();
+    fragment.append(node("p","Syntetisk eksempel · ikke verifisert faglig innsikt","memory-label"),
+      node("h3","Mulig felles prinsipp"));
+    for(const side of [data.worksheet.connection.left,data.worksheet.connection.right]){
+      const section=node("article",undefined,"source");
+      section.append(node("h3",side.domain),node("p",side.insight),node("p","Fiktivt kildebelegg:"));
+      for(const anchor of side.anchors)section.append(node("p",anchor.quote));
+      fragment.append(section);
+    }
+    fragment.append(node("h3","Konkurrerende hypoteser"));
+    for(const hypothesis of data.worksheet.hypotheses){
+      const section=node("article",undefined,"insight-hypothesis");
+      section.append(node("strong",hypothesis.claim),node("p","Forventning: "+hypothesis.prediction),
+        node("p","Mulig motbevis: "+hypothesis.falsifier),node("p","Begrensning: "+hypothesis.limitations));
+      fragment.append(section);
+    }
+    fragment.append(node("h3","Betinget resonnement"));
+    const list=node("ol",undefined,"insight-steps");
+    for(const step of data.reasoning.trace){
+      const label=step.status==="conditional_derivation"?"Betinget slutning":step.status==="source_bound_assignment"?"Oppgitt premiss":"Uavklart";
+      const li=node("li",label+" · "+step.atom);
+      if(step.assumption)li.append(node("p",step.assumption));
+      list.append(li);
+    }
+    fragment.append(list,node("p","Strukturell kontroll: bestått. Faglig sannhet er ikke verifisert.","insight-audit"),
+      node("p","Ingen modellgenerering, lagring eller bruk av samtalehukommelsen.","footnote"));
+    target.replaceChildren(fragment);
+  }catch{target.replaceChildren(node("p","Innsiktsdemoen kunne ikke vises.","error"));}
+  finally{insightBusy=false;$("insight-run").disabled=false;send.disabled=!ready;$("clear").disabled=false;}
+});
+
+
+// Shared busy lock with insight preview: clearing and memory actions
+// cannot race a reading request. A reading result never enters chat history.
+const readingResult=$("reading-result");
+function readingReset(){
+  readingResult.replaceChildren();
+}
+$("reading-mode").addEventListener("change",()=>{
+  $("reading-source").value="";$("reading-question").value="";readingReset();
+});
+for(const id of ["reading-source","reading-question"])$(id).addEventListener("input",readingReset);
+$("reading-example").addEventListener("click",()=>{
+  if(busy||memoryBusy||insightBusy)return;
+  const ref=$("reading-mode").value==="reference";
+  $("reading-source").value=ref?"Først nevnes gutten. Deretter nevnes jenta.":"[p:Ada] fant [o:boken]. [p:Jon] tok [o:koppen].";
+  $("reading-question").value=ref?"Hva viser «hun» til i denne fiktive listen?":"Hvem fant?";
+  readingReset();
+});
+$("reading-run").addEventListener("click",async()=>{
+  if(!ready||busy||memoryBusy||insightBusy||$("reading-panel").hidden)return;
+  const payload={mode:$("reading-mode").value,source:$("reading-source").value,question:$("reading-question").value};
+  if(!payload.source.trim()||!payload.question.trim()){
+    readingResult.textContent="Legg inn en fiktiv tekst og et spørsmål.";return;
+  }
+  insightBusy=true;send.disabled=true;$("clear").disabled=true;
+  const controls=["reading-mode","reading-source","reading-question","reading-example","reading-run"];
+  for(const id of controls)$(id).disabled=true;
+  readingResult.textContent="Undersøker teksten …";
+  try{
+    const response=await fetch("/api/reading-demo",{method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json","X-AHA-Request":"1"},body:JSON.stringify(payload)});
+    const data=await response.json();
+    if(!response.ok||data.format!=="aha-reading-lab-v1"||data.truth_verified!==false||
+      data.synthetic_only!==true||data.canonical_write!==false||data.model_called!==false)throw Error();
+    const messages={reference_candidate:"Referansekandidat",source_candidate:"Svarutdrag i øvelsen",
+      ambiguous:"Tvetydig – flere mulige svar",unresolved:"Uavklart – ingen entydig referanse",
+      unsupported:"Tekstformen eller spørsmålet støttes ikke",not_in_source:"Ingen støtte i teksten"};
+    readingResult.replaceChildren(node("strong",messages[data.status]||"Uavklart"));
+    if(data.answer!==null)readingResult.append(node("p",data.answer,"grounded-answer"));
+    for(const evidence of data.evidence)readingResult.append(node("p",evidence.quote,"memory-quote"),
+      node("p",evidence.kind==="original_substring"?"Ordrett utdrag":"Visningssitat uten øvelsesmarkører","footnote"));
+    readingResult.append(node("p","Avgrenset syntetisk lesetest – ikke verifisert faglig sannhet.","footnote"));
+  }catch{readingResult.textContent="Leselab kunne ikke behandle forespørselen.";}
+  finally{for(const id of controls)$(id).disabled=false;
+    insightBusy=false;send.disabled=!ready;$("clear").disabled=false;}
+});

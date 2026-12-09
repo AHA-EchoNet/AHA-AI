@@ -1,0 +1,146 @@
+name: AHA static browser demo
+on:
+  push:
+    paths:
+      - 'experiments/micro-1.0/static_demo/**'
+      - 'experiments/micro-1.0/build_static_demo.py'
+      - 'experiments/micro-1.0/export_browser_micro.py'
+      - 'experiments/micro-1.0/test_static_demo.py'
+      - 'experiments/micro-1.0/release_gate.py'
+      - 'experiments/micro-1.0/test_release_gate.py'
+      - '.github/workflows/static-demo.yml'
+  pull_request:
+    paths:
+      - 'experiments/micro-1.0/static_demo/**'
+      - 'experiments/micro-1.0/build_static_demo.py'
+      - 'experiments/micro-1.0/export_browser_micro.py'
+      - 'experiments/micro-1.0/test_static_demo.py'
+      - 'experiments/micro-1.0/release_gate.py'
+      - 'experiments/micro-1.0/test_release_gate.py'
+      - '.github/workflows/static-demo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s experiments/micro-1.0 -p test_static_demo.py -v
+      - run: node --test experiments/micro-1.0/static_demo/search.test.cjs
+      - run: python experiments/micro-1.0/build_static_demo.py --out /tmp/aha-static-demo --single-file /tmp/AHA-3.0-Alpha-kildedemo.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-alpha-offline-source
+          path: /tmp/AHA-3.0-Alpha-kildedemo.html
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-static-demo
+          path: /tmp/aha-static-demo
+          include-hidden-files: true
+          retention-days: 14
+
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python experiments/micro-1.0/export_browser_micro.py --out /tmp/aha-model-demo --reference /tmp/aha-parity.json
+      - shell: bash
+        run: node experiments/micro-1.0/static_demo/micro-parity.cjs /tmp/aha-model-demo /tmp/aha-parity.json | tee /tmp/aha-parity-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-model-parity-report
+          path: /tmp/aha-parity-report.json
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-synthetic-model-demo
+          path: /tmp/aha-model-demo
+          include-hidden-files: true
+          retention-days: 14
+
+  browser:
+    needs: [build, model]
+    # Playwright 1.56.1 supports Noble but not the newer ubuntu-latest image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: aha-synthetic-model-demo
+          path: /tmp/aha-model-demo
+      - uses: actions/download-artifact@v4
+        with:
+          name: aha-alpha-offline-source
+          path: /tmp/aha-offline
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node experiments/micro-1.0/static_demo/browser-smoke.cjs /tmp/aha-model-demo ${{ matrix.engine }} /tmp/aha-browser-shots
+      - run: node experiments/micro-1.0/static_demo/offline-smoke.cjs /tmp/aha-offline/AHA-3.0-Alpha-kildedemo.html ${{ matrix.engine }} /tmp/aha-browser-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aha-browser-${{ matrix.engine }}-screenshots
+          path: /tmp/aha-browser-shots
+          if-no-files-found: ignore
+          retention-days: 14
+
+  release-gate:
+    needs: [build, model, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s experiments/micro-1.0 -p test_release_gate.py -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: aha-synthetic-model-demo
+          path: /tmp/release/site
+      - uses: actions/download-artifact@v4
+        with:
+          name: aha-model-parity-report
+          path: /tmp/release/parity
+      - uses: actions/download-artifact@v4
+        with:
+          name: aha-browser-chromium-screenshots
+          path: /tmp/release/chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: aha-browser-webkit-screenshots
+          path: /tmp/release/webkit
+      - run: >-
+          python experiments/micro-1.0/release_gate.py /tmp/release/site
+          --parity /tmp/release/parity/aha-parity-report.json
+          --browser /tmp/release/chromium/browser-report.json
+          --browser /tmp/release/webkit/browser-report.json
+          --revision "$GITHUB_SHA" --out /tmp/aha-release-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-demo-release-report
+          path: /tmp/aha-release-report.json
+          retention-days: 14

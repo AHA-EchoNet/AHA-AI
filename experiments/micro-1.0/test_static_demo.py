@@ -1,0 +1,105 @@
+import tempfile
+import unittest
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+from build_static_demo import build, build_single_file, DEMO, ROLE_DEMO, STUDY_DEMO
+from aha_assistant import load_index
+from freeze_corpus import freeze
+from role_find import find_grounded, scope_rows
+
+
+class StaticDemoTests(unittest.TestCase):
+    def test_demo_files_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"site"
+            report=build(out)
+            self.assertEqual(report["mode"],"demo")
+            self.assertEqual({p.name for p in out.iterdir()},
+                             {"index.html","style.css","app.js","search.js","data.js",".nojekyll"})
+            raw=(out/"data.js").read_text()
+            rows=json.loads(raw.removeprefix("globalThis.AHA_DEMO = ").strip().removesuffix(";"))["rows"]
+            self.assertTrue(rows)
+            self.assertEqual(len(rows),report["records"])
+            self.assertTrue(all(r["kind"]!="quiz" and r["id"].startswith("demo-") for r in rows))
+            self.assertNotIn("Tidevann",raw)
+            with self.assertRaises(FileExistsError):
+                build(out)
+
+    def test_single_file_has_only_inline_assets_and_hashed_csp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"site"
+            build(out)
+            html=Path(tmp)/"aha.html"
+            build_single_file(out,html)
+            page=html.read_text(encoding="utf-8")
+            self.assertNotRegex(page,r'<(?:script|link)\b[^>]+(?:src|href)=')
+            self.assertEqual(len(re.findall(r"'sha256-[\w+/=]+'",page)),4)
+            self.assertIn("default-src 'none'",page)
+            self.assertNotIn("unsafe-inline",page)
+            self.assertIn("Vaktlogg Pakkhuset",page)
+            self.assertNotIn("AHA_MICRO_WEIGHTS",page)
+            with self.assertRaises(FileExistsError):
+                build_single_file(out,html)
+
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_static_choice_matches_the_backend_across_questions_and_topics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            out=root/"site"
+            build(out)
+            raw=(out/"data.js").read_text(encoding="utf-8")
+            data=json.loads(raw.removeprefix("globalThis.AHA_DEMO = ").strip().removesuffix(";"))
+            corpus=root/"corpus"
+            report=freeze([DEMO,ROLE_DEMO,STUDY_DEMO],corpus,demo=True)
+            rows,_=load_index(corpus,report["corpus_id"],True)
+            cases=[]
+            expected=[]
+            for question in (*data["routes"]["questions"], " HVEM  ÅPNA? ", "Hva er fotosyntese?"):
+                for topic in ("","Pakkhuset","Verkstedet","Vaktlogg Sidebygget","Ukjent tittel"):
+                    cases.append([question,topic])
+                    result=find_grounded(scope_rows(rows,topic),question)
+                    if result is None:
+                        expected.append(None)
+                    elif result["status"] == "answered":
+                        item,=result["evidence"]
+                        expected.append({"status":"answered","answer":result["answer"],
+                                         "quote":item["quote"],"id":item["record_id"]})
+                    else:
+                        expected.append({"status":result["status"],
+                                         "titles":[r["title"] for r in result["candidates"]]})
+            js = """
+              const fs=require('node:fs');
+              const {findGrounded}=require(process.argv[1]);
+              const {data,cases}=JSON.parse(fs.readFileSync(0,'utf8'));
+              const out=cases.map(([q,t])=>{
+                const r=findGrounded(data,q,t);
+                if(!r)return null;
+                if(r.status==='answered')return {status:r.status,answer:r.answer,quote:r.quote,id:r.source.id};
+                return {status:r.status,titles:r.titles||[]};
+              });
+              process.stdout.write(JSON.stringify(out));
+            """
+            compared=subprocess.run(["node","-e",js,str(out/"search.js")],
+                                    input=json.dumps({"data":data,"cases":cases}),
+                                    text=True,capture_output=True,check=True,timeout=15)
+            self.assertEqual(json.loads(compared.stdout),expected)
+
+    def test_study_demo_uses_only_retrieval_excerpts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"site"
+            build(out)
+            data=json.loads((out/"data.js").read_text().removeprefix("globalThis.AHA_DEMO = ").strip().removesuffix(";"))
+            plan=data["study"]
+            self.assertEqual(plan["status"],"documented_plan")
+            self.assertEqual([r["record_id"] for r in plan["sequence"]],
+                             ["demo-study-light","demo-study-water","demo-4"])
+            rows={r["id"]:r for r in data["rows"]}
+            self.assertEqual(len(plan["evidence"]),2)
+            for edge in plan["evidence"]:
+                self.assertEqual(edge["relation"],"prerequisite_for")
+                for excerpt in edge["excerpts"]:
+                    self.assertEqual(excerpt["quote"],rows[excerpt["record_id"]]["text"])

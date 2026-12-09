@@ -1,0 +1,36 @@
+name: AHA cross-domain source reading
+on:
+  push:
+    paths:
+      - 'knowledge/norwegian_domain_reading.py'
+      - 'knowledge/test_norwegian_domain_reading.py'
+      - 'experiments/micro-1.0/domain_reading_experiment.py'
+      - 'experiments/micro-1.0/test_domain_reading_experiment.py'
+      - '.github/workflows/domain-reading.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 43]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          python knowledge/norwegian_domain_reading.py --out /tmp/domain.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/domain.jsonl --out /tmp/aha-domain --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-domain --out /tmp/aha-domain-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/domain_reading_experiment.py /tmp/aha-domain /tmp/aha-domain-tokenizer.json --out /tmp/aha-domain-model --seed ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-domain-reading-${{ matrix.seed }}
+          path: /tmp/aha-domain-model/domain-report.json
+          retention-days: 14
