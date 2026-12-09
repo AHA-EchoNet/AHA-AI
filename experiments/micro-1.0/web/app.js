@@ -58,6 +58,7 @@ async function init(){
       "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":"Godkjent kildekorpus · lokal tilgang";
     $("draft-option").hidden=!info.draft_available;
     $("insight-panel").hidden=!info.insight_demo_available;
+    $("reading-panel").hidden=!info.reading_demo_available;
     ready=true;send.disabled=false;
   }catch{$("mode").textContent="Kunnskapsmotoren er utilgjengelig.";}
 }
@@ -67,6 +68,7 @@ $("clear").addEventListener("click",async()=>{
   try{
     if(!(await closeMemory()))return;
     conversation.replaceChildren();$("insight-result").replaceChildren();
+    $("reading-result").replaceChildren();$("reading-source").value="";$("reading-question").value="";$("reading-mode").value="reference";
     question.value="";topic.value="";$("draft").checked=false;question.focus();
   }finally{busy=false;send.disabled=!ready;$("clear").disabled=false;}
 });
@@ -263,4 +265,51 @@ $("insight-run").addEventListener("click",async()=>{
     target.replaceChildren(fragment);
   }catch{target.replaceChildren(node("p","Innsiktsdemoen kunne ikke vises.","error"));}
   finally{insightBusy=false;$("insight-run").disabled=false;send.disabled=!ready;$("clear").disabled=false;}
+});
+
+
+// Shared busy lock with insight preview: clearing and memory actions
+// cannot race a reading request. A reading result never enters chat history.
+const readingResult=$("reading-result");
+function readingReset(){
+  readingResult.replaceChildren();
+}
+$("reading-mode").addEventListener("change",()=>{
+  $("reading-source").value="";$("reading-question").value="";readingReset();
+});
+for(const id of ["reading-source","reading-question"])$(id).addEventListener("input",readingReset);
+$("reading-example").addEventListener("click",()=>{
+  if(busy||memoryBusy||insightBusy)return;
+  const ref=$("reading-mode").value==="reference";
+  $("reading-source").value=ref?"Først nevnes gutten. Deretter nevnes jenta.":"[p:Ada] fant [o:boken]. [p:Jon] tok [o:koppen].";
+  $("reading-question").value=ref?"Hva viser «hun» til i denne fiktive listen?":"Hvem fant?";
+  readingReset();
+});
+$("reading-run").addEventListener("click",async()=>{
+  if(!ready||busy||memoryBusy||insightBusy||$("reading-panel").hidden)return;
+  const payload={mode:$("reading-mode").value,source:$("reading-source").value,question:$("reading-question").value};
+  if(!payload.source.trim()||!payload.question.trim()){
+    readingResult.textContent="Legg inn en fiktiv tekst og et spørsmål.";return;
+  }
+  insightBusy=true;send.disabled=true;$("clear").disabled=true;
+  const controls=["reading-mode","reading-source","reading-question","reading-example","reading-run"];
+  for(const id of controls)$(id).disabled=true;
+  readingResult.textContent="Undersøker teksten …";
+  try{
+    const response=await fetch("/api/reading-demo",{method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json","X-AHA-Request":"1"},body:JSON.stringify(payload)});
+    const data=await response.json();
+    if(!response.ok||data.format!=="aha-reading-lab-v1"||data.truth_verified!==false||
+      data.synthetic_only!==true||data.canonical_write!==false||data.model_called!==false)throw Error();
+    const messages={reference_candidate:"Referansekandidat",source_candidate:"Svarutdrag i øvelsen",
+      ambiguous:"Tvetydig – flere mulige svar",unresolved:"Uavklart – ingen entydig referanse",
+      unsupported:"Tekstformen eller spørsmålet støttes ikke",not_in_source:"Ingen støtte i teksten"};
+    readingResult.replaceChildren(node("strong",messages[data.status]||"Uavklart"));
+    if(data.answer!==null)readingResult.append(node("p",data.answer,"grounded-answer"));
+    for(const evidence of data.evidence)readingResult.append(node("p",evidence.quote,"memory-quote"),
+      node("p",evidence.kind==="original_substring"?"Ordrett utdrag":"Visningssitat uten øvelsesmarkører","footnote"));
+    readingResult.append(node("p","Avgrenset syntetisk lesetest – ikke verifisert faglig sannhet.","footnote"));
+  }catch{readingResult.textContent="Leselab kunne ikke behandle forespørselen.";}
+  finally{for(const id of controls)$(id).disabled=false;
+    insightBusy=false;send.disabled=!ready;$("clear").disabled=false;}
 });

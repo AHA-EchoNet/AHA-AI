@@ -9,6 +9,7 @@ from role_find import topic_terms
 from memory_sessions import MemorySessions
 from intent_router import classify, guidance
 from insight_demo import load_preview
+from reading_lab import read
 
 STATIC=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),
@@ -17,11 +18,13 @@ ASSETS={"/":("index.html","text/html; charset=utf-8"),
 MAX_BODY=16384
 
 
-def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None):
+def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False):
     _,mode=load_index(root,corpus_id,allow_demo)
     if insight_demo_root is not None and (mode!="demo" or not allow_demo):
         raise ValueError("Insight preview is synthetic-demo-only")
     insight_preview=load_preview(insight_demo_root) if insight_demo_root is not None else None
+    if reading_demo and (mode!="demo" or not allow_demo):
+        raise ValueError("Reading lab is synthetic-demo-only")
     sessions=MemorySessions()
 
     class Handler(BaseHTTPRequestHandler):
@@ -62,7 +65,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 return self.reply(403,{"error":"Kun lokal tilgang."})
             if self.path=="/api/info":
                 return self.reply(200,{"mode":mode,"draft_available":predict is not None,
-                                       "corpus_id":corpus_id,"insight_demo_available":insight_preview is not None})
+                                       "corpus_id":corpus_id,"insight_demo_available":insight_preview is not None,
+                                       "reading_demo_available":reading_demo})
             if self.path not in ASSETS:
                 return self.reply(404,{"error":"Siden finnes ikke."})
             name,ctype=ASSETS[self.path]
@@ -71,7 +75,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
         def do_POST(self):
             if not self.trusted() or self.headers.get("X-AHA-Request")!="1":
                 return self.reply(403,{"error":"Kun lokal tilgang."})
-            if self.path not in ("/api/ask","/api/memory","/api/insight-demo"):
+            if self.path not in ("/api/ask","/api/memory","/api/insight-demo","/api/reading-demo"):
                 return self.reply(404,{"error":"Siden finnes ikke."})
             if self.headers.get_content_type()!="application/json" or self.headers.get("Transfer-Encoding"):
                 return self.reply(415,{"error":"JSON kreves."})
@@ -80,6 +84,10 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 if not 1<=size<=MAX_BODY:
                     return self.reply(413,{"error":"For stor eller tom forespørsel."})
                 data=json.loads(self.rfile.read(size))
+                if self.path=="/api/reading-demo":
+                    if not reading_demo:
+                        return self.reply(404,{"error":"Leselab er ikke aktivert."})
+                    return self.reply(200,read(data))
                 if self.path=="/api/insight-demo":
                     if data!={"action":"preview"}:
                         raise ValueError("Fixed synthetic preview only")
@@ -128,6 +136,7 @@ def main():
     p.add_argument("--checkpoint",type=Path)
     p.add_argument("--tokenizer",type=Path)
     p.add_argument("--insight-demo-root",type=Path,help="Pinned AHA-EchoNet checkout; synthetic preview only")
+    p.add_argument("--reading-demo",action="store_true",help="Enable bounded synthetic reading lab")
     a=p.parse_args()
     if bool(a.checkpoint)!=bool(a.tokenizer):
         p.error("Supply both model files or neither")
@@ -141,7 +150,7 @@ def main():
             p.error("Model and corpus mismatch or demo opt-in missing")
         budget=lambda prompt:1+len(tok.encode(prompt))+16<=model.config["block"]
         predict=lambda prompt:generate(model,tok,prompt,count=16,temperature=0)
-    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root) as server:
+    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo) as server:
         print(f"AHA AI: http://127.0.0.1:{server.server_port}",flush=True)
         try:
             server.serve_forever()

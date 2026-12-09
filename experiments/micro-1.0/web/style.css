@@ -9,3 +9,5 @@ input[type=text]{display:block;margin:.4rem 0 1rem;width:100%;border:1px solid v
 .memory-label{font-size:.85rem;color:var(--muted);margin:.3rem 0}.memory-quote{border-left:2px solid var(--accent);padding-left:1rem;white-space:pre-wrap;overflow-wrap:anywhere}
 
 #insight-panel{margin-top:2rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;min-width:0;overflow-wrap:anywhere}#insight-panel[hidden]{display:none}#insight-run{min-height:44px}.insight-hypothesis{border-top:1px solid var(--line);padding:.8rem 0}.insight-steps{padding-left:1.5rem}.insight-steps li{margin:.5rem 0}.insight-audit{color:var(--accent)}
+
+#reading-panel{margin-top:2rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;min-width:0}#reading-panel[hidden]{display:none}#reading-mode{display:block;max-width:100%;font:inherit;color:var(--text);background:var(--bg);padding:.6rem;margin:.4rem 0}#reading-example{margin-bottom:1rem}#reading-result{margin-top:1rem;overflow-wrap:anywhere}#reading-run{min-height:44px}

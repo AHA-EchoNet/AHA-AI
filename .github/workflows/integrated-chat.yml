@@ -3,6 +3,9 @@ on:
   push:
     paths:
       - 'experiments/micro-1.0/aha_web.py'
+      - 'experiments/micro-1.0/reading_lab.py'
+      - 'experiments/micro-1.0/reference_grammar.py'
+      - 'experiments/micro-1.0/role_evidence.py'
       - 'experiments/micro-1.0/insight_demo.py'
       - 'experiments/insight-bridge/**'
       - 'experiments/micro-1.0/web/**'
@@ -14,6 +17,9 @@ on:
   pull_request:
     paths:
       - 'experiments/micro-1.0/aha_web.py'
+      - 'experiments/micro-1.0/reading_lab.py'
+      - 'experiments/micro-1.0/reference_grammar.py'
+      - 'experiments/micro-1.0/role_evidence.py'
       - 'experiments/micro-1.0/insight_demo.py'
       - 'experiments/insight-bridge/**'
       - 'experiments/micro-1.0/web/**'
@@ -61,7 +67,7 @@ jobs:
       - name: Test complete user flows against local server
         shell: bash
         run: |
-          python experiments/micro-1.0/aha_web.py /tmp/aha-chat "$(cat /tmp/aha-chat/manifest.sha256)" --port 8765 --allow-demo --checkpoint /tmp/aha-chat-model/micro-best.pt --tokenizer /tmp/aha-chat-tokenizer.json --insight-demo-root "$PWD/upstream-insight" >/tmp/aha-chat-server.log 2>&1 &
+          python experiments/micro-1.0/aha_web.py /tmp/aha-chat "$(cat /tmp/aha-chat/manifest.sha256)" --port 8765 --allow-demo --checkpoint /tmp/aha-chat-model/micro-best.pt --tokenizer /tmp/aha-chat-tokenizer.json --insight-demo-root "$PWD/upstream-insight" --reading-demo >/tmp/aha-chat-server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do

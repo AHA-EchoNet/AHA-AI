@@ -193,5 +193,14 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.request("GET","/api/insight-demo")[0],404)
 
 
+    def test_reading_lab_disabled_by_default(self):
+        info=json.loads(self.request("GET","/api/info")[2])
+        self.assertFalse(info["reading_demo_available"])
+        headers={"Content-Type":"application/json","X-AHA-Request":"1"}
+        self.assertEqual(self.request("POST","/api/reading-demo","{}",headers)[0],404)
+        self.assertEqual(self.request("GET","/api/reading-demo")[0],404)
+        self.assertEqual(self.request("POST","/api/reading-demo","{}",{**headers,"Origin":"https://external.invalid"})[0],403)
+
+
 if __name__=="__main__":
     unittest.main()

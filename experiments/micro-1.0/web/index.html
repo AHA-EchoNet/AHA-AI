@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AHA AI · 4.9.2</title>
+<title>AHA AI · 4.9.9</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
-<header><div class="brand">AHA <span>AI</span></div><div class="version">4.9.2 · Utviklingsalpha</div></header>
+<header><div class="brand">AHA <span>AI</span></div><div class="version">4.9.9 · Utviklingsalpha</div></header>
 <main>
 <section class="intro"><p class="eyebrow">AHA Knowledge Engine</p><h1>Hva vil du utforske?</h1><p>Still spørsmål til vårt kunnskapsgrunnlag. AHA viser relevante kilder, ikke oppdiktede svar.</p><p id="mode" role="status">Kobler til kunnskapsmotoren …</p></section>
 <section id="conversation" aria-label="Samtale" aria-live="polite"></section>
@@ -20,6 +20,19 @@
 <input type="text" id="topic" maxlength="160" placeholder="F.eks. Pakkhuset">
 <div class="actions"><label id="draft-option" hidden><input id="draft" type="checkbox"> Eksperimentell Micro-tekst</label><button type="button" id="clear">Ny samtale</button><button type="submit" id="send" disabled>Spør AHA</button></div>
 </form>
+<section id="reading-panel" hidden aria-labelledby="reading-title">
+<h2 id="reading-title">Leselab</h2>
+<p>Prøv fiktive tekster i avgrensede, regelbaserte øvelser. Ingen modellgenerering eller bruk av samtalehukommelse.</p>
+<label for="reading-mode">Lesemetode</label>
+<select id="reading-mode"><option value="reference">Referanse i fiktiv liste</option><option value="annotated_action">Handling i to markerte setninger</option></select>
+<button type="button" id="reading-example">Sett inn eksempel</button>
+<label for="reading-source">Fiktiv kildetekst</label>
+<textarea id="reading-source" rows="3" maxlength="3000"></textarea>
+<label for="reading-question">Spørsmål til teksten</label>
+<input type="text" id="reading-question" maxlength="512">
+<button id="reading-run" type="button">Undersøk teksten</button>
+<div id="reading-result" role="status" aria-live="polite"></div>
+</section>
 <section id="insight-panel" hidden aria-labelledby="insight-title">
 <h2 id="insight-title">Innsiktsmotoren</h2>
 <p>Utforsk et fast, fiktivt eksempel på tverrfaglig innsikt, konkurrerende hypoteser og betinget resonnering. Samtalen og hukommelsen brukes ikke.</p>

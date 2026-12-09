@@ -1,4 +1,4 @@
-# AHA AI — 4.9.2 utviklingsalpha
+# AHA AI — 4.9.9 utviklingsalpha
 
 AHA AI utvikler en selvstendig norsk språkmodell og en kunnskapsmotor som bevarer kildene bak svarene. Dette er en teknisk alfaversjon med syntetiske demonstrasjonsdata, ikke en produksjonsklar chatbot.
 
@@ -36,3 +36,5 @@ Hold modellens egen kunnskap adskilt fra oppslag i kilder. Test på kunnskapsgru
 Produksjonskorpus, uavhengig slutteksamen, fysisk iPad-test og publiseringsgodkjenning gjenstår. Ingen modellvekter eller virkelig læreinnhold er sjekket inn. GitHub Pages er ikke aktivert.
 
 Tidligere eksperimenter: [Micro 0.1](experiments/micro-0.1/README.md), [Micro 0.2](experiments/micro-0.2/README.md).
+
+- [Leselab 4.9.9](experiments/micro-1.0/READING_LAB.md): lokal, avgrenset referanse- og handlingslesing med eksplisitt demo-aktivering.
