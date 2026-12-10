@@ -1,9 +1,9 @@
 import unittest
 import torch
 from train import Micro
-from aha_tokenizer import FIRST_MERGE, PAD
+from aha_tokenizer import FIRST_MERGE, PAD, BOS
 from dialectical_finetune import load_cases
-from dialectical_readout import Readout,batch,metrics,rows_for,shuffled_labels,text_for,crossed_cases,crossed_metrics,CROSSED_TRAINING
+from dialectical_readout import Readout,batch,metrics,rows_for,shuffled_labels,text_for,crossed_cases,crossed_metrics,CROSSED_TRAINING,InteractionReadout,split_pair_batch
 
 class FakeTokenizer:
     def encode(self,s):
@@ -78,6 +78,38 @@ class ReadoutTests(unittest.TestCase):
             self.assertNotEqual(rows[i+1][2],rows[i+3][2])
         with self.assertRaisesRegex(ValueError,"Repeated claim"):
             crossed_cases([*existing,train],CROSSED_TRAINING)
+    def test_interaction_encoding_preserves_direction_and_both_sides(self):
+        case=load_cases()[0][0]
+        row=rows_for([case],FakeTokenizer(),2048,"interaction")[0]
+        ids,ln,_=batch([row])
+        (left,ll),(right,rl)=split_pair_batch(ids,ln)
+        self.assertEqual(int(ll[0]+rl[0]),len(row[1]))
+        self.assertEqual(bytes(left[0,1:].tolist()).decode().split("Påstand: ")[1],case["prior"]["claim"])
+        self.assertEqual(bytes(right[0,1:].tolist()).decode().split("Påstand: ")[1],case["incoming"]["claim"])
+        swapped={**case,"prior":case["incoming"],"incoming":case["prior"]}
+        self.assertNotEqual(rows_for([swapped],FakeTokenizer(),2048,"interaction")[0][1],row[1])
+        with self.assertRaisesRegex(ValueError,"No truncation"):
+            rows_for([case],FakeTokenizer(),8,"interaction")
+
+    def test_interaction_padding_and_gradient(self):
+        torch.manual_seed(4)
+        model=InteractionReadout(Micro(FIRST_MERGE,block=16,width=16,heads=4,layers=1)).eval()
+        rows=[("one",[BOS,1,2,BOS,3],1),("two",[BOS,4,BOS,5,6,7],0)]
+        x,length,y=batch(rows)
+        one,l1,_=batch(rows[:1])
+        self.assertTrue(torch.allclose(model(x,length)[0],model(one,l1)[0],atol=1e-5,rtol=1e-5))
+        torch.nn.functional.cross_entropy(model(x,length),y).backward()
+        for token in (1,3,4,5):
+            self.assertGreater(float(model.micro.token.weight.grad[token].abs().sum()),0)
+        with self.assertRaisesRegex(ValueError,"two nonempty sides"):
+            split_pair_batch(torch.tensor([[BOS,1,2]]),torch.tensor([3]))
+
+    def test_interaction_direction_is_not_hardcoded_symmetric(self):
+        torch.manual_seed(7)
+        model=InteractionReadout(Micro(FIRST_MERGE,block=16,width=16,heads=4,layers=1)).eval()
+        x,length,_=batch([("ab",[BOS,1,BOS,2],1),("ba",[BOS,2,BOS,1],0)])
+        self.assertFalse(torch.allclose(model(x,length)[0],model(x,length)[1]))
+
     def test_same_incoming_shortcut_cannot_pass_group(self):
         rows=[("g:0:0",[1],0),("g:0:1",[2],1),("g:1:0",[1],1),("g:1:1",[2],0)]
         baseline=crossed_metrics(metrics(rows,[0,1,0,1]))

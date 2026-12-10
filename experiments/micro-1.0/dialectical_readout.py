@@ -16,21 +16,30 @@ from dialectical_probe import CORPUS
 from generate import open_model
 from aha_tokenizer import BOS, PAD
 
-ARMS=("pair","incoming_only","shuffled","pair_matched","incoming_matched")
+ARMS=("pair","incoming_only","shuffled","pair_matched","incoming_matched","interaction","interaction_matched")
+INTERACTION_ARMS=("interaction","interaction_matched")
 SEEDS=(42,73)
 CROSSED=CORPUS.with_name("dialectical-crossed-cases.json")
 CROSSED_TRAINING=CORPUS.with_name("dialectical-crossed-training.json")
 
+def side(s):
+    return "Kilde: "+" ".join(s["sentences"])+"\nPåstand: "+s["claim"]
+
 def text_for(case, incoming_only=False):
-    def side(s):
-        return "Kilde: "+" ".join(s["sentences"])+"\nPåstand: "+s["claim"]
     incoming="Nytt materiale:\n"+side(case["incoming"])
     return incoming if incoming_only else "Tidligere materiale:\n"+side(case["prior"])+"\n"+incoming
 
 def rows_for(cases, tok, block, arm):
     rows=[]
     for c in cases:
-        ids=[BOS]+tok.encode(text_for(c,arm in ("incoming_only","incoming_matched")))
+        if arm in INTERACTION_ARMS:
+            left=[BOS]+tok.encode("Tidligere materiale:\n"+side(c["prior"]))
+            right=[BOS]+tok.encode("Nytt materiale:\n"+side(c["incoming"]))
+            if left.count(BOS)!=1 or right.count(BOS)!=1 or min(len(left),len(right))<2:
+                raise ValueError("Invalid side encoding")
+            ids=left+right
+        else:
+            ids=[BOS]+tok.encode(text_for(c,arm in ("incoming_only","incoming_matched")))
         if len(ids)>block:
             raise ValueError("No truncation permitted")
         rows.append((c["id"],ids,int(c["worth_review"])))
@@ -101,6 +110,38 @@ class Readout(nn.Module):
         pooled=(h*mask.unsqueeze(-1)).sum(1)/lengths[:,None]
         return self.head(pooled)
 
+def split_pair_batch(ids, lengths):
+    left,right=[],[]
+    for row,length in zip(ids.tolist(),lengths.tolist()):
+        seq=row[:length]
+        starts=[i for i,v in enumerate(seq) if v==BOS]
+        if len(starts)!=2 or starts[0]!=0 or starts[1]<2 or length-starts[1]<2:
+            raise ValueError("Expected exactly two nonempty sides")
+        cut=starts[1]
+        left.append(seq[:cut])
+        right.append(seq[cut:])
+    def pack(seqs):
+        n=max(map(len,seqs))
+        return (torch.tensor([r+[PAD]*(n-len(r)) for r in seqs],dtype=torch.long,device=ids.device),
+                torch.tensor([len(r) for r in seqs],dtype=torch.long,device=ids.device))
+    return pack(left),pack(right)
+
+class InteractionReadout(nn.Module):
+    """Experimental shared encoder and directional relation readout."""
+    def __init__(self, model):
+        super().__init__()
+        self.micro=model
+        width=model.config["width"]
+        self.head=nn.Sequential(nn.Linear(5*width,width),nn.GELU(),nn.LayerNorm(width),nn.Linear(width,2))
+    def pool(self, ids, lengths):
+        h=self.micro.features(ids)
+        mask=torch.arange(ids.shape[1],device=ids.device)[None,:]<lengths[:,None]
+        return (h*mask.unsqueeze(-1)).sum(1)/lengths[:,None]
+    def forward(self, ids, lengths):
+        left,right=split_pair_batch(ids,lengths)
+        a,b=self.pool(*left),self.pool(*right)
+        return self.head(torch.cat([a,b,b-a,(b-a).abs(),a*b],dim=-1))
+
 def batch(rows):
     lengths=torch.tensor([len(r[1]) for r in rows],dtype=torch.long)
     ids=torch.tensor([r[1]+[PAD]*(int(lengths.max())-len(r[1])) for r in rows],dtype=torch.long)
@@ -138,14 +179,14 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
     if meta["mode"]!="demo":
         raise ValueError("Synthetic checkpoint required")
     torch.manual_seed(seed)
-    model=Readout(base)
+    model=InteractionReadout(base) if arm in INTERACTION_ARMS else Readout(base)
     block=base.config["block"]
     train,val,dev=[rows_for(c,tok,block,arm) for c in cases]
     contrast=rows_for(crossed_cases(cases),tok,block,arm)
     heldout=crossed_cases(cases)
     matched=rows_for(crossed_cases([*cases,heldout],CROSSED_TRAINING),tok,block,arm)
     fitted=shuffled_labels(train,seed) if arm=="shuffled" else train
-    use_matched=arm in ("pair_matched","incoming_matched")
+    use_matched=arm in ("pair_matched","incoming_matched","interaction_matched")
     before=evaluate(model,val)
     optimizer=torch.optim.AdamW(model.parameters(),lr=0.0003)
     rng=random.Random(seed)
@@ -164,7 +205,8 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
         nn.utils.clip_grad_norm_(model.parameters(),1.0)
         optimizer.step()
         losses.append(float(loss.detach()))
-    return {"arm":arm,"seed":seed,"steps":steps,"validation_before":before,
+    return {"arm":arm,"seed":seed,"steps":steps,"architecture":"shared_side_interaction" if arm in INTERACTION_ARMS else "joint_mean_pool",
+            "trainable_parameters":sum(p.numel() for p in model.parameters() if p.requires_grad),"validation_before":before,
             "training_after":evaluate(model,train),"fit_targets_after":evaluate(model,fitted),
             "matched_training_after":crossed_metrics(evaluate(model,matched)),
             "matched_training_steps":(steps+1)//2 if use_matched else 0,
