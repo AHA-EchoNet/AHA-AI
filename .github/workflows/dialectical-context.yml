@@ -4,6 +4,8 @@ on:
     paths:
       - 'experiments/micro-1.0/dialectical_probe.py'
       - 'experiments/micro-1.0/dialectical_finetune.py'
+      - 'experiments/micro-1.0/dialectical_readout.py'
+      - 'experiments/micro-1.0/test_dialectical_readout.py'
       - 'experiments/micro-1.0/test_dialectical_finetune.py'
       - 'experiments/insight-bridge/dialectical-training-cases.json'
       - 'experiments/micro-1.0/train.py'
@@ -13,6 +15,8 @@ on:
     paths:
       - 'experiments/micro-1.0/dialectical_probe.py'
       - 'experiments/micro-1.0/dialectical_finetune.py'
+      - 'experiments/micro-1.0/dialectical_readout.py'
+      - 'experiments/micro-1.0/test_dialectical_readout.py'
       - 'experiments/micro-1.0/test_dialectical_finetune.py'
       - 'experiments/insight-bridge/dialectical-training-cases.json'
       - 'experiments/micro-1.0/train.py'
@@ -24,7 +28,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +52,10 @@ jobs:
         run: |
           python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_finetune.py -v
           python experiments/micro-1.0/dialectical_finetune.py /tmp/aha-wide-insight/micro-best.pt /tmp/aha-context-tokenizer.json --steps 100 --out /tmp/aha-dialectical-finetune.json
+      - name: Compare direct Micro representation with ablation controls
+        run: |
+          python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_readout.py -v
+          python experiments/micro-1.0/dialectical_readout.py /tmp/aha-wide-insight/micro-best.pt /tmp/aha-context-tokenizer.json --steps 150 --out /tmp/aha-dialectical-readout.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,5 +66,6 @@ jobs:
             /tmp/aha-wide-insight/report.json
             /tmp/aha-wide-insight/dialectical.json
             /tmp/aha-dialectical-finetune.json
+            /tmp/aha-dialectical-readout.json
           if-no-files-found: ignore
           retention-days: 14

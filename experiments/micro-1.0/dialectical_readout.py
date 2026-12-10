@@ -1,0 +1,156 @@
+"""Synthetic diagnostic of Micro representations, not a deployed classifier.
+
+Compare a direct relation head with incoming-only and shuffled-label controls.
+No A/B instructions, external model, generated insights or canonical writes.
+"""
+import argparse
+import hashlib
+import json
+import random
+from pathlib import Path
+import torch
+from torch import nn
+from torch.nn import functional as F
+from dialectical_finetune import load_cases, TRAINING
+from dialectical_probe import CORPUS
+from generate import open_model
+from aha_tokenizer import BOS, PAD
+
+ARMS=("pair","incoming_only","shuffled")
+SEEDS=(42,73)
+
+def text_for(case, incoming_only=False):
+    def side(s):
+        return "Kilde: "+" ".join(s["sentences"])+"\nPåstand: "+s["claim"]
+    incoming="Nytt materiale:\n"+side(case["incoming"])
+    return incoming if incoming_only else "Tidligere materiale:\n"+side(case["prior"])+"\n"+incoming
+
+def rows_for(cases, tok, block, arm):
+    rows=[]
+    for c in cases:
+        ids=[BOS]+tok.encode(text_for(c,arm=="incoming_only"))
+        if len(ids)>block:
+            raise ValueError("No truncation permitted")
+        rows.append((c["id"],ids,int(c["worth_review"])))
+    return rows
+
+def shuffled_labels(rows, seed):
+    labels=[r[2] for r in rows]
+    changed=labels[:]
+    rng=random.Random(seed)
+    # Preserve balance and exactly half the original labels: deliberately
+    # uninformative control, not an accidental identical/inverted target.
+    positive=[i for i,y in enumerate(labels) if y==1]
+    negative=[i for i,y in enumerate(labels) if y==0]
+    if len(positive)!=len(negative) or len(positive)%2:
+        raise ValueError("Expected even balanced training classes")
+    for i in rng.sample(positive,len(positive)//2)+rng.sample(negative,len(negative)//2):
+        changed[i]=1-changed[i]
+    return [(r[0],r[1],y) for r,y in zip(rows,changed)]
+
+class Readout(nn.Module):
+    def __init__(self, model):
+        super().__init__()
+        self.micro=model
+        self.head=nn.Linear(model.config["width"],2)
+    def forward(self, ids, lengths):
+        h=self.micro.features(ids)
+        mask=torch.arange(ids.shape[1],device=ids.device)[None,:]<lengths[:,None]
+        pooled=(h*mask.unsqueeze(-1)).sum(1)/lengths[:,None]
+        return self.head(pooled)
+
+def batch(rows):
+    lengths=torch.tensor([len(r[1]) for r in rows],dtype=torch.long)
+    ids=torch.tensor([r[1]+[PAD]*(int(lengths.max())-len(r[1])) for r in rows],dtype=torch.long)
+    return ids,lengths,torch.tensor([r[2] for r in rows],dtype=torch.long)
+
+def metrics(rows, predictions):
+    if len(rows)!=len(predictions) or not rows or any(p not in (0,1,None) for p in predictions):
+        raise ValueError("Invalid predictions")
+    y=[r[2] for r in rows]
+    positives=sum(y);negatives=len(y)-positives
+    if not positives or not negatives:
+        raise ValueError("Both classes required")
+    tp=sum(a==1 and b==1 for a,b in zip(y,predictions))
+    tn=sum(a==0 and b==0 for a,b in zip(y,predictions))
+    return {"cases":len(y),"correct":tp+tn,"balanced_accuracy":(tp/positives+tn/negatives)/2,
+            "true_positive":tp,"true_negative":tn,
+            "false_positive":sum(a==0 and b==1 for a,b in zip(y,predictions)),
+            "false_negative":sum(a==1 and b==0 for a,b in zip(y,predictions)),
+            "unanswered":predictions.count(None),
+            "predictions":[{"id":r[0],"expected":a,"prediction":b} for r,a,b in zip(rows,y,predictions)]}
+
+@torch.no_grad()
+def evaluate(model, rows):
+    model.eval()
+    predictions=[]
+    for i in range(0,len(rows),4):
+        ids,lengths,_=batch(rows[i:i+4])
+        scores=model(ids,lengths)
+        predictions.extend(int(s.argmax()) if torch.isfinite(s).all() and s[0]!=s[1] else None for s in scores)
+    return metrics(rows,predictions)
+
+def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
+    torch.manual_seed(seed)
+    base,tok,meta=open_model(checkpoint,tokenizer)
+    if meta["mode"]!="demo":
+        raise ValueError("Synthetic checkpoint required")
+    torch.manual_seed(seed)
+    model=Readout(base)
+    block=base.config["block"]
+    train,val,dev=[rows_for(c,tok,block,arm) for c in cases]
+    fitted=shuffled_labels(train,seed) if arm=="shuffled" else train
+    before=evaluate(model,val)
+    optimizer=torch.optim.AdamW(model.parameters(),lr=0.0003)
+    rng=random.Random(seed)
+    groups=[[r for r in fitted if r[2]==y] for y in (0,1)]
+    losses=[]
+    for _ in range(steps):
+        model.train()
+        selected=rng.sample(groups[0],2)+rng.sample(groups[1],2)
+        ids,lengths,y=batch(selected)
+        optimizer.zero_grad(set_to_none=True)
+        loss=F.cross_entropy(model(ids,lengths),y)
+        if not torch.isfinite(loss):
+            raise RuntimeError("Nonfinite loss")
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(),1.0)
+        optimizer.step()
+        losses.append(float(loss.detach()))
+    return {"arm":arm,"seed":seed,"steps":steps,"validation_before":before,
+            "training_after":evaluate(model,train),"fit_targets_after":evaluate(model,fitted),
+            "validation_after":evaluate(model,val),"development_after":evaluate(model,dev),
+            "mean_first_ten_loss":sum(losses[:10])/len(losses[:10]),
+            "mean_last_ten_loss":sum(losses[-10:])/len(losses[-10:])}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("checkpoint",type=Path)
+    p.add_argument("tokenizer",type=Path)
+    p.add_argument("--steps",type=int,default=150)
+    p.add_argument("--out",type=Path,required=True)
+    a=p.parse_args()
+    if not 1<=a.steps<=300 or a.out.exists():
+        raise ValueError("Choose 1..300 steps and a new output")
+    torch.set_num_threads(2)
+    cases=load_cases()
+    runs=[]
+    for seed in SEEDS:
+        for arm in ARMS:
+            r=run_arm(a.checkpoint,a.tokenizer,cases,arm,seed,a.steps)
+            runs.append(r)
+            print("DIALECTICAL_READOUT_ARM "+json.dumps({**r,
+                  **{k:{n:v for n,v in r[k].items() if n!="predictions"} for k in
+                     ("training_after","fit_targets_after","validation_before","validation_after","development_after")}},ensure_ascii=False),flush=True)
+    report={"format":"aha-micro-dialectical-readout-v1","mode":"synthetic",
+            "training_cases":len(cases[0]),"validation_cases":len(cases[1]),"development_cases":len(cases[2]),
+            "training_sha256":hashlib.sha256(TRAINING.read_bytes()).hexdigest(),
+            "development_sha256":hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
+            "checkpoint_sha256":hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
+            "runs":runs,"independent_holdout_verified":False,"semantic_synthesis_verified":False,
+            "external_model_calls":0,"canonical_write":False}
+    with a.out.open("x",encoding="utf-8") as f:
+        json.dump(report,f,ensure_ascii=False,indent=2)
+
+if __name__=="__main__":
+    main()

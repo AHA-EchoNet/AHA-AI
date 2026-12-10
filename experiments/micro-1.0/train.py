@@ -63,13 +63,16 @@ class Micro(nn.Module):
                 if getattr(module, "bias", None) is not None:
                     nn.init.zeros_(module.bias)
 
-    def forward(self, x):
+    def features(self, x):
         t = x.size(1)
         if not 1 <= t <= self.config["block"]:
             raise ValueError("Sequence outside context window")
         mask = torch.ones((t,t), dtype=torch.bool, device=x.device).triu(1)
         h = self.token(x) + self.position(torch.arange(t, device=x.device))
-        return self.output(self.norm(self.stack(h, mask=mask, is_causal=True)))
+        return self.norm(self.stack(h, mask=mask, is_causal=True))
+
+    def forward(self, x):
+        return self.output(self.features(x))
 
 
 def windows(texts, tokenizer, block):
