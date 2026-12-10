@@ -3,11 +3,12 @@
 // No model, application storage or actual user records.
 const test=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs"),path=require("node:path");
 const {verify}=require("./canonical-quality.cjs");
+const {webcrypto}=require("node:crypto");
 const root=process.env.AHA_CANONICAL_QUALITY_ROOT;
 const modules=["ahaInsightRelationClassifierV2","ahaPersonalRetrieval","ahaDialecticalSourceBridge",
-  "ahaDialecticalComparison","ahaDialecticalReview","ahaDialecticalLocalPilot","ahaDialecticalReflectionSession"];
+  "ahaDialecticalComparison","ahaDialecticalReview","ahaDialecticalLocalPilot","ahaDialecticalReflectionSession","ahaDialecticalWatch"];
 function fixture(){
-  const base=verify(root),context={console};context.window=context;vm.createContext(context);
+  const base=verify(root),context={console,crypto:webcrypto,TextEncoder,Uint8Array};context.window=context;vm.createContext(context);
   for(const name of modules)vm.runInContext(fs.readFileSync(path.join(base,"js",name+".js"),"utf8"),context);
   const prior="Faste rammer svekker kreativ utforskning.";
   const texts=["Faste rammer styrker kreativ utforskning.","Faste rammer styrker kreativ utforskning når lydvalgene er frie."];
@@ -27,7 +28,8 @@ function fixture(){
     incoming_quote:texts[0],contribution:"Virkningen av rammer kan avhenge av handlingsrommet.",preserved:"Rammer kan ha betydning.",
     changed:"Virkningen er ikke nødvendigvis ensrettet.",alternative:"Gruppene kan ha ulik erfaring.",
     open_question:"Hvilke valg er åpne?"};
-  return {pilot,reflection,selection,decision,rows,notes,sources,listeners};
+  const watch=context.AHADialecticalWatch.create({pilot});
+  return {pilot,reflection,watch,selection,decision,rows,notes,sources,listeners};
 }
 test("AHA AI can consume exactly the same local reflection continuation and canonical source validator",()=>{
   const h=fixture(),before=JSON.stringify([h.rows,h.notes,h.sources]);
@@ -53,4 +55,64 @@ test("AHA AI can consume exactly the same local reflection continuation and cano
     assert.equal(h.pilot.isCurrent(next),true);
   }finally{h.reflection.clear();h.pilot.stop();}
   assert.equal([...h.listeners.values()].reduce((n,s)=>n+s.size,0),0);
+});
+
+function addPrior(h,id,text){
+  const row={id,sourceId:"insight-"+id,sourceType:"insight",text,status:"approved",local_only:true,consent:{useForKnowledge:true}};
+  h.rows.push(row);return row;
+}
+function addNote(h,id,text){
+  h.sources.push({id:"src-"+id,source_app:"aha_notes",source_type:"note",content_type:"text",text,user_created:true,meta:{note_id:"note-"+id}});
+  h.notes.push({id:"note-"+id,last_source_event_id:"src-"+id,text});
+  const row={id:"corpus-"+id,sourceId:"note-"+id,source:"aha_notes",sourceType:"note",text,status:"approved",local_only:true,consent:{useForKnowledge:true}};
+  h.rows.push(row);return row;
+}
+test("canonical multi-prior follow-up retains the earlier question only for its own approved insight",async()=>{
+  const h=fixture();
+  const second=addPrior(h,"soil","Vanning av planter kan være gunstig i sandjord.");
+  addPrior(h,"excluded","Vanning av planter i tett leirjord gir skader.");
+  try{
+    assert.equal(h.watch.start({claim_ids:[],corpus_ids:["prior","soil"]}).prior_count,2);
+    assert.equal((await h.watch.scan()).active,null);
+    const fresh="Faste rammer styrker kreativ utforskning i en øvelse.";
+    addNote(h,"first",fresh);
+    const first=(await h.watch.scan()).active;
+    assert.equal(first.prior.record_id,"prior");
+    const saved=h.reflection.save(first,{...h.decision,incoming_quote:fresh});
+    h.watch.dismiss();
+    addNote(h,"soil","Vanning av planter kan gi skader i tett leirjord.");
+    const secondPacket=(await h.watch.scan()).active;
+    assert.equal(secondPacket.prior.record_id,"soil");
+    assert.equal(h.reflection.contextFor(secondPacket),null);
+    h.watch.dismiss();
+    addNote(h,"later","Faste rammer styrker kreativ utforskning når deltakerne velger lyd selv.");
+    const next=(await h.watch.scan()).active;
+    assert.equal(next.prior.record_id,"prior");
+    assert.equal(h.reflection.contextFor(next).id,saved);
+    assert.equal(h.reflection.contextFor(next).draft.open_question,h.decision.open_question);
+    const before=JSON.stringify([h.rows,h.sources,h.notes]);
+    assert.equal((await h.watch.scan()).active.prior.record_id,"prior");
+    assert.equal(JSON.stringify([h.rows,h.sources,h.notes]),before);
+    second.consent.useForKnowledge=false;
+    const stopped=await h.watch.scan();
+    assert.equal(stopped.outcome,"prior_unavailable");
+    assert.equal(stopped.active,null);
+    assert.equal(stopped.model_called,false);
+    assert.equal(stopped.canonical_write,false);
+    assert.equal(stopped.persistent_write,false);
+  }finally{h.watch.stop();h.reflection.clear();}
+  assert.equal([...h.listeners.values()].reduce((n,s)=>n+s.size,0),0);
+});
+test("a new source copied verbatim is not repeated across selected prior insights",async()=>{
+  const h=fixture();
+  addPrior(h,"second","Kreativ utforskning kan svekkes av faste rammer.");
+  try{
+    h.watch.start({claim_ids:[],corpus_ids:["prior","second"]});
+    const text="Faste rammer styrker kreativ utforskning i en øvelse.";
+    addNote(h,"one",text);assert.ok((await h.watch.scan()).active);
+    h.watch.dismiss();
+    addNote(h,"duplicate",text);
+    assert.equal((await h.watch.scan()).active,null);
+    assert.equal(h.reflection.list().length,0);
+  }finally{h.watch.stop();h.reflection.clear();}
 });
