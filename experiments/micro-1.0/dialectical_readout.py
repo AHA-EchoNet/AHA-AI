@@ -13,6 +13,7 @@ from torch import nn
 from torch.nn import functional as F
 from dialectical_finetune import load_cases, TRAINING
 from dialectical_probe import CORPUS
+from dialectical_evidence import EVIDENCE,evidence_cases,claims_only,evidence_metrics
 from generate import open_model
 from aha_tokenizer import BOS, PAD
 
@@ -184,7 +185,11 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
     train,val,dev=[rows_for(c,tok,block,arm) for c in cases]
     contrast=rows_for(crossed_cases(cases),tok,block,arm)
     heldout=crossed_cases(cases)
-    matched=rows_for(crossed_cases([*cases,heldout],CROSSED_TRAINING),tok,block,arm)
+    matched_cases=crossed_cases([*cases,heldout],CROSSED_TRAINING)
+    matched=rows_for(matched_cases,tok,block,arm)
+    evidence=evidence_cases([*cases,heldout,matched_cases])
+    evidence_full=rows_for(evidence,tok,block,arm)
+    evidence_claims=rows_for(claims_only(evidence),tok,block,arm)
     fitted=shuffled_labels(train,seed) if arm=="shuffled" else train
     use_matched=arm in ("pair_matched","incoming_matched","interaction_matched")
     before=evaluate(model,val)
@@ -212,6 +217,8 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
             "matched_training_steps":(steps+1)//2 if use_matched else 0,
             "validation_after":evaluate(model,val),"development_after":evaluate(model,dev),
             "crossed_after":crossed_metrics(evaluate(model,contrast)),
+            "evidence_after":evidence_metrics(evaluate(model,evidence_full)),
+            "evidence_claim_only_after":evidence_metrics(evaluate(model,evidence_claims)),
             "mean_first_ten_loss":sum(losses[:10])/len(losses[:10]),
             "mean_last_ten_loss":sum(losses[-10:])/len(losses[-10:])}
 
@@ -233,7 +240,7 @@ def main():
             runs.append(r)
             print("DIALECTICAL_READOUT_ARM "+json.dumps({**r,
                   **{k:{n:v for n,v in r[k].items() if n!="predictions"} for k in
-                     ("training_after","fit_targets_after","validation_before","validation_after","development_after","crossed_after","matched_training_after")}},ensure_ascii=False),flush=True)
+                     ("training_after","fit_targets_after","validation_before","validation_after","development_after","crossed_after","matched_training_after","evidence_after","evidence_claim_only_after")}},ensure_ascii=False),flush=True)
     report={"format":"aha-micro-dialectical-readout-v1","mode":"synthetic",
             "training_cases":len(cases[0]),"validation_cases":len(cases[1]),"development_cases":len(cases[2]),
             "training_sha256":hashlib.sha256(TRAINING.read_bytes()).hexdigest(),
@@ -242,6 +249,8 @@ def main():
             "crossed_cases":24,"crossed_groups":6,
             "matched_training_sha256":hashlib.sha256(CROSSED_TRAINING.read_bytes()).hexdigest(),
             "matched_training_cases":24,"matched_training_groups":6,
+            "evidence_sha256":hashlib.sha256(EVIDENCE.read_bytes()).hexdigest(),
+            "evidence_cases":16,"evidence_pairs":8,"evidence_claim_ablation_is_distribution_shift":True,
             "checkpoint_sha256":hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
             "runs":runs,"independent_holdout_verified":False,"semantic_synthesis_verified":False,
             "external_model_calls":0,"canonical_write":False}

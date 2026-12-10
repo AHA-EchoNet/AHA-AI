@@ -5,6 +5,9 @@ on:
       - 'experiments/micro-1.0/dialectical_probe.py'
       - 'experiments/micro-1.0/dialectical_finetune.py'
       - 'experiments/micro-1.0/dialectical_readout.py'
+      - 'experiments/micro-1.0/dialectical_evidence.py'
+      - 'experiments/micro-1.0/test_dialectical_evidence.py'
+      - 'experiments/insight-bridge/dialectical-evidence-cases.json'
       - 'experiments/micro-1.0/test_dialectical_readout.py'
       - 'experiments/micro-1.0/test_dialectical_finetune.py'
       - 'experiments/insight-bridge/dialectical-training-cases.json'
@@ -18,6 +21,9 @@ on:
       - 'experiments/micro-1.0/dialectical_probe.py'
       - 'experiments/micro-1.0/dialectical_finetune.py'
       - 'experiments/micro-1.0/dialectical_readout.py'
+      - 'experiments/micro-1.0/dialectical_evidence.py'
+      - 'experiments/micro-1.0/test_dialectical_evidence.py'
+      - 'experiments/insight-bridge/dialectical-evidence-cases.json'
       - 'experiments/micro-1.0/test_dialectical_readout.py'
       - 'experiments/micro-1.0/test_dialectical_finetune.py'
       - 'experiments/insight-bridge/dialectical-training-cases.json'
@@ -59,6 +65,7 @@ jobs:
       - name: Compare direct Micro representation with ablation controls
         run: |
           python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_readout.py -v
+          python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_evidence.py -v
           python experiments/micro-1.0/dialectical_readout.py /tmp/aha-wide-insight/micro-best.pt /tmp/aha-context-tokenizer.json --steps 150 --out /tmp/aha-dialectical-readout.json
       - uses: actions/upload-artifact@v4
         if: always()
