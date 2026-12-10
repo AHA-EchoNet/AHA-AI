@@ -1,0 +1,16 @@
+{
+  "repository": "EchoNetAHA/AHA-EchoNet",
+  "commit": "f65c052c56f8bb84daa4b70c5ac95f75a4a8f883",
+  "files": {
+    "js/ahaDialecticalComparison.js": "73d2cf6cc24a8aa5b9f67a24eb4c2c90724a437c",
+    "js/ahaDialecticalReview.js": "f486f2fd3646f71db75cc21c732f5e778be6c7aa",
+    "js/ahaDialecticalSourceBridge.js": "1159c1627bd3a13f35a1cb0cd794b955a5908710",
+    "js/ahaInsightRelationClassifierV2.js": "4c7123db394162157bfbc425670abf7298db25eb",
+    "js/ahaPersonalRetrieval.js": "f4e142c15a14a7bcad2dc5e90f9e590457f0a5a1",
+    "package.json": "1df9176aba929710a64f4b86c08a13cc124a1ff7",
+    "server/ahaDialecticalModelPilotV1.js": "b179ed0ea4e780aa8c08b5762db54e77c4d53556",
+    "server/ahaDialecticalQualityReviewV1.js": "f4b0127efe429d856bed222ce7885a9146f21b6a",
+    "server/fixtures/aha-dialectical-authored-reference-v1.json": "841f9e66d7d39c615a2aa62ab4ce66a122b616c2",
+    "server/fixtures/aha-dialectical-quality-v1.json": "6f5c5d93b018296caa92ef4398cda32929efaa8e"
+  }
+}
