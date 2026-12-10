@@ -1,8 +1,9 @@
 import unittest
 import torch
 from train import Micro
+from aha_tokenizer import FIRST_MERGE, PAD
 from dialectical_finetune import load_cases
-from dialectical_readout import Readout,batch,metrics,rows_for,shuffled_labels,text_for
+from dialectical_readout import Readout,batch,metrics,rows_for,shuffled_labels,text_for,crossed_cases,crossed_metrics
 
 class FakeTokenizer:
     def encode(self,s):
@@ -46,10 +47,31 @@ class ReadoutTests(unittest.TestCase):
         self.assertEqual(metrics(rows,[None,0])["unanswered"],1)
         self.assertEqual(metrics(rows,[1,0])["balanced_accuracy"],1)
     def test_learning_gradient_reaches_micro(self):
-        model=Readout(Micro(32,block=16,width=16,heads=4,layers=1))
+        model=Readout(Micro(FIRST_MERGE,block=16,width=16,heads=4,layers=1))
         x,length,y=batch([("yes",[1,2,3],1),("no",[4,5],0)])
+        self.assertEqual(int(x[1,-1]),PAD)
         torch.nn.functional.cross_entropy(model(x,length),y).backward()
         self.assertGreater(float(model.micro.token.weight.grad.abs().sum()),0)
+
+    def test_crossed_groups_have_same_input_with_opposite_labels(self):
+        cases=crossed_cases(load_cases())
+        self.assertEqual(len(cases),24)
+        for i in range(0,len(cases),4):
+            a,b,c,d=cases[i:i+4]
+            self.assertEqual(text_for(a,True),text_for(c,True))
+            self.assertEqual(text_for(b,True),text_for(d,True))
+            self.assertEqual(a["prior"],b["prior"])
+            self.assertEqual(c["prior"],d["prior"])
+            self.assertEqual([r["worth_review"] for r in (a,b,c,d)],[False,True,True,False])
+    def test_same_incoming_shortcut_cannot_pass_group(self):
+        rows=[("g:0:0",[1],0),("g:0:1",[2],1),("g:1:0",[1],1),("g:1:1",[2],0)]
+        baseline=crossed_metrics(metrics(rows,[0,1,0,1]))
+        self.assertEqual(baseline["balanced_accuracy"],.5)
+        self.assertEqual(baseline["both_priors_correct"],0)
+        self.assertEqual(baseline["all_four_correct"],0)
+        ideal=crossed_metrics(metrics(rows,[0,1,1,0]))
+        self.assertEqual(ideal["both_priors_correct"],2)
+        self.assertEqual(ideal["all_four_correct"],1)
 
 if __name__=="__main__":
     unittest.main()

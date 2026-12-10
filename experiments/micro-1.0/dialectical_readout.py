@@ -18,6 +18,7 @@ from aha_tokenizer import BOS, PAD
 
 ARMS=("pair","incoming_only","shuffled")
 SEEDS=(42,73)
+CROSSED=CORPUS.with_name("dialectical-crossed-cases.json")
 
 def text_for(case, incoming_only=False):
     def side(s):
@@ -33,6 +34,46 @@ def rows_for(cases, tok, block, arm):
             raise ValueError("No truncation permitted")
         rows.append((c["id"],ids,int(c["worth_review"])))
     return rows
+
+def crossed_cases(existing):
+    data=json.loads(CROSSED.read_text(encoding="utf-8"))
+    if data.get("format")!="aha-dialectical-crossed-v1" or data.get("mode")!="synthetic":
+        raise ValueError("Synthetic crossed fixture required")
+    known={s["claim"].strip().casefold() for split in existing for case in split for s in (case["prior"],case["incoming"])}
+    groups=data["groups"]
+    if len(groups)!=6 or len({g["id"] for g in groups})!=6:
+        raise ValueError("Expected six distinct contrast groups")
+    rows=[]
+    for g in groups:
+        if set(g)!={"id","prior","incoming"} or len(g["prior"])!=2 or len(g["incoming"])!=2:
+            raise ValueError("Invalid crossed group")
+        for s in g["prior"]+g["incoming"]:
+            key=s["claim"].strip().casefold()
+            if not key or key in known or len(s["sentences"])!=2:
+                raise ValueError("Repeated claim or incomplete source")
+            known.add(key)
+        for p in range(2):
+            for i in range(2):
+                rows.append({"id":f'{g["id"]}:{p}:{i}',"prior":g["prior"][p],
+                             "incoming":g["incoming"][i],"worth_review":p!=i})
+    return rows
+
+def crossed_metrics(result):
+    groups={}
+    for row in result["predictions"]:
+        group,p,i=row["id"].split(":")
+        key=(int(p),int(i))
+        target=key[0]!=key[1]
+        if key not in [(0,0),(0,1),(1,0),(1,1)] or row["expected"]!=target or key in groups.setdefault(group,{}):
+            raise ValueError("Invalid contrast predictions")
+        groups[group][key]=row
+    if any(len(g)!=4 for g in groups.values()):
+        raise ValueError("Incomplete crossed group")
+    pairs=[(g[(0,i)],g[(1,i)]) for g in groups.values() for i in range(2)]
+    return {**result,"contrast_groups":len(groups),
+            "all_four_correct":sum(all(r["prediction"]==r["expected"] for r in g.values()) for g in groups.values()),
+            "both_priors_correct":sum(all(r["prediction"]==r["expected"] for r in pair) for pair in pairs),
+            "same_incoming_pairs":len(pairs)}
 
 def shuffled_labels(rows, seed):
     labels=[r[2] for r in rows]
@@ -99,6 +140,7 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
     model=Readout(base)
     block=base.config["block"]
     train,val,dev=[rows_for(c,tok,block,arm) for c in cases]
+    contrast=rows_for(crossed_cases(cases),tok,block,arm)
     fitted=shuffled_labels(train,seed) if arm=="shuffled" else train
     before=evaluate(model,val)
     optimizer=torch.optim.AdamW(model.parameters(),lr=0.0003)
@@ -120,6 +162,7 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
     return {"arm":arm,"seed":seed,"steps":steps,"validation_before":before,
             "training_after":evaluate(model,train),"fit_targets_after":evaluate(model,fitted),
             "validation_after":evaluate(model,val),"development_after":evaluate(model,dev),
+            "crossed_after":crossed_metrics(evaluate(model,contrast)),
             "mean_first_ten_loss":sum(losses[:10])/len(losses[:10]),
             "mean_last_ten_loss":sum(losses[-10:])/len(losses[-10:])}
 
@@ -141,11 +184,13 @@ def main():
             runs.append(r)
             print("DIALECTICAL_READOUT_ARM "+json.dumps({**r,
                   **{k:{n:v for n,v in r[k].items() if n!="predictions"} for k in
-                     ("training_after","fit_targets_after","validation_before","validation_after","development_after")}},ensure_ascii=False),flush=True)
+                     ("training_after","fit_targets_after","validation_before","validation_after","development_after","crossed_after")}},ensure_ascii=False),flush=True)
     report={"format":"aha-micro-dialectical-readout-v1","mode":"synthetic",
             "training_cases":len(cases[0]),"validation_cases":len(cases[1]),"development_cases":len(cases[2]),
             "training_sha256":hashlib.sha256(TRAINING.read_bytes()).hexdigest(),
             "development_sha256":hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
+            "crossed_sha256":hashlib.sha256(CROSSED.read_bytes()).hexdigest(),
+            "crossed_cases":24,"crossed_groups":6,
             "checkpoint_sha256":hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
             "runs":runs,"independent_holdout_verified":False,"semantic_synthesis_verified":False,
             "external_model_calls":0,"canonical_write":False}
