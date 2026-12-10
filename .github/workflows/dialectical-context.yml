@@ -9,6 +9,7 @@ on:
       - 'experiments/micro-1.0/test_dialectical_finetune.py'
       - 'experiments/insight-bridge/dialectical-training-cases.json'
       - 'experiments/insight-bridge/dialectical-crossed-cases.json'
+      - 'experiments/insight-bridge/dialectical-crossed-training.json'
       - 'experiments/micro-1.0/train.py'
       - 'experiments/insight-bridge/dialectical-quality-cases.json'
       - '.github/workflows/dialectical-context.yml'
@@ -21,6 +22,7 @@ on:
       - 'experiments/micro-1.0/test_dialectical_finetune.py'
       - 'experiments/insight-bridge/dialectical-training-cases.json'
       - 'experiments/insight-bridge/dialectical-crossed-cases.json'
+      - 'experiments/insight-bridge/dialectical-crossed-training.json'
       - 'experiments/micro-1.0/train.py'
       - 'experiments/insight-bridge/dialectical-quality-cases.json'
       - '.github/workflows/dialectical-context.yml'
@@ -30,7 +32,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:

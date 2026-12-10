@@ -3,7 +3,7 @@ import torch
 from train import Micro
 from aha_tokenizer import FIRST_MERGE, PAD
 from dialectical_finetune import load_cases
-from dialectical_readout import Readout,batch,metrics,rows_for,shuffled_labels,text_for,crossed_cases,crossed_metrics
+from dialectical_readout import Readout,batch,metrics,rows_for,shuffled_labels,text_for,crossed_cases,crossed_metrics,CROSSED_TRAINING
 
 class FakeTokenizer:
     def encode(self,s):
@@ -63,6 +63,21 @@ class ReadoutTests(unittest.TestCase):
             self.assertEqual(a["prior"],b["prior"])
             self.assertEqual(c["prior"],d["prior"])
             self.assertEqual([r["worth_review"] for r in (a,b,c,d)],[False,True,True,False])
+    def test_matched_training_is_disjoint_from_all_evaluation_claims(self):
+        existing=load_cases()
+        heldout=crossed_cases(existing)
+        train=crossed_cases([*existing,heldout],CROSSED_TRAINING)
+        self.assertEqual(len(train),24)
+        self.assertEqual(sum(r["worth_review"] for r in train),12)
+        self.assertTrue({r["id"] for r in train}.isdisjoint(r["id"] for r in heldout))
+        rows=rows_for(train,FakeTokenizer(),2048,"incoming_matched")
+        for i in range(0,len(rows),4):
+            self.assertEqual(rows[i][1],rows[i+2][1])
+            self.assertNotEqual(rows[i][2],rows[i+2][2])
+            self.assertEqual(rows[i+1][1],rows[i+3][1])
+            self.assertNotEqual(rows[i+1][2],rows[i+3][2])
+        with self.assertRaisesRegex(ValueError,"Repeated claim"):
+            crossed_cases([*existing,train],CROSSED_TRAINING)
     def test_same_incoming_shortcut_cannot_pass_group(self):
         rows=[("g:0:0",[1],0),("g:0:1",[2],1),("g:1:0",[1],1),("g:1:1",[2],0)]
         baseline=crossed_metrics(metrics(rows,[0,1,0,1]))

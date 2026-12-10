@@ -1,0 +1,217 @@
+{
+  "format": "aha-dialectical-crossed-v1",
+  "mode": "synthetic",
+  "labels": "author_expectations_not_independent_review",
+  "groups": [
+    {
+      "id": "train-lighting",
+      "prior": [
+        {
+          "sentences": [
+            "Et oppdiktet fotostudio brukte mykt lys til portretter.",
+            "Skyggene ble mindre markerte."
+          ],
+          "claim": "Mykt lys kan redusere harde skygger i portretter."
+        },
+        {
+          "sentences": [
+            "Det samme studioet fotograferte et relieff med mykt lys.",
+            "Den grunne strukturen ble vanskelig å se."
+          ],
+          "claim": "Mykt lys kan skjule relieffets små høydeforskjeller."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv fotoserie ble ansikter belyst med en stor diffus flate.",
+            "Skyggene fikk jevne overganger."
+          ],
+          "claim": "Diffus belysning kan gi mykere skygger på ansikter."
+        },
+        {
+          "sentences": [
+            "I en fiktiv fotoserie ble en ujevn stein belyst med diffust lys.",
+            "De minste forhøyningene ble lite synlige."
+          ],
+          "claim": "Diffus belysning kan gjøre små ujevnheter vanskeligere å oppfatte."
+        }
+      ]
+    },
+    {
+      "id": "train-queue",
+      "prior": [
+        {
+          "sentences": [
+            "Et oppdiktet bakeri innførte én kø til flere kasser.",
+            "Kundene fordelte seg jevnere."
+          ],
+          "claim": "En felles kø kan gi jevnere fordeling ved flere like kasser."
+        },
+        {
+          "sentences": [
+            "Et oppdiktet bakeri brukte én kø til spesialbestillinger og raske kjøp.",
+            "Små kjøp ventet bak tidkrevende bestillinger."
+          ],
+          "claim": "Felles kø kan forsinke enkle kjøp når oppgavene har ulik varighet."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv butikk fikk alle like kasser kunder fra samme kø.",
+            "Forskjellene i ventetid ble mindre."
+          ],
+          "claim": "Én kø kan utjevne belastningen mellom like betjeningssteder."
+        },
+        {
+          "sentences": [
+            "I en fiktiv butikk delte hurtigkjøp og lange bestillinger kø.",
+            "Kunder med én vare ventet bak komplekse bestillinger."
+          ],
+          "claim": "Ved svært ulik betjeningstid kan en felles kø forsinke hurtigkjøp."
+        }
+      ]
+    },
+    {
+      "id": "train-insulation",
+      "prior": [
+        {
+          "sentences": [
+            "Et oppdiktet lager isolerte veggene om vinteren.",
+            "Temperaturen falt saktere etter at oppvarmingen ble slått av."
+          ],
+          "claim": "Isolasjon kan redusere varmetap fra et oppvarmet rom."
+        },
+        {
+          "sentences": [
+            "Et oppdiktet lager var isolert om sommeren.",
+            "Varmen fra maskinene ble værende etter arbeidstid."
+          ],
+          "claim": "Isolasjon uten ventilasjon kan gjøre det vanskelig å bli kvitt intern varme."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv bygning ble et varmt rom isolert.",
+            "Rommet kjølnet langsommere."
+          ],
+          "claim": "Bedre isolerte varme rom kan avgi varme saktere."
+        },
+        {
+          "sentences": [
+            "I en fiktiv bygning ble varme maskiner plassert i et isolert rom uten lufting.",
+            "Rommet holdt seg varmt lenge etter drift."
+          ],
+          "claim": "Et isolert rom med interne varmekilder kan trenge lufting for å avgi varme."
+        }
+      ]
+    },
+    {
+      "id": "train-mapping",
+      "prior": [
+        {
+          "sentences": [
+            "Et oppdiktet forskerlag tegnet et kart med få symboler.",
+            "Nye deltakere fant de viktigste områdene raskt."
+          ],
+          "claim": "Forenklede kart kan gjøre grunnleggende orientering lettere."
+        },
+        {
+          "sentences": [
+            "Et oppdiktet forskerlag fjernet små symboler fra et kart.",
+            "Detaljer som trengtes til feltarbeidet forsvant."
+          ],
+          "claim": "Kartforenkling kan fjerne opplysninger som er nødvendige for detaljert feltarbeid."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv kartprøve ble hovedområdene markert tydelig og resten tonet ned.",
+            "Nybegynnere fant fram raskt."
+          ],
+          "claim": "Et kart som fremhever hovedområder kan støtte enkel orientering."
+        },
+        {
+          "sentences": [
+            "I en fiktiv kartprøve ble mindre stier fjernet.",
+            "Feltarbeidere fant ikke alle rutene de trengte."
+          ],
+          "claim": "Forenkling av kart kan skjule ruter som feltarbeidere trenger."
+        }
+      ]
+    },
+    {
+      "id": "train-translation",
+      "prior": [
+        {
+          "sentences": [
+            "En oppdiktet oversetter brukte samme ord for et teknisk uttrykk gjennom en håndbok.",
+            "Leserne kjente igjen begrepet."
+          ],
+          "claim": "Konsekvent terminologi kan lette gjenkjenning i tekniske tekster."
+        },
+        {
+          "sentences": [
+            "En oppdiktet oversetter brukte samme norske ord for et flertydig uttrykk i en roman.",
+            "Ulike betydninger i dialogen forsvant."
+          ],
+          "claim": "Konsekvent ordvalg kan skjule flertydighet i litterære tekster."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv brukerveiledning ble hvert fagbegrep gjengitt likt.",
+            "Leserne identifiserte begrepene på tvers av kapitler."
+          ],
+          "claim": "Fast terminologi kan gjøre tekniske begreper lettere å kjenne igjen."
+        },
+        {
+          "sentences": [
+            "I en fiktiv novellesamling ble et ord med flere betydninger oversatt på samme måte hver gang.",
+            "Ordspillet ble borte."
+          ],
+          "claim": "Samme oversettelse av et flertydig ord kan fjerne litterære betydningsforskjeller."
+        }
+      ]
+    },
+    {
+      "id": "train-storage",
+      "prior": [
+        {
+          "sentences": [
+            "Et oppdiktet kjøkken la ofte brukte redskaper nær arbeidsbenken.",
+            "Kokkene brukte mindre tid på å hente dem."
+          ],
+          "claim": "Nær plassering kan redusere hentetid for ofte brukte redskaper."
+        },
+        {
+          "sentences": [
+            "Et oppdiktet kjøkken plasserte mange sjelden brukte redskaper på benken.",
+            "Kokkene fikk mindre arbeidsflate."
+          ],
+          "claim": "Nær plassering av sjelden brukte redskaper kan redusere tilgjengelig arbeidsflate."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I et fiktivt kjøkken hang daglig brukte redskaper ved benken.",
+            "De kunne hentes uten å gå til skapet."
+          ],
+          "claim": "Redskaper som brukes daglig kan nås raskere når de er nær arbeidsstedet."
+        },
+        {
+          "sentences": [
+            "I et fiktivt kjøkken sto mange sjelden brukte apparater framme.",
+            "Benkeplassen ble knapp."
+          ],
+          "claim": "Oppbevaring av sjelden brukte apparater på benken kan ta nødvendig arbeidsplass."
+        }
+      ]
+    }
+  ]
+}

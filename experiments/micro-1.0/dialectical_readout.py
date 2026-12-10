@@ -16,9 +16,10 @@ from dialectical_probe import CORPUS
 from generate import open_model
 from aha_tokenizer import BOS, PAD
 
-ARMS=("pair","incoming_only","shuffled")
+ARMS=("pair","incoming_only","shuffled","pair_matched","incoming_matched")
 SEEDS=(42,73)
 CROSSED=CORPUS.with_name("dialectical-crossed-cases.json")
+CROSSED_TRAINING=CORPUS.with_name("dialectical-crossed-training.json")
 
 def text_for(case, incoming_only=False):
     def side(s):
@@ -29,14 +30,14 @@ def text_for(case, incoming_only=False):
 def rows_for(cases, tok, block, arm):
     rows=[]
     for c in cases:
-        ids=[BOS]+tok.encode(text_for(c,arm=="incoming_only"))
+        ids=[BOS]+tok.encode(text_for(c,arm in ("incoming_only","incoming_matched")))
         if len(ids)>block:
             raise ValueError("No truncation permitted")
         rows.append((c["id"],ids,int(c["worth_review"])))
     return rows
 
-def crossed_cases(existing):
-    data=json.loads(CROSSED.read_text(encoding="utf-8"))
+def crossed_cases(existing, path=CROSSED):
+    data=json.loads(path.read_text(encoding="utf-8"))
     if data.get("format")!="aha-dialectical-crossed-v1" or data.get("mode")!="synthetic":
         raise ValueError("Synthetic crossed fixture required")
     known={s["claim"].strip().casefold() for split in existing for case in split for s in (case["prior"],case["incoming"])}
@@ -141,15 +142,19 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
     block=base.config["block"]
     train,val,dev=[rows_for(c,tok,block,arm) for c in cases]
     contrast=rows_for(crossed_cases(cases),tok,block,arm)
+    heldout=crossed_cases(cases)
+    matched=rows_for(crossed_cases([*cases,heldout],CROSSED_TRAINING),tok,block,arm)
     fitted=shuffled_labels(train,seed) if arm=="shuffled" else train
+    use_matched=arm in ("pair_matched","incoming_matched")
     before=evaluate(model,val)
     optimizer=torch.optim.AdamW(model.parameters(),lr=0.0003)
     rng=random.Random(seed)
     groups=[[r for r in fitted if r[2]==y] for y in (0,1)]
     losses=[]
-    for _ in range(steps):
+    matched_groups=[matched[i:i+4] for i in range(0,len(matched),4)]
+    for step in range(steps):
         model.train()
-        selected=rng.sample(groups[0],2)+rng.sample(groups[1],2)
+        selected=rng.choice(matched_groups) if use_matched and step%2==0 else rng.sample(groups[0],2)+rng.sample(groups[1],2)
         ids,lengths,y=batch(selected)
         optimizer.zero_grad(set_to_none=True)
         loss=F.cross_entropy(model(ids,lengths),y)
@@ -161,6 +166,8 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
         losses.append(float(loss.detach()))
     return {"arm":arm,"seed":seed,"steps":steps,"validation_before":before,
             "training_after":evaluate(model,train),"fit_targets_after":evaluate(model,fitted),
+            "matched_training_after":crossed_metrics(evaluate(model,matched)),
+            "matched_training_steps":(steps+1)//2 if use_matched else 0,
             "validation_after":evaluate(model,val),"development_after":evaluate(model,dev),
             "crossed_after":crossed_metrics(evaluate(model,contrast)),
             "mean_first_ten_loss":sum(losses[:10])/len(losses[:10]),
@@ -184,13 +191,15 @@ def main():
             runs.append(r)
             print("DIALECTICAL_READOUT_ARM "+json.dumps({**r,
                   **{k:{n:v for n,v in r[k].items() if n!="predictions"} for k in
-                     ("training_after","fit_targets_after","validation_before","validation_after","development_after","crossed_after")}},ensure_ascii=False),flush=True)
+                     ("training_after","fit_targets_after","validation_before","validation_after","development_after","crossed_after","matched_training_after")}},ensure_ascii=False),flush=True)
     report={"format":"aha-micro-dialectical-readout-v1","mode":"synthetic",
             "training_cases":len(cases[0]),"validation_cases":len(cases[1]),"development_cases":len(cases[2]),
             "training_sha256":hashlib.sha256(TRAINING.read_bytes()).hexdigest(),
             "development_sha256":hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
             "crossed_sha256":hashlib.sha256(CROSSED.read_bytes()).hexdigest(),
             "crossed_cases":24,"crossed_groups":6,
+            "matched_training_sha256":hashlib.sha256(CROSSED_TRAINING.read_bytes()).hexdigest(),
+            "matched_training_cases":24,"matched_training_groups":6,
             "checkpoint_sha256":hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
             "runs":runs,"independent_holdout_verified":False,"semantic_synthesis_verified":False,
             "external_model_calls":0,"canonical_write":False}
