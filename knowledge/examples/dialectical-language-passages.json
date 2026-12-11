@@ -1,0 +1,366 @@
+{
+  "format": "aha-language-passages-v1",
+  "mode": "synthetic",
+  "passages": [
+    {
+      "split": "train",
+      "id": "filmklipp",
+      "text": "I en oppdiktet filmøvelse klippet Nora den samme scenen på to måter. Den første versjonen viste reaksjonen før årsaken, mens den andre viste årsaken først. Tilskuerne forsto hendelsesforløpet i begge versjoner, men de beskrev spenningen ulikt. Rekkefølgen kan påvirke forventningen uten at selve hendelsen endres.",
+      "qa": [
+        {
+          "question": "Hva endret Nora?",
+          "answer": "Rekkefølgen på klippene."
+        },
+        {
+          "question": "Hva forble uendret?",
+          "answer": "Selve hendelsen."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "lydrom",
+      "text": "Et oppdiktet lydverksted tok opp samme replikk i et tomt rom og i et rom med gardiner. Den første innspillingen hadde mer etterklang. Gardinene kan ha dempet refleksjonene, men mikrofonens plassering var også forskjellig. Opptakene alene viser derfor ikke hvilken faktor som forklarer hele forskjellen.",
+      "qa": [
+        {
+          "question": "Hvilket opptak hadde mest etterklang?",
+          "answer": "Opptaket i det tomme rommet."
+        },
+        {
+          "question": "Hvilken annen faktor var forskjellig?",
+          "answer": "Mikrofonens plassering."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "arkivnotat",
+      "text": "I et oppdiktet arkiv fant en leser to brev om samme møte. Det ene brevet var skrevet før møtet, det andre etterpå. Det første beskrev en plan, mens det andre beskrev en beslutning. En plan er ikke i seg selv belegg for at beslutningen ble gjennomført.",
+      "qa": [
+        {
+          "question": "Hva beskrev det første brevet?",
+          "answer": "En plan."
+        },
+        {
+          "question": "Hvorfor må brevene skilles?",
+          "answer": "De ble skrevet på ulike tidspunkter og beskriver ulike ting."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "matproeve",
+      "text": "Et oppdiktet prøvekjøkken lagde to porsjoner suppe med samme mengde salt. Den ene porsjonen ble kokt lenger uten lokk, slik at mer vann fordampet. Smaken ble saltere selv om saltmengden var den samme. Konsentrasjonen kan endres når væskemengden endres.",
+      "qa": [
+        {
+          "question": "Hva var likt i begge porsjoner?",
+          "answer": "Saltmengden."
+        },
+        {
+          "question": "Hva endret konsentrasjonen?",
+          "answer": "At mer vann fordampet."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "lesesamtale",
+      "text": "I en oppdiktet lesegruppe ba veilederen deltakerne først gjenfortelle en tekst og deretter diskutere den. Noen husket detaljene, men hadde vansker med å forklare sammenhengen. Andre kunne forklare hovedideen uten å huske alle navnene. Hukommelse for detaljer og forståelse av sammenheng er ikke det samme.",
+      "qa": [
+        {
+          "question": "Hvilke to oppgaver fikk deltakerne?",
+          "answer": "Gjenfortelling og diskusjon."
+        },
+        {
+          "question": "Hvilke ferdigheter skilte seg fra hverandre?",
+          "answer": "Hukommelse for detaljer og forståelse av sammenheng."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "verkstedplan",
+      "text": "I et oppdiktet verksted la Mina verktøyene i en fast rekkefølge før arbeidet begynte. Da en ny oppgave krevde andre redskaper, flyttet hun noen av dem. Den gamle ordningen fungerte for rutinearbeidet, men den nye oppgaven krevde tilpasning. En regel kan være nyttig innenfor sitt opprinnelige formål.",
+      "qa": [
+        {
+          "question": "Hvorfor flyttet Mina redskapene?",
+          "answer": "Den nye oppgaven krevde andre redskaper."
+        },
+        {
+          "question": "Når fungerte den gamle ordningen?",
+          "answer": "Ved rutinearbeidet."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "byrom",
+      "text": "En oppdiktet kommune undersøkte bruken av et lite torg før og etter at det fikk flere benker. Flere mennesker satte seg ned om ettermiddagen, men været var også varmere den andre uken. Undersøkelsen beskriver en endring uten å isolere virkningen av benkene.",
+      "qa": [
+        {
+          "question": "Hva ble lagt til på torget?",
+          "answer": "Flere benker."
+        },
+        {
+          "question": "Hva gjør årsaken usikker?",
+          "answer": "At været også var varmere."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "forteller",
+      "text": "I en oppdiktet novelle beskriver en jeg-forteller en samtale fra sitt eget ståsted. Leseren får vite hva fortelleren legger merke til, men ikke hva den andre personen tenker. En senere scene lar den andre personen fortelle om samme samtale. De to perspektivene utfyller hverandre uten at alle forskjeller forsvinner.",
+      "qa": [
+        {
+          "question": "Hva får leseren ikke vite først?",
+          "answer": "Hva den andre personen tenker."
+        },
+        {
+          "question": "Hva tilfører den senere scenen?",
+          "answer": "Et annet perspektiv på samtalen."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "karttegn",
+      "text": "I en oppdiktet orienteringsøvelse viste et kart hovedstiene tydelig, men små avstikkere var utelatt. Nybegynnerne fant fram til målet, mens noen erfarne deltakere ønsket flere detaljer for å velge en alternativ rute. Et kart kan være godt egnet til ett formål og mindre egnet til et annet.",
+      "qa": [
+        {
+          "question": "Hva manglet på kartet?",
+          "answer": "Små avstikkere."
+        },
+        {
+          "question": "Hvorfor ønsket noen flere detaljer?",
+          "answer": "For å velge en alternativ rute."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "arbeidsdeling",
+      "text": "En oppdiktet arbeidsgruppe fordelte oppgavene etter erfaring. Gruppen leverte raskt, men bare én deltaker lærte den nye metoden. Ved neste runde roterte gruppen oppgavene, noe som tok lengre tid. Rask levering og bred læring kan være forskjellige mål.",
+      "qa": [
+        {
+          "question": "Hva tok lengre tid?",
+          "answer": "Runden med roterende oppgaver."
+        },
+        {
+          "question": "Hvilke mål må skilles?",
+          "answer": "Rask levering og bred læring."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "musikkproeve",
+      "text": "I en oppdiktet musikkprøve spilte ensemblet først med fast tempo og deretter med mer fleksibel puls. De første overgangene var presise, mens den andre versjonen ga mer variasjon i frasene. Musikernes erfaring med de to arbeidsformene var ikke lik. Prøven avgjør derfor ikke hvilken arbeidsform som alltid er best.",
+      "qa": [
+        {
+          "question": "Hva kjennetegnet de første overgangene?",
+          "answer": "De var presise."
+        },
+        {
+          "question": "Hva ga den andre versjonen?",
+          "answer": "Mer variasjon i frasene."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "jordproeve",
+      "text": "I et oppdiktet forsøk fikk to potter samme mengde vann. Den ene hadde sandholdig jord, den andre hadde jord med mye organisk materiale. Vannet rant raskere ut av den første potten. Det ble ikke målt hvor mye vann plantene tok opp.",
+      "qa": [
+        {
+          "question": "Hvor rant vannet raskere ut?",
+          "answer": "Fra potten med sandholdig jord."
+        },
+        {
+          "question": "Hva ble ikke målt?",
+          "answer": "Plantenes vannopptak."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "sprakbruk",
+      "text": "En oppdiktet språkgruppe sammenlignet to setninger med samme verb. I den ene setningen uttrykte verbet en vane, mens det i den andre beskrev en enkelt hendelse. Tidsuttrykkene gjorde forskjellen tydelig. Et verb kan få forskjellig betydning gjennom sammenhengen rundt det.",
+      "qa": [
+        {
+          "question": "Hva gjorde forskjellen tydelig?",
+          "answer": "Tidsuttrykkene."
+        },
+        {
+          "question": "Hva uttrykte den første setningen?",
+          "answer": "En vane."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "museumsrom",
+      "text": "I et oppdiktet museum fikk en gjenstand først en kort etikett og deretter en lengre forklaring. Den korte etiketten var lett å lese, mens den lengre teksten ga mer historisk sammenheng. Besøkende med liten tid foretrakk den korte. Lesbarhet og faglig dybde må vurderes i lys av situasjonen.",
+      "qa": [
+        {
+          "question": "Hva ga den lengre teksten?",
+          "answer": "Mer historisk sammenheng."
+        },
+        {
+          "question": "Hvem foretrakk den korte etiketten?",
+          "answer": "Besøkende med liten tid."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "skrivegruppe",
+      "text": "I en oppdiktet skrivegruppe ga læreren først detaljerte rettelser og deretter åpne spørsmål. Rettelsene hjalp deltakerne å finne språkfeil, mens spørsmålene førte til ulike forslag til nye avslutninger. Metodene løste forskjellige problemer. Det er ikke nødvendig å velge én metode for alle faser.",
+      "qa": [
+        {
+          "question": "Hva hjalp rettelsene deltakerne med?",
+          "answer": "Å finne språkfeil."
+        },
+        {
+          "question": "Hva førte de åpne spørsmålene til?",
+          "answer": "Ulike forslag til nye avslutninger."
+        }
+      ]
+    },
+    {
+      "split": "train",
+      "id": "transportmaal",
+      "text": "En oppdiktet transporttjeneste telte avganger og målte reisetid. Etter en omlegging økte antallet avganger, men noen reisende måtte bytte oftere. For disse reisende ble den samlede reisen ikke kortere. Flere avganger betyr ikke nødvendigvis kortere reisetid for hver passasjer.",
+      "qa": [
+        {
+          "question": "Hva økte etter omleggingen?",
+          "answer": "Antallet avganger."
+        },
+        {
+          "question": "Hvorfor fikk noen ikke kortere reise?",
+          "answer": "De måtte bytte oftere."
+        }
+      ]
+    },
+    {
+      "split": "validation",
+      "id": "observasjon",
+      "text": "I en oppdiktet fugleundersøkelse var to observatører på samme sted på ulike tidspunkter. Den første registrerte flere fugler om morgenen. Den andre registrerte færre om ettermiddagen, da vinden var sterkere. Materialet viser forskjell i registreringer, ikke nødvendigvis forskjell i antall fugler.",
+      "qa": [
+        {
+          "question": "Når registrerte den første flere fugler?",
+          "answer": "Om morgenen."
+        },
+        {
+          "question": "Hvilken annen betingelse endret seg?",
+          "answer": "Vindstyrken."
+        }
+      ]
+    },
+    {
+      "split": "validation",
+      "id": "lysarbeid",
+      "text": "I et oppdiktet tegneverksted ble et relieff belyst forfra og fra siden. Sidelyset gjorde små høydeforskjeller tydeligere. Frontlyset ga jevnere belysning av fargene. De to lyskildene fremhevet forskjellige egenskaper ved samme gjenstand.",
+      "qa": [
+        {
+          "question": "Hva fremhevet sidelyset?",
+          "answer": "Små høydeforskjeller."
+        },
+        {
+          "question": "Hva ga frontlyset?",
+          "answer": "Jevnere belysning av fargene."
+        }
+      ]
+    },
+    {
+      "split": "validation",
+      "id": "laanesystem",
+      "text": "Et oppdiktet bibliotek innførte selvbetjent utlån. Køen ved skranken ble kortere, men flere besøkende trengte hjelp med innlogging. Arbeidet forsvant ikke nødvendigvis; noe av det flyttet seg til en annen del av tjenesten. En vurdering av effektivitet bør omfatte hele forløpet.",
+      "qa": [
+        {
+          "question": "Hvor ble køen kortere?",
+          "answer": "Ved skranken."
+        },
+        {
+          "question": "Hva trengte flere hjelp med?",
+          "answer": "Innlogging."
+        }
+      ]
+    },
+    {
+      "split": "validation",
+      "id": "tekstsammenheng",
+      "text": "I en oppdiktet redaksjon ble en overskrift endret etter at artikkelen var skrevet. Den nye overskriften fremhevet en annen del av saken, mens artikkelteksten var den samme. Leserne forventet forskjellige temaer før de begynte å lese. En overskrift kan styre forventningen uten å endre teksten.",
+      "qa": [
+        {
+          "question": "Hva var uendret?",
+          "answer": "Artikkelteksten."
+        },
+        {
+          "question": "Hva ble påvirket hos leserne?",
+          "answer": "Forventningen til temaet."
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "id": "reparasjon",
+      "text": "I en oppdiktet reparasjonsprøve fulgte to teknikere den samme sjekklisten. Den første fant en vanlig feil raskt. Den andre undersøkte en uvanlig feil som ikke stod på listen og måtte prøve andre metoder. En sjekkliste kan hjelpe ved kjente problemer uten å dekke alle nye problemer.",
+      "qa": [
+        {
+          "question": "Hva fant den første teknikeren?",
+          "answer": "En vanlig feil."
+        },
+        {
+          "question": "Hvorfor måtte den andre prøve andre metoder?",
+          "answer": "Feilen stod ikke på sjekklisten."
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "id": "bildevalg",
+      "text": "I et oppdiktet fotoprosjekt viste to bilder samme bygning. Det første var tatt tett på inngangen, det andre fra den andre siden av gaten. Inngangsbildet viste detaljer i døren, mens gatebildet viste forholdet til nabobygningene. Utsnittet endrer hvilken informasjon bildet gir.",
+      "qa": [
+        {
+          "question": "Hva viste inngangsbildet?",
+          "answer": "Detaljer i døren."
+        },
+        {
+          "question": "Hva viste gatebildet?",
+          "answer": "Forholdet til nabobygningene."
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "id": "samtaleregel",
+      "text": "I en oppdiktet diskusjonsgruppe fikk alle samme taletid. Det gjorde fordelingen mer jevn, men enkelte spørsmål krevde lengre forklaring enn andre. Gruppen prøvde deretter en ordning med oppfølgingsspørsmål. Lik taletid og tilstrekkelig plass til forklaring kan være ulike hensyn.",
+      "qa": [
+        {
+          "question": "Hva ble mer jevnt?",
+          "answer": "Fordelingen av taletid."
+        },
+        {
+          "question": "Hvilken ordning ble prøvd etterpå?",
+          "answer": "En ordning med oppfølgingsspørsmål."
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "id": "vekstvilkaar",
+      "text": "I et oppdiktet planteforsøk ble en gruppe planter flyttet til et lysere vindu. Samtidig ble de vannet oftere. Plantene vokste mer enn før, men forsøket skilte ikke mellom virkningen av lys og vann. En observasjon kan være forenlig med flere forklaringer.",
+      "qa": [
+        {
+          "question": "Hvilke to forhold endret seg?",
+          "answer": "Lys og vanning."
+        },
+        {
+          "question": "Hva kan ikke forsøket skille mellom?",
+          "answer": "Virkningen av lys og vann."
+        }
+      ]
+    }
+  ]
+}
