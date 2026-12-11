@@ -1,0 +1,1182 @@
+{
+  "format": "aha-academy-pilot-v1",
+  "mode": "synthetic",
+  "status": "authored_drafts_pending_independent_review",
+  "examples": [
+    {
+      "source_id": "academy-domain:logikk:text",
+      "skill": "explain",
+      "question": "Hva er forskjellen på en tilstrekkelig og en nødvendig betingelse i denne regelen?",
+      "answer": "Kortet er tilstrekkelig for at en deltaker skal få adgang etter regelen, men teksten sier ikke at alle som får adgang må ha kort.",
+      "explanation": "Den siste påstanden krever en regel om at ingen andre adgangsgrunner finnes.",
+      "evidence_quotes": [
+        "En fiktiv debattgruppe vedtok regelen at alle deltakere med adgangskort kunne bruke lesesalen.",
+        "Regelen sa ikke at adgangskort var den eneste mulige adgangsgrunnen.",
+        "Gruppen måtte skille en tilstrekkelig betingelse fra en nødvendig betingelse."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:logikk:text",
+      "skill": "mechanism",
+      "question": "Hvordan oppstår feilslutningen hvis man snur retningen i adgangsregelen?",
+      "answer": "Fra at kort gir adgang, slutter man feilaktig at adgang beviser at personen har kort. Det følger ikke av den opprinnelige regelen.",
+      "explanation": "Gjesten viser at den motsatte implikasjonen ikke er gitt.",
+      "evidence_quotes": [
+        "En fiktiv debattgruppe vedtok regelen at alle deltakere med adgangskort kunne bruke lesesalen.",
+        "En gjest kom inn sammen med en deltaker, selv om gjesten ikke hadde eget kort.",
+        "Regelen sa ikke at adgangskort var den eneste mulige adgangsgrunnen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:logikk:text",
+      "skill": "counterexample",
+      "question": "Gi et moteksempel til påstanden om at adgang alltid krever eget kort.",
+      "answer": "En mulig alternativ adgangsordning er at en ansvarlig ansatt følger besøkende inn uten at de har eget kort. Dette kan være tillatt dersom regelen har flere adgangsgrunner.",
+      "explanation": "Kilden beskriver allerede en gjest uten kort, men ikke den foreslåtte ansattordningen.",
+      "evidence_quotes": [
+        "En gjest kom inn sammen med en deltaker, selv om gjesten ikke hadde eget kort.",
+        "Regelen sa ikke at adgangskort var den eneste mulige adgangsgrunnen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:logikk:text",
+      "skill": "alternative",
+      "question": "Hvordan kan gjestens adgang forklares på en annen måte enn at regelen var feil?",
+      "answer": "Gjesten kan ha hatt en annen gyldig adgangsgrunn, eller en deltaker kan ha sluppet inn gjesten uten tillatelse. Undersøk den fullstendige adgangspolitikken.",
+      "explanation": "Den korte regelen beskriver ikke alle tillatte handlinger.",
+      "evidence_quotes": [
+        "En gjest kom inn sammen med en deltaker, selv om gjesten ikke hadde eget kort.",
+        "Regelen sa ikke at adgangskort var den eneste mulige adgangsgrunnen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:logikk:text",
+      "skill": "source_critique",
+      "question": "Hvorfor er gjestens adgang ikke nok til å avgjøre om vedkommende hadde tillatelse?",
+      "answer": "Fysisk adgang og formell tillatelse er ulike forhold. Vi vet at gjesten kom inn, men ikke om en annen regel autoriserte handlingen.",
+      "explanation": "Kilden gir ingen fullstendig liste over adgangsregler.",
+      "evidence_quotes": [
+        "En gjest kom inn sammen med en deltaker, selv om gjesten ikke hadde eget kort.",
+        "Regelen sa ikke at adgangskort var den eneste mulige adgangsgrunnen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:logikk:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål bør gruppen avklare før den endrer regelen?",
+      "answer": "Hvilke adgangsgrunner er faktisk tillatt, og er kortet et krav for alle eller bare én av flere tilstrekkelige betingelser?",
+      "explanation": "Spørsmålet skiller normens innhold fra enkelthendelsen.",
+      "evidence_quotes": [
+        "Regelen sa ikke at adgangskort var den eneste mulige adgangsgrunnen.",
+        "Gruppen måtte skille en tilstrekkelig betingelse fra en nødvendig betingelse."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:statistikk:text",
+      "skill": "explain",
+      "question": "Hva er forskjellen på tilfredshet blant fullførere og blant alle som begynte?",
+      "answer": "Blant fullførerne var andelen fornøyde 90 prosent. For alle 30 er tilfredsheten ukjent fordi de ti som sluttet ikke ble spurt.",
+      "explanation": "Utvalgets avgrensning avgjør hvilken gruppe tallet beskriver.",
+      "evidence_quotes": [
+        "I en fiktiv undersøkelse av et kurs svarte 18 av 20 som fullførte at de var fornøyde.",
+        "Av 30 som begynte, sluttet ti før kurset var ferdig.",
+        "De som sluttet fikk ikke spørreskjemaet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:statistikk:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan frafall føre til en skjev vurdering av kurset?",
+      "answer": "Hvis misfornøyde deltakere oftere slutter, kan spørreskjemaet blant fullførere gi et for positivt bilde. Det er en mulig seleksjonsmekanisme, ikke et dokumentert resultat her.",
+      "explanation": "Ingen svar fra dem som sluttet er tilgjengelige.",
+      "evidence_quotes": [
+        "Av 30 som begynte, sluttet ti før kurset var ferdig.",
+        "De som sluttet fikk ikke spørreskjemaet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:statistikk:text",
+      "skill": "counterexample",
+      "question": "Gi et mulig moteksempel til at frafall nødvendigvis betyr misnøye.",
+      "answer": "En deltaker kan hypotetisk ha sluttet på grunn av endret arbeidstid til tross for å være fornøyd med kurset. Frafall alene sier derfor ikke hva deltakeren mente.",
+      "explanation": "Rapporten oppgir ingen årsaker til frafall.",
+      "evidence_quotes": [
+        "Av 30 som begynte, sluttet ti før kurset var ferdig.",
+        "De som sluttet fikk ikke spørreskjemaet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:statistikk:text",
+      "skill": "alternative",
+      "question": "Hvordan kan en annen forklaring på frafallet undersøkes?",
+      "answer": "Undersøk tidskonflikter, forkunnskaper og forventninger ved å kontakte både fullførere og dem som sluttet. Sammenlign oppgitte grunner fremfor å anta misnøye.",
+      "explanation": "Kilden mangler opplysninger om ti deltakeres vurderinger.",
+      "evidence_quotes": [
+        "Av 30 som begynte, sluttet ti før kurset var ferdig.",
+        "De som sluttet fikk ikke spørreskjemaet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:statistikk:text",
+      "skill": "source_critique",
+      "question": "Hvilket intervall kan andelen fornøyde blant alle 30 ligge i dersom de ti er ukjente?",
+      "answer": "Hvis ingen av de ti var fornøyde, er andelen 18 av 30, altså 60 prosent. Hvis alle var fornøyde, er den 28 av 30, omtrent 93 prosent.",
+      "explanation": "Dette er yttergrenser under antakelsen om at de to andre fullførerne ikke var fornøyde.",
+      "evidence_quotes": [
+        "I en fiktiv undersøkelse av et kurs svarte 18 av 20 som fullførte at de var fornøyde.",
+        "Av 30 som begynte, sluttet ti før kurset var ferdig.",
+        "De som sluttet fikk ikke spørreskjemaet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:statistikk:text",
+      "skill": "productive_question",
+      "question": "Hva bør en ny kursundersøkelse gjøre for å redusere utvalgsproblemet?",
+      "answer": "Inviter alle som begynner, også dem som slutter, til å svare på samme tilfredshetsspørsmål. Registrer fortsatt manglende svar separat.",
+      "explanation": "Da blir målgruppen definert før frafallet oppstår.",
+      "evidence_quotes": [
+        "Av 30 som begynte, sluttet ti før kurset var ferdig.",
+        "De som sluttet fikk ikke spørreskjemaet.",
+        "Rapporten oppga bare tilfredshet blant dem som fullførte."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okologi:text",
+      "skill": "explain",
+      "question": "Hva menes med en indirekte økologisk virkning i denne situasjonen?",
+      "answer": "En mulig indirekte virkning er at rovfisk reduserer småfisk, slik at mindre beiting på dyreplankton gir mer plankton. Kilden dokumenterer samtidige endringer, ikke hele kjeden.",
+      "explanation": "Måling av småfiskens næringsopptak mangler.",
+      "evidence_quotes": [
+        "I en fiktiv innsjøundersøkelse ble antallet småfisk lavere etter at rovfisk ble satt ut.",
+        "Samtidig økte mengden dyreplankton i vannprøvene.",
+        "Forskerne målte ikke hvor mye småfisken spiste."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okologi:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan et ledd i en næringskjede påvirke et annet uten direkte kontakt?",
+      "answer": "Hvis småfisk spiser dyreplankton, kan færre småfisk redusere beitetrykket. Dette er en mulig mekanisme som må undersøkes, ikke en observert diett i forsøket.",
+      "explanation": "Det siste leddet er ikke målt i kilden.",
+      "evidence_quotes": [
+        "I en fiktiv innsjøundersøkelse ble antallet småfisk lavere etter at rovfisk ble satt ut.",
+        "Samtidig økte mengden dyreplankton i vannprøvene.",
+        "Forskerne målte ikke hvor mye småfisken spiste."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okologi:text",
+      "skill": "counterexample",
+      "question": "Når kan reduksjon i småfisk hypotetisk ikke føre til mer dyreplankton?",
+      "answer": "Dersom planktonet begrenses av lite næring eller en annen predator, kan mindre småfisk ha liten virkning. Hvilken begrensning som dominerer må undersøkes.",
+      "explanation": "Disse betingelsene finnes ikke i den fiktive måleserien.",
+      "evidence_quotes": [
+        "I en fiktiv innsjøundersøkelse ble antallet småfisk lavere etter at rovfisk ble satt ut.",
+        "Samtidig økte mengden dyreplankton i vannprøvene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okologi:text",
+      "skill": "alternative",
+      "question": "Hvordan kan temperaturen være en konkurrerende forklaring?",
+      "answer": "Høyere temperatur kan endre vekst, overlevelse eller aktivitet hos flere arter. Sammenlign innsjøer med lignende temperaturendring, men forskjellig rovfisktiltak.",
+      "explanation": "Temperatur og fisketiltak endret seg samtidig.",
+      "evidence_quotes": [
+        "Vannets temperatur var også høyere i den andre måleperioden."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okologi:text",
+      "skill": "source_critique",
+      "question": "Hvorfor kan man ikke fastslå at rovfisktiltaket alene økte dyreplanktonet?",
+      "answer": "Både temperatur og fiskesammensetning endret seg, og småfiskens beiting ble ikke målt. En årsakskjede er derfor bare en mulig forklaring.",
+      "explanation": "Kilden mangler kontroll av alternative årsaker og av mellomleddet.",
+      "evidence_quotes": [
+        "I en fiktiv innsjøundersøkelse ble antallet småfisk lavere etter at rovfisk ble satt ut.",
+        "Vannets temperatur var også høyere i den andre måleperioden.",
+        "Forskerne målte ikke hvor mye småfisken spiste."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okologi:text",
+      "skill": "productive_question",
+      "question": "Hvilken måling kan styrke eller svekke hypotesen om en indirekte næringskjedevirkning?",
+      "answer": "Mål småfiskens diett og mengde dyreplankton over tid i sammenlignbare innsjøer med og uten tiltak. Se om endret beitetrykk faktisk følger fiskereduksjonen.",
+      "explanation": "Dette undersøker det manglende mellomleddet.",
+      "evidence_quotes": [
+        "Samtidig økte mengden dyreplankton i vannprøvene.",
+        "Forskerne målte ikke hvor mye småfisken spiste."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:etikk:text",
+      "skill": "explain",
+      "question": "Hvordan kan samme fordelingsregel være lik i form og ulik i praktisk virkning?",
+      "answer": "Alle kan være underlagt samme tidsregel, men ulike muligheter til å reservere gjør at noen ikke får samme praktiske tilgang.",
+      "explanation": "Kilden skiller fordelingsprinsippet fra en konkret adgangsbarriere.",
+      "evidence_quotes": [
+        "Et fiktivt kulturhus fordelte øvingsrom etter først til mølla.",
+        "En gruppe uten tilgang til internett fikk ofte ingen reservasjon.",
+        "Kulturhuset hadde som mål både forutsigbar fordeling og likeverdig tilgang."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:etikk:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan teknisk tilgang påvirke et tilsynelatende nøytralt fordelingssystem?",
+      "answer": "Hvis reservasjon krever rask nettbruk, kan personer uten nett komme sent i køen eller ikke få registrert seg. Den felles regelen kan da forsterke en forskjell i utgangspunktet.",
+      "explanation": "Kilden oppgir en gruppe som ofte ikke fikk reservere.",
+      "evidence_quotes": [
+        "Et fiktivt kulturhus fordelte øvingsrom etter først til mølla.",
+        "En gruppe uten tilgang til internett fikk ofte ingen reservasjon."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:etikk:text",
+      "skill": "counterexample",
+      "question": "Gi en mulig situasjon der først til mølla kan fungere mer likeverdig.",
+      "answer": "Hvis alle aktuelle brukere hypotetisk har like gode reservasmuligheter og informasjon om åpningstidene, kan den samme tidsregelen være mer forutsigbar uten den beskrevne nettbarrieren.",
+      "explanation": "Andre former for ulikhet kan likevel bestå.",
+      "evidence_quotes": [
+        "Et fiktivt kulturhus fordelte øvingsrom etter først til mølla.",
+        "En gruppe uten tilgang til internett fikk ofte ingen reservasjon.",
+        "Kulturhuset hadde som mål både forutsigbar fordeling og likeverdig tilgang."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:etikk:text",
+      "skill": "alternative",
+      "question": "Hva kan forklare manglende reservasjoner utover internettilgang?",
+      "answer": "Tidspunktene kan passe dårlig, eller informasjonen om tilbudet kan være ulikt fordelt. Undersøk ønsker og mislykkede reservasjoner før og etter en alternativ kanal.",
+      "explanation": "Kilden isolerer ikke alle mulige barrierer.",
+      "evidence_quotes": [
+        "En gruppe uten tilgang til internett fikk ofte ingen reservasjon.",
+        "En telefonordning ble foreslått, men var ennå ikke prøvd."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:etikk:text",
+      "skill": "source_critique",
+      "question": "Hvorfor er det for tidlig å kalle telefonordningen en rettferdig løsning?",
+      "answer": "Den er bare foreslått. Vi kjenner ikke ventetid, kapasitet eller om brukere uten nett faktisk får bedre tilgang.",
+      "explanation": "En intensjon om likeverdighet er ikke dokumentasjon av virkningen.",
+      "evidence_quotes": [
+        "Kulturhuset hadde som mål både forutsigbar fordeling og likeverdig tilgang.",
+        "En telefonordning ble foreslått, men var ennå ikke prøvd."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:etikk:text",
+      "skill": "productive_question",
+      "question": "Hvordan kan kulturhuset undersøke både forutsigbarhet og likeverdig tilgang?",
+      "answer": "Prøv reservasjon gjennom flere kanaler og mål ventetid, tildeling og mislykkede forsøk på tvers av brukergrupper. Vurder resultatene opp mot begge målene.",
+      "explanation": "Forslaget kan prøves uten å anta at de to hensynene alltid sammenfaller.",
+      "evidence_quotes": [
+        "Kulturhuset hadde som mål både forutsigbar fordeling og likeverdig tilgang.",
+        "En telefonordning ble foreslått, men var ennå ikke prøvd."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okonomi:text",
+      "skill": "explain",
+      "question": "Hvordan skiller omsetning seg fra lønnsomhet i butikkeksemplet?",
+      "answer": "Omsetningen økte fra 4000 til 4400 kroner. Lønnsomheten kan likevel ikke avgjøres fordi vi mangler kostnadene ved å selge og kjøpe inn varene.",
+      "explanation": "Inntekter og fortjeneste er forskjellige størrelser.",
+      "evidence_quotes": [
+        "En fiktiv liten butikk reduserte prisen på en vare fra 100 til 80 kroner.",
+        "Antallet solgte varer økte fra 40 til 55 i samme type uke.",
+        "Utgiftene til innkjøp og ekstra bemanning var ikke oppgitt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okonomi:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan en prisreduksjon øke omsetningen uten å øke fortjenesten?",
+      "answer": "Et større salgsvolum kan mer enn oppveie den lavere prisen i inntektene, samtidig som innkjøpskostnader og bemanning øker. Nettoresultatet avhenger av kostnadene.",
+      "explanation": "Kilden oppgir salgspriser og mengder, men ikke kostnadene.",
+      "evidence_quotes": [
+        "En fiktiv liten butikk reduserte prisen på en vare fra 100 til 80 kroner.",
+        "Antallet solgte varer økte fra 40 til 55 i samme type uke.",
+        "Utgiftene til innkjøp og ekstra bemanning var ikke oppgitt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okonomi:text",
+      "skill": "counterexample",
+      "question": "Gi et hypotetisk kostnadseksempel der den høyere omsetningen ikke lønner seg.",
+      "answer": "Hvis innkjøpskostnaden hypotetisk er 70 kroner per vare og andre kostnader er like, faller bruttofortjenesten fra 1200 til 550 kroner selv om omsetningen øker.",
+      "explanation": "Kostnaden på 70 kroner er en illustrerende antakelse, ikke en opplysning fra butikken.",
+      "evidence_quotes": [
+        "En fiktiv liten butikk reduserte prisen på en vare fra 100 til 80 kroner.",
+        "Antallet solgte varer økte fra 40 til 55 i samme type uke.",
+        "Utgiftene til innkjøp og ekstra bemanning var ikke oppgitt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okonomi:text",
+      "skill": "alternative",
+      "question": "Hva annet enn pris kan forklare økningen i solgte varer?",
+      "answer": "Sesong, markedsføring eller endret kundetilstrømming kan påvirke salget. Sammenlign flere perioder og en tilsvarende vare uten prisendring.",
+      "explanation": "Kilden omtaler samme type uke, men ingen kontroll av disse forholdene.",
+      "evidence_quotes": [
+        "Antallet solgte varer økte fra 40 til 55 i samme type uke."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okonomi:text",
+      "skill": "source_critique",
+      "question": "Hvilke opplysninger mangler for å beregne endringen i fortjeneste?",
+      "answer": "Vi trenger innkjøpskostnad per vare, eventuelle ekstra personalkostnader og andre endrede kostnader. Uten dem kan vi bare beregne omsetningsendringen.",
+      "explanation": "Rapporten sier eksplisitt at innkjøp og bemanning ikke er oppgitt.",
+      "evidence_quotes": [
+        "Utgiftene til innkjøp og ekstra bemanning var ikke oppgitt.",
+        "Butikken ønsket å vurdere om prisendringen lønte seg."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:okonomi:text",
+      "skill": "productive_question",
+      "question": "Hvilken ny undersøkelse kan skille en kort salgsøkning fra en varig forbedring?",
+      "answer": "Følg salgsvolum, margin og ekstrakostnader over flere sammenlignbare uker, og undersøk om kampanjen flytter salg fra andre varer.",
+      "explanation": "Dette utvider vurderingen fra inntekt for én vare til samlet lønnsomhet.",
+      "evidence_quotes": [
+        "Utgiftene til innkjøp og ekstra bemanning var ikke oppgitt.",
+        "Butikken ønsket å vurdere om prisendringen lønte seg."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:demokrati:text",
+      "skill": "explain",
+      "question": "Hvorfor er høyere deltakelse ikke nødvendigvis det samme som bedre representasjon?",
+      "answer": "Flere deltakere kan gi bredere medvirkning, men dersom noen grupper blir mindre synlige, kan sammensetningen av stemmene samtidig bli skjevere.",
+      "explanation": "Kilden måler deltakelse og innlegg fra en gruppe, ikke representativitet direkte.",
+      "evidence_quotes": [
+        "Antall deltakere økte, men det kom færre innlegg fra eldre innbyggere.",
+        "Utvalget ville gjøre medvirkningen mer representativ."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:demokrati:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan møtets form påvirke hvilke stemmer som blir hørt?",
+      "answer": "En nettbasert ordning kan redusere reisebehov, men kan også gjøre det vanskeligere for noen å ta ordet. Hvilken mekanisme som virker her, er ikke avklart.",
+      "explanation": "Rapporten oppgir endret deltakelse uten å dokumentere barrierene.",
+      "evidence_quotes": [
+        "I et fiktivt lokalsamfunn ble en møteordning endret fra kveldsmøter til nettmøter.",
+        "Antall deltakere økte, men det kom færre innlegg fra eldre innbyggere.",
+        "Rapporten registrerte ikke hvor mange som forsøkte å delta uten å lykkes."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:demokrati:text",
+      "skill": "counterexample",
+      "question": "Beskriv et mulig moteksempel til at flere innlegg alltid gir mer representativ medvirkning.",
+      "answer": "Hvis de ekstra innleggene hypotetisk kommer fra et lite antall svært aktive deltakere, kan antall innlegg øke uten at flere perspektiver blir hørt.",
+      "explanation": "Kilden gir ikke fordelingen av innlegg per person.",
+      "evidence_quotes": [
+        "Antall deltakere økte, men det kom færre innlegg fra eldre innbyggere.",
+        "Utvalget ville gjøre medvirkningen mer representativ."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:demokrati:text",
+      "skill": "alternative",
+      "question": "Hva annet enn møteformen kan forklare at eldre skrev færre innlegg?",
+      "answer": "Tema, tidspunkt eller endret interesse kan ha påvirket hvem som ønsket å delta. Sammenlign møter med lignende tema og alternative deltakelseskanaler.",
+      "explanation": "Kilden isolerer ikke virkningen av møtets form.",
+      "evidence_quotes": [
+        "I et fiktivt lokalsamfunn ble en møteordning endret fra kveldsmøter til nettmøter.",
+        "Antall deltakere økte, men det kom færre innlegg fra eldre innbyggere."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:demokrati:text",
+      "skill": "source_critique",
+      "question": "Hva mangler for å fastslå at nettmøter er mer inkluderende?",
+      "answer": "Vi trenger opplysninger om hvem som deltok, hvem som ønsket å delta, hvem som ikke kom inn, og hvordan ulike perspektiver faktisk ble representert.",
+      "explanation": "Mislykkede forsøk ble uttrykkelig ikke registrert.",
+      "evidence_quotes": [
+        "Antall deltakere økte, men det kom færre innlegg fra eldre innbyggere.",
+        "Rapporten registrerte ikke hvor mange som forsøkte å delta uten å lykkes.",
+        "Utvalget ville gjøre medvirkningen mer representativ."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:demokrati:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål bør utvalget undersøke før det velger en fast møteform?",
+      "answer": "Hvilke grupper får og mister praktisk mulighet til å delta under ulike møteformer, og kan en kombinasjon av kanaler redusere barrierene?",
+      "explanation": "Spørsmålet knytter utvalgets mål til konkrete deltakelsesbetingelser.",
+      "evidence_quotes": [
+        "I et fiktivt lokalsamfunn ble en møteordning endret fra kveldsmøter til nettmøter.",
+        "Rapporten registrerte ikke hvor mange som forsøkte å delta uten å lykkes.",
+        "Utvalget ville gjøre medvirkningen mer representativ."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:teknologi:text",
+      "skill": "explain",
+      "question": "Hvordan skiller antall kopier seg fra uavhengig sikkerhetskopiering?",
+      "answer": "Flere kopier på samme maskin kan beskytte mot enkelte filfeil, men deler maskinens sårbarheter. En uavhengig kopi skal ikke rammes av nøyaktig samme feilårsak.",
+      "explanation": "Kilden beskriver to kopier som ble utilgjengelige samtidig.",
+      "evidence_quotes": [
+        "Et fiktivt digitalt arkiv la til en ekstra kopi av dokumentene.",
+        "Begge kopiene ble lagret på samme maskin.",
+        "Ved et strømbrudd var ingen av kopiene tilgjengelige."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:teknologi:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan én hendelse ramme flere kopier på samme tid?",
+      "answer": "Når begge kopiene avhenger av én maskin og strømforsyning, kan et felles avbrudd hindre tilgang til begge. Kopiene er derfor ikke uavhengige for denne feiltypen.",
+      "explanation": "Strømbruddet viser en felles avhengighet, ikke nødvendigvis tap av data.",
+      "evidence_quotes": [
+        "Begge kopiene ble lagret på samme maskin.",
+        "Ved et strømbrudd var ingen av kopiene tilgjengelige."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:teknologi:text",
+      "skill": "counterexample",
+      "question": "Gi et mulig tilfelle der en ekstra kopi på samme maskin likevel hjelper.",
+      "answer": "Hvis én fil hypotetisk blir overskrevet mens den andre forblir intakt, kan den lokale kopien gjøre gjenoppretting mulig. Det betyr ikke at den beskytter mot maskinfeil.",
+      "explanation": "Eksemplet gjelder en annen feiltype enn strømbruddet.",
+      "evidence_quotes": [
+        "Et fiktivt digitalt arkiv la til en ekstra kopi av dokumentene.",
+        "Begge kopiene ble lagret på samme maskin.",
+        "Ved et strømbrudd var ingen av kopiene tilgjengelige."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:teknologi:text",
+      "skill": "alternative",
+      "question": "Hva annet enn strømsvikt kan forklare utilgjengelighet i arkivet?",
+      "answer": "Tilgangsprogrammet eller lagringssystemet kan hypotetisk ha sviktet samtidig. Undersøk logger og prøv lesing fra en separat, kontrollert kopi.",
+      "explanation": "Rapporten fastslår ikke alle tekniske årsaker til utilgjengeligheten.",
+      "evidence_quotes": [
+        "Ved et strømbrudd var ingen av kopiene tilgjengelige.",
+        "Arkivet hadde ikke prøvd en gjenoppretting fra en separat enhet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:teknologi:text",
+      "skill": "source_critique",
+      "question": "Kan vi konkludere med at arkivets dokumenter ble ødelagt?",
+      "answer": "Nei. Utilgjengelighet under et strømbrudd er ikke bevis på at dokumentene ble slettet eller skadet. En kontroll etter gjenoppretting er nødvendig.",
+      "explanation": "Kilden sier bare at ingen kopier var tilgjengelige.",
+      "evidence_quotes": [
+        "Ved et strømbrudd var ingen av kopiene tilgjengelige."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:teknologi:text",
+      "skill": "productive_question",
+      "question": "Hvilken prøve kan undersøke om arkivet faktisk kan gjenopprettes?",
+      "answer": "Gjennomfør en kontrollert gjenoppretting fra en separat enhet i et testmiljø. Kontroller dokumentintegritet og mål hvor lang tid gjenopprettingen tar.",
+      "explanation": "Kilden oppgir at en slik prøve ikke er utført.",
+      "evidence_quotes": [
+        "Arkivet hadde ikke prøvd en gjenoppretting fra en separat enhet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:psykologi:text",
+      "skill": "explain",
+      "question": "Hva er forskjellen på prestasjon i oppgaven og opplevd konsentrasjon?",
+      "answer": "Antall riktige svar viser en bestemt prestasjon, mens opplevd konsentrasjon handler om deltakerens subjektive erfaring. De kan henge sammen, men er ikke samme mål.",
+      "explanation": "Forsøket registrerte bare antall riktige svar.",
+      "evidence_quotes": [
+        "De løste flere oppgaver etter pausen, men oppgavene var av samme type som før.",
+        "Forsøket målte antall riktige svar, ikke opplevd konsentrasjon."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:psykologi:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan en øvingseffekt forklare bedre prestasjon etter pausen?",
+      "answer": "Deltakerne kan ha blitt kjent med sorteringsregelen og dermed løst flere oppgaver i andre runde. Pausen er en annen mulig forklaring, men effektene er ikke skilt.",
+      "explanation": "Oppgavene gjentok samme type, og en sammenligningsgruppe manglet.",
+      "evidence_quotes": [
+        "De løste flere oppgaver etter pausen, men oppgavene var av samme type som før.",
+        "Det fantes ingen gruppe som fortsatte uten pause."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:psykologi:text",
+      "skill": "counterexample",
+      "question": "Gi et mulig moteksempel til at bedre oppgaveprestasjon alltid betyr bedre konsentrasjon.",
+      "answer": "En deltaker kan hypotetisk automatisere sorteringsregelen og svare raskere selv om vedkommende føler seg mer sliten. Prestasjonen kan da stige uten tilsvarende subjektiv forbedring.",
+      "explanation": "Dette er en illustrasjon av måleforskjellen, ikke et rapportert deltakerresultat.",
+      "evidence_quotes": [
+        "De løste flere oppgaver etter pausen, men oppgavene var av samme type som før.",
+        "Forsøket målte antall riktige svar, ikke opplevd konsentrasjon."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:psykologi:text",
+      "skill": "alternative",
+      "question": "Hvordan kan pauseeffekten skilles fra øvingseffekten?",
+      "answer": "Fordel deltakere mellom en pausegruppe og en gruppe uten pause, med tilsvarende oppgaver og tidsforløp. Sammenlign endringen fra første til andre runde.",
+      "explanation": "Dette gir en kontroll som manglet i den beskrevne øvelsen.",
+      "evidence_quotes": [
+        "I en fiktiv oppmerksomhetsøvelse utførte deltakerne en sorteringsoppgave før og etter en kort pause.",
+        "Det fantes ingen gruppe som fortsatte uten pause."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:psykologi:text",
+      "skill": "source_critique",
+      "question": "Hvorfor er det ikke grunnlag for en generell anbefaling om pauser fra dette forsøket alene?",
+      "answer": "Vi vet ikke om forbedringen skyldes pausen, gjentatt øving eller andre endringer. Dessuten gjelder målingen én oppgavetype, ikke alle former for oppmerksomhet.",
+      "explanation": "Forsøket har ingen kontrollgruppe og ingen subjektiv måling.",
+      "evidence_quotes": [
+        "Det fantes ingen gruppe som fortsatte uten pause.",
+        "Forsøket målte antall riktige svar, ikke opplevd konsentrasjon."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:psykologi:text",
+      "skill": "productive_question",
+      "question": "Hvilket nytt spørsmål kan undersøke om prestasjonsendringen også gjelder andre oppgaver?",
+      "answer": "Gir en pause samme endring når deltakerne får en ny sorteringsregel, og samsvarer resultatet med egenrapportert konsentrasjon?",
+      "explanation": "Da kan man undersøke overføring og måle to ulike sider ved oppmerksomhet.",
+      "evidence_quotes": [
+        "De løste flere oppgaver etter pausen, men oppgavene var av samme type som før.",
+        "Forsøket målte antall riktige svar, ikke opplevd konsentrasjon."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:geografi:text",
+      "skill": "explain",
+      "question": "Hvorfor kan et bygjennomsnitt skjule ulik tilgang til parker?",
+      "answer": "Et gjennomsnitt samler alle avstander i ett tall og kan derfor skjule at enkelte områder har mye lengre vei. Tilgjengelighet bør vurderes på flere geografiske nivåer.",
+      "explanation": "Kilden oppgir eksplisitt forskjeller mellom boligområdene.",
+      "evidence_quotes": [
+        "En fiktiv byrapport viste at gjennomsnittlig avstand til en park var 400 meter.",
+        "I ett boligområde var avstanden betydelig større enn i de andre områdene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:geografi:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan romlig skala endre konklusjonen i en tilgjengelighetsanalyse?",
+      "answer": "Et bynivå kan vise et moderat gjennomsnitt, mens områdenivået kan avdekke lokale mangler. Dersom tiltak prioriteres etter bare gjennomsnittet, kan slike mangler bli oversett.",
+      "explanation": "Kilden viser at minst ett område avviker fra resten.",
+      "evidence_quotes": [
+        "En fiktiv byrapport viste at gjennomsnittlig avstand til en park var 400 meter.",
+        "I ett boligområde var avstanden betydelig større enn i de andre områdene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:geografi:text",
+      "skill": "counterexample",
+      "question": "Når kan kort luftlinjeavstand hypotetisk gi dårlig tilgang til en park?",
+      "answer": "En park kan ligge på den andre siden av en elv uten nærliggende bro, slik at den faktiske gangruten blir mye lengre enn luftlinjen.",
+      "explanation": "Dette er en mulig romlig barriere som kilden ikke måler.",
+      "evidence_quotes": [
+        "Rapporten brukte avstand i luftlinje og målte ikke gangruter."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:geografi:text",
+      "skill": "alternative",
+      "question": "Hvilken alternativ forklaring kan finnes hvis et nærliggende område bruker parken lite?",
+      "answer": "Dårlige gangforbindelser, manglende innganger eller parkens egenskaper kan påvirke bruk selv ved liten avstand. Undersøk faktisk rute og brukerbehov.",
+      "explanation": "Rapporten måler ikke gangruter eller parkbruk.",
+      "evidence_quotes": [
+        "Rapporten brukte avstand i luftlinje og målte ikke gangruter.",
+        "Planleggerne ville vurdere tilgjengeligheten til grøntområder."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:geografi:text",
+      "skill": "source_critique",
+      "question": "Hva kan man ikke avgjøre ut fra det oppgitte gjennomsnittet?",
+      "answer": "Vi kan ikke fastslå hvor mange som har en trygg, kort gangvei til en park, eller hvilke områder som bør prioriteres. Fordelingen og rutenettet mangler.",
+      "explanation": "Luftlinjeavstand er et begrenset mål for praktisk tilgjengelighet.",
+      "evidence_quotes": [
+        "En fiktiv byrapport viste at gjennomsnittlig avstand til en park var 400 meter.",
+        "I ett boligområde var avstanden betydelig større enn i de andre områdene.",
+        "Rapporten brukte avstand i luftlinje og målte ikke gangruter."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:geografi:text",
+      "skill": "productive_question",
+      "question": "Hvordan kan planleggerne lage et bedre mål for parktilgang?",
+      "answer": "Beregn gangavstand fra boligområdene langs faktiske gangruter og vis fordelingen fremfor bare gjennomsnittet. Suppler med informasjon om hindringer og innganger.",
+      "explanation": "Dette knytter målet til praktisk tilgang i ulike områder.",
+      "evidence_quotes": [
+        "I ett boligområde var avstanden betydelig større enn i de andre områdene.",
+        "Rapporten brukte avstand i luftlinje og målte ikke gangruter.",
+        "Planleggerne ville vurdere tilgjengeligheten til grøntområder."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:materialer:text",
+      "skill": "explain",
+      "question": "Hva skiller en plates isolasjonsevne i bruk fra materialets varmeledningsevne?",
+      "answer": "Varmeledningsevne beskriver en materialegenskap, mens varmegjennomgang gjennom platen også avhenger av tykkelsen og andre forhold. En tykkere plate kan isolere bedre uten å ha lavere varmeledningsevne.",
+      "explanation": "Platene hadde ulik tykkelse, og materialverdiene ble ikke oppgitt.",
+      "evidence_quotes": [
+        "Beholderen med plate A mistet mindre varme enn beholderen med plate B.",
+        "Plate A var dobbelt så tykk som plate B.",
+        "Verkstedet oppga ikke platenes varmeledningsevne."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:materialer:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan platetykkelse påvirke varmetapet uten at materialet er bedre?",
+      "answer": "En lengre vei for varmeledning kan redusere varmegjennomgangen når andre forhold er like. Den rapporterte forskjellen kan derfor skyldes tykkelsen helt eller delvis.",
+      "explanation": "Forsøket varierer både plate og tykkelse.",
+      "evidence_quotes": [
+        "Beholderen med plate A mistet mindre varme enn beholderen med plate B.",
+        "Plate A var dobbelt så tykk som plate B."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:materialer:text",
+      "skill": "counterexample",
+      "question": "Gi et mulig moteksempel til at den tykkeste platen alltid isolerer best.",
+      "answer": "En tykk plate av et hypotetisk svært varmeledende materiale kan slippe gjennom mer varme enn en tynn plate med lav varmeledningsevne. Tykkelse alene avgjør ikke resultatet.",
+      "explanation": "Dette er en prinsipiell illustrasjon, ikke målinger av de aktuelle platene.",
+      "evidence_quotes": [
+        "Plate A var dobbelt så tykk som plate B.",
+        "Verkstedet oppga ikke platenes varmeledningsevne."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:materialer:text",
+      "skill": "alternative",
+      "question": "Hva annet enn tykkelse kan forklare forskjellen i varmetap?",
+      "answer": "Ulik tetting rundt platene eller luftlekkasje kan påvirke målingen. Kontroller monteringen og prøv platene med samme geometri og temperaturforskjell.",
+      "explanation": "Kilden oppgir beholderstørrelse, ikke alle monteringsforhold.",
+      "evidence_quotes": [
+        "Et fiktivt verksted testet to isolasjonsplater i like store beholdere.",
+        "Beholderen med plate A mistet mindre varme enn beholderen med plate B.",
+        "Plate A var dobbelt så tykk som plate B."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:materialer:text",
+      "skill": "source_critique",
+      "question": "Kan verkstedet rangere materialenes varmeledningsevne ut fra målingen?",
+      "answer": "Nei. Ulik tykkelse gjør at den observerte forskjellen ikke isolerer materialegenskapen. Det trengs enten like tykkelser eller en egnet måling av varmeledningsevnen.",
+      "explanation": "Kilden oppgir ingen direkte materialverdi.",
+      "evidence_quotes": [
+        "Plate A var dobbelt så tykk som plate B.",
+        "Verkstedet oppga ikke platenes varmeledningsevne."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:materialer:text",
+      "skill": "productive_question",
+      "question": "Hvilken ny prøve kan skille materiale fra konstruksjon?",
+      "answer": "Mål varmetap for hvert materiale ved flere kontrollerte tykkelser og samme montering. Undersøk hvordan varmetapet endres når bare tykkelsen varierer.",
+      "explanation": "Dette kan skille effekten av tykkelse fra forskjeller mellom materialene.",
+      "evidence_quotes": [
+        "Beholderen med plate A mistet mindre varme enn beholderen med plate B.",
+        "Plate A var dobbelt så tykk som plate B.",
+        "Verkstedet oppga ikke platenes varmeledningsevne."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:rettslare:text",
+      "skill": "explain",
+      "question": "Hva er forskjellen på å oppfylle minstekrav og å ha et krav på støtte?",
+      "answer": "Minstekrav kan gjøre en søker kvalifisert til vurdering, mens et krav på støtte krever en regel som forplikter styret til å innvilge. Den siterte regelen gir en mulighet, ikke nødvendigvis en plikt.",
+      "explanation": "Vedtektsutdraget oppgir ingen innvilgelsesplikt.",
+      "evidence_quotes": [
+        "I en fiktiv forening sa vedtektene at styret kunne innvilge støtte til kulturprosjekter.",
+        "En søker oppfylte de oppgitte minstekravene, men fikk avslag.",
+        "Vedtektsutdraget oppga ingen plikt til å innvilge alle kvalifiserte søknader."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:rettslare:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan et skjønnsrom forklare at en kvalifisert søknad blir avslått?",
+      "answer": "Styret kan hypotetisk ha adgang til å prioritere mellom flere kvalifiserte prosjekter innenfor et budsjett. Om det faktisk har slik adgang, krever flere opplysninger om vedtektene.",
+      "explanation": "Kilden sier bare at støtte kan innvilges.",
+      "evidence_quotes": [
+        "I en fiktiv forening sa vedtektene at styret kunne innvilge støtte til kulturprosjekter.",
+        "Vedtektsutdraget oppga ingen plikt til å innvilge alle kvalifiserte søknader.",
+        "Begrunnelsen for avslaget var ikke tilgjengelig."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:rettslare:text",
+      "skill": "counterexample",
+      "question": "Gi et mulig moteksempel til at kvalifikasjon alltid er nok til innvilgelse.",
+      "answer": "En ordning kan hypotetisk ha flere kvalifiserte søknader enn tilgjengelige midler og bruke en gyldig prioriteringsregel. Kvalifikasjon vil da ikke alene sikre tildeling.",
+      "explanation": "Dette er en tenkt ordning, ikke en opplysning om den aktuelle foreningen.",
+      "evidence_quotes": [
+        "En søker oppfylte de oppgitte minstekravene, men fikk avslag.",
+        "Vedtektsutdraget oppga ingen plikt til å innvilge alle kvalifiserte søknader."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:rettslare:text",
+      "skill": "alternative",
+      "question": "Hvilke andre forklaringer enn lovlig prioritering kan finnes på avslaget?",
+      "answer": "Styret kan ha misforstått søknaden, brukt en feil regel eller hatt en annen saklig begrunnelse. Fullstendige vedtekter og beslutningsbegrunnelse er nødvendig for å skille dem.",
+      "explanation": "Begrunnelsen er uttrykkelig ukjent.",
+      "evidence_quotes": [
+        "En søker oppfylte de oppgitte minstekravene, men fikk avslag.",
+        "Begrunnelsen for avslaget var ikke tilgjengelig."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:rettslare:text",
+      "skill": "source_critique",
+      "question": "Hvorfor kan vi ikke fastslå om avslaget var i samsvar med vedtektene?",
+      "answer": "Utdraget viser ikke alle regler for saksbehandling, prioritering eller skjønn, og begrunnelsen mangler. Det er derfor ikke mulig å kontrollere den konkrete avgjørelsen.",
+      "explanation": "Kilden er et ufullstendig regelutdrag, ikke en komplett saksmappe.",
+      "evidence_quotes": [
+        "Vedtektsutdraget oppga ingen plikt til å innvilge alle kvalifiserte søknader.",
+        "Begrunnelsen for avslaget var ikke tilgjengelig."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:rettslare:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål bør foreningen avklare for å vurdere avslaget på en etterprøvbar måte?",
+      "answer": "Hvilke fullstendige kriterier og prioriteringsregler gjaldt, og hvordan ble de anvendt på denne søknaden sammenlignet med andre?",
+      "explanation": "Spørsmålet skiller generell regel fra konkret begrunnelse.",
+      "evidence_quotes": [
+        "I en fiktiv forening sa vedtektene at styret kunne innvilge støtte til kulturprosjekter.",
+        "En søker oppfylte de oppgitte minstekravene, men fikk avslag.",
+        "Begrunnelsen for avslaget var ikke tilgjengelig."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:journalistikk:text",
+      "skill": "explain",
+      "question": "Hva er forskjellen på flere publikasjoner og flere uavhengige kilder?",
+      "answer": "Tre artikler kan gjenta én opprinnelig opplysning uten å gi tre uavhengige bekreftelser. Kildeuavhengighet handler om hvordan opplysningen er innhentet, ikke bare hvor mange som publiserer den.",
+      "explanation": "Alle nettstedene viser til samme pressemelding.",
+      "evidence_quotes": [
+        "I en fiktiv redaksjon publiserte tre nettsteder samme påstand om åpningstiden til en utstilling.",
+        "Alle tre viste til den samme pressemeldingen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:journalistikk:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan gjentakelse skape et misvisende inntrykk av sikkerhet?",
+      "answer": "Når samme utsagn finnes flere steder, kan det se ut som flere redaksjoner har kontrollert det. Hvis alle bygger på én melding, kan en eventuell feil i meldingen forplante seg.",
+      "explanation": "Kilden viser felles opphav, ikke uavhengig kontroll.",
+      "evidence_quotes": [
+        "I en fiktiv redaksjon publiserte tre nettsteder samme påstand om åpningstiden til en utstilling.",
+        "Alle tre viste til den samme pressemeldingen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:journalistikk:text",
+      "skill": "counterexample",
+      "question": "Når kan én enkelt kilde hypotetisk være mer nyttig enn tre gjentakelser?",
+      "answer": "En direkte, oppdatert bekreftelse fra den som administrerer åpningstidene kan hypotetisk gi bedre belegg enn flere kopier av en eldre melding.",
+      "explanation": "Dette er en mulig kontrollmetode, ikke en bekreftelse som allerede er innhentet.",
+      "evidence_quotes": [
+        "Alle tre viste til den samme pressemeldingen.",
+        "En medarbeider hadde ikke fått bekreftelse direkte fra arrangøren."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:journalistikk:text",
+      "skill": "alternative",
+      "question": "Hva kan forklare at alle tre nettsteder har samme påstand uten at den er feil?",
+      "answer": "Pressemeldingen kan være korrekt og oppdatert, slik at alle gjengir den riktig. Felles opphav svekker uavhengigheten, men beviser ikke uriktighet.",
+      "explanation": "Kilden gir ingen motstridende opplysninger om åpningstiden.",
+      "evidence_quotes": [
+        "I en fiktiv redaksjon publiserte tre nettsteder samme påstand om åpningstiden til en utstilling.",
+        "Alle tre viste til den samme pressemeldingen.",
+        "En medarbeider hadde ikke fått bekreftelse direkte fra arrangøren."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:journalistikk:text",
+      "skill": "source_critique",
+      "question": "Hvilken formulering bør redaksjonen unngå før den har kontrollert påstanden?",
+      "answer": "Den bør ikke skrive at tre uavhengige kilder har bekreftet åpningstiden. Det dokumenterte grunnlaget er tre gjengivelser av samme melding.",
+      "explanation": "En direkte kontroll hos arrangøren er ikke gjennomført.",
+      "evidence_quotes": [
+        "Alle tre viste til den samme pressemeldingen.",
+        "En medarbeider hadde ikke fått bekreftelse direkte fra arrangøren."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:journalistikk:text",
+      "skill": "productive_question",
+      "question": "Hvilket neste spørsmål kan avklare påstandens aktualitet?",
+      "answer": "Kan arrangøren bekrefte at den oppgitte åpningstiden fortsatt gjelder på den aktuelle datoen, og finnes det en oppdatert primærkilde?",
+      "explanation": "Da undersøkes både opphav og aktualitet uten å telle gjentakelser som nye belegg.",
+      "evidence_quotes": [
+        "Alle tre viste til den samme pressemeldingen.",
+        "En medarbeider hadde ikke fått bekreftelse direkte fra arrangøren.",
+        "Redaksjonen ønsket å vurdere hvor godt påstanden var dokumentert."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    }
+  ]
+}

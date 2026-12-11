@@ -13,7 +13,7 @@ PILOT=Path(__file__).parent/"examples"/"academy-reasoning-pilot-1.0.json"
 FIELDS={"source_id","skill","question","answer","explanation","evidence_quotes","author","reviewer",
         "training_approved","redistribution_approved","public_content"}
 
-def attach(bundle,pilot):
+def attach(bundle,pilot,expected_count=16):
     if bundle["mode"]!="demo" or pilot.get("format")!="aha-academy-pilot-v1" or pilot.get("mode")!="synthetic" or pilot.get("status")!="authored_drafts_pending_independent_review":
         raise ValueError("Synthetic pending drafts only")
     lookup={(b["source_id"],b["skill"]):b for b in bundle["briefs"]}
@@ -38,8 +38,8 @@ def attach(bundle,pilot):
         selected.append({**b,**e,"checks":{k:False for k in b["checks"]}})
         coverage[e["source_id"]]+=1
     expected_sources={b["source_id"] for b in bundle["briefs"]}
-    if set(coverage)!=expected_sources or len(coverage)!=16 or any(n!=len(TASKS) for n in coverage.values()):
-        raise ValueError("Expected sixteen complete training skill groups")
+    if set(coverage)!=expected_sources or len(coverage)!=expected_count or any(n!=len(TASKS) for n in coverage.values()):
+        raise ValueError("Expected complete training skill groups")
     return {**bundle,"selected_sources":len(coverage),"briefs":selected,"approved_examples":0,
             "draft_examples":len(selected),"independent_review":False}
 
