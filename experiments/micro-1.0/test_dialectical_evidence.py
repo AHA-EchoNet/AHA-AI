@@ -31,7 +31,10 @@ class EvidenceTests(unittest.TestCase):
             full=rows_for(cases,Tokenizer(),2048,arm)
             claims=rows_for(claims_only(cases),Tokenizer(),2048,arm)
             for a,b,c,d in zip(full[::2],full[1::2],claims[::2],claims[1::2]):
-                self.assertNotEqual(a[1],b[1])
+                if arm=="pair_evidence_claims":
+                    self.assertEqual(a[1],b[1])
+                else:
+                    self.assertNotEqual(a[1],b[1])
                 self.assertEqual(c[1],d[1])
                 self.assertNotEqual(c[2],d[2])
     def test_constant_and_perfect_metrics(self):

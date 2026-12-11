@@ -14,10 +14,11 @@ from torch.nn import functional as F
 from dialectical_finetune import load_cases, TRAINING
 from dialectical_probe import CORPUS
 from dialectical_evidence import EVIDENCE,evidence_cases,claims_only,evidence_metrics
+from dialectical_alignment import ALIGNMENT,ALIGNMENT_ARMS,alignment_cases,ablate,alignment_metrics,training_batch
 from generate import open_model
 from aha_tokenizer import BOS, PAD
 
-ARMS=("pair","incoming_only","shuffled","pair_matched","incoming_matched","interaction","interaction_matched")
+ARMS=("pair","incoming_only","shuffled","pair_matched","incoming_matched","interaction","interaction_matched",*ALIGNMENT_ARMS)
 INTERACTION_ARMS=("interaction","interaction_matched")
 SEEDS=(42,73)
 CROSSED=CORPUS.with_name("dialectical-crossed-cases.json")
@@ -32,7 +33,8 @@ def text_for(case, incoming_only=False):
 
 def rows_for(cases, tok, block, arm):
     rows=[]
-    for c in cases:
+    for original in cases:
+        c=ablate(original,arm)
         if arm in INTERACTION_ARMS:
             left=[BOS]+tok.encode("Tidligere materiale:\n"+side(c["prior"]))
             right=[BOS]+tok.encode("Nytt materiale:\n"+side(c["incoming"]))
@@ -190,17 +192,20 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
     evidence=evidence_cases([*cases,heldout,matched_cases])
     evidence_full=rows_for(evidence,tok,block,arm)
     evidence_claims=rows_for(claims_only(evidence),tok,block,arm)
+    alignment=rows_for(alignment_cases([*cases,heldout,matched_cases,evidence]),tok,block,arm)
     fitted=shuffled_labels(train,seed) if arm=="shuffled" else train
-    use_matched=arm in ("pair_matched","incoming_matched","interaction_matched")
     before=evaluate(model,val)
     optimizer=torch.optim.AdamW(model.parameters(),lr=0.0003)
     rng=random.Random(seed)
     groups=[[r for r in fitted if r[2]==y] for y in (0,1)]
     losses=[]
     matched_groups=[matched[i:i+4] for i in range(0,len(matched),4)]
+    alignment_groups=[alignment[i:i+4] for i in range(0,len(alignment),4)]
+    counts={"ordinary":0,"matched":0,"alignment":0}
     for step in range(steps):
         model.train()
-        selected=rng.choice(matched_groups) if use_matched and step%2==0 else rng.sample(groups[0],2)+rng.sample(groups[1],2)
+        selected,kind=training_batch(step,rng,groups,matched_groups,alignment_groups,arm)
+        counts[kind]+=1
         ids,lengths,y=batch(selected)
         optimizer.zero_grad(set_to_none=True)
         loss=F.cross_entropy(model(ids,lengths),y)
@@ -214,7 +219,8 @@ def run_arm(checkpoint, tokenizer, cases, arm, seed, steps):
             "trainable_parameters":sum(p.numel() for p in model.parameters() if p.requires_grad),"validation_before":before,
             "training_after":evaluate(model,train),"fit_targets_after":evaluate(model,fitted),
             "matched_training_after":crossed_metrics(evaluate(model,matched)),
-            "matched_training_steps":(steps+1)//2 if use_matched else 0,
+            "matched_training_steps":counts["matched"],"training_step_counts":counts,
+            "alignment_training_after":alignment_metrics(evaluate(model,alignment)),
             "validation_after":evaluate(model,val),"development_after":evaluate(model,dev),
             "crossed_after":crossed_metrics(evaluate(model,contrast)),
             "evidence_after":evidence_metrics(evaluate(model,evidence_full)),
@@ -228,19 +234,22 @@ def main():
     p.add_argument("tokenizer",type=Path)
     p.add_argument("--steps",type=int,default=150)
     p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--arms",nargs="+",choices=ARMS,default=ARMS)
     a=p.parse_args()
     if not 1<=a.steps<=300 or a.out.exists():
         raise ValueError("Choose 1..300 steps and a new output")
     torch.set_num_threads(2)
     cases=load_cases()
     runs=[]
+    if len(set(a.arms))!=len(a.arms):
+        raise ValueError("Duplicate experiment arm")
     for seed in SEEDS:
-        for arm in ARMS:
+        for arm in a.arms:
             r=run_arm(a.checkpoint,a.tokenizer,cases,arm,seed,a.steps)
             runs.append(r)
             print("DIALECTICAL_READOUT_ARM "+json.dumps({**r,
                   **{k:{n:v for n,v in r[k].items() if n!="predictions"} for k in
-                     ("training_after","fit_targets_after","validation_before","validation_after","development_after","crossed_after","matched_training_after","evidence_after","evidence_claim_only_after")}},ensure_ascii=False),flush=True)
+                     ("training_after","fit_targets_after","validation_before","validation_after","development_after","crossed_after","matched_training_after","evidence_after","evidence_claim_only_after","alignment_training_after")}},ensure_ascii=False),flush=True)
     report={"format":"aha-micro-dialectical-readout-v1","mode":"synthetic",
             "training_cases":len(cases[0]),"validation_cases":len(cases[1]),"development_cases":len(cases[2]),
             "training_sha256":hashlib.sha256(TRAINING.read_bytes()).hexdigest(),
@@ -250,7 +259,9 @@ def main():
             "matched_training_sha256":hashlib.sha256(CROSSED_TRAINING.read_bytes()).hexdigest(),
             "matched_training_cases":24,"matched_training_groups":6,
             "evidence_sha256":hashlib.sha256(EVIDENCE.read_bytes()).hexdigest(),
-            "evidence_cases":16,"evidence_pairs":8,"evidence_claim_ablation_is_distribution_shift":True,
+            "evidence_cases":16,"evidence_pairs":8,
+            "alignment_training_sha256":hashlib.sha256(ALIGNMENT.read_bytes()).hexdigest(),
+            "alignment_training_cases":24,"alignment_training_groups":6,"selected_arms":list(a.arms),"evidence_claim_ablation_is_distribution_shift":True,
             "checkpoint_sha256":hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
             "runs":runs,"independent_holdout_verified":False,"semantic_synthesis_verified":False,
             "external_model_calls":0,"canonical_write":False}

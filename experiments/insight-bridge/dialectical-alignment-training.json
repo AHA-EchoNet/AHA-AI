@@ -1,0 +1,150 @@
+{
+  "format": "aha-dialectical-alignment-v1",
+  "mode": "synthetic",
+  "groups": [
+    {
+      "id": "pottery",
+      "prior": {
+        "claim": "Høyere brenntemperatur kan gi en tettere keramisk overflate.",
+        "sentences": [
+          "I et oppdiktet keramikkforsøk ble like leirprøver brent ved to temperaturer.",
+          "Prøvene ved høyere temperatur tok opp mindre vann."
+        ]
+      },
+      "claims": [
+        "Høy temperatur kan samtidig øke risikoen for deformasjon i tynne leirvegger.",
+        "Høy temperatur kan samtidig øke risikoen for fargeendringer i glasuren."
+      ],
+      "sources": [
+        [
+          "I et fiktivt verksted ble tynne leirvegger brent ved to temperaturer.",
+          "Ved høyere temperatur bøyde flere vegger seg; glasurens farge ble ikke undersøkt."
+        ],
+        [
+          "I et fiktivt verksted ble glaserte prøver brent ved to temperaturer.",
+          "Ved høyere temperatur endret flere glasurer farge; leirveggenes form ble ikke undersøkt."
+        ]
+      ]
+    },
+    {
+      "id": "rehearsal",
+      "prior": {
+        "claim": "Faste repetisjoner kan gjøre replikklevering mer presis.",
+        "sentences": [
+          "I en oppdiktet teatergruppe øvde skuespillerne på samme scene flere ganger.",
+          "Færre ord ble utelatt ved siste gjennomgang."
+        ]
+      },
+      "claims": [
+        "Faste repetisjoner kan begrense spontan variasjon i stemmebruk.",
+        "Faste repetisjoner kan begrense spontan variasjon i bevegelser."
+      ],
+      "sources": [
+        [
+          "I en fiktiv sceneprøve gjentok deltakerne samme replikkmønster.",
+          "De prøvde færre stemmeleier, mens bevegelser ikke ble registrert."
+        ],
+        [
+          "I en fiktiv sceneprøve gjentok deltakerne samme scene.",
+          "De prøvde færre plasseringer på scenen, mens stemmeleie ikke ble registrert."
+        ]
+      ]
+    },
+    {
+      "id": "greenhouse",
+      "prior": {
+        "claim": "Et tett veksthus kan holde på varme om natten.",
+        "sentences": [
+          "I et oppdiktet veksthus ble åpningene lukket etter solnedgang.",
+          "Nattetemperaturen sank mindre enn i veksthuset med åpninger."
+        ]
+      },
+      "claims": [
+        "Et tett veksthus kan gi høyere fuktighet når luften ikke skiftes ut.",
+        "Et tett veksthus kan gi høyere dagtemperatur ved sterk sol."
+      ],
+      "sources": [
+        [
+          "I et fiktivt veksthus var ventilene lukket gjennom en kjølig natt.",
+          "Luftfuktigheten steg; dagtemperatur ble ikke målt."
+        ],
+        [
+          "I et fiktivt veksthus var ventilene lukket gjennom en solrik ettermiddag.",
+          "Temperaturen steg mer enn i det luftede huset; fuktighet ble ikke målt."
+        ]
+      ]
+    },
+    {
+      "id": "navigation",
+      "prior": {
+        "claim": "Enhetlige veiskilt kan gjøre symboler lettere å kjenne igjen.",
+        "sentences": [
+          "I en oppdiktet navigasjonsprøve brukte alle rutene samme skiltform.",
+          "Deltakerne gjenkjente skiltene raskere."
+        ]
+      },
+      "claims": [
+        "Enhetlige veiskilt kan gjøre det vanskeligere å skille ruter med ulike mål.",
+        "Enhetlige veiskilt kan gjøre det vanskeligere å skille midlertidige omkjøringer fra faste ruter."
+      ],
+      "sources": [
+        [
+          "I en fiktiv navigasjonsprøve hadde skiltene samme utseende på to ruter med ulike mål.",
+          "Deltakerne forvekslet rutene; det var ingen omkjøringer i prøven."
+        ],
+        [
+          "I en fiktiv navigasjonsprøve hadde midlertidige og faste skilt samme utseende.",
+          "Deltakerne fulgte oftere den faste ruten når de skulle ta omkjøringen; ulike reisemål ble ikke testet."
+        ]
+      ]
+    },
+    {
+      "id": "catalog",
+      "prior": {
+        "claim": "Standardiserte beskrivelser kan gjøre gjenstander lettere å sammenligne.",
+        "sentences": [
+          "I et oppdiktet gjenstandsarkiv fikk alle gjenstander samme felter.",
+          "Arkivarene kunne sortere oppføringene etter felles egenskaper."
+        ]
+      },
+      "claims": [
+        "Standardiserte beskrivelser kan utelate individuelle reparasjonshistorier.",
+        "Standardiserte beskrivelser kan utelate lokale navn på gjenstander."
+      ],
+      "sources": [
+        [
+          "I et fiktivt gjenstandsarkiv hadde den faste malen ingen felt for reparasjoner.",
+          "Arkivarene fant ikke igjen dokumenterte reparasjoner i oppføringene; lokale navn ble ikke undersøkt."
+        ],
+        [
+          "I et fiktivt gjenstandsarkiv hadde den faste malen bare ett nasjonalt navn per type.",
+          "Arkivarene fant ikke igjen dokumenterte lokale betegnelser; reparasjoner ble ikke undersøkt."
+        ]
+      ]
+    },
+    {
+      "id": "editing",
+      "prior": {
+        "claim": "En fast klipperytme kan skape forutsigbarhet i en filmsekvens.",
+        "sentences": [
+          "I et oppdiktet filmforsøk hadde en sekvens like lange innstillinger.",
+          "Testgruppen forutså flere av overgangene."
+        ]
+      },
+      "claims": [
+        "En fast klipperytme kan begrense kontrast mellom rolige og hektiske scener.",
+        "En fast klipperytme kan begrense tilpasning til skiftende taletempo."
+      ],
+      "sources": [
+        [
+          "I en fiktiv filmprøve ble rolige og hektiske scener klippet med samme intervall.",
+          "Seerne opplevde mindre rytmisk kontrast; det var ingen dialog i prøven."
+        ],
+        [
+          "I en fiktiv filmprøve ble dialog med langsom og rask tale klippet med samme intervall.",
+          "Flere klipp avbrøt talepauser; kontrast mellom scenetyper ble ikke undersøkt."
+        ]
+      ]
+    }
+  ]
+}

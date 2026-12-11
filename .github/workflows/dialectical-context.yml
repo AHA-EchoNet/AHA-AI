@@ -6,6 +6,9 @@ on:
       - 'experiments/micro-1.0/dialectical_finetune.py'
       - 'experiments/micro-1.0/dialectical_readout.py'
       - 'experiments/micro-1.0/dialectical_evidence.py'
+      - 'experiments/micro-1.0/dialectical_alignment.py'
+      - 'experiments/micro-1.0/test_dialectical_alignment.py'
+      - 'experiments/insight-bridge/dialectical-alignment-training.json'
       - 'experiments/micro-1.0/test_dialectical_evidence.py'
       - 'experiments/insight-bridge/dialectical-evidence-cases.json'
       - 'experiments/micro-1.0/test_dialectical_readout.py'
@@ -22,6 +25,9 @@ on:
       - 'experiments/micro-1.0/dialectical_finetune.py'
       - 'experiments/micro-1.0/dialectical_readout.py'
       - 'experiments/micro-1.0/dialectical_evidence.py'
+      - 'experiments/micro-1.0/dialectical_alignment.py'
+      - 'experiments/micro-1.0/test_dialectical_alignment.py'
+      - 'experiments/insight-bridge/dialectical-alignment-training.json'
       - 'experiments/micro-1.0/test_dialectical_evidence.py'
       - 'experiments/insight-bridge/dialectical-evidence-cases.json'
       - 'experiments/micro-1.0/test_dialectical_readout.py'
@@ -66,7 +72,8 @@ jobs:
         run: |
           python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_readout.py -v
           python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_evidence.py -v
-          python experiments/micro-1.0/dialectical_readout.py /tmp/aha-wide-insight/micro-best.pt /tmp/aha-context-tokenizer.json --steps 150 --out /tmp/aha-dialectical-readout.json
+          python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_alignment.py -v
+          python experiments/micro-1.0/dialectical_readout.py /tmp/aha-wide-insight/micro-best.pt /tmp/aha-context-tokenizer.json --steps 150 --arms pair_matched pair_evidence pair_evidence_sources pair_evidence_claims --out /tmp/aha-dialectical-readout.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
