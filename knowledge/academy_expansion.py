@@ -17,14 +17,16 @@ from academy_draft_quality import triage
 HERE=Path(__file__).parent/"examples"
 SOURCES=HERE/"academy-domain-sources-1.3.json"
 DRAFTS=HERE/"academy-domain-drafts-1.3.json"
+EVIDENCE_SOURCES=HERE/"academy-evidence-sources-1.5.json"
+EVIDENCE_DRAFTS=HERE/"academy-evidence-drafts-1.5.json"
 
-def domain_rows(path=SOURCES):
+def domain_rows(path=SOURCES,expected_count=12):
     data=json.loads(Path(path).read_text(encoding="utf-8"))
     if data.get("format")!="aha-academy-domain-sources-v1" or data.get("mode")!="synthetic":
         raise ValueError("Synthetic domain sources required")
     rows=data["sources"]
-    if len(rows)!=12 or len({r["id"] for r in rows})!=12 or len({r["domain"] for r in rows})!=12:
-        raise ValueError("Expected twelve distinct domains")
+    if len(rows)!=expected_count or len({r["id"] for r in rows})!=expected_count or len({r["domain"] for r in rows})!=expected_count:
+        raise ValueError("Unexpected source or domain count")
     seen=set()
     for r in rows:
         if set(r)!={"id","domain","text"} or "fiktiv" not in r["text"] or len(r["text"])<180:
@@ -42,7 +44,9 @@ def domain_rows(path=SOURCES):
 
 def prepare():
     original=list(passage_rows())
-    extra=list(domain_rows())
+    extra=list(domain_rows())+list(domain_rows(EVIDENCE_SOURCES,4))
+    if len({r["id"] for r in extra})!=16 or len({r["group_id"] for r in extra})!=16:
+        raise ValueError("Expanded domain identity collision")
     old_groups={r["group_id"] for r in original}
     if any(r["group_id"] in old_groups or split_for(r["group_id"])!="train" for r in extra):
         raise ValueError("Domain split collision")
@@ -58,9 +62,10 @@ def prepare():
         b=make_briefs(frozen,limit=100,allow_demo=True)
         old=json.loads(PILOT.read_text(encoding="utf-8"))
         new=json.loads(DRAFTS.read_text(encoding="utf-8"))
+        evidence=json.loads(EVIDENCE_DRAFTS.read_text(encoding="utf-8"))
         for k in ("format","mode","status"):
-            if new[k]!=old[k]:raise ValueError("Draft format mismatch")
-        result=attach(b,{**old,"examples":old["examples"]+new["examples"]},expected_count=28)
+            if new[k]!=old[k] or evidence[k]!=old[k]:raise ValueError("Draft format mismatch")
+        result=attach(b,{**old,"examples":old["examples"]+new["examples"]+evidence["examples"]},expected_count=32)
         return result
 
 if __name__=="__main__":

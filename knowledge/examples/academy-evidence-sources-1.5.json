@@ -1,0 +1,26 @@
+{
+  "format": "aha-academy-domain-sources-v1",
+  "mode": "synthetic",
+  "sources": [
+    {
+      "id": "maaling",
+      "domain": "Manglende måling og observert null",
+      "text": "I et fiktivt tekstilverksted ble vevens hastighet endret. I prøve A ble det registrert hvor mange meter stoff som ble produsert, men ingen undersøkte feil i stoffet. I prøve B fant en kontrollør seks feil per hundre meter etter endringen, mot to før endringen. Garntypen var den samme, men trådspenningen ble ikke registrert."
+    },
+    {
+      "id": "deteksjon",
+      "domain": "Deteksjon og alternativ forklaring",
+      "text": "I et fiktivt observatorium fotograferte astronomene samme himmelfelt med to teleskoper. I den første bildeserien ble bildene arkivert uten søk etter svake objekter. I den andre serien fant astronomene åtte svake objekter med det nye teleskopet og tre med det gamle ved lik eksponeringstid. Himmelbakgrunnen var mørkere under observasjonen med det nye teleskopet."
+    },
+    {
+      "id": "arbeidstid",
+      "domain": "Adgang og ulike brukergrupper",
+      "text": "En fiktiv utlånssentral utvidet åpningstiden med to timer om kvelden. I den første perioden registrerte sentralen bare antall ansatte på kveldsvakt. I den andre perioden registrerte sentralen nye brukere blant dagarbeidere, mens flere personer med kveldsvakt fortsatt ikke kunne komme innen stengetid. Rapporten registrerte ikke hvor mange som ønsket å bruke sentralen uten å kunne møte."
+    },
+    {
+      "id": "laeringsmaal",
+      "domain": "Bruksmål og faktisk læring",
+      "text": "I en fiktiv fotoklubb ble en kort instruksjonsvideo erstattet med en lengre versjon om lyssetting. Først registrerte klubben bare hvor ofte videoen ble avspilt. Senere løste nybegynnere flere nye oppgaver etter den lange videoen, mens erfarne deltakere løste like mange etter begge versjoner. Den lange versjonen inneholdt også flere eksempler."
+    }
+  ]
+}

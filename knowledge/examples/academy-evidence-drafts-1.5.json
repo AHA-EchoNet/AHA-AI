@@ -1,0 +1,389 @@
+{
+  "format": "aha-academy-pilot-v1",
+  "mode": "synthetic",
+  "status": "authored_drafts_pending_independent_review",
+  "examples": [
+    {
+      "source_id": "academy-domain:maaling:text",
+      "skill": "explain",
+      "question": "Hvorfor er prøve A og prøve B forskjellige som belegg for en påstand om færre produksjonsfeil?",
+      "answer": "Prøve A gir ingen måling av feilfrekvens. Prøve B gir en konkret sammenligning av feil, som peker mot en økning i denne situasjonen.",
+      "explanation": "Manglende registrering av en variabel er ikke en observert nullverdi.",
+      "evidence_quotes": [
+        "I prøve A ble det registrert hvor mange meter stoff som ble produsert, men ingen undersøkte feil i stoffet.",
+        "I prøve B fant en kontrollør seks feil per hundre meter etter endringen, mot to før endringen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:maaling:text",
+      "skill": "mechanism",
+      "question": "Hva kan forklare at endret vevhastighet henger sammen med flere feil?",
+      "answer": "Hastigheten kan påvirke hvor presist trådene plasseres, men trådspenningen kan også ha endret seg. Prøven dokumenterer en forskjell, ikke den isolerte mekanismen.",
+      "explanation": "Mulig mekanisme og faktisk observert resultat må skilles.",
+      "evidence_quotes": [
+        "I et fiktivt tekstilverksted ble vevens hastighet endret.",
+        "I prøve B fant en kontrollør seks feil per hundre meter etter endringen, mot to før endringen.",
+        "Garntypen var den samme, men trådspenningen ble ikke registrert."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:maaling:text",
+      "skill": "counterexample",
+      "question": "Hva slags observasjon ville utfordret påstanden om at økt hastighet alltid gir flere feil?",
+      "answer": "Et mulig moteksempel er en sammenlignbar produksjon der høyere hastighet gir samme eller lavere feilfrekvens. Prøve A kan derimot ikke brukes som et slikt moteksempel.",
+      "explanation": "Et moteksempel krever en relevant observasjon, ikke bare fravær av data.",
+      "evidence_quotes": [
+        "I prøve A ble det registrert hvor mange meter stoff som ble produsert, men ingen undersøkte feil i stoffet.",
+        "I prøve B fant en kontrollør seks feil per hundre meter etter endringen, mot to før endringen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:maaling:text",
+      "skill": "alternative",
+      "question": "Hvordan kan en endring i trådspenning undersøkes som konkurrerende forklaring?",
+      "answer": "Veksle mellom de to hastighetene med samme dokumenterte trådspenning, og varier deretter spenningen separat. Registrer feil per like lang stoffmengde.",
+      "explanation": "Slik kan hastighet og spenning undersøkes hver for seg, selv om den opprinnelige prøven ikke isolerte dem.",
+      "evidence_quotes": [
+        "I prøve B fant en kontrollør seks feil per hundre meter etter endringen, mot to før endringen.",
+        "Garntypen var den samme, men trådspenningen ble ikke registrert."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:maaling:text",
+      "skill": "source_critique",
+      "question": "En kollega sier at prøve A var feilfri fordi rapporten ikke nevner feil. Er slutningen gyldig?",
+      "answer": "Nei. Feil kan ha oppstått eller uteblitt; ingen undersøkte dem. Vi har ikke grunnlag for å tildele prøve A verken null feil eller en høyere feilfrekvens.",
+      "explanation": "Fravær av måling er ikke bevis for fravær av feil.",
+      "evidence_quotes": [
+        "I prøve A ble det registrert hvor mange meter stoff som ble produsert, men ingen undersøkte feil i stoffet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:maaling:text",
+      "skill": "productive_question",
+      "question": "Hvilken undersøkelse kan vise når økt vevhastighet er forenlig med god kvalitet?",
+      "answer": "Hvordan endres feil per hundre meter ved ulike hastigheter når garn, trådspenning og kontrollmetode holdes like?",
+      "explanation": "Spørsmålet tester en konkret betingelse, i stedet for å anta at hastighet alltid er bra eller dårlig.",
+      "evidence_quotes": [
+        "I prøve B fant en kontrollør seks feil per hundre meter etter endringen, mot to før endringen.",
+        "Garntypen var den samme, men trådspenningen ble ikke registrert."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:deteksjon:text",
+      "skill": "explain",
+      "question": "Hva er forskjellen på at et svakt objekt ikke er registrert, og at det ikke lar seg oppdage?",
+      "answer": "Et objekt kan mangle i registeret fordi ingen undersøkte bildet. Først et systematisk søk gir opplysninger om hva observatørene faktisk kunne oppdage med den valgte metoden.",
+      "explanation": "Registreringspraksis og instrumentets evne er forskjellige størrelser.",
+      "evidence_quotes": [
+        "I den første bildeserien ble bildene arkivert uten søk etter svake objekter.",
+        "I den andre serien fant astronomene åtte svake objekter med det nye teleskopet og tre med det gamle ved lik eksponeringstid."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:deteksjon:text",
+      "skill": "mechanism",
+      "question": "Hvilken mulig fysisk mekanisme kan forklare at flere objekter ble funnet i den andre serien?",
+      "answer": "En mørkere bakgrunn kan gjøre svak lyskontrast lettere å skille. Teleskopets optiske egenskaper kan også ha betydning, men kilden isolerer ikke de to faktorene.",
+      "explanation": "Funntallet alene identifiserer ikke årsaken.",
+      "evidence_quotes": [
+        "I den andre serien fant astronomene åtte svake objekter med det nye teleskopet og tre med det gamle ved lik eksponeringstid.",
+        "Himmelbakgrunnen var mørkere under observasjonen med det nye teleskopet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:deteksjon:text",
+      "skill": "counterexample",
+      "question": "Hvilken mulig observasjon ville utfordret ideen om at nytt utstyr alltid gir flere funn?",
+      "answer": "Et mulig moteksempel er en observasjon med samme bakgrunn og søkemetode hvor det gamle teleskopet finner flere objekter. Den uanalyserte bildeserien er ikke et moteksempel.",
+      "explanation": "En sammenlignbar undersøkelse kan utfordre en universell påstand.",
+      "evidence_quotes": [
+        "I den første bildeserien ble bildene arkivert uten søk etter svake objekter.",
+        "I den andre serien fant astronomene åtte svake objekter med det nye teleskopet og tre med det gamle ved lik eksponeringstid."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:deteksjon:text",
+      "skill": "alternative",
+      "question": "Hvordan kan mørkere himmel prøves som alternativ forklaring til bedre teleskop?",
+      "answer": "Bruk begge teleskopene samtidig på samme himmelfelt, med lik eksponeringstid og analyse. Sammenlign dessuten hvert teleskop under lysere og mørkere bakgrunn.",
+      "explanation": "Designet skiller instrument fra observasjonsforhold.",
+      "evidence_quotes": [
+        "I den andre serien fant astronomene åtte svake objekter med det nye teleskopet og tre med det gamle ved lik eksponeringstid.",
+        "Himmelbakgrunnen var mørkere under observasjonen med det nye teleskopet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:deteksjon:text",
+      "skill": "source_critique",
+      "question": "Kan vi konkludere med at det nye teleskopet alene forårsaket forskjellen i funn?",
+      "answer": "Nei. Det nye teleskopet ga flere funn i den andre serien, men bakgrunnen var også mørkere. Vi kan ikke tilskrive hele forskjellen til instrumentet.",
+      "explanation": "En relevant måling er ikke nødvendigvis tilstrekkelig for kausal identifikasjon.",
+      "evidence_quotes": [
+        "I den andre serien fant astronomene åtte svake objekter med det nye teleskopet og tre med det gamle ved lik eksponeringstid.",
+        "Himmelbakgrunnen var mørkere under observasjonen med det nye teleskopet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:deteksjon:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål vil avklare om teleskopets fordel gjelder ved forskjellige lysforhold?",
+      "answer": "Hvor mange av de samme svake objektene oppdages med hvert teleskop ved systematisk varierte bakgrunnsnivåer og identiske søkekriterier?",
+      "explanation": "Spørsmålet undersøker om virkningen av utstyr er avhengig av kontekst.",
+      "evidence_quotes": [
+        "I den andre serien fant astronomene åtte svake objekter med det nye teleskopet og tre med det gamle ved lik eksponeringstid.",
+        "Himmelbakgrunnen var mørkere under observasjonen med det nye teleskopet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arbeidstid:text",
+      "skill": "explain",
+      "question": "Hvorfor bør man skille mellom utvidet åpningstid og faktisk tilgjengelighet?",
+      "answer": "Åpningstid beskriver når tjenesten er åpen. Tilgjengelighet avhenger også av om personer kan benytte de timene; den nye ordningen hjalp noen dagarbeidere, men fjernet ikke alle tidsbarrierer.",
+      "explanation": "Et tilbuds størrelse og brukernes mulighet til å benytte det er ikke identiske.",
+      "evidence_quotes": [
+        "En fiktiv utlånssentral utvidet åpningstiden med to timer om kvelden.",
+        "I den andre perioden registrerte sentralen nye brukere blant dagarbeidere, mens flere personer med kveldsvakt fortsatt ikke kunne komme innen stengetid."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arbeidstid:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan arbeidstid gjøre den samme åpningstiden ulikt nyttig?",
+      "answer": "To ekstra timer kan passe med slutten av en dagvakt, men overlappe med en kveldsvakt. En mulig mekanisme er derfor samsvar mellom tjenestens tidsvindu og brukerens frie tid.",
+      "explanation": "Kilden støtter en forskjell mellom brukergrupper, ikke en fullstendig årsaksmodell.",
+      "evidence_quotes": [
+        "En fiktiv utlånssentral utvidet åpningstiden med to timer om kvelden.",
+        "I den andre perioden registrerte sentralen nye brukere blant dagarbeidere, mens flere personer med kveldsvakt fortsatt ikke kunne komme innen stengetid."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arbeidstid:text",
+      "skill": "counterexample",
+      "question": "Gi et mulig moteksempel til påstanden om at enhver utvidelse av åpningstid forbedrer tilgangen for alle.",
+      "answer": "En person som arbeider gjennom hele det utvidede tidsvinduet, kan fortsatt være forhindret fra å møte. Kveldsvaktgruppen illustrerer denne begrensningen.",
+      "explanation": "Flere timer er ikke nødvendigvis tilstrekkelig for den enkelte bruker.",
+      "evidence_quotes": [
+        "I den andre perioden registrerte sentralen nye brukere blant dagarbeidere, mens flere personer med kveldsvakt fortsatt ikke kunne komme innen stengetid."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arbeidstid:text",
+      "skill": "alternative",
+      "question": "Hva annet enn arbeidstid kan forklare ulik bruk av de nye timene?",
+      "answer": "Transporttilbud eller kjennskap til de nye åpningstidene kan også variere mellom grupper. Undersøk disse forholdene separat før forskjellen tilskrives arbeidstid alene.",
+      "explanation": "Dette er mulige forklaringer som ikke er målt i rapporten.",
+      "evidence_quotes": [
+        "I den andre perioden registrerte sentralen nye brukere blant dagarbeidere, mens flere personer med kveldsvakt fortsatt ikke kunne komme innen stengetid.",
+        "Rapporten registrerte ikke hvor mange som ønsket å bruke sentralen uten å kunne møte."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arbeidstid:text",
+      "skill": "source_critique",
+      "question": "Dokumenterer antallet ansatte på kveldsvakt hvor mange nye brukere som fikk tilgang?",
+      "answer": "Nei. Bemanning kan beskrive ressursbruk, men sier ikke hvor mange som møtte eller ønsket å møte. Brukerregistrering og kartlegging av udekkede behov er nødvendig.",
+      "explanation": "En innsatsindikator kan ikke erstatte en resultatindikator.",
+      "evidence_quotes": [
+        "I den første perioden registrerte sentralen bare antall ansatte på kveldsvakt.",
+        "Rapporten registrerte ikke hvor mange som ønsket å bruke sentralen uten å kunne møte."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arbeidstid:text",
+      "skill": "productive_question",
+      "question": "Hvordan kan sentralen finne et tidsvindu som hjelper grupper som fortsatt er utestengt?",
+      "answer": "Hvilke tidsvinduer er faktisk tilgjengelige for personer med ulike arbeidsplaner, og hvor mye endres bruk og udekket etterspørsel når åpningstiden forskyves?",
+      "explanation": "Spørsmålet retter oppmerksomheten mot fordelingen av gevinster, ikke bare antall åpne timer.",
+      "evidence_quotes": [
+        "I den andre perioden registrerte sentralen nye brukere blant dagarbeidere, mens flere personer med kveldsvakt fortsatt ikke kunne komme innen stengetid.",
+        "Rapporten registrerte ikke hvor mange som ønsket å bruke sentralen uten å kunne møte."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:laeringsmaal:text",
+      "skill": "explain",
+      "question": "Hvorfor er avspilling og oppgaveløsning forskjellige mål på en undervisningsvideo?",
+      "answer": "Avspilling registrerer kontakt med materialet. Nye oppgaver gir mer direkte informasjon om hvorvidt deltakerne kan bruke det de har sett. Ingen av målene dekker all læring alene.",
+      "explanation": "Forskjellen gjelder hva som faktisk måles.",
+      "evidence_quotes": [
+        "Først registrerte klubben bare hvor ofte videoen ble avspilt.",
+        "Senere løste nybegynnere flere nye oppgaver etter den lange videoen, mens erfarne deltakere løste like mange etter begge versjoner."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:laeringsmaal:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan flere eksempler bidra til at nybegynnere løser nye oppgaver?",
+      "answer": "Eksempler kan hjelpe nybegynnere å se hvordan en lysregel anvendes i forskjellige motiver. Det er en mulig mekanisme; forsøket skiller ikke eksempelmengde fra videolengde.",
+      "explanation": "En plausibel mekanisme må behandles som hypotese når faktorene varierer sammen.",
+      "evidence_quotes": [
+        "Senere løste nybegynnere flere nye oppgaver etter den lange videoen, mens erfarne deltakere løste like mange etter begge versjoner.",
+        "Den lange versjonen inneholdt også flere eksempler."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:laeringsmaal:text",
+      "skill": "counterexample",
+      "question": "Hva kan utfordre ideen om at lengre videoer alltid gir bedre læring?",
+      "answer": "Et mulig moteksempel er en erfaren gruppe som ikke får bedre oppgaveløsning etter den lengre versjonen. Det rapporterte utfallet gir grunn til å avgrense en påstand om gevinst for alle.",
+      "explanation": "Uendret prestasjon for en gruppe er relevant for en universell påstand.",
+      "evidence_quotes": [
+        "Senere løste nybegynnere flere nye oppgaver etter den lange videoen, mens erfarne deltakere løste like mange etter begge versjoner."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:laeringsmaal:text",
+      "skill": "alternative",
+      "question": "Hvordan kan lengde og eksempelmengde undersøkes hver for seg?",
+      "answer": "Lag korte og lange videoer med både få og mange eksempler, fordelt mellom sammenlignbare deltakergrupper. Mål de samme nye oppgavene i alle fire betingelser.",
+      "explanation": "Et slikt forsøksoppsett kan skille to faktorer som var sammenblandet i kilden.",
+      "evidence_quotes": [
+        "I en fiktiv fotoklubb ble en kort instruksjonsvideo erstattet med en lengre versjon om lyssetting.",
+        "Den lange versjonen inneholdt også flere eksempler."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:laeringsmaal:text",
+      "skill": "source_critique",
+      "question": "Kan en høy avspillingsfrekvens dokumentere at nybegynnere forstår lyssetting bedre?",
+      "answer": "Nei. Avspilling dokumenterer ikke forståelse eller anvendelse. Oppgavene gir et mer relevant belegg, men vi trenger også informasjon om gruppenes utgangspunkt og oppgavenes kvalitet.",
+      "explanation": "Manglende læringsmåling kan verken bekrefte eller avkrefte en læringseffekt.",
+      "evidence_quotes": [
+        "Først registrerte klubben bare hvor ofte videoen ble avspilt.",
+        "Senere løste nybegynnere flere nye oppgaver etter den lange videoen, mens erfarne deltakere løste like mange etter begge versjoner."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:laeringsmaal:text",
+      "skill": "productive_question",
+      "question": "Hvilken undersøkelse kan avgjøre for hvem en lengre video er nyttig?",
+      "answer": "Hvordan varierer anvendelse av lyssetting i ukjente motiver med videolengde, eksempelmengde og deltakernes forkunnskaper?",
+      "explanation": "Spørsmålet viderefører den tidligere hypotesen ved å undersøke betingelser og konkurrerende forklaringer.",
+      "evidence_quotes": [
+        "Senere løste nybegynnere flere nye oppgaver etter den lange videoen, mens erfarne deltakere løste like mange etter begge versjoner.",
+        "Den lange versjonen inneholdt også flere eksempler."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    }
+  ]
+}
