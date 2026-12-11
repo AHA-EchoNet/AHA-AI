@@ -1,0 +1,774 @@
+{
+  "format": "aha-academy-pilot-v1",
+  "mode": "synthetic",
+  "status": "authored_drafts_pending_independent_review",
+  "examples": [
+    {
+      "source_id": "passage:filmklipp:text",
+      "skill": "explain",
+      "question": "Hvordan kan klipperekkefølgen skape spenning uten å endre handlingen?",
+      "answer": "Når reaksjonen vises først, kan publikum begynne å lete etter årsaken. Når årsaken vises først, kan spenningen i stedet ligge i forventningen om reaksjonen.",
+      "explanation": "Dette er en mulig fortellermekanisme, ikke en målt forskjell mellom de to publikumsgruppene.",
+      "evidence_quotes": [
+        "Den første versjonen viste reaksjonen før årsaken, mens den andre viste årsaken først.",
+        "Tilskuerne forsto hendelsesforløpet i begge versjoner, men de beskrev spenningen ulikt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:filmklipp:text",
+      "skill": "mechanism",
+      "question": "Hvilken mekanisme kan forklare ulik opplevelse av spenning i de to klippene?",
+      "answer": "Informasjonen kommer i ulik rekkefølge, slik at seeren kan danne ulike forventninger underveis. Vi vet ikke hvilken variant som ga mest spenning.",
+      "explanation": "Kilden dokumenterer ulik opplevelse, men ikke retningen eller den psykologiske mekanismen.",
+      "evidence_quotes": [
+        "Den første versjonen viste reaksjonen før årsaken, mens den andre viste årsaken først.",
+        "Tilskuerne forsto hendelsesforløpet i begge versjoner, men de beskrev spenningen ulikt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:filmklipp:text",
+      "skill": "counterexample",
+      "question": "Når kan det være misvisende å hevde at en omstokking alltid endrer spenningen?",
+      "answer": "Et mulig moteksempel er en scene der seeren allerede kjenner både årsaken og reaksjonen. Da kan omstokking ha mindre betydning.",
+      "explanation": "Det er en hypotese om forkunnskap; den fiktive øvelsen prøver ikke dette.",
+      "evidence_quotes": [
+        "Rekkefølgen kan påvirke forventningen uten at selve hendelsen endres."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:filmklipp:text",
+      "skill": "alternative",
+      "question": "Hva annet enn forventning kan påvirke seernes beskrivelser av spenning?",
+      "answer": "Ulik klipplengde eller tidligere kjennskap til scenen kan påvirke responsen. En kontrollert sammenligning kan holde lengde lik og fordele seerne tilfeldig.",
+      "explanation": "Kilden oppgir ikke at disse forholdene er kontrollert.",
+      "evidence_quotes": [
+        "Tilskuerne forsto hendelsesforløpet i begge versjoner, men de beskrev spenningen ulikt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:filmklipp:text",
+      "skill": "source_critique",
+      "question": "Hvilken påstand om filmklipp kan ikke avgjøres med denne kilden alene?",
+      "answer": "Vi kan ikke slutte at reaksjon før årsak alltid er den mest spennende rekkefølgen. Det står bare at spenningen ble beskrevet ulikt.",
+      "explanation": "En forskjell er ikke det samme som en universell rangering.",
+      "evidence_quotes": [
+        "Tilskuerne forsto hendelsesforløpet i begge versjoner, men de beskrev spenningen ulikt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:filmklipp:text",
+      "skill": "productive_question",
+      "question": "Hvilket nytt spørsmål kan avklare hvordan informasjonens rekkefølge virker?",
+      "answer": "Undersøk om samme klipperekkefølge gir ulike spenningsopplevelser hos seere som kjenner handlingen og seere som ikke gjør det.",
+      "explanation": "En slik undersøkelse kan skille betydningen av forkunnskap fra selve klippingen.",
+      "evidence_quotes": [
+        "Rekkefølgen kan påvirke forventningen uten at selve hendelsen endres."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lydrom:text",
+      "skill": "explain",
+      "question": "Hva skiller en observert lydforskjell fra en forklaring på den?",
+      "answer": "Mer etterklang i det tomme rommet er den rapporterte observasjonen. At gardinene dempet refleksjoner, er en mulig forklaring som ennå ikke er isolert.",
+      "explanation": "Mikrofonplasseringen var også forskjellig, så årsaksforklaringen er usikker.",
+      "evidence_quotes": [
+        "Den første innspillingen hadde mer etterklang.",
+        "Gardinene kan ha dempet refleksjonene, men mikrofonens plassering var også forskjellig."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lydrom:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan gardiner påvirke etterklangen, og hvorfor er det ikke bevist her?",
+      "answer": "Gardiner kan absorbere noe av lyden som ellers ville blitt reflektert. Forsøket varierer samtidig mikrofonplasseringen, som også kan påvirke den registrerte lyden.",
+      "explanation": "Mekanismen er plausibel, men den fiktive sammenligningen skiller ikke faktorene.",
+      "evidence_quotes": [
+        "Gardinene kan ha dempet refleksjonene, men mikrofonens plassering var også forskjellig.",
+        "Opptakene alene viser derfor ikke hvilken faktor som forklarer hele forskjellen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lydrom:text",
+      "skill": "counterexample",
+      "question": "Gi et mulig moteksempel til påstanden om at gardiner alene avgjør etterklangen.",
+      "answer": "Et rom med mye lydabsorberende materiale fra før kan hypotetisk få liten ekstra effekt av gardiner. Mikrofonens plassering kan fortsatt påvirke opptaket.",
+      "explanation": "Eksemplet er ikke observert i øvelsen og må prøves separat.",
+      "evidence_quotes": [
+        "Gardinene kan ha dempet refleksjonene, men mikrofonens plassering var også forskjellig."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lydrom:text",
+      "skill": "alternative",
+      "question": "Hvordan kan en konkurrerende forklaring til gardineffekten undersøkes?",
+      "answer": "Hold rom og gardiner uendret, men varier mikrofonplasseringen. Gjenta deretter med fast mikrofon og ulike gardiner for å skille de to virkningene.",
+      "explanation": "Oppsettet forsøker å isolere én faktor om gangen.",
+      "evidence_quotes": [
+        "Gardinene kan ha dempet refleksjonene, men mikrofonens plassering var også forskjellig.",
+        "Opptakene alene viser derfor ikke hvilken faktor som forklarer hele forskjellen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lydrom:text",
+      "skill": "source_critique",
+      "question": "Hva er den viktigste begrensningen ved å sammenligne disse lydopptakene?",
+      "answer": "To forhold endres samtidig. Derfor kan vi ikke tilordne hele den observerte forskjellen til gardinene alene.",
+      "explanation": "Kilden er eksplisitt om både gardiner og mikrofonplassering.",
+      "evidence_quotes": [
+        "Gardinene kan ha dempet refleksjonene, men mikrofonens plassering var også forskjellig.",
+        "Opptakene alene viser derfor ikke hvilken faktor som forklarer hele forskjellen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lydrom:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål bør lydverkstedet undersøke i neste opptak?",
+      "answer": "Hvor stor forskjell i etterklang oppstår når bare gardinene endres, mens rom, replikk og mikrofonplassering holdes like?",
+      "explanation": "Dette spørsmålet retter seg mot en konkret uavklart årsak.",
+      "evidence_quotes": [
+        "Gardinene kan ha dempet refleksjonene, men mikrofonens plassering var også forskjellig."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:arkivnotat:text",
+      "skill": "explain",
+      "question": "Hvordan skiller historikeren en plan fra en beslutning og en gjennomføring?",
+      "answer": "Planen beskriver en intensjon før møtet, beslutningen beskriver hva som ble vedtatt etterpå, og gjennomføring krever ytterligere dokumentasjon om handling.",
+      "explanation": "Brevene gir to tidsbundne opplysninger, ikke dokumentasjon av hele forløpet.",
+      "evidence_quotes": [
+        "Det ene brevet var skrevet før møtet, det andre etterpå.",
+        "Det første beskrev en plan, mens det andre beskrev en beslutning.",
+        "En plan er ikke i seg selv belegg for at beslutningen ble gjennomført."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:arkivnotat:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan tidspunktet for et brev påvirke hva det er belegg for?",
+      "answer": "Et brev skrevet før møtet kan vise forventninger og hensikter. Et senere brev kan beskrive utfallet, men må fortsatt vurderes for nøyaktighet og avsenderperspektiv.",
+      "explanation": "Tidsplasseringen avgrenses av kilden; avsenderens pålitelighet er ikke undersøkt.",
+      "evidence_quotes": [
+        "Det ene brevet var skrevet før møtet, det andre etterpå.",
+        "Det første beskrev en plan, mens det andre beskrev en beslutning."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:arkivnotat:text",
+      "skill": "counterexample",
+      "question": "Formuler et mulig moteksempel til ideen om at en vedtatt beslutning alltid gjennomføres.",
+      "answer": "Et møte kan hypotetisk vedta en ombygging som senere utsettes på grunn av manglende midler. Vedtaket består som historisk opplysning selv om handlingen uteblir.",
+      "explanation": "Dette er en mulig situasjon, ikke et faktum om det beskrevne møtet.",
+      "evidence_quotes": [
+        "En plan er ikke i seg selv belegg for at beslutningen ble gjennomført."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:arkivnotat:text",
+      "skill": "alternative",
+      "question": "Hvilken alternativ forklaring kan finnes hvis de to brevene gir ulike beskrivelser?",
+      "answer": "Forskjellen kan skyldes at planen ble endret, eller at brevskriverne fremhevet ulike sider av møtet. Referat og avsenderopplysninger kan bidra til å skille forklaringene.",
+      "explanation": "Brevenes tidspunkt er kjent, men kilden sier ikke hvem som skrev dem.",
+      "evidence_quotes": [
+        "Det ene brevet var skrevet før møtet, det andre etterpå.",
+        "Det første beskrev en plan, mens det andre beskrev en beslutning."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:arkivnotat:text",
+      "skill": "source_critique",
+      "question": "Hvilket belegg mangler for å hevde at beslutningen ble gjennomført?",
+      "answer": "Vi trenger dokumentasjon av faktisk handling etter møtet, eksempelvis en etterfølgende rapport eller et regnskap. Selve vedtaket er ikke nok.",
+      "explanation": "Kilden skiller plan og beslutning og inneholder ingen dokumentasjon av gjennomføring.",
+      "evidence_quotes": [
+        "Det første beskrev en plan, mens det andre beskrev en beslutning.",
+        "En plan er ikke i seg selv belegg for at beslutningen ble gjennomført."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:arkivnotat:text",
+      "skill": "productive_question",
+      "question": "Hvordan kan historikeren gå videre uten å behandle brevene som motstridende fakta?",
+      "answer": "Spør hvilke uavhengige dokumenter som kan vise overgangen fra intensjon til vedtak og videre til gjennomføring.",
+      "explanation": "Spørsmålet gjør det mulig å bevare begge brevenes verdi uten å overtolke dem.",
+      "evidence_quotes": [
+        "Det ene brevet var skrevet før møtet, det andre etterpå.",
+        "Det første beskrev en plan, mens det andre beskrev en beslutning.",
+        "En plan er ikke i seg selv belegg for at beslutningen ble gjennomført."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:matproeve:text",
+      "skill": "explain",
+      "question": "Hvorfor er mengden salt og saltkonsentrasjonen to ulike størrelser?",
+      "answer": "Saltmengden er hvor mye salt som er tilsatt, mens konsentrasjon avhenger av forholdet mellom salt og væskemengde. Samme saltmengde kan derfor gi ulik konsentrasjon.",
+      "explanation": "Den rapporterte fordampningen reduserte væskemengden i én porsjon.",
+      "evidence_quotes": [
+        "Et oppdiktet prøvekjøkken lagde to porsjoner suppe med samme mengde salt.",
+        "Den ene porsjonen ble kokt lenger uten lokk, slik at mer vann fordampet.",
+        "Konsentrasjonen kan endres når væskemengden endres."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:matproeve:text",
+      "skill": "mechanism",
+      "question": "Forklar en mekanisme som kan gjøre suppen saltere ved lengre koking.",
+      "answer": "Når vann fordamper mens saltet i hovedsak blir igjen, fordeles saltet i mindre væske. Det kan øke konsentrasjonen og gjøre smaken saltere.",
+      "explanation": "Kilden gir en plausibel sammenheng, men oppgir ingen målte konsentrasjoner.",
+      "evidence_quotes": [
+        "Den ene porsjonen ble kokt lenger uten lokk, slik at mer vann fordampet.",
+        "Smaken ble saltere selv om saltmengden var den samme.",
+        "Konsentrasjonen kan endres når væskemengden endres."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:matproeve:text",
+      "skill": "counterexample",
+      "question": "Når vil lengre koking ikke nødvendigvis gjøre en suppe saltere?",
+      "answer": "Hvis vann som fordamper erstattes underveis, kan væskemengden holdes omtrent konstant. Da trenger ikke saltkonsentrasjonen øke av denne grunnen.",
+      "explanation": "Dette er et hypotetisk avgrenset tilfelle, ikke et resultat fra prøvekjøkkenet.",
+      "evidence_quotes": [
+        "Den ene porsjonen ble kokt lenger uten lokk, slik at mer vann fordampet.",
+        "Konsentrasjonen kan endres når væskemengden endres."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:matproeve:text",
+      "skill": "alternative",
+      "question": "Hva annet kan tenkes å påvirke opplevd saltsmak, og hvordan kan det undersøkes?",
+      "answer": "Serveringstemperatur eller andre smaksstoffer kan hypotetisk påvirke smaksopplevelsen. En blindsmaking med lik temperatur og ellers lik oppskrift kan undersøke dette.",
+      "explanation": "Kilden beskriver opplevd smak, ikke en kontrollert sensorisk analyse.",
+      "evidence_quotes": [
+        "Smaken ble saltere selv om saltmengden var den samme."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:matproeve:text",
+      "skill": "source_critique",
+      "question": "Kan vi beregne hvor mye saltere suppen ble fra den beskrevne prøven?",
+      "answer": "Nei. Vi mangler tall for opprinnelig og gjenværende væskemengde, og eventuelt målinger av saltinnholdet.",
+      "explanation": "Kilden oppgir lik saltmengde og mer fordampning, men ingen tallstørrelser.",
+      "evidence_quotes": [
+        "Et oppdiktet prøvekjøkken lagde to porsjoner suppe med samme mengde salt.",
+        "Den ene porsjonen ble kokt lenger uten lokk, slik at mer vann fordampet."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:matproeve:text",
+      "skill": "productive_question",
+      "question": "Hvilket oppfølgingsforsøk kan skille virkningen av konsentrasjon fra koketid?",
+      "answer": "Prøv to porsjoner med ulik koketid, men juster dem til samme sluttvolum før smaking. Sammenlign også målt saltkonsentrasjon.",
+      "explanation": "Da kan forskjeller knyttet til koketid undersøkes uten samme volumforskjell.",
+      "evidence_quotes": [
+        "Den ene porsjonen ble kokt lenger uten lokk, slik at mer vann fordampet.",
+        "Konsentrasjonen kan endres når væskemengden endres."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lesesamtale:text",
+      "skill": "explain",
+      "question": "Hva er forskjellen mellom detaljhukommelse og forståelse av en hovedidé?",
+      "answer": "Detaljhukommelse handler om å gjenkalle enkelte opplysninger, mens forståelse handler om å forklare hvordan opplysningene inngår i en større sammenheng.",
+      "explanation": "Gruppen viser at de to ferdighetene ikke nødvendigvis utvikles likt.",
+      "evidence_quotes": [
+        "Noen husket detaljene, men hadde vansker med å forklare sammenhengen.",
+        "Andre kunne forklare hovedideen uten å huske alle navnene.",
+        "Hukommelse for detaljer og forståelse av sammenheng er ikke det samme."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lesesamtale:text",
+      "skill": "mechanism",
+      "question": "Hvorfor kan gjenfortelling alene gi et ufullstendig mål på leseforståelse?",
+      "answer": "En deltaker kan gjengi navn og hendelser uten å kunne forklare deres betydning. En oppgave om sammenhenger gir derfor en annen type informasjon om forståelsen.",
+      "explanation": "Kilden beskriver forskjellig prestasjon, men ikke årsaken til den.",
+      "evidence_quotes": [
+        "Noen husket detaljene, men hadde vansker med å forklare sammenhengen.",
+        "Andre kunne forklare hovedideen uten å huske alle navnene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lesesamtale:text",
+      "skill": "counterexample",
+      "question": "Gi et hypotetisk moteksempel til at det å glemme navn betyr dårlig forståelse.",
+      "answer": "En leser kan glemme navnet på en person, men likevel forklare hvordan personens valg endrer fortellingens konflikt.",
+      "explanation": "Dette illustrerer en mulig forskjell mellom detaljminne og forståelse, ikke en ny observasjon.",
+      "evidence_quotes": [
+        "Andre kunne forklare hovedideen uten å huske alle navnene.",
+        "Hukommelse for detaljer og forståelse av sammenheng er ikke det samme."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lesesamtale:text",
+      "skill": "alternative",
+      "question": "Hva kan være en alternativ forklaring på at deltakere presterer ulikt i diskusjonen?",
+      "answer": "Noen kan ha forstått sammenhengen, men hatt vansker med å formulere den muntlig. En skriftlig oppgave kan bidra til å skille forståelse fra uttrykksevne.",
+      "explanation": "Øvelsen oppgir ikke deltakernes språklige eller muntlige forutsetninger.",
+      "evidence_quotes": [
+        "I en oppdiktet lesegruppe ba veilederen deltakerne først gjenfortelle en tekst og deretter diskutere den.",
+        "Noen husket detaljene, men hadde vansker med å forklare sammenhengen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lesesamtale:text",
+      "skill": "source_critique",
+      "question": "Hvorfor kan vi ikke rangere deltakerne etter generell intelligens på dette grunnlaget?",
+      "answer": "Observasjonene gjelder to avgrensede leseoppgaver. De viser ikke et bredt mål på intelligens eller hvorfor resultatene er forskjellige.",
+      "explanation": "Kilden omtaler detaljhukommelse og sammenhengsforståelse, ikke generell intelligens.",
+      "evidence_quotes": [
+        "Noen husket detaljene, men hadde vansker med å forklare sammenhengen.",
+        "Andre kunne forklare hovedideen uten å huske alle navnene.",
+        "Hukommelse for detaljer og forståelse av sammenheng er ikke det samme."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:lesesamtale:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål kan undersøke om forståelsen overføres til nye tekster?",
+      "answer": "Kan de som forklarer hovedideen, gjenkjenne samme underliggende sammenheng i en ny tekst med andre personer og hendelser?",
+      "explanation": "En overføringsoppgave kan undersøke mer enn gjenfortelling av den opprinnelige teksten.",
+      "evidence_quotes": [
+        "Andre kunne forklare hovedideen uten å huske alle navnene.",
+        "Hukommelse for detaljer og forståelse av sammenheng er ikke det samme."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:verkstedplan:text",
+      "skill": "explain",
+      "question": "Hvordan kan en regel være nyttig uten å gjelde i alle situasjoner?",
+      "answer": "Regelen kan redusere leting og skape orden for en kjent arbeidsoppgave, men må endres hvis redskapene eller arbeidsmålet endres.",
+      "explanation": "Dette skiller regelens opprinnelige bruksområde fra nye krav.",
+      "evidence_quotes": [
+        "Den gamle ordningen fungerte for rutinearbeidet, men den nye oppgaven krevde tilpasning.",
+        "En regel kan være nyttig innenfor sitt opprinnelige formål."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:verkstedplan:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan endrede oppgavekrav gjøre en tidligere effektiv organisering mindre egnet?",
+      "answer": "Verktøyenes plassering var tilpasset rutinearbeidet. Når andre redskaper trengs, kan den gamle plasseringen skape unødvendig leting eller bevegelse.",
+      "explanation": "Dette er en mulig mekanisme; kilden rapporterer tilpasning, ikke tidsmålinger.",
+      "evidence_quotes": [
+        "Da en ny oppgave krevde andre redskaper, flyttet hun noen av dem.",
+        "Den gamle ordningen fungerte for rutinearbeidet, men den nye oppgaven krevde tilpasning."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:verkstedplan:text",
+      "skill": "counterexample",
+      "question": "Når kan det hypotetisk være best å beholde den gamle verktøyrekkefølgen?",
+      "answer": "Hvis den nye oppgaven bare krever et sjeldent ekstra redskap, kan en mindre tilleggsplass være nok uten å endre hele systemet.",
+      "explanation": "Eksemplet er en mulig avgrensning av behovet for omorganisering.",
+      "evidence_quotes": [
+        "Da en ny oppgave krevde andre redskaper, flyttet hun noen av dem.",
+        "En regel kan være nyttig innenfor sitt opprinnelige formål."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:verkstedplan:text",
+      "skill": "alternative",
+      "question": "Hvordan kan erfaring med nye oppgaver være en alternativ forklaring på behovet for tilpasning?",
+      "answer": "Mina kan ha flyttet redskapene fordi hun ennå ikke kjenner den nye arbeidsflyten. Gjentatte forsøk kan vise om plasseringen fortsatt er viktig etter innøving.",
+      "explanation": "Kilden oppgir ikke hvor erfaren hun var med den nye oppgaven.",
+      "evidence_quotes": [
+        "Da en ny oppgave krevde andre redskaper, flyttet hun noen av dem.",
+        "Den gamle ordningen fungerte for rutinearbeidet, men den nye oppgaven krevde tilpasning."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:verkstedplan:text",
+      "skill": "source_critique",
+      "question": "Hva kan vi ikke slutte om verkstedets produktivitet fra dette eksemplet?",
+      "answer": "Vi kan ikke fastslå at den nye rekkefølgen var raskere eller ga bedre kvalitet. Kilden beskriver at redskapene ble flyttet, men ingen sammenlignbare resultatmål.",
+      "explanation": "Tilpasning er observert, mens produktivitetseffekten ikke er målt.",
+      "evidence_quotes": [
+        "Da en ny oppgave krevde andre redskaper, flyttet hun noen av dem.",
+        "Den gamle ordningen fungerte for rutinearbeidet, men den nye oppgaven krevde tilpasning."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:verkstedplan:text",
+      "skill": "productive_question",
+      "question": "Hva bør undersøkes før verkstedet vedtar én ny standard for alle oppgaver?",
+      "answer": "Hvilke redskaper brukes ofte sammen i hver oppgavetype, og hvordan påvirker ulike plasseringer tid, feil og arbeidsbelastning?",
+      "explanation": "Undersøkelsen kan vise hvilke deler av standarden som bør være felles og hvilke som bør variere.",
+      "evidence_quotes": [
+        "Den gamle ordningen fungerte for rutinearbeidet, men den nye oppgaven krevde tilpasning.",
+        "En regel kan være nyttig innenfor sitt opprinnelige formål."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:byrom:text",
+      "skill": "explain",
+      "question": "Hva er forskjellen mellom en endring i bruk av torget og benkenes virkning?",
+      "answer": "Endringen er at flere satte seg ned etter omleggingen. Benkenes virkning er den delen av endringen som skyldes benkene, uavhengig av andre forhold.",
+      "explanation": "Været var samtidig annerledes, så den kausale virkningen er ikke isolert.",
+      "evidence_quotes": [
+        "Flere mennesker satte seg ned om ettermiddagen, men været var også varmere den andre uken.",
+        "Undersøkelsen beskriver en endring uten å isolere virkningen av benkene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:byrom:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan flere benker føre til at folk oppholder seg lengre, og hva vet vi ikke?",
+      "answer": "Benker kan hypotetisk gjøre det lettere å hvile eller samtale på torget. Observasjonen sier likevel ikke om oppholdene ble lengre eller hvorfor flere satte seg.",
+      "explanation": "Kilden rapporterer flere sittende mennesker, ikke varigheten av oppholdene.",
+      "evidence_quotes": [
+        "En oppdiktet kommune undersøkte bruken av et lite torg før og etter at det fikk flere benker.",
+        "Flere mennesker satte seg ned om ettermiddagen, men været var også varmere den andre uken."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:byrom:text",
+      "skill": "counterexample",
+      "question": "Gi et mulig moteksempel til at flere benker automatisk øker bruken av et torg.",
+      "answer": "Hvis benkene plasseres i et område med mye vind og støy, kan de hypotetisk bli lite brukt selv om kapasiteten øker.",
+      "explanation": "Dette er en betingelse som ikke er undersøkt i kilden.",
+      "evidence_quotes": [
+        "En oppdiktet kommune undersøkte bruken av et lite torg før og etter at det fikk flere benker.",
+        "Flere mennesker satte seg ned om ettermiddagen, men været var også varmere den andre uken."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:byrom:text",
+      "skill": "alternative",
+      "question": "Hvordan kan været fungere som en alternativ forklaring i torgundersøkelsen?",
+      "answer": "Varmere vær kan gjøre det mer attraktivt å sitte ute. Sammenlign dager med lignende vær før og etter benkene ble satt ut, gjerne med et annet torg som kontroll.",
+      "explanation": "Da kan man bedre skille været fra tiltakets mulige virkning.",
+      "evidence_quotes": [
+        "Flere mennesker satte seg ned om ettermiddagen, men været var også varmere den andre uken.",
+        "Undersøkelsen beskriver en endring uten å isolere virkningen av benkene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:byrom:text",
+      "skill": "source_critique",
+      "question": "Hvilken konklusjon om byrommet er sterkere enn kilden tillater?",
+      "answer": "Det er for sterkt å si at benkene alene forårsaket hele økningen. Undersøkelsen måler en før-og-etter-forskjell mens minst én annen betingelse endres.",
+      "explanation": "Kilden sier uttrykkelig at virkningen ikke er isolert.",
+      "evidence_quotes": [
+        "Flere mennesker satte seg ned om ettermiddagen, men været var også varmere den andre uken.",
+        "Undersøkelsen beskriver en endring uten å isolere virkningen av benkene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:byrom:text",
+      "skill": "productive_question",
+      "question": "Hva bør kommunen undersøke for å forstå hvem som faktisk nyter godt av benkene?",
+      "answer": "Undersøk hvordan bruksmønstre varierer med tidspunkt, plassering og ulike behov, og om tiltaket gjør det enklere å oppholde seg på torget.",
+      "explanation": "Dette utvider spørsmålet fra antall sittende til mulige fordeler uten å hevde at de er dokumentert.",
+      "evidence_quotes": [
+        "En oppdiktet kommune undersøkte bruken av et lite torg før og etter at det fikk flere benker.",
+        "Flere mennesker satte seg ned om ettermiddagen, men været var også varmere den andre uken."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:forteller:text",
+      "skill": "explain",
+      "question": "Hvordan kan to fortellerperspektiver utfylle hverandre uten å gi én entydig sannhet?",
+      "answer": "Hver forteller kan gi opplysninger om hva vedkommende oppfattet. Sammen kan de gi et rikere bilde, men ulike erfaringer og fortolkninger kan fortsatt være uforenlige.",
+      "explanation": "Kilden sier at perspektivene utfyller hverandre, ikke at de løser alle forskjeller.",
+      "evidence_quotes": [
+        "Leseren får vite hva fortelleren legger merke til, men ikke hva den andre personen tenker.",
+        "En senere scene lar den andre personen fortelle om samme samtale.",
+        "De to perspektivene utfyller hverandre uten at alle forskjeller forsvinner."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:forteller:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan skifte av fortellerperspektiv endre leserens forståelse av samme samtale?",
+      "answer": "En ny forteller kan trekke oppmerksomheten mot andre detaljer og gi tilgang til andre fortolkninger. Leseren kan da revurdere sin første forståelse.",
+      "explanation": "Det er en mulig litterær virkning av perspektivskiftet, ikke en målt leserreaksjon.",
+      "evidence_quotes": [
+        "Leseren får vite hva fortelleren legger merke til, men ikke hva den andre personen tenker.",
+        "En senere scene lar den andre personen fortelle om samme samtale."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:forteller:text",
+      "skill": "counterexample",
+      "question": "Når kan et ekstra fortellerperspektiv hypotetisk skape mer usikkerhet enn klarhet?",
+      "answer": "Hvis begge fortellerne husker samtalen forskjellig og ingen ytre opplysninger avgjør saken, kan den nye versjonen øke tvetydigheten.",
+      "explanation": "Dette moteksemplet viser at flere perspektiver ikke alltid gir en entydig forklaring.",
+      "evidence_quotes": [
+        "De to perspektivene utfyller hverandre uten at alle forskjeller forsvinner."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:forteller:text",
+      "skill": "alternative",
+      "question": "Hva annet enn ulik oppfatning kan forklare at to fortellere beskriver en samtale forskjellig?",
+      "answer": "En forteller kan velge å utelate detaljer eller fortelle i en annen rekkefølge. Leseren kan undersøke om teksten gir holdepunkter for slike valg.",
+      "explanation": "Kilden sier ikke at noen av fortellerne skjuler informasjon bevisst.",
+      "evidence_quotes": [
+        "I en oppdiktet novelle beskriver en jeg-forteller en samtale fra sitt eget ståsted.",
+        "En senere scene lar den andre personen fortelle om samme samtale."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:forteller:text",
+      "skill": "source_critique",
+      "question": "Hvorfor kan vi ikke automatisk stole mer på den andre fortelleren?",
+      "answer": "Den andre fortelleren har også et avgrenset ståsted. At perspektivet kommer senere, betyr ikke at det er mer pålitelig.",
+      "explanation": "Kilden omtaler to perspektiver, men gir ingen uavhengig kontroll av påliteligheten.",
+      "evidence_quotes": [
+        "En senere scene lar den andre personen fortelle om samme samtale.",
+        "De to perspektivene utfyller hverandre uten at alle forskjeller forsvinner."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "passage:forteller:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål kan hjelpe leseren å skille ny informasjon fra en ny tolkning?",
+      "answer": "Hvilke detaljer i den senere scenen var tidligere ukjente, og hvilke av de samme detaljene får bare en annen betydning?",
+      "explanation": "Spørsmålet undersøker hva perspektivskiftet faktisk tilfører.",
+      "evidence_quotes": [
+        "Leseren får vite hva fortelleren legger merke til, men ikke hva den andre personen tenker.",
+        "En senere scene lar den andre personen fortelle om samme samtale.",
+        "De to perspektivene utfyller hverandre uten at alle forskjeller forsvinner."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    }
+  ]
+}
