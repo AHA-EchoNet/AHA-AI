@@ -6,6 +6,8 @@ on:
       - 'knowledge/examples/dialectical-language-passages.json'
       - 'experiments/micro-1.0/dialectical_language_pretrain.py'
       - 'experiments/micro-1.0/test_dialectical_language_pretrain.py'
+      - 'experiments/insight-bridge/compare-micro-transfer*.cjs'
+      - 'experiments/insight-bridge/run-micro-synthesis.cjs'
       - '.github/workflows/aha-micro-language.yml'
   workflow_dispatch:
 permissions:
@@ -13,11 +15,35 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: EchoNetAHA/AHA-EchoNet
+          ref: 40d5b0e394f9650d8f5eb7054889f78081a58de7
+          path: upstream-canonical-quality
+          persist-credentials: false
+          sparse-checkout: |
+            js/ahaDialecticalComparison.js
+            js/ahaDialecticalReview.js
+            js/ahaDialecticalSourceBridge.js
+            js/ahaInsightRelationClassifierV2.js
+            js/ahaPersonalRetrieval.js
+            package.json
+            server/ahaDialecticalModelPilotV1.js
+            server/ahaDialecticalQualityReviewV1.js
+            server/fixtures/aha-dialectical-authored-reference-v1.json
+            server/fixtures/aha-dialectical-quality-v1.json
+            js/ahaDialecticalLocalPilot.js
+            js/ahaDialecticalReflectionSession.js
+            js/ahaDialecticalWatch.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -31,6 +57,20 @@ jobs:
           python knowledge/aha_tokenizer.py fit /tmp/aha-language/corpus --out /tmp/aha-language-tokenizer.json --vocab 512 --allow-demo
       - name: Compare equal steps using shared tokenizer and Micro architecture
         run: python experiments/micro-1.0/dialectical_language_pretrain.py /tmp/aha-language/corpus /tmp/aha-language-tokenizer.json --steps 400 --out /tmp/aha-language-models
+      - name: Verify canonical contract and transfer accounting
+        run: |
+          node experiments/insight-bridge/canonical-quality.cjs "$PWD/upstream-canonical-quality" reference >/tmp/aha-transfer-reference.json
+          node --test experiments/insight-bridge/compare-micro-transfer.test.cjs
+      - name: Compare both checkpoints before and after identical synthesis training
+        run: |
+          mkdir /tmp/aha-transfer
+          for arm in demo mixed; do
+            mkdir "/tmp/aha-transfer/$arm"
+            python experiments/micro-1.0/dialectical_synthesis.py train "/tmp/aha-language-models/$arm.pt" /tmp/aha-language-tokenizer.json upstream-canonical-quality/server/fixtures/aha-dialectical-quality-v1.json --steps 300 --out "/tmp/aha-transfer/$arm/trained"
+            node experiments/insight-bridge/run-micro-synthesis.cjs "$PWD/upstream-canonical-quality" "/tmp/aha-language-models/$arm.pt" /tmp/aha-language-tokenizer.json "/tmp/aha-transfer/$arm/before" --allow-local-synthetic
+            node experiments/insight-bridge/run-micro-synthesis.cjs "$PWD/upstream-canonical-quality" "/tmp/aha-transfer/$arm/trained/micro-synthesis.pt" /tmp/aha-language-tokenizer.json "/tmp/aha-transfer/$arm/after" --allow-local-synthetic
+          done
+          node experiments/insight-bridge/compare-micro-transfer.cjs "$PWD/upstream-canonical-quality" /tmp/aha-language-models/comparison.json /tmp/aha-transfer /tmp/aha-transfer/summary.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -38,5 +78,9 @@ jobs:
           path: |
             /tmp/aha-language/inventory.json
             /tmp/aha-language-models/comparison.json
+            /tmp/aha-transfer/summary.json
+            /tmp/aha-transfer/*/trained/training-report.json
+            /tmp/aha-transfer/*/before/
+            /tmp/aha-transfer/*/after/
           if-no-files-found: warn
           retention-days: 14

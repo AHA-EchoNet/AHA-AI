@@ -10,6 +10,7 @@ async function main(){
   const script=path.resolve(__dirname,"../micro-1.0/dialectical_synthesis.py");
   fs.mkdirSync(out,{mode:0o700});
   const diagnostics=[];
+  const receipt={mode:"synthetic",checkpoint_sha256:hash(fs.readFileSync(checkpoint)),tokenizer_sha256:hash(fs.readFileSync(tokenizer)),external_model_calls:0};
   const client={responses:{create:async request=>{
     const input_sha256=hash(request.input[1].content);
     const result=spawnSync("python",[script,"infer",checkpoint,tokenizer,fixture],{input:request.input[1].content,encoding:"utf8",timeout:180000,maxBuffer:131072});
@@ -23,6 +24,7 @@ async function main(){
     return {status:value.status,output_text:value.output_text};
   }}};
   const report=await api.runLocal({client,model:"AHA-Micro-synthesis-experimental",maxCalls:4,allowLocalSynthetic:true});
+  fs.writeFileSync(path.join(out,"receipt.json"),JSON.stringify(receipt,null,2),{flag:"wx"});
   fs.writeFileSync(path.join(out,"report.json"),JSON.stringify(report,null,2),{flag:"wx"});
   fs.writeFileSync(path.join(out,"diagnostics.json"),JSON.stringify(diagnostics,null,2),{flag:"wx"});
   fs.writeFileSync(path.join(out,"worksheet.json"),JSON.stringify(api.worksheet(report),null,2),{flag:"wx"});
