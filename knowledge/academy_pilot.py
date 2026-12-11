@@ -37,8 +37,9 @@ def attach(bundle,pilot):
             raise ValueError("Unbound evidence quote")
         selected.append({**b,**e,"checks":{k:False for k in b["checks"]}})
         coverage[e["source_id"]]+=1
-    if len(coverage)!=8 or any(n!=len(TASKS) for n in coverage.values()):
-        raise ValueError("Expected eight complete skill groups")
+    expected_sources={b["source_id"] for b in bundle["briefs"]}
+    if set(coverage)!=expected_sources or len(coverage)!=16 or any(n!=len(TASKS) for n in coverage.values()):
+        raise ValueError("Expected sixteen complete training skill groups")
     return {**bundle,"selected_sources":len(coverage),"briefs":selected,"approved_examples":0,
             "draft_examples":len(selected),"independent_review":False}
 

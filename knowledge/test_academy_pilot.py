@@ -10,11 +10,11 @@ class PilotTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.bundle=prepare()
-    def test_all_48_drafts_bound_to_train_only(self):
+    def test_all_96_drafts_bound_to_train_only(self):
         b=self.bundle
-        self.assertEqual(b["draft_examples"],48)
-        self.assertEqual(b["selected_sources"],8)
-        self.assertEqual(Counter(r["skill"] for r in b["briefs"]),{k:8 for k in TASKS})
+        self.assertEqual(b["draft_examples"],96)
+        self.assertEqual(b["selected_sources"],16)
+        self.assertEqual(Counter(r["skill"] for r in b["briefs"]),{k:16 for k in TASKS})
         for r in b["briefs"]:
             self.assertEqual(split_for(r["group_id"]),"train")
             self.assertTrue(r["question"] and r["answer"] and r["explanation"])
