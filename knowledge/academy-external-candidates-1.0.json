@@ -1,0 +1,117 @@
+{
+  "format": "aha-academy-external-candidates-v1",
+  "mode": "metadata_only",
+  "dataset": "NbAiLab/NCC",
+  "documentation": "https://huggingface.co/datasets/NbAiLab/NCC/blob/main/README.md",
+  "reported_size_gb": 30,
+  "review_date": "2026-12-11",
+  "revision": null,
+  "notes": "Documentation reviewed, not a license determination. December 2024 newspaper withdrawal; exact version and current license manifest required. No download or authorization. Older documentation contains conflicting restrictions; clarify with provider before import.",
+  "categories": [
+    {
+      "doc_type": "books",
+      "reported_license": "CC0-1.0",
+      "status": "priority_review",
+      "review": "Long-form prose; verify individual provenance and OCR quality.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "newspapers_ocr",
+      "reported_license": "CC0-1.0",
+      "status": "priority_review",
+      "review": "Historical prose; screen OCR, privacy, duplicates and withdrawn content.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "newspapers_pdf",
+      "reported_license": "CC0-1.0",
+      "status": "priority_review",
+      "review": "Verify actual subcorpus version and rights; screen extraction quality.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "government_nb",
+      "reported_license": "NLOD-2.0",
+      "status": "priority_review",
+      "review": "Argumentation, policy reasoning; attribution and personal data review.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "government_nn",
+      "reported_license": "NLOD-2.0",
+      "status": "priority_review",
+      "review": "Nynorsk language; attribution and personal data review.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "parliament",
+      "reported_license": "NLOD-2.0",
+      "status": "priority_review",
+      "review": "Debate, counterarguments, attribution and personal data review.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "publicreports",
+      "reported_license": "NLOD-2.0",
+      "status": "priority_review",
+      "review": "Long-form analysis; verify third-party excerpts.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "maalfrid_*",
+      "reported_license": "NLOD-2.0",
+      "status": "separate_review",
+      "review": "Public web prose; resolve exact document types and provenance.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "lovdata_cd_*",
+      "reported_license": "NLOD-2.0",
+      "status": "separate_review",
+      "review": "Legal text; version, jurisdiction, rights and time sensitivity.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "newspapers_online_nb",
+      "reported_license": "CC-BY-NC-2.0",
+      "status": "blocked",
+      "review": "Noncommercial restrictions; no import.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "newspapers_online_nn",
+      "reported_license": "CC-BY-NC-2.0",
+      "status": "blocked",
+      "review": "Noncommercial restrictions; no import.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "opensubtitles",
+      "reported_license": "CC-BY-SA-3.0",
+      "status": "separate_review",
+      "review": "Share-alike and underlying work rights; no import.",
+      "training_approved": false,
+      "download_approved": false
+    },
+    {
+      "doc_type": "wikipedia",
+      "reported_license": "CC-BY-SA-3.0",
+      "status": "separate_review",
+      "review": "Attribution and share-alike assessment; no import.",
+      "training_approved": false,
+      "download_approved": false
+    }
+  ],
+  "records_imported": 0
+}

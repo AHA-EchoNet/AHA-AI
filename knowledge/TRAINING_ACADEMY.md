@@ -1,0 +1,20 @@
+# AHA Training Academy 1.0
+
+Separate three objectives: broad language pretraining, AHA knowledge specialization, and reasoning instruction. Micro remains a small experimental baseline; the completed transfer trial 48891225393 produced 0/16 structurally valid reflections. More template variants are not a substitute for well-authored examples.
+
+## Source-grounded authoring
+
+Use the existing approved/frozen corpus, not the 102-file metadata plan directly. The local authoring queue creates six distinct briefs per eligible train-source record: explanation, mechanism, counterexample, alternative explanation, source critique and productive question. These are blank briefs, not completed examples. It does not read validation/test data, call a model or assert that an author has reviewed a source. Keep authoring files outside Git and public CI.
+
+```sh
+python knowledge/training_academy.py prepare /local-private/reviewed-corpus --limit 100 --out /local-private/academy-briefs.json
+python knowledge/training_academy.py export /local-private/reviewed-corpus --bundle /local-private/reviewed-briefs.json --out /local-private/academy-derived.jsonl
+```
+
+An authorized author writes the question, answer, explanation and exact supporting quotes. A different authorized reviewer checks evidence, nontriviality, uncertainty, language, rights and all three approval flags. The software validates identifiers, exact source hashes, exact quotes and review fields; it cannot certify reviewer identity or semantic quality. Export retains the train group and canonical facts. The derivative JSONL is not a standalone frozen corpus: use the original authorized raw exports plus the reviewed derivatives in the existing freeze workflow. Do not replace or expand evaluation groups. Independently authored evaluation examples must be maintained separately. No model activation.
+
+## External foundation
+
+The NCC public documentation reports about 30 GB and different licenses by doc_type. The candidate registry records reported licenses, not permission. Prioritize reviewing CC0 and NLOD subsets, exclude noncommercial categories unless expressly resolved, and separately assess share-alike and underlying content rights. Resolve documentation inconsistencies, pin a dataset revision and exact manifest, review personal information and withdrawal history, and measure OCR quality, language balance, duplicates and actual token counts before download/training. No external data is downloaded by this project. See https://huggingface.co/datasets/NbAiLab/NCC/blob/main/README.md and https://data.norge.no/guide/veileder-apne-data.
+
+Targets (not achieved counts): 10,000 independently checked derived examples for a pilot, then 100,000 and 1,000,000 if quality and source coverage justify scaling. Evaluate sample quality and diversity before increasing volume. Keep a separate evaluation group with genuinely new domains and independent authors, not random variations of training tasks. Real rights and compute approval remain prerequisites.
