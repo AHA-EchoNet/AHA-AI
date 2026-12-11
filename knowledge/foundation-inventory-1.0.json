@@ -1,0 +1,856 @@
+{
+  "format": "aha-foundation-inventory-v1",
+  "mode": "metadata_only",
+  "trees": [
+    {
+      "repository": "EchoNetAHA/AHA-EchoNet",
+      "revision": "46863f42193929d0601b9505b89c5bb8da8b0a08",
+      "tree": "18ab5f313563871d93df3f8b6e6adf405d0775ec",
+      "truncated": false
+    },
+    {
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "tree": "62ad9600d86d71980170932c572a3239015e45b6",
+      "truncated": false
+    },
+    {
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "tree": "2a90971b77a40e408735b6f31d2f0605fc64fbe5",
+      "truncated": false
+    }
+  ],
+  "files": 102,
+  "bytes": 4542612,
+  "by_adapter": {
+    "language": 1,
+    "idiom": 1,
+    "writing": 36,
+    "place": 16,
+    "fagverk": 16,
+    "quiz_sets": 16,
+    "quiz_cards": 16
+  },
+  "training_approved": 0,
+  "content_parsed": false,
+  "selection": "Pinned public tree metadata; all adapter-compatible academy filenames and 16 per History Go adapter, round robin by domain; excludes obvious archive/registry paths. Schema and rights not checked.",
+  "sources": [
+    {
+      "adapter": "language",
+      "repository": "EchoNetAHA/AHA-EchoNet",
+      "revision": "46863f42193929d0601b9505b89c5bb8da8b0a08",
+      "path": "knowledge/sprakbibliotek/intake.nb.json",
+      "git_blob": "fb43f598346eda1933253e79b5fa26523f84d42a",
+      "bytes": 1456543
+    },
+    {
+      "adapter": "idiom",
+      "repository": "EchoNetAHA/AHA-EchoNet",
+      "revision": "46863f42193929d0601b9505b89c5bb8da8b0a08",
+      "path": "knowledge/klisjebibliotek/nb.json",
+      "git_blob": "c95c9de415aed0fe005131615a8b439ab5fd154a",
+      "bytes": 1228695
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/01-tradisjon.md",
+      "git_blob": "1996d55c83457a631a48fbbec31c23a17a7b4b0a",
+      "bytes": 2481
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/02-visuell-retorikk.md",
+      "git_blob": "65964252f5a08d7c5462bd87d8181ecf6b16f738",
+      "bytes": 2488
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/03-arbeidsmetode.md",
+      "git_blob": "d811e3417cb396a883e0503e6f33cf4986c44e20",
+      "bytes": 1797
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/04-verksted.md",
+      "git_blob": "9b42792c292a44a1e21a5cfddf0a161fc3fe3910",
+      "bytes": 2821
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/05-verkstudier.md",
+      "git_blob": "fef4b82ede1ddffc8c202f368679186a993365be",
+      "bytes": 6228
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/06-budskap-og-komikk.md",
+      "git_blob": "fc17b4cbb96aafc4167ae4c1b8cd7c6a1b567bb3",
+      "bytes": 2212
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/07-boligmarked-verksted.md",
+      "git_blob": "072013ff9aae55c8776208c7c2bedcb19b3ce526",
+      "bytes": 2244
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/08-fortellergrep.md",
+      "git_blob": "7597019a70452099b14068079ecfebaa16430247",
+      "bytes": 5933
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/09-visuell-grammatikk.md",
+      "git_blob": "3a7d26e06f9239eb68afd1b389e22ffff1d5b963",
+      "bytes": 2009
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/10-redaksjonelt-laboratorium.md",
+      "git_blob": "5a83b33287dfb93ae0409e540068251a861d77ee",
+      "bytes": 2233
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/11-illustrert-laerebok.md",
+      "git_blob": "460cebb2fd40281bcf4ad33f7154f82ac85f208f",
+      "bytes": 10779
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/12-strek-og-materialer.md",
+      "git_blob": "508c01b4a925f7e1f6ce8f90a5db3c7da517a012",
+      "bytes": 3867
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/13-kunstneriske-uttrykk.md",
+      "git_blob": "6388ba82ff174401c0b2d771a40a08b375f57d14",
+      "bytes": 2847
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/14-stilverksted.md",
+      "git_blob": "1b05c5ff0178e5184135886c5d240576d5235774",
+      "bytes": 5700
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/15-originalitet.md",
+      "git_blob": "10ebb1acd46981295ebd6986ef965cd4035b9c0c",
+      "bytes": 3514
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/16-underfundighet.md",
+      "git_blob": "902b1258704d1ec19abe9f015f40fd3fec95ebbb",
+      "bytes": 3140
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/17-idelaboratorium.md",
+      "git_blob": "722feb1224aaca4f40ad5468a614db930cb5a0ee",
+      "bytes": 3022
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/18-bildekritikk.md",
+      "git_blob": "6c03a2e5b80f232753018bcceed9182ed018da0d",
+      "bytes": 6921
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/19-bildekritikk-paradisavisa.md",
+      "git_blob": "efe4a447c505b902658a5854d11bd969044eb34e",
+      "bytes": 10066
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/fagbibliotek.md",
+      "git_blob": "e91e2f8b6de86ea099c32c5db492ca586df43bc6",
+      "bytes": 1505
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/handbok.md",
+      "git_blob": "a3f74a02cd2e3b0a185422823ecdb43862cfb15e",
+      "bytes": 2396
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/history-go.md",
+      "git_blob": "64208f7e32e78f4adfd596a76af47432a2e1f8e8",
+      "bytes": 3834
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/researchprotokoll.md",
+      "git_blob": "6bc475358065c841c7cd3eeadf325adbcaa6241c",
+      "bytes": 2734
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/undervisning.md",
+      "git_blob": "0fb6d029222bf9142308ad87c5e3c562fe70ce24",
+      "bytes": 8207
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/fagbibliotek.md",
+      "git_blob": "a221de3a540408cd42b98c6f21bb42fa90cd9092",
+      "bytes": 1644
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/handbok.md",
+      "git_blob": "fd2cad7103e2f678212eced9c91469af069f9409",
+      "bytes": 2888
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/presseetikk.md",
+      "git_blob": "30848ac5257cefdbbb6b00c5114997ab633df91b",
+      "bytes": 2459
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/undervisning.md",
+      "git_blob": "f63a8df0bc1f6f3772be69287d6b76389352e4df",
+      "bytes": 7625
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/verksted.md",
+      "git_blob": "ed44c99ec6f24fbd80fcb2618482509f8474568f",
+      "bytes": 2210
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/retorikk/analyseverksted.md",
+      "git_blob": "91e34a9e68a7f4aa551d9e64246ef44140a9c6b0",
+      "bytes": 3008
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/retorikk/fagbibliotek.md",
+      "git_blob": "5ff06f671a8331e4431fb013d29a3c93e62e23c7",
+      "bytes": 1851
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/retorikk/handbok.md",
+      "git_blob": "085c7053a55f694182ae87ba8ec37ca21314b6db",
+      "bytes": 2877
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/retorikk/undervisning.md",
+      "git_blob": "47323701685c1661d9f2a75cd26be391331fe664",
+      "bytes": 8981
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/skrivekunst/fagbibliotek.md",
+      "git_blob": "9221776531f3b0e2fe966fd0a208c1300f19cda2",
+      "bytes": 1730
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/skrivekunst/handbok.md",
+      "git_blob": "5d9cd4593ba796c6ff5e9e1e63bd315348422bf9",
+      "bytes": 3142
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/skrivekunst/undervisning.md",
+      "git_blob": "d2d167605e133166b4978ec9d82d78dfda4ca66d",
+      "bytes": 8480
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/by/agder/arendal_gamle_radhus/arendal_gamle_radhus.json",
+      "git_blob": "5a9b43f33e6e7d44e8c31116b47561ce9168132f",
+      "bytes": 2268
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/film/oslo/places/gimle_kino.json",
+      "git_blob": "7d5745acb579c4412a6b52eca2edacb369a81b63",
+      "bytes": 6238
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/film_tv/europe/portugal/lisbon/places_lisbon_film_tv/lisbon_cinema_ideal.json",
+      "git_blob": "65276e2d8ab0c105865a32cfb4e56379f6090878",
+      "bytes": 6610
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/helse/oslo/bla_skilt/bla_skilt_cathinka_guldberg_lovisenberggata_15a.json",
+      "git_blob": "3cf049fe90f4da277c046794368f69bb6b59f7b3",
+      "bytes": 2625
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/historie/agder/amli_kirke/amli_kirke.json",
+      "git_blob": "ebfac2a2da8ce67a8b6054f59f7df8a1bd940e61",
+      "bytes": 1901
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/kunst/agder/arendal_kulturhus/arendal_kulturhus.json",
+      "git_blob": "a13a637d445cba75b0a44c134df8de4378d9b876",
+      "bytes": 2042
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/litteratur/agder/ibsen_museet_grimstad/ibsen_museet_grimstad.json",
+      "git_blob": "1ad132785315cbf3ba887d965ad2c5583e11e369",
+      "bytes": 1961
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/media/europe/portugal/lisbon/places_lisbon_media/lisbon_antena_1_rdp.json",
+      "git_blob": "aa52cba88ab246ab8a22acb8b12d9bcaadb823bf",
+      "bytes": 3805
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/musikk/europe/portugal/lisbon/lisbon_casa_museu_amalia_rodrigues.json",
+      "git_blob": "443173cc889cf9809f24c8e468a8b5eed70a31f6",
+      "bytes": 3525
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/naeringsliv/agder/bomuldsfabriken_arendal/bomuldsfabriken_arendal.json",
+      "git_blob": "5e6732a58f9152427a61dd84e08cac5f3db6a249",
+      "bytes": 2001
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/natur/agder/baneheia_kristiansand_bypark/baneheia_kristiansand_bypark.json",
+      "git_blob": "a627d005b0dd880a1a4c2f38d426bfb32fd68137",
+      "bytes": 1957
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/politikk/akershus/eidsvollsbygningen/eidsvollsbygningen.json",
+      "git_blob": "50af2222add1798109853da8006c69d2457fc8c0",
+      "bytes": 7543
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/psykologi/oslo/places_psykologi/nic_waals_institutt.json",
+      "git_blob": "8057a41915a181007ddfbd6ba58632c471b19cfc",
+      "bytes": 2729
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/religion/europe/portugal/lisbon/lisbon_santo_antonio_festival.json",
+      "git_blob": "5a577c959eeb6cc786ae40cff91a455347a5c6cd",
+      "bytes": 3536
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/scenekunst/agder/bruddet_fjaereheia/bruddet_fjaereheia.json",
+      "git_blob": "4614d944894363efa1632bdde02dd4db19faf6ba",
+      "bytes": 4250
+    },
+    {
+      "adapter": "place",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/places/sport/america/footballgrounds_sao_paulo_historygo_upgraded_readme_standard/arena_barueri_sao_paulo.json",
+      "git_blob": "03dd6387ad9075a5234a58183eb293e4d2baab57",
+      "bytes": 6568
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/by/administrasjon-plan-kontroll-beredskap/01-grunnlag.json",
+      "git_blob": "0324170638589f890e8beacb89620eb71877657d",
+      "bytes": 4963
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/film_tv/kinoer-visningssteder-og-publikum/01-grunnlag.json",
+      "git_blob": "36179e5aa002d422ffb98e3d93eac1e102525ac5",
+      "bytes": 5705
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/historie/byhistorie_stedsendring/01-grunnlag.json",
+      "git_blob": "c6c6bcdf67cb82bcc04f90712c6fd08383eeca06",
+      "bytes": 46164
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/kunst/estetisk-sprak-og-form/01-grunnlag.json",
+      "git_blob": "931b30ffa8556003ecd5fb9d6b74561cd6b0ec7d",
+      "bytes": 5662
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/media/kilder-kritikk-og-sannhet/01-grunnlag.json",
+      "git_blob": "1b7350b5068417915ce0289be469691921550dd3",
+      "bytes": 5447
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/naeringsliv/arbeid-produksjon-verdiskaping/01-grunnlag.json",
+      "git_blob": "52ebf1a586b96eda9bfd28f4ac05c8643515f820",
+      "bytes": 6490
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/politikk/fordeling-velferd-ulikhet/01-grunnlag.json",
+      "git_blob": "33021757ac0d196b9c4152b7701e617a4a4164fb",
+      "bytes": 6963
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/psykologi/psykisk-helse-institusjoner-og-behandling/01-grunnlag.json",
+      "git_blob": "45b7fec84d0fb290f68bf7ff2d4b5f53eabc7227",
+      "bytes": 6498
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/subkultur/fellesskap_scener_egenorganisering/01-grunnlag.json",
+      "git_blob": "1067039adfd20080af46ccf63cfc4c598b5168ea",
+      "bytes": 11257
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/vitenskap/vitenskap-fra-observasjon-til-etterprovbar-kunnskap/01-grunnlag.json",
+      "git_blob": "2e594a672db13b84ac6453e6c27aa12c4943673a",
+      "bytes": 7133
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/by/arbeid-naering-handel-logistikk/01-grunnlag.json",
+      "git_blob": "b66e56ef376d25af99a1b1101ac58447222c67cf",
+      "bytes": 5538
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/film_tv/produksjon-studio-og-filmarbeid/01-grunnlag.json",
+      "git_blob": "1722459dfdd8295ad90b96215953699d4ef0df14",
+      "bytes": 5616
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/historie/forhistorie_arkeologi/01-grunnlag.json",
+      "git_blob": "e878d7a2d35877631a805fb189094b4fbc4a15de",
+      "bytes": 42824
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/kunst/felt-og-institusjon/01-grunnlag.json",
+      "git_blob": "0ff9b1c0b96caafb91142763fbdc7e28caa3568d",
+      "bytes": 6534
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/media/medieokonomi-eierskap-og-arbeid/01-grunnlag.json",
+      "git_blob": "bf8c8e930bfd76b6093eac56b5bafa6662086590",
+      "bytes": 5743
+    },
+    {
+      "adapter": "fagverk",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/fagverk/naeringsliv/forretningsjus-skatt-compliance/01-grunnlag.json",
+      "git_blob": "db00ee98cf47ff390f76a7e73aa7fe1af795ac76",
+      "bytes": 12091
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/by/aker_brygge_sets.json",
+      "git_blob": "84a11d9b1553689521bdfd68700ce32f7db71969",
+      "bytes": 165044
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/historie/abelonegarden_sets.json",
+      "git_blob": "50e5ec245df35395ee52629e1e80a53d27b45157",
+      "bytes": 38079
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/kunst/astrup_fearnley_sets.json",
+      "git_blob": "0df1c82904f41c59c7b76248b3e2f385b13b6370",
+      "bytes": 10813
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/litteratur/alexander_kielland_sets_merged.json",
+      "git_blob": "3d3bba99752417ee220ab694ec6984cb2b70c1da",
+      "bytes": 34465
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/media/aftenposten_akersgata_sets.json",
+      "git_blob": "c109526a416905dfdc884183c3fbfdc20b136fe2",
+      "bytes": 88270
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/musikk/blaa_sets_merged.json",
+      "git_blob": "aeefdbaccdc817d514e28cfda76cb00dc0878538",
+      "bytes": 101918
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/naeringsliv/akerselva_industri_sets_merged.json",
+      "git_blob": "57e095b50268338ff1e81a037691b40c04217c47",
+      "bytes": 102169
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/natur/akerselva_utlop_bjorvika_sets.json",
+      "git_blob": "68c2dcef1d71539eb506c2981a63083dcb8b3634",
+      "bytes": 13918
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/politikk/22_juli_senteret_sets.json",
+      "git_blob": "8d1dd52098b8aa2d95041d8fc6b5168744e91d9b",
+      "bytes": 126047
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/religion/akershus_slottskirke_sets.json",
+      "git_blob": "188603e719dd698934c88e3c425b1ff898275dd2",
+      "bytes": 82378
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/scenekunst/black_box_teater_sets.json",
+      "git_blob": "7d6ed572d36974dd3e6d275dec243d14c0ca5a83",
+      "bytes": 66767
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/sport/bislett_stadion_sets.json",
+      "git_blob": "6f2d383bce953fbec5be2698a164bd3ad06a88b0",
+      "bytes": 26385
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/subkultur/blitzhuset_sets.json",
+      "git_blob": "f20268c58f350ca0c1d7bd60599697c41cc79115",
+      "bytes": 43380
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/vitenskap/meteorologisk_institutt_sets.json",
+      "git_blob": "22f0547e590bc34954d2b1a4efb862a7277b5b60",
+      "bytes": 32712
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/by/akrobaten_gangbro_oslo_v1_sets.json",
+      "git_blob": "3d08e7b74f9011a6f41a45c8165021860a75fa0b",
+      "bytes": 16679
+    },
+    {
+      "adapter": "quiz_sets",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quiz/historie/akerhus_slott_sets.json",
+      "git_blob": "75366344cf3e50fbb7c9bbbe2b12ebb5e1adc5bf",
+      "bytes": 20832
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/by/egertorget_quizkort_v1.json",
+      "git_blob": "517e6de1c8326ecf7dcbe1957ab3b96cb964c3a3",
+      "bytes": 16236
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/historie/avisen_tiden_radhusgata_10_quizkort_v1.json",
+      "git_blob": "de727616d60b7f0156c5f97f6218f717e6c973a6",
+      "bytes": 17545
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/kunst/fotogalleriet_quizcard_v1.json",
+      "git_blob": "f1e359591b4ddd2d4faeff04c4e14cffd159eaa9",
+      "bytes": 24855
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/litteratur/ibsen_museum_teater_quizkort_v1.json",
+      "git_blob": "feea0cfc9cc6553d84797f96d427ed1bd767b858",
+      "bytes": 23666
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/media/aftenposten_akersgata_quizkort_v1.json",
+      "git_blob": "9b861cc5c6e673b4c2356e0271aa4584949457e3",
+      "bytes": 7699
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/musikk/kulturkirken_jakob_litteratur_quizkort_v1.json",
+      "git_blob": "3898924f9bffaf76c8cfdb7196caeefc2b2dda6e",
+      "bytes": 24045
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/naeringsliv/akerselva_quizcard_v1.json",
+      "git_blob": "e45b24d1f6673abeec1332532b393df262cece1c",
+      "bytes": 36814
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/natur/topp10_natur_akerselva_dams_20261021.json",
+      "git_blob": "e2d6f5805949e1283c39c2efff2963b7f8cc0745",
+      "bytes": 22968
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/politikk/arbeidersamfunnets_plass_quizkort_v1.json",
+      "git_blob": "b6ac98c12c7877d65e37d28afa95290b68bfaeca",
+      "bytes": 15298
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/religion/topp10_religion_oslo_minimum_v1_batch1.json",
+      "git_blob": "8a66791bb2b2e32f48bd89f7962843b99482562a",
+      "bytes": 37292
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/scenekunst/black_box_teater_quizkort_v1.json",
+      "git_blob": "d7522cf99b2315b96b25a161917e74ba052bc61f",
+      "bytes": 9456
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/sport/toyenbadet_quizcard_v1.json",
+      "git_blob": "8ed96845aad5c652970a8441fa5180021ebe332c",
+      "bytes": 22091
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/subkultur/blitzhuset_quizkort_v1.json",
+      "git_blob": "d890bc2892094bde3c68ecbc94a93f35535cd5de",
+      "bytes": 24074
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/vitenskap/universitetet_i_oslo_blindern_quizcard_v1.json",
+      "git_blob": "481640286a65e98c4040d7fd5f91e40c3e7f39dd",
+      "bytes": 24820
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/by/oslo_bolk02_kirker_oyer_20261025.json",
+      "git_blob": "7ec9835b73e66be399622e48b88f0ba111519355",
+      "bytes": 172518
+    },
+    {
+      "adapter": "quiz_cards",
+      "repository": "Paradispartiet/History-Go",
+      "revision": "af10ff8f7715f34af6c23b98252d64c2e89c2aa1",
+      "path": "data/quizcards/historie/den_gamle_krigsskolen_quizkort_v1.json",
+      "git_blob": "c9794fd0c68b15072c7b5ce2525953e396f60425",
+      "bytes": 18081
+    }
+  ]
+}
