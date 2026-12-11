@@ -1,0 +1,46 @@
+# Authentic language intake 1.4
+
+Source: https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-81/
+The catalogue describes about 380 TEI P5 works in a 36.9 MB archive, dated
+2023-01-19, and reports CC Zero. Archive:
+https://www.nb.no/sbfil/tekst/20230119_bokselskap.no.tar.gz
+
+The actual archive has not been downloaded, hashed or inspected. The adapter
+is a conservative first implementation, verified only with synthetic fixtures
+until an authorized local archive is available. The catalogue is not blanket
+work-level permission. Review rights, textual editions, privacy, language,
+provenance and overlap with NCC. Record exact SHA-256 and keep the review
+and exports outside Git. No automated network retrieval.
+
+After authorized local acquisition:
+
+```sh
+python knowledge/literature_intake.py prepare /local-private/20230119_bokselskap.no.tar.gz --out /local-private/literature-review.json
+python knowledge/literature_intake.py export /local-private/20230119_bokselskap.no.tar.gz --review /local-private/literature-reviewed.json --out /local-private/literature-reviewed.jsonl
+```
+
+Prepare does not extract tar members to disk. It checks paths, member types,
+duplicates and byte limits. It reads UTF-8 TEI P5 body paragraphs and verse
+lines, excludes notes and front/back matter, and skips ambiguous editorial
+variants or oversized/short passages. Unsupported XML is recorded by error
+class, not copied into review files. This is intentionally lossy and should
+be evaluated against representative real documents before scaling. The
+metadata queue lists passage index, size and SHA-256, not the text.
+
+For each selected work, a named authorized reviewer enters title, canonical
+author_id and work_id, written language, source URL, rights, group_id, selected
+passage indices and all three explicit approval flags. Identical author IDs
+must use the same group; reviewers must resolve author aliases, editions,
+translations, shared passages, and cross-dataset overlap before freeze.
+The group is assigned by existing split_for; do not choose groups to obtain
+desired evaluation scores. Export re-derives the inventory from the archive,
+rejects partial approvals and stale hashes, and outputs only selected
+records in the existing Knowledge JSONL format. No standalone corpus or
+model training is triggered; combine with other reviewed exports in the
+existing freeze_corpus workflow, which requires held-out quiz records for a
+reviewed package. Tests use only synthetic archives and dummy source URLs.
+
+Next adapter: NDT 2.0, https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-86/
+(two 2.9 MB archives with official train/dev/test splits). Preserve these splits
+and the common document identity with NorNe; do not put official evaluation
+documents into AHA train groups. No NDT importer or actual source download yet.
