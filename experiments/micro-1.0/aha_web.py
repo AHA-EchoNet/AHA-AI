@@ -27,8 +27,15 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
         raise ValueError("Private beta requires synthetic-only read/memory pilot")
     index_cache=VerifiedIndexCache(root,corpus_id,allow_demo)
     _,mode,_=index_cache.read(root,corpus_id,allow_demo)
-    if beta_access is not None and mode!="demo":
-        raise ValueError("Private beta requires synthetic demo corpus")
+    if beta_access is not None:
+        # A demo label alone does not establish the content is fictional.
+        from tempfile import TemporaryDirectory
+        from freeze_corpus import freeze
+        fixture=Path(__file__).resolve().parents[2]/"knowledge"/"examples"/"demo.jsonl"
+        with TemporaryDirectory() as td:
+            expected=freeze([fixture],Path(td)/"fixture",demo=True)["corpus_id"]
+        if mode!="demo" or corpus_id!=expected:
+            raise ValueError("Private beta requires the bundled demo fixture")
     if insight_demo_root is not None and (mode!="demo" or not allow_demo):
         raise ValueError("Insight preview is synthetic-demo-only")
     insight_preview=load_preview(insight_demo_root) if insight_demo_root is not None else None
