@@ -165,3 +165,30 @@ class RightsRegistryTests(unittest.TestCase):
         summary,links=validate_registry([],REVISIONS,registry,today=TODAY)
         self.assertEqual(summary["population"],0)
         self.assertEqual(links,{})
+
+    def test_registered_export(self):
+        from pilot_export import export_registered
+        review=prepare(self.items)
+        accept(review[0])
+        with self.assertRaises(ValueError):
+            export_registered(self.items,REVISIONS,self.registry,review,
+                              confirm_public_content=True,today=TODAY)
+        grant(self.scope("work-a.xml"))
+        with self.assertRaises(ValueError):
+            export_registered(self.items,REVISIONS,self.registry,review,today=TODAY)
+        rows=export_registered(self.items,REVISIONS,self.registry,review,
+                               confirm_public_content=True,today=TODAY).splitlines()
+        self.assertEqual(len(rows),1)
+        self.assertEqual(json.loads(rows[0])["content"]["text"],self.items[0]["text"])
+        self.assertEqual(review[1]["decision"],"pending")
+
+    def test_expired_scope_blocks_registered_export(self):
+        from pilot_export import export_registered
+        row=self.scope("work-a.xml")
+        grant(row)
+        row["valid_until"]="2026-12-11"
+        review=prepare(self.items)
+        accept(review[0])
+        with self.assertRaises(ValueError):
+            export_registered(self.items,REVISIONS,self.registry,review,
+                              confirm_public_content=True,today=TODAY)
