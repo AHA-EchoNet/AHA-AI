@@ -37,6 +37,68 @@ PAIRS = {
 }
 
 
+def expanded_pairs():
+    cases = {name: list(items) for name, items in PAIRS.items()}
+    nouns = [("Huset", "Bilen"), ("Bordet", "Stolen"), ("Skapet", "Døren"),
+             ("Taket", "Veggen"), ("Gulvet", "Trappen"), ("Toget", "Bussen"),
+             ("Skipet", "Båten"), ("Vinduet", "Porten")]
+    adjectives = [("rødt", "rød"), ("nytt", "ny"), ("stort", "stor"), ("gammelt", "gammel")]
+    for i, (neutral, common) in enumerate(nouns):
+        for j, (a, b) in enumerate(adjectives):
+            verb = ("var", "er", "ble", "virket")[(i + j) % 4]
+            cases["grammar"].append((f"{neutral} {verb}", f"{common} {verb}", " " + a, " " + b))
+
+    names = ["Lea", "Jon", "Iris", "Eli", "Karl", "Eva", "Mona", "Ali"]
+    for i, first in enumerate(names):
+        second = names[(i + 1) % len(names)]
+        for template in (
+            "{} sendte et kort til {}. Avsenderen var",
+            "{} kom før {}. Den som kom først var",
+            "{} fekk hjelp av {}. Den som fekk hjelp var",
+            "{} lånte en sykkel av {}. Låntakeren var",
+        ):
+            cases["comprehension"].append((template.format(first, second),
+                                           template.format(second, first), " " + first, " " + second))
+        for relation, target in (("eldre", "eldst"), ("yngre", "yngst"),
+                                 ("høyere", "høyest"), ("lavere", "lavest")):
+            middle = names[(i + 3) % len(names)]
+            template = f"{{}} er {relation} enn {middle}. {middle} er {relation} enn {{}}. Hvem er {target}?"
+            cases["reasoning"].append((template.format(first, second),
+                                       template.format(second, first), " " + first, " " + second))
+    items = [item for domain in cases.values() for item in domain]
+    if len(set(items)) != 108:
+        raise ValueError("Duplicate evaluation pair")
+    return cases
+
+
+@torch.no_grad()
+def recall(model, tok):
+    """Change one early digit, keeping the entire suffix and length fixed."""
+    filler = tok.encode(" Ute var det stille. Det regnet over byen.")
+    question = tok.encode(" Hvilket siffer stod på kortet? Svar: ")
+    prefix = [BOS] + tok.encode("På kortet stod sifferet ")
+    results = {}
+    for length in (128, 1024, 4096):
+        if length > model.config["block"]:
+            continue
+        gap = length - len(prefix) - 1 - len(question)
+        if gap < 0:
+            raise ValueError("Context too short")
+        suffix = (filler * (gap // len(filler) + 1))[:gap] + question
+        wins = both = 0
+        for a, b in (("1", "7"), ("3", "8"), ("2", "5"), ("4", "9")):
+            digits = [ord(a), ord(b)]  # AHA's first 256 ids are raw bytes.
+            correct = []
+            for index, digit in enumerate(digits):
+                ids = torch.tensor([prefix + [digit] + suffix])
+                logits = model(ids)[0, -1, digits]
+                correct.append(bool(logits[index] > logits[1-index]))
+            wins += sum(correct)
+            both += all(correct)
+        results[length] = dict(correct=wins, questions=8, both=both)
+    return results
+
+
 @torch.no_grad()
 def evaluate_pairs(model, tok):
     model.eval()
@@ -49,7 +111,7 @@ def evaluate_pairs(model, tok):
         return -float(torch.nn.functional.cross_entropy(logits, ids[0, len(prefix):]))
 
     results = {}
-    for domain, pairs in PAIRS.items():
+    for domain, pairs in expanded_pairs().items():
         wins = both = 0
         for left, right, a, b in pairs:
             first = score(left, a) > score(left, b)
@@ -75,12 +137,13 @@ def pilot(folder):
 def measure(folder, root, tokenizer, preset):
     run = folder / preset
     start = time.monotonic()
-    report = train(root / "corpus", tokenizer, run, steps=50, batch_size=2,
-          allow_demo=True, preset=preset, validation_interval=10)
+    report = train(root / "corpus", tokenizer, run, steps=300, batch_size=2,
+          allow_demo=True, preset=preset, validation_interval=50)
     elapsed = time.monotonic() - start
     model, tok, _ = open_model(run / "micro-best.pt", tokenizer)
     generate(model, tok, "Hva skjer hvis lyset slukker?", count=8, temperature=0)
     results = evaluate_pairs(model, tok)
+    context = recall(model, tok)
     parameters = sum(p.numel() for p in model.parameters())
     block = PRESETS[preset]["block"]
     x = torch.randint(0, 256, (1, block + 1))
@@ -104,7 +167,7 @@ def measure(folder, root, tokenizer, preset):
                 initial_loss=report["initial_validation_loss"], train_tokens=report["tokens_processed"],
                 short_run_seconds=elapsed, full_forward_backward_seconds=full_seconds,
                 peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                norwegian=results, public_archives_used=False)
+                norwegian=results, recall=context, history=report["history"], public_archives_used=False)
 
 
 if __name__ == "__main__":
