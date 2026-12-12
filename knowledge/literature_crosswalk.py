@@ -6,6 +6,7 @@ Public stdout contains aggregate counts only; detailed metadata stays local.
 import argparse
 from collections import Counter, defaultdict
 import json
+import re
 from pathlib import Path, PurePosixPath
 import sys
 import unicodedata
@@ -47,6 +48,32 @@ def validate_catalogue(catalogue):
     return works
 
 
+def title_words(value):
+    # Ignore punctuation only; never translate spelling or strip arbitrary words.
+    return tuple(re.findall(r"\w+", key(value)))
+
+
+def title_signals(root, ns, expected):
+    """Alternative metadata hints, not an edition or work identity decision."""
+    fields = {
+        "header": f"./{ns}teiHeader/{ns}fileDesc/{ns}titleStmt/{ns}title",
+        "bibliography": f"./{ns}teiHeader/{ns}fileDesc/{ns}sourceDesc//{ns}title",
+        "front_title": f"./{ns}text/{ns}front//{ns}docTitle",
+        "front_title_part": f"./{ns}text/{ns}front//{ns}titlePart",
+    }
+    target = title_words(expected)
+    present = []
+    exact = []
+    for label, path in fields.items():
+        values = [title_words(" ".join(node.itertext())) for node in root.findall(path)]
+        if any(values):
+            present.append(label)
+        if target and target in values:
+            exact.append(label)
+    return dict(title_fields_present=present, title_fields_match=exact,
+                alternative_title_candidate=bool(exact))
+
+
 def inspect_member(data, work):
     parse_document(data)  # enforce the existing safe parser before metadata access
     xml = EXTERNAL_DTD.sub("", data.decode("utf-8-sig"), count=1)
@@ -61,7 +88,8 @@ def inspect_member(data, work):
     labels = authors | front
     rows, _ = passages(data)
     grouped = any("work_index" in row for row in rows)
-    return dict(title_exact=key(work["title"]) in titles,
+    return dict(**title_signals(root, ns, work["title"]),
+                title_exact=key(work["title"]) in titles,
                 author_exact=labels == {key(work["author"])},
                 author_metadata=author_status, language_hint=language,
                 rights_metadata=rights, grouped=grouped,
@@ -113,6 +141,10 @@ def aggregate(report):
                 exact_basename_matches=sum("archive_path" in r for r in rows),
                 title_exact=sum(r.get("title_exact", False) for r in rows),
                 author_exact=sum(r.get("author_exact", False) for r in rows),
+                title_fields_present=dict(Counter(f for r in rows for f in r.get("title_fields_present", []))),
+                title_fields_match=dict(Counter(f for r in rows for f in r.get("title_fields_match", []))),
+                alternative_title_candidates=sum(r.get("alternative_title_candidate", False) for r in rows),
+                alternative_title_and_author_candidates=sum(bool(r.get("alternative_title_candidate") and r.get("author_exact")) for r in rows),
                 language_hints=dict(Counter(r["language_hint"] for r in rows if "language_hint" in r)),
                 parser_passages=sum(r.get("parser_passages", 0) for r in rows),
                 pilot_length_candidates=sum(r.get("pilot_length_candidates", 0) for r in rows),
