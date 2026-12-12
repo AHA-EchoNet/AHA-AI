@@ -21,7 +21,7 @@ def spoken_text(node):
         yield child.tail or ""
 
 
-def meeting(data):
+def meeting(data, counter=None):
     xml = data.decode("utf-8-sig")
     if "\x00" in xml or re.search(r"<!\s*(DOCTYPE|ENTITY)\b", xml, re.I):
         raise ValueError("Unsupported declaration")
@@ -50,6 +50,11 @@ def meeting(data):
                 words = len(re.findall(r"\w+", text))
                 counts["segments"] += 1
                 languages[code] += words
+                if counter is not None:
+                    length = counter.count(text) + 2
+                    counts["segment_tokens_with_bos_eos"] += length
+                    counts["over_1024"] += length > 1024
+                    counts["over_4096"] += length > 4096
             return
         for child in node:
             visit(child, language)
@@ -58,7 +63,7 @@ def meeting(data):
     return root.get(ID), counts, languages
 
 
-def inspect(path):
+def inspect(path, counter=None):
     if path.stat().st_size > 300_000_000:
         raise ValueError("Archive size")
     with path.open("rb") as stream:
@@ -84,7 +89,7 @@ def inspect(path):
             with archive.extractfile(item) as stream:
                 data = stream.read()
             try:
-                result = meeting(data)
+                result = meeting(data, counter)
             except (ValueError, ET.ParseError, RecursionError):
                 total["blocked"] += 1
                 continue
@@ -106,7 +111,18 @@ def inspect(path):
 
 if __name__ == "__main__":
     try:
-        report = inspect(Path(sys.argv[1]))
+        import tempfile
+        from literature_context_profile import ExactCounter, assemble, fit, load
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "synthetic"
+            assemble(root)
+            model = root / "tokenizer.json"
+            fit(root / "corpus", model, vocab_size=512, allow_demo=True)
+            tok, meta = load(model)
+            if meta["mode"] != "demo":
+                raise ValueError("Synthetic tokenizer required")
+            report = inspect(Path(sys.argv[1]), ExactCounter(tok))
+            report["tokenizer_sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
     except Exception as error:
         sys.exit("Inspection failed: " + type(error).__name__)
     print("AHA_PARLAMINT " + json.dumps(report, sort_keys=True))
