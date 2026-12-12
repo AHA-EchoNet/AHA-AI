@@ -79,6 +79,7 @@ $("ask").addEventListener("submit",async event=>{
   const scope=topic.value.trim();
   if(!ready||busy||memoryBusy||insightBusy||!text) return;
   busy=true;send.disabled=true;$("clear").disabled=true;
+  clearContextButtons();
   const turn=node("article",undefined,"turn"), reply=node("div",undefined,"response");
   turn.append(node("p",text+(scope?"\nEmne: "+scope:""),"user"),reply);
   reply.append(node("p","Søker i kildene …"));
@@ -104,7 +105,11 @@ async function memoryRequest(data){
   if(!response.ok)throw Error(result.error||"Kunne ikke behandle forespørselen.");
   return result;
 }
+function clearContextButtons(){
+  for(const controls of conversation.querySelectorAll(".memory-followup-actions"))controls.remove();
+}
 function purgeMemoryTurns(){
+  clearContextButtons();
   for(const turn of conversation.querySelectorAll(".memory-turn,.memory-suggestion"))turn.remove();
 }
 function resetMemory(){
@@ -190,20 +195,22 @@ for(const button of document.querySelectorAll("[data-memory]")){
 }
 
 
-async function askMemory(when,selectedSubject=null,selectedField=null){
+async function askMemory(when,selectedSubject=null,selectedField=null,followup=null){
   if(!ready||busy||memoryBusy||insightBusy||!memorySession)return;
   const subject=selectedSubject??$("memory-subject").value.trim(),field=selectedField??$("memory-field").value.trim();
+  clearContextButtons();
   if(!subject||!field){memoryResult.textContent="Velg emne og egenskap først.";return;}
   memoryBusy=true;busy=true;send.disabled=true;$("clear").disabled=true;
   const turn=node("article",undefined,"turn memory-turn"),reply=node("div",undefined,"response");
-  turn.append(node("p","Hukommelsesspørsmål · "+subject+" · "+field+
-    (when==="current"?" · gjeldende":" · opprinnelig"),"user"),reply);
+  turn.append(node("p",followup?.question??("Hukommelsesspørsmål · "+subject+" · "+field+
+    (when==="current"?" · gjeldende":" · opprinnelig")),"user"),reply);
   reply.append(node("p","Henter registrert opplysning …"));
   conversation.append(turn);
   try{
     const response=await fetch("/api/ask",{method:"POST",cache:"no-store",
       headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
-      body:JSON.stringify({memory_query:{session:memorySession,subject,field,when}})});
+      body:JSON.stringify(followup?{memory_followup:{session:memorySession,...followup}}:
+        {memory_query:{session:memorySession,subject,field,when}})});
     const result=await response.json();
     if(!response.ok)throw Error(result.error||"Kunne ikke hente hukommelsen.");
     if(result.status==="memory_session_missing"){
@@ -215,6 +222,15 @@ async function askMemory(when,selectedSubject=null,selectedField=null){
         node("p",result.memory.source_excerpt,"memory-quote"),
         node("p","Registrering "+result.memory.turn+
           (result.memory.superseded?" · erstattet":" · gjeldende"),"footnote"));
+      if(typeof result.context_anchor==="string"){
+        const controls=node("div",undefined,"actions memory-followup-actions");
+        for(const [next,label] of [["current","Hva er det nå?"],["original","Hva var det opprinnelig?"]]){
+          const button=node("button",label);button.type="button";
+          button.addEventListener("click",()=>askMemory(next,result.memory.subject,result.memory.field,
+              {anchor:result.context_anchor,question:label}));controls.append(button);
+        }
+        reply.append(controls);
+      }
     }
     reply.append(node("p",result.message));
     turn.scrollIntoView({block:"nearest"});
