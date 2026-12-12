@@ -55,8 +55,8 @@ jobs:
         env:
           NODE_EXTRA_CA_CERTS: /tmp/aha-beta-tls/ca.crt
           NO_PROXY: aha-beta.test,127.0.0.1,localhost
-          no_proxy: aha-beta.test,127.0.0.1,localhost
         run: |
+          export no_proxy="$NO_PROXY"
           python experiments/micro-1.0/private_beta_browser_fixture.py /tmp/aha-beta-tls/server.crt /tmp/aha-beta-tls/server.key &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
