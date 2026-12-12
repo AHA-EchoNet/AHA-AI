@@ -6,17 +6,17 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1220px;background:#102926;color:#f6f2df;font:17px/1.5 system-ui}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}strong{letter-spacing:.12em;color:#bbedb9;margin-right:auto}h1{font:normal clamp(36px,5vw,68px) Georgia;margin:30px 0 12px}button,select,input,textarea,.open{font:inherit;border:1px solid #70918b;border-radius:8px;color:inherit;background:#193934;padding:10px;min-height:46px}button,.open{cursor:pointer}button:hover,.open:hover{border-color:white}.yes,.open{background:#baebba;color:#10302b}progress{width:100%;accent-color:#baebba}section{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;margin:22px 0}article{background:#faf4e4;color:#15322c;border-radius:12px;padding:clamp(20px,3vw,46px);overflow-wrap:anywhere}blockquote{white-space:pre-wrap;font:26px/1.55 Georgia;margin:30px 0}small{display:block;font-size:15px}#flags{color:#8b3717;font-weight:bold}label{display:block;margin:6px 0}input:not([type=checkbox]),textarea{width:100%}input[type=checkbox]{vertical-align:middle;width:23px;min-height:23px;accent-color:#bae8b7;margin-right:10px}#notice{color:#ffda93}nav{margin-top:15px}#counter{margin-right:auto}button:disabled{opacity:.55} @media(max-width:760px){section{grid-template-columns:1fr}blockquote{font-size:22px}}
 </style>
-<header><strong>AHA / AKADEMIET</strong><button id="demo">Prøv med øvingstekster</button><button id="open" class="open">Åpne vurderingsfil</button><input type="file" hidden id="file" accept=".json"><button id="save" disabled>Last ned kopi</button></header>
+<header><strong>AHA / AKADEMIET</strong><button id="demo">Prøv med øvingstekster</button><button id="open" class="open">Åpne vurderingsfil</button><input type="file" hidden id="file" accept=".json"><button id="openIndex" disabled>Åpne kvalitetsindeks</button><input type="file" hidden id="indexFile" accept=".json"><button id="save" disabled>Last ned kopi</button></header>
 <h1>Tekstgjennomgang</h1>
-<div>Åpne en privat JSON-fil fra pilot_triage.py eller fortsett med en lagret kopi. Alt behandles i nettleseren.</div>
+<div>Åpne en privat JSON-fil fra pilot_priority.py eller fortsett med en lagret kopi. Alt behandles i nettleseren.</div>
 <small>Last ned før du lukker siden. Kopien inneholder originaltekstene og må oppbevares privat utenfor Git.</small>
-<details><summary>Slik lager og kontrollerer du en privat vurderingsfil</summary><p>Kjør fra prosjektmappen med arkivene speech, literature og municipal i ARKIV. Bytt ut PRIVAT med en eksisterende privat mappe utenfor Git. Bruk nye filnavn hver gang.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_triage.py ARKIV --private-review PRIVAT/kø.json</code><p>Åpne køen her. Last ned vurderingene og lagre kopien som vurdert.json i den private mappen.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_decisions.py ARKIV PRIVAT/vurdert.json --out PRIVAT/kontroll.json</code><p>Opprett først et privat rettighetsregister:</p><code style="overflow-wrap:anywhere">python knowledge/pilot_rights_registry.py prepare ARKIV --private-register PRIVAT/rettigheter.json</code><p>Dokumenter hver tillatelse og bruk samme rettighetsgrunnlag i vurderingen. Verifiser registeret før eksport.</p><p>Bruk bare følgende kommando dersom alle godkjente tekster også er klarert for offentlig bruk. Filen inkluderer navn på vurderer og rettighetsgrunnlag. Hold den privat.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_export.py ARKIV PRIVAT/vurdert.json --rights-register PRIVAT/rettigheter.json --out PRIVAT/pilot.jsonl --confirm-public-content</code></details>
+<details><summary>Slik lager og kontrollerer du en privat vurderingsfil</summary><p>Kjør fra prosjektmappen med arkivene speech, literature og municipal i ARKIV. Bytt ut PRIVAT med en eksisterende privat mappe utenfor Git. Bruk nye filnavn hver gang.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_priority.py ARKIV --private-review PRIVAT/kø.json --private-index PRIVAT/indeks.json</code><p>Åpne køen og deretter kvalitetsindeksen her. Begge filer er private. Last ned vurderingene og lagre kopien som vurdert.json i den private mappen.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_decisions.py ARKIV PRIVAT/vurdert.json --out PRIVAT/kontroll.json</code><p>Opprett først et privat rettighetsregister:</p><code style="overflow-wrap:anywhere">python knowledge/pilot_rights_registry.py prepare ARKIV --private-register PRIVAT/rettigheter.json</code><p>Dokumenter hver tillatelse og bruk samme rettighetsgrunnlag i vurderingen. Verifiser registeret før eksport.</p><p>Bruk bare følgende kommando dersom alle godkjente tekster også er klarert for offentlig bruk. Filen inkluderer navn på vurderer og rettighetsgrunnlag. Hold den privat.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_export.py ARKIV PRIVAT/vurdert.json --rights-register PRIVAT/rettigheter.json --out PRIVAT/pilot.jsonl --confirm-public-content</code></details>
 <p id="notice" role="status"></p>
 <main hidden id="desk">
 <div id="stats"></div><progress id="bar"></progress>
-<small id="summary"></small><nav><select id="filter" aria-label="Vis tekster"><option value="all">Alle tekster</option><option value="priority">Prioriterte uavklarte</option><option value="pending">Uavklart</option><option value="flags">Med varsel</option><option value="accept">Godkjent</option><option value="reject">Avvist</option></select><span id="counter"></span><button id="prev">← Forrige</button><button id="next">Neste →</button></nav>
+<small id="summary"></small><nav><select id="filter" aria-label="Vis tekster"><option value="all">Alle tekster</option><option value="planned">Planlagt utvalg</option><option value="priority">Prioriterte uavklarte</option><option value="pending">Uavklart</option><option value="flags">Med varsel</option><option value="accept">Godkjent</option><option value="reject">Avvist</option></select><select id="sourceFilter" aria-label="Kilde"><option value="all">Alle kilder</option><option value="literature">Litteratur</option><option value="municipal">Kommunale dokumenter</option><option value="speech">Tale</option></select><select id="splitFilter" aria-label="Datasett"><option value="all">Begge datasett</option><option value="train">Trening</option><option value="validation">Validering</option></select><span id="counter"></span><button id="prev">← Forrige</button><button id="next">Neste →</button></nav>
 <section id="pair">
-<article><b id="source"></b><small id="meta"></small><p id="flags"></p><blockquote id="passage"></blockquote><small id="locationInfo"></small></article>
+<article><b id="source"></b><small id="meta"></small><p id="flags"></p><blockquote id="passage"></blockquote><small id="locationInfo"></small><p id="indexInfo"></p><small id="profileInfo"></small></article>
 <div><b id="status"></b>
 <label>Vurdert av<input id="reviewer"></label>
 <label>Rettighetsgrunnlag<input id="rights_basis"></label>
@@ -29,7 +29,7 @@
 <script>
 'use strict'
 const $=id=>document.getElementById(id), labels={quality:'Tekstkvalitet kontrollert',privacy:'Personvern kontrollert',rights:'Rettigheter kontrollert',bokmal:'Bokmål bekreftet'}, choices={pending:'Uavklart',accept:'Godkjent',reject:'Avvist'}, fields=['reviewer','rights_basis','reason']
-let rows=[], current, dirty=false
+let rows=[], current, dirty=false, reviewIndex=null
 function audit(data){
  const results=new Map(), seen=new Map()
  for(const r of data){
@@ -66,6 +66,21 @@ function priority(r){
  if(r.item.flags.length||notes.some(n=>n!=='Bokmål må avklares'))return 2
  return notes.length?1:0
 }
+function bindIndex(data,index){
+ if(!index||index.format!=='aha-pilot-review-index-v1'||index.advisory_only!==true||index.training_approved!==0||!Array.isArray(index.rows)||!Array.isArray(index.priority_ids)||index.rows.length!==data.length)throw Error('Ugyldig indeks')
+ const byId=new Map(index.rows.map(r=>[r.sha256,r])), priorityIds=new Set(index.priority_ids)
+ if(byId.size!==data.length||priorityIds.size!==index.priority_ids.length||[...priorityIds].some(id=>!byId.has(id)))throw Error('Ugyldige identiteter')
+ for(const r of data){
+  const i=r.item, x=byId.get(i.sha256)
+  if(!x||x.source!==i.source||x.split!==i.split||x.group!==i.group||JSON.stringify(x.locator)!==JSON.stringify(i.locator)||!['green','yellow','red'].includes(x.level)||!Array.isArray(x.reasons)||!x.reasons.every(v=>typeof v==='string')||!Array.isArray(x.language?.review_prompts)||!Array.isArray(x.content?.topic_candidates)||!Array.isArray(x.content?.genre_signals)||!x.language?.metrics||!x.content?.complexity)throw Error('Indeks samsvarer ikke med kø')
+ }
+ return {byId,priorityIds}
+}
+function filteredRows(data,f,source,split,index){
+ return data.filter(r=>(source==='all'||r.item.source===source)&&(split==='all'||r.item.split===split)&&
+ (f==='all'||r.decision===f||(f==='flags'&&priority(r)>0)||(f==='priority'&&r.decision==='pending'&&priority(r)>0)||
+ (f==='planned'&&index&&index.priorityIds.has(r.item.sha256))))
+}
 function message(r,d){
  if(d==='pending')return ''
  if(!r.reviewer.trim())return 'Oppgi hvem som har vurdert teksten.'
@@ -94,11 +109,12 @@ function stats(){
  let n=d=>rows.filter(r=>r.decision===d).length,done=rows.length-n('pending')
  $('stats').textContent=done+' av '+rows.length+' vurdert · '+n('accept')+' godkjent · '+n('reject')+' avvist'
  $('bar').max=rows.length;$('bar').value=done
+ if(reviewIndex){const planned=rows.filter(r=>reviewIndex.priorityIds.has(r.item.sha256));$('stats').textContent+=' · Planlagt utvalg '+planned.filter(r=>r.decision!=='pending').length+'/'+planned.length+' vurdert'}
 }
 function view(){
  let f=$('filter').value
- if(f==='priority')return rows.filter(r=>r.decision==='pending'&&priority(r)>0).sort((a,b)=>priority(b)-priority(a))
- return rows.filter(r=>f==='all'||r.decision===f||(f==='flags'&&priority(r)>0))
+ let data=filteredRows(rows,f,$('sourceFilter').value,$('splitFilter').value,reviewIndex)
+ return f==='priority'?data.sort((a,b)=>priority(b)-priority(a)):data
 }
 function show(r){
  let list=view()
@@ -113,6 +129,9 @@ function show(r){
  $('passage').textContent=i.text
  $('locationInfo').textContent='Kildeplassering · '+JSON.stringify(i.locator)
  $('flags').textContent=i.flags.map(f=>({repetition:'Gjentakelse',open_ending:'Mulig avbrutt tekst',possible_contact_or_identifier:'Mulig kontaktinfo eller ID',possible_personal_detail:'Mulig personopplysning'})[f]||f).concat(findings.get(current)).join(' · ')
+ const profile=reviewIndex?.byId.get(i.sha256)
+ $('indexInfo').textContent=profile?((reviewIndex.priorityIds.has(i.sha256)?'Planlagt utvalg · ':'')+'Maskinelt risikonivå: '+({green:'grønt',yellow:'gult',red:'rødt'})[profile.level]+' · '+profile.reasons.join(', ')):'Ingen kvalitetsindeks åpnet'
+ $('profileInfo').textContent=profile?'Språksignaler: '+(profile.language.review_prompts.join(', ')||'ingen')+' · Emnesignaler: '+(profile.content.topic_candidates.join(', ')||'ingen')+' · Sjangertrekk: '+(profile.content.genre_signals.join(', ')||'ingen')+' · Ord: '+profile.language.metrics.word_count+' · Kun veiledende.':''
  $('status').textContent=choices[current.decision];$('error').textContent=''
  for(let id of fields)$(id).value=current[id]
  for(let id in labels)$(id).checked=current.checks[id]
@@ -121,7 +140,7 @@ function move(step){
  const a=view(),idx=a.indexOf(current)
  show(a.length?a[(Math.max(-1,idx)+step+a.length)%a.length]:undefined)
 }
-$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('filter').onchange=()=>show()
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('filter').onchange=$('sourceFilter').onchange=$('splitFilter').onchange=()=>show()
 for(let d in choices)$(d).onclick=()=>{
  let msg=message(current,d)
  if(d==='accept'&&findings.get(current).length&&!current.reason.trim()&&!msg)msg='Begrunn godkjenning av tekst med lokalt varsel.'
@@ -151,10 +170,21 @@ $('file').onchange=async e=>{
  if(!['speech','municipal','literature'].includes(i.source)||!['train','validation'].includes(i.split)||typeof i.text!=='string'||!Array.isArray(i.flags)||!i.flags.every(f=>typeof f==='string')||!/^[a-f0-9]{64}$/.test(i.sha256)||!Object.keys(choices).includes(r.decision)||fields.some(k=>typeof r[k]!=='string')||Object.keys(labels).some(k=>typeof r.checks[k]!=='boolean')||message(r,r.decision))throw Error()
  }
  if(dirty&&!confirm('Forkaste ulagrede endringer?'))return
- findings=audit(data);rows=data;dirty=false;$('desk').hidden=false;$('save').disabled=false;$('filter').value='all'
+ findings=audit(data);rows=data;reviewIndex=null;dirty=false;$('desk').hidden=false;$('save').disabled=false;$('openIndex').disabled=false;$('filter').value=$('sourceFilter').value=$('splitFilter').value='all'
  $('notice').textContent='Fil åpnet lokalt. Kildekontroll gjenstår.'
  show(rows.find(r=>r.decision==='pending'))
  }catch{$('notice').textContent='Kunne ikke åpne filen. Kontroller JSON-format og vurderinger.'}
+}
+$('openIndex').onclick=()=>$('indexFile').click()
+$('indexFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file)return
+ try{
+  const index=JSON.parse(await file.text())
+  reviewIndex=bindIndex(rows,index)
+  $('notice').textContent='Kvalitetsindeks åpnet lokalt. Ingen vurdering eller godkjenning er endret.'
+  $('filter').value='planned';show()
+ }catch{$('notice').textContent='Indeksen samsvarer ikke med den åpne vurderingsfilen.'}
 }
 $('save').onclick=()=>{
  let a=document.createElement('a')
