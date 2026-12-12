@@ -47,6 +47,29 @@ class LiteraturePriorityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             prioritize(rows + [rows[0]], {"book.xml"})
 
+    def test_validation_reserve_never_changes_split_or_train_selection(self):
+        rows = [item(g, i) for g in groups("train", 6) for i in range(10)]
+        rows += [item(g, i, path="unmatched.xml") for g in groups("validation", 3) for i in range(5)]
+        rows.append(item(groups("train", 1)[0], 100, path="unmatched.xml"))
+        before, _ = prioritize(rows, {"book.xml"})
+        chosen, ordered = prioritize(rows, {"book.xml"}, validation_reserve=True)
+        self.assertEqual([r for r in chosen if r["split"] == "train"], before)
+        self.assertEqual(sum(r["split"] == "validation" for r in chosen), 8)
+        self.assertEqual(len({r["group"] for r in chosen if r["split"] == "validation"}), 3)
+        self.assertEqual(summary(rows, chosen, {"book.xml"}, "fixture")["validation_reserve_records"], 8)
+        self.assertCountEqual([r["sha256"] for r in rows], [r["sha256"] for r in ordered])
+        self.assertEqual(len(reconcile(rows, prepare(ordered))["decisions"]), len(rows))
+
+    def test_reserve_shares_author_cap_and_excludes_red(self):
+        group = groups("validation", 1)[0]
+        rows = [item(group, i) for i in range(7)]
+        rows += [item(group, i, path="reserve.xml") for i in range(7, 15)]
+        rows.append(item(groups("validation", 2)[1], 16, path="reserve.xml",
+                         text="Jeg heter Eksempel og dette er en fiktiv personopplysning."))
+        chosen, _ = prioritize(rows, {"book.xml"}, validation_reserve=True)
+        self.assertEqual(len(chosen), 8)
+        self.assertEqual(sum(r["locator"][0] == "reserve.xml" for r in chosen), 1)
+
     def test_eligibility_requires_title_author_and_ungrouped_work(self):
         row = dict(archive_path="ok.xml", alternative_title_candidate=True,
                    author_exact=True, grouped=False, parser_passages=12)
