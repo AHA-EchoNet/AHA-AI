@@ -15,10 +15,13 @@
         "nn"
       ],
       "version": "2.0",
-      "notes": "Preserve official train/validation/test and verify document overlap before combining with NorNe.",
+      "notes": "Preserve official train/validation/test and verify document overlap before combining with NorNe. Official licence excludes original third-party content; no raw text or lexical sequence export. Annotation-only aggregate profiling requires local verified input.",
       "content_sha256": null,
       "training_approved": false,
-      "download_approved": false
+      "download_approved": false,
+      "license_scope": "linguistic annotations only; original third-party texts not covered",
+      "license_url": "https://www.nb.no/sbfil/trebank/license_ndt.txt",
+      "text_import_status": "blocked_pending_separate_rights_review"
     },
     {
       "id": "norne",
@@ -31,10 +34,13 @@
         "nn"
       ],
       "version": "catalogue resource 49",
-      "notes": "Approximately 300000 words per written standard; shares NDT text. Review privacy; no test-text reuse.",
+      "notes": "Approximately 300000 words per written standard; shares NDT text. Review privacy; no test-text reuse. Official licence excludes original third-party content; no raw text or lexical sequence export. Annotation-only aggregate profiling requires local verified input.",
       "content_sha256": null,
       "training_approved": false,
-      "download_approved": false
+      "download_approved": false,
+      "license_scope": "linguistic annotations only; original third-party texts not covered",
+      "license_url": "https://www.nb.no/sbfil/dok/LICENSE_NDT.txt",
+      "text_import_status": "blocked_pending_separate_rights_review"
     },
     {
       "id": "ordbank-nb",
@@ -49,7 +55,9 @@
       "notes": "154824 lemmas reported for this snapshot; check actual archive, attribution and version. Not a free-text corpus.",
       "content_sha256": null,
       "training_approved": false,
-      "download_approved": false
+      "download_approved": false,
+      "license_scope": "catalogue statement; verify exact artifact and applicable work-level rights",
+      "text_import_status": "pending_review"
     },
     {
       "id": "bokselskap-2023",
@@ -64,7 +72,9 @@
       "notes": "Approximately 380 works; check individual work rights and TEI structure; group by work/author; screen overlap with NCC.",
       "content_sha256": null,
       "training_approved": false,
-      "download_approved": false
+      "download_approved": false,
+      "license_scope": "catalogue statement; verify exact artifact and applicable work-level rights",
+      "text_import_status": "pending_review"
     }
   ]
 }
