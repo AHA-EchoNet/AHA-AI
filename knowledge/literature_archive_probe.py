@@ -7,6 +7,8 @@ A successful probe is neither rights approval nor semantic quality verification.
 import argparse
 import json
 import sys
+import re
+from literature_intake import passages
 import xml.etree.ElementTree as ET
 from literature_intake import DECLARATION, EXTERNAL_DTD, TEI
 from collections import Counter
@@ -48,15 +50,122 @@ def rejection_detail(data, reason):
     return "missing_body" if root.find(ns + "text") is not None else "missing_text"
 
 
+
+def metadata(data):
+    # Only called for documents already admitted by parse_document.
+    xml = EXTERNAL_DTD.sub("", data.decode("utf-8-sig"), count=1)
+    if DECLARATION.search(xml):
+        raise ValueError("Unexpected declaration")
+    root = ET.fromstring(xml)
+    ns = TEI if root.tag == TEI + "TEI" else ""
+    header = root.find(ns + "teiHeader")
+    authors = set()
+    languages = set()
+    if header is not None:
+        for node in header.findall(f"./{ns}fileDesc/{ns}titleStmt/{ns}author"):
+            name = " ".join(" ".join(node.itertext()).casefold().split())
+            if name:
+                authors.add(name)
+        for node in header.findall(f".//{ns}langUsage/{ns}language"):
+            languages.add(node.get("ident", ""))
+    for node in [root, *root.findall(ns + "text")]:
+        languages.add(node.get("{http://www.w3.org/XML/1998/namespace}lang", ""))
+    aliases = {"nb": "nb", "nob": "nb", "nn": "nn", "nno": "nn",
+               "no": "no", "nor": "no", "da": "da", "dan": "da"}
+    codes = {aliases.get(value.lower().split("-")[0], "other")
+             for value in languages if value.strip()}
+    language = "multiple" if len(codes) > 1 else next(iter(codes), "missing")
+    availability = root.findall(f"./{ns}teiHeader/{ns}fileDesc/{ns}publicationStmt/{ns}availability")
+    rights = "missing"
+    if availability:
+        rights = "licence" if any(a.find(".//" + ns + "licence") is not None for a in availability) else "availability_only"
+    return authors, language, rights
+
+
+def quality_profile(raw, works):
+    expected = {work["path"]: work for work in works}
+    rights_fields = Counter()
+    language_words = Counter()
+    author_words = Counter()
+    author_coverage = Counter()
+    unit_words = Counter()
+    spelling = Counter()
+    first_seen = {}
+    owners = {}
+    parent = {}
+    normalized_repeats = cross_document = grouped = 0
+
+    def component(path):
+        while parent[path] != path:
+            parent[path] = parent[parent[path]]
+            path = parent[path]
+        return path
+
+    for path, data in xml_members(raw):
+        if path not in expected:
+            continue
+        parent[path] = path
+        authors, language, rights = metadata(data)
+        rights_fields[rights] += 1
+        for name in authors:
+            parent[component(path)] = component(owners.setdefault(name, path))
+        rows, _ = passages(data)
+        work = expected.pop(path)
+        if [row["sha256"] for row in rows] != [p["sha256"] for p in work["passages"]]:
+            raise ValueError("Passage inventory mismatch")
+        grouped += int("work_index" in rows[0])
+        words = sum(row["word_count"] for row in rows)
+        language_words[language] += words
+        if len(authors) == 1:
+            author_words[next(iter(authors))] += words
+            author_coverage["single"] += 1
+        else:
+            author_coverage["multiple" if authors else "missing"] += 1
+        for row in rows:
+            unit_words[path, row.get("work_index", 1)] += row["word_count"]
+            tokens = re.findall(r"\w+", row["text"].casefold())
+            spelling.update(t for t in tokens if t in {"ikke", "ikkje", "jeg", "eg", "mig", "meg", "ogsaa", "også"})
+            if not tokens:
+                continue
+            key = digest(" ".join(tokens).encode())
+            if key in first_seen:
+                normalized_repeats += 1
+                previous = first_seen[key]
+                if previous != path and len(tokens) >= 20:
+                    cross_document += 1
+                    parent[component(path)] = component(previous)
+            else:
+                first_seen[key] = path
+    if expected:
+        raise ValueError("Incomplete quality profile")
+    groups = Counter(component(path) for path in parent)
+    return {"rights_fields_documents": dict(rights_fields),
+            "declared_language_words": dict(language_words),
+            "author_fields_documents": dict(author_coverage),
+            "distinct_author_labels": len(owners),
+            "top_10_single_author_words": sum(n for _, n in author_words.most_common(10)),
+            "grouped_documents": grouped, "text_units_with_passages": len(unit_words),
+            "largest_unit_words": max(unit_words.values(), default=0),
+            "spelling_counts": dict(spelling),
+            "normalized_repeated_passages": normalized_repeats,
+            "long_repeats_outside_first_document": cross_document,
+            "provisional_split_groups": len(groups),
+            "largest_split_group_documents": max(groups.values(), default=0)}
+
 def report(raw):
     # Diagnose parser admission independently of passage extraction.
     schema=Counter()
     details = Counter()
+    declarations = Counter()
     for _,data in xml_members(raw):
         try:
             _,removed,layout=parse_document(data)
             schema[layout+("_external_dtd_removed" if removed else "_no_dtd")]+=1
         except LiteratureSchemaError as exc:
+            if exc.code == "unsafe_or_unsupported_dtd":
+                for match in DECLARATION.finditer(data.decode("utf-8-sig")):
+                    label = "entity" if match.group().upper().endswith("ENTITY") else "doctype"
+                    declarations[label] += 1
             schema[exc.code]+=1
             details[rejection_detail(data, exc.code)] += 1
     queue=review_queue(raw)
@@ -87,6 +196,8 @@ def report(raw):
             "eligible_xml_documents":len(works),"blocked_xml_documents":len(blocks),
             "blocked_by_reason":dict(sorted(Counter(b["reason"] for b in blocks).items())),
             "eligible_passages":total,"characters":characters,"word_count":words,
+            "quality":quality_profile(raw, works),
+            "blocked_declaration_markers":dict(declarations),
             "rejection_details":dict(sorted(details.items())),
             "schema_diagnostics":dict(sorted(schema.items())),
             "xml_documents":sum(schema.values()),
