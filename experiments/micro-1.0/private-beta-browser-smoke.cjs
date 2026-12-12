@@ -17,9 +17,16 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
       httpCredentials:{username:"aha-beta",password:"b".repeat(64),origin:base}});
    try{
     const external=[],errors=[];
-    await ctx.route("**/*",route=>{
-     if(new URL(route.request().url()).origin!==base){external.push(true);return route.abort();}
-     return route.continue();
+    // Observe the real network flow without Playwright interception:
+    // WebKit authentication challenges must be handled by the browser.
+    ctx.on("request",request=>{
+     if(new URL(request.url()).origin!==base)external.push(true);
+    });
+    const statuses=[];
+    ctx.on("response",response=>{
+     const u=new URL(response.url());
+     if(u.origin===base&&["/","/app.js","/style.css","/api/info","/api/ask","/api/memory"].includes(u.pathname))
+       statuses.push([u.pathname,response.status()]);
     });
     const page=await ctx.newPage();
     page.on("pageerror",e=>errors.push(e.name));
@@ -34,8 +41,15 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
      await click("#send");
      await page.waitForFunction(()=>!document.querySelector("#send").disabled);
     };
-    await page.goto(base);
-    await wait("#mode","Privat beta");
+    try{
+     const navigation=await page.goto(base);
+     assert.equal(navigation.status(),200);
+     await wait("#mode","Privat beta");
+    }catch(error){
+     console.error("AHA_BETA_STARTUP "+JSON.stringify({engine,width,height,statuses,
+       mode:await $("#mode").count()?await $("#mode").textContent():null,errors}));
+     throw error;
+    }
     assert.ok(await page.evaluate(()=>window.isSecureContext));
     assert.equal(await $("#draft-option").isVisible(),false);
     assert.equal(await $('[data-workspace="reading"]').isVisible(),false);
