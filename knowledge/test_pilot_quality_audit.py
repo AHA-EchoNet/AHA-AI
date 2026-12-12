@@ -114,7 +114,7 @@ class QualityAuditTests(unittest.TestCase):
         before = copy.deepcopy(data)
         bundle = audit_bundle(data)
         self.assertEqual(data, before)
-        self.assertEqual(bundle["summary"]["version"], "4.1")
+        self.assertEqual(bundle["summary"]["version"], "4.2")
         self.assertEqual(bundle["summary"]["language_profile"]["registers"],
                          {"literary": 1, "spoken": 1})
         self.assertIn("historical_spelling_context",
@@ -130,3 +130,18 @@ class QualityAuditTests(unittest.TestCase):
         self.assertEqual(bundle["summary"]["total"], 0)
         self.assertEqual(bundle["rows"], [])
         self.assertEqual(bundle["summary"]["language_profile"]["registers"], {})
+
+    def test_integrated_content_bundle(self):
+        from pilot_quality_audit import audit_bundle
+        data = [item("Skog og fjell er en del av vår natur."),
+                item("Skole og elever. Skog og fjell.", source="speech")]
+        before = copy.deepcopy(data)
+        bundle = audit_bundle(data)
+        self.assertEqual(data, before)
+        self.assertEqual(bundle["summary"]["content_profile"]["total"], 2)
+        self.assertEqual(bundle["rows"][0]["content_profile"]["primary_topic"],
+                         "nature_environment")
+        self.assertEqual(bundle["rows"][1]["content_profile"]["topic_status"],
+                         "ambiguous")
+        self.assertFalse(bundle["rows"][0]["training_approved"])
+        self.assertNotIn("Skog og fjell", json.dumps(bundle))
