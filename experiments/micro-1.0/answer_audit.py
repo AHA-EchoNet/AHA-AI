@@ -1,0 +1,59 @@
+"""Check source provenance and response boundaries, not factual truth."""
+from knowledge import citations
+from role_auto import answer_unmarked
+
+STATUSES = {"grounded_answer","sources_found","no_relevant_source",
+            "ambiguous","needs_review","not_in_source"}
+
+
+def audit(result, rows, question, corpus_id, mode):
+    if (result.get("question") != question or result.get("corpus_id") != corpus_id
+            or result.get("corpus_mode") != mode or result.get("status") not in STATUSES):
+        raise ValueError("Response context mismatch")
+    by_id = {r["id"]:r for r in rows}
+    evidence = result["evidence"]
+    status = result["status"]
+    if not isinstance(evidence,list) or len(evidence)>10:
+        raise ValueError("Invalid evidence count")
+    seen = set()
+    for hit in evidence:
+        key = hit["record_id"]
+        row = by_id.get(key)
+        if row is None or key in seen:
+            raise ValueError("Unknown or duplicate source")
+        seen.add(key)
+        expected = [{"url":e["source"]["url"],"revision":e["source"]["revision"],
+                     **({"origin":e["origin"]} if "origin" in e else {})}
+                    for e in citations(row)]
+        if (hit["title"] != row["title"] or hit["kind"] != row["kind"]
+                or hit["citations"] != expected or not expected):
+            raise ValueError("Source provenance mismatch")
+        quote = hit["quote"]
+        if not isinstance(quote,str) or not quote.strip() or quote not in row["text"]:
+            raise ValueError("Source excerpt mismatch")
+        if status == "sources_found" and quote != row["text"]:
+            raise ValueError("Retrieval excerpt changed")
+    if status == "grounded_answer":
+        if len(evidence)!=1 or "experimental_generation" in result:
+            raise ValueError("Grounded answer requires one source and no draft")
+        hit = evidence[0]
+        replay = answer_unmarked(by_id[hit["record_id"]]["text"],question)
+        if (replay["status"]!="answered" or replay["answer"]!=result["answer"]
+                or replay["quote"]!=hit["quote"]):
+            raise ValueError("Answer extraction mismatch")
+        kind = "source_extraction"
+    else:
+        if result["answer"] is not None or bool(evidence)!=(status=="sources_found"):
+            raise ValueError("Unsupported answer or evidence")
+        kind = "source_candidates" if evidence else "abstention"
+    if "experimental_generation" in result:
+        draft = result["experimental_generation"]
+        if status!="sources_found" or draft["status"] not in ("unverified","context_too_long"):
+            raise ValueError("Invalid draft separation")
+        if draft["status"]=="unverified" and (not isinstance(draft.get("text"),str)
+                or type(draft.get("valid_utf8")) is not bool):
+            raise ValueError("Invalid draft content")
+    return dict(format="aha-answer-audit-v1",kind=kind,source_count=len(evidence),
+                source_binding_checked=True,extraction_replayed=status=="grounded_answer",
+                factual_truth_verified=False,model_draft_verified=False,
+                synthetic_demo=mode=="demo")
