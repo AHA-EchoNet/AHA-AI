@@ -1,6 +1,6 @@
 {
   "repository": "EchoNetAHA/AHA-EchoNet",
-  "commit": "9e1fa4e969e29e95d2437903e601d31e364be419",
+  "commit": "bc0adea6350a66d89bdebced744af5e3a8c780df",
   "files": {
     "js/ahaDialecticalComparison.js": "735bb9f88d40b11ee6786624dd5bd0ce4026e5c7",
     "js/ahaDialecticalReview.js": "f486f2fd3646f71db75cc21c732f5e778be6c7aa",
@@ -15,6 +15,7 @@
     "js/ahaDialecticalLocalPilot.js": "77ecce86ea77ba8af0bf3a127475452856b65400",
     "js/ahaDialecticalReflectionSession.js": "5f0c395d686affdaa40ff78c7ab675b987a555b1",
     "js/ahaDialecticalWatch.js": "ceda8b6f6a249876af38a594fc8670fbf2c857b6",
-    "server/fixtures/aha-dialectical-sequence-v1.json": "d35b7a9c03d30226404a81194040fdb4f18620c8"
+    "server/fixtures/aha-dialectical-sequence-v1.json": "d35b7a9c03d30226404a81194040fdb4f18620c8",
+    "experiments/dialectical-qwen3-reference/staged-sequence.mjs": "d36d3743880550644527eaf5a029bbbdc9bcf4cd"
   }
 }
