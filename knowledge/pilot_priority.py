@@ -16,7 +16,7 @@ from pilot_rights_registry import load_pilot, archive_revisions
 
 def build(items, paths, speech_metadata):
     items = list(items)
-    lit, _ = literary(items, paths, validation_reserve=True)
+    lit, _ = literary(items, paths, validation_reserve=True, training_reserve=True)
     mun, _, warnings = municipal(items)
     spoken, _, spoken_report = speech(items, speech_metadata)
     priority = lit + mun + spoken
