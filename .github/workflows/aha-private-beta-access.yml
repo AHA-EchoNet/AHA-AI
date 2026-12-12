@@ -7,6 +7,7 @@ on:
       - 'experiments/micro-1.0/private_beta_access.py'
       - 'experiments/micro-1.0/test_private_beta*.py'
       - 'experiments/micro-1.0/private_beta_launch.py'
+      - 'experiments/micro-1.0/private_beta_preflight.py'
       - 'experiments/micro-1.0/alpha_launch.py'
       - 'experiments/micro-1.0/aha_web.py'
       - 'knowledge/examples/demo.jsonl'
