@@ -2,14 +2,14 @@ import unittest
 from datetime import date
 from academy_insight_handoff import make_handoff
 from fagverk_dialectical_review import fingerprint
-from test_fagverk_dialectical_review import FagverkDialecticalReviewTests
+import test_fagverk_dialectical_review as fixtures
 
 TODAY=date(2026,12,12)
 
 
 class AcademyInsightHandoffTests(unittest.TestCase):
     def setUp(self):
-        fixture=FagverkDialecticalReviewTests()
+        fixture=fixtures.FagverkDialecticalReviewTests()
         fixture.setUp()
         self.packet=fixture.packet
         self.review=fixture.reviewed()
