@@ -1,0 +1,82 @@
+/* Real browser + TLS fixture + backend. Never use real credentials. */
+const assert=require("node:assert/strict");
+const {chromium,webkit}=require("playwright");
+const engine=process.argv[2],base="https://aha-beta.test";
+if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
+(async()=>{
+ const browser=await ({chromium,webkit}[engine]).launch();
+ const results=[];
+ try{
+  const anonymous=await browser.newContext();
+  try{
+   const r=await anonymous.request.get(base+"/api/info");
+   assert.equal(r.status(),401);
+  }finally{await anonymous.close();}
+  for(const [width,height] of [[390,844],[820,1180],[1180,820]]){
+   const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,
+      httpCredentials:{username:"aha-beta",password:"b".repeat(64),origin:base}});
+   try{
+    const external=[],errors=[];
+    await ctx.route("**/*",route=>{
+     if(new URL(route.request().url()).origin!==base){external.push(true);return route.abort();}
+     return route.continue();
+    });
+    const page=await ctx.newPage();
+    page.on("pageerror",e=>errors.push(e.name));
+    const $=s=>page.locator(s),click=s=>$(s).tap();
+    const wait=(s,t)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[s,t]);
+    const workspace=async name=>{
+     await click('[data-workspace="'+name+'"]');
+     await page.waitForFunction(n=>!document.querySelector("#workspace-"+n).hidden,name);
+    };
+    const ask=async text=>{
+     await $("#question").fill(text);
+     await click("#send");
+     await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+    };
+    await page.goto(base);
+    await wait("#mode","Privat beta");
+    assert.ok(await page.evaluate(()=>window.isSecureContext));
+    assert.equal(await $("#draft-option").isVisible(),false);
+    assert.equal(await $('[data-workspace="reading"]').isVisible(),false);
+    assert.equal(await $('[data-workspace="insight"]').isVisible(),false);
+    await ask("Hva er fotosyntese?");
+    assert.ok(await $(".source").count()>0);
+    assert.match(await $(".answer-audit summary").last().innerText(),/Mulige kilder/);
+    await ask("kvantebananzxyz");
+    await wait("#conversation","ingen tilstrekkelig relevant kilde");
+    await workspace("memory");
+    await click("#memory-open");
+    await wait("#memory-result","hukommelsesøkt startet");
+    await $("#memory-subject").fill("koppen");
+    await $("#memory-field").fill("farge");
+    for(const [value,action,message] of [["rød","save","lagret i økten"],["blå","replace","korrigert"]]){
+     await $("#memory-value").fill(value);
+     await $("#memory-excerpt").fill("Fargen er "+value);
+     await $("#memory-confirm").check();
+     await click('[data-memory="'+action+'"]');
+     await wait("#memory-result",message);
+    }
+    await click('[data-memory="ask-current"]');
+    await wait(".memory-turn .grounded-answer","blå");
+    await page.getByRole("button",{name:"Hva var det opprinnelig?",exact:true}).tap();
+    await page.waitForFunction(()=>document.querySelector(".memory-turn:last-child .grounded-answer")?.textContent==="rød");
+    await workspace("memory");
+    await $("#memory-confirm").check();
+    await click('[data-memory="forget"]');
+    await wait("#memory-result","fjernet fra økten");
+    await click('[data-memory="ask-current"]');
+    await wait(".memory-turn","Ingen bekreftet opplysning");
+    await click("#clear");
+    await page.waitForFunction(()=>document.querySelector("#conversation").children.length===0&&!document.querySelector("#memory-open").hidden);
+    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+    assert.deepEqual(external,[]);
+    assert.deepEqual(errors,[]);
+    results.push({width,height,secure_context:true,authenticated:true,source_audit:true,abstention:true,
+       memory_correction:true,followup:true,forget:true,clear:true,restricted_features:true,no_external_requests:true,no_browser_storage:true});
+   }finally{await ctx.close();}
+  }
+  console.log("AHA_PRIVATE_BETA_BROWSER "+JSON.stringify({engine,anonymous_denied:true,certificate_errors_ignored:false,results}));
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
