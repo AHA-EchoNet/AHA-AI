@@ -8,7 +8,8 @@ from aha_tokenizer import learn, Tokenizer
 from pilot_training_plan import config, plan_from_verified_files, prepare, tokenizer_payload
 from pilot_quality_audit import digest
 from pilot_corpus_package import write_package
-from test_pilot_corpus_package import PilotPackageTests, TODAY
+import test_pilot_corpus_package as package_fixture
+from test_pilot_rights_registry import REVISIONS, TODAY
 
 
 def fixtures(train=100, validation=20):
@@ -100,17 +101,17 @@ class TrainingPlanTests(unittest.TestCase):
 
     def test_evidence_replay_small_package_blocks_training(self):
         # Reuse the synthetic rights/quality package fixture, not authentic data.
-        case=PilotPackageTests()
+        case=package_fixture.PilotPackageTests()
         case.setUp()
         _,files=case.build()
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)/"pilot"
             write_package(root,files)
-            p,t=prepare(root,case.items,copy.deepcopy(__import__("test_pilot_rights_registry").REVISIONS),
+            p,t=prepare(root,case.items,copy.deepcopy(REVISIONS),
                         case.registry,case.review,config(),today=TODAY)
             self.assertFalse(p["pilot_data_thresholds_met"])
             self.assertIsNone(t)
             (root/"train.jsonl").write_text("changed",encoding="utf-8")
             with self.assertRaises(ValueError):
-                prepare(root,case.items,__import__("test_pilot_rights_registry").REVISIONS,
+                prepare(root,case.items,REVISIONS,
                         case.registry,case.review,config(),today=TODAY)
