@@ -64,6 +64,20 @@ class WebTests(unittest.TestCase):
         self.assertIsNone(result["answer"])
         self.assertTrue(result["evidence"])
 
+    def test_answer_audit_failure_returns_no_partial_answer(self):
+        from unittest.mock import patch
+        with patch("aha_assistant.audit",side_effect=ValueError("Private source details")):
+            status,headers,body=self.post({"question":self.title})
+        self.assertEqual(status,503)
+        self.assertEqual(headers["Cache-Control"],"no-store")
+        self.assertNotIn(b"Private source details",body)
+        self.assertEqual(set(json.loads(body)),{"error"})
+        status,_,body=self.post({"question":self.title})
+        self.assertEqual(status,200)
+        result=json.loads(body)
+        self.assertTrue(result["answer_audit"]["source_binding_checked"])
+        self.assertFalse(result["answer_audit"]["factual_truth_verified"])
+
     def test_abstention(self):
         status,_,body=self.post({"question":"kvantebananzxyz"})
         self.assertEqual(status,200)
