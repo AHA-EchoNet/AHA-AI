@@ -12,7 +12,7 @@ from knowledge import split_for
 from literature_intake import write_private
 from samtale_probe import review_flags
 
-VERSION = "4.1"
+VERSION = "4.2"
 SOURCES = ("speech", "literature", "municipal")
 LEVELS = ("green", "yellow", "red")
 HARD = {"invalid_source", "invalid_split", "invalid_digest", "invalid_flags",
@@ -118,10 +118,15 @@ def audit_bundle(items):
     rows = audit(items)
     profiles = [profile(item.get("text"), row["source"], item.get("language_hint"))
                 for item, row in zip(items, rows)]
+    from pilot_content_profile import content_profile, summarize_content
+    content = [content_profile(item.get("text"), row["source"])
+               for item, row in zip(items, rows)]
     summary = report(rows)
     summary["language_profile"] = summarize(profiles)
+    summary["content_profile"] = summarize_content(content)
     return {"summary": summary,
-            "rows": [dict(row, language_profile=p) for row, p in zip(rows, profiles)]}
+            "rows": [dict(row, language_profile=p, content_profile=c)
+                     for row, p, c in zip(rows, profiles, content)]}
 
 
 def main():
