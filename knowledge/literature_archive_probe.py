@@ -7,20 +7,58 @@ A successful probe is neither rights approval nor semantic quality verification.
 import argparse
 import json
 import sys
+import xml.etree.ElementTree as ET
+from literature_intake import DECLARATION, EXTERNAL_DTD, TEI
 from collections import Counter
 from pathlib import Path
 from literature_intake import archive_bytes, review_queue, ARCHIVE_URL, xml_members, parse_document, LiteratureSchemaError, digest
 
 PINNED_SHA256="5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb"
+
+def rejection_detail(data, reason):
+    """Classify only known rejections, using fixed labels for public logs."""
+    if reason not in {"unsafe_or_unsupported_dtd", "unsupported_body_layout"}:
+        return reason
+    decoded = data.decode("utf-8-sig")
+    if reason == "unsafe_or_unsupported_dtd":
+        declarations = list(DECLARATION.finditer(decoded))
+        if len(declarations) != 1:
+            return "multiple_declarations"
+        start = declarations[0].start()
+        if EXTERNAL_DTD.match(decoded, start):
+            return "unexpected_prologue"
+        if "[" in decoded[start:decoded.find(">", start)]:
+            return "internal_subset_marker"
+        return "unsupported_declaration_form"
+
+    # Only reached after parse_document accepted the prologue and parsed XML.
+    xml = EXTERNAL_DTD.sub("", decoded, count=1)
+    if DECLARATION.search(xml):
+        return "unresolved_declaration"
+    root = ET.fromstring(xml)
+    ns = TEI if root.tag == TEI + "TEI" else ""
+    if len(root.findall(f"./{ns}text/{ns}body")) > 1:
+        return "multiple_direct_bodies"
+    if root.find(f"./{ns}text/{ns}group") is not None:
+        return "grouped_texts"
+    if root.find(f".//{ns}body") is not None:
+        return "nonstandard_body_path"
+    if any(node.tag.split("}")[-1] == "body" for node in root.iter()):
+        return "different_body_namespace"
+    return "missing_body" if root.find(ns + "text") is not None else "missing_text"
+
+
 def report(raw):
     # Diagnose parser admission independently of passage extraction.
     schema=Counter()
+    details = Counter()
     for _,data in xml_members(raw):
         try:
             _,removed,layout=parse_document(data)
             schema[layout+("_external_dtd_removed" if removed else "_no_dtd")]+=1
         except LiteratureSchemaError as exc:
             schema[exc.code]+=1
+            details[rejection_detail(data, exc.code)] += 1
     queue=review_queue(raw)
     works=queue["works"]
     blocks=queue["blocked"]
@@ -49,6 +87,7 @@ def report(raw):
             "eligible_xml_documents":len(works),"blocked_xml_documents":len(blocks),
             "blocked_by_reason":dict(sorted(Counter(b["reason"] for b in blocks).items())),
             "eligible_passages":total,"characters":characters,"word_count":words,
+            "rejection_details":dict(sorted(details.items())),
             "schema_diagnostics":dict(sorted(schema.items())),
             "xml_documents":sum(schema.values()),
             "excluded_passages_in_eligible_documents":sum(w["excluded_passages"] for w in works),
