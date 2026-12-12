@@ -33,7 +33,7 @@
       "reported_documents_approx": 50000,
       "reported_words_approx": 127000000,
       "reported_nynorsk_words_approx": 88500000,
-      "archive_sha256": null,
+      "archive_sha256": "fac1f1f3a7409ad4933e282fda1f416fc1f4d2c80fa8acf98d7de1eb815e343e",
       "scope": "exact document and applicable third-party material",
       "split_unit": "document",
       "review": [
@@ -41,7 +41,8 @@
         "third-party attachments",
         "OCR and related documents"
       ],
-      "approval": "pending"
+      "approval": "pending",
+      "pin_origin": "existing sakspapir_probe.py, pinned before parsing; not re-downloaded in this change"
     },
     {
       "id": "speech",
