@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EchoNetAHA/AHA-EchoNet
-          ref: ef6c6185f4405a4bccec934e101f7c80442c71d7
+          ref: d2e8a8a818815eb846536b1cec843a7e9c4c3a73
           path: upstream-canonical-quality
           persist-credentials: false
           sparse-checkout: |
@@ -37,6 +37,7 @@ jobs:
             server/ahaDialecticalQualityReviewV1.js
             server/fixtures/aha-dialectical-authored-reference-v1.json
             server/fixtures/aha-dialectical-quality-v1.json
+            server/fixtures/aha-dialectical-sequence-v1.json
             js/ahaDialecticalLocalPilot.js
             js/ahaDialecticalReflectionSession.js
             js/ahaDialecticalWatch.js

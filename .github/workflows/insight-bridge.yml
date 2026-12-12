@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EchoNetAHA/AHA-EchoNet
-          ref: ef6c6185f4405a4bccec934e101f7c80442c71d7
+          ref: d2e8a8a818815eb846536b1cec843a7e9c4c3a73
           path: upstream-canonical-quality
           persist-credentials: false
           sparse-checkout: |
@@ -46,6 +46,7 @@ jobs:
             server/ahaDialecticalQualityReviewV1.js
             server/fixtures/aha-dialectical-authored-reference-v1.json
             server/fixtures/aha-dialectical-quality-v1.json
+            server/fixtures/aha-dialectical-sequence-v1.json
             js/ahaDialecticalLocalPilot.js
             js/ahaDialecticalReflectionSession.js
             js/ahaDialecticalWatch.js
@@ -56,7 +57,7 @@ jobs:
       - name: Verify and test existing modules without production calls
         run: |
           test "$(git -C upstream-insight rev-parse HEAD)" = "007f27cccf76a4a9aff5c49681a944009798c6d0"
-          test "$(git -C upstream-canonical-quality rev-parse HEAD)" = "ef6c6185f4405a4bccec934e101f7c80442c71d7"
+          test "$(git -C upstream-canonical-quality rev-parse HEAD)" = "d2e8a8a818815eb846536b1cec843a7e9c4c3a73"
           AHA_UPSTREAM_ROOT="$PWD/upstream-insight" AHA_CANONICAL_QUALITY_ROOT="$PWD/upstream-canonical-quality" node --test experiments/insight-bridge/*.test.cjs
           node experiments/insight-bridge/canonical-quality.cjs "$PWD/upstream-canonical-quality" reference >/tmp/aha-canonical-reference.json
           node experiments/insight-bridge/cross-domain-fixture.cjs >/tmp/aha-cross-domain-fixture.json

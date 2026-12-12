@@ -1,6 +1,6 @@
 {
   "repository": "EchoNetAHA/AHA-EchoNet",
-  "commit": "ef6c6185f4405a4bccec934e101f7c80442c71d7",
+  "commit": "d2e8a8a818815eb846536b1cec843a7e9c4c3a73",
   "files": {
     "js/ahaDialecticalComparison.js": "73d2cf6cc24a8aa5b9f67a24eb4c2c90724a437c",
     "js/ahaDialecticalReview.js": "f486f2fd3646f71db75cc21c732f5e778be6c7aa",
@@ -8,12 +8,13 @@
     "js/ahaInsightRelationClassifierV2.js": "4c7123db394162157bfbc425670abf7298db25eb",
     "js/ahaPersonalRetrieval.js": "f4e142c15a14a7bcad2dc5e90f9e590457f0a5a1",
     "package.json": "1df9176aba929710a64f4b86c08a13cc124a1ff7",
-    "server/ahaDialecticalModelPilotV1.js": "b179ed0ea4e780aa8c08b5762db54e77c4d53556",
+    "server/ahaDialecticalModelPilotV1.js": "9026d43476a5ab3204e22a271d362da14e70aa36",
     "server/ahaDialecticalQualityReviewV1.js": "f4b0127efe429d856bed222ce7885a9146f21b6a",
     "server/fixtures/aha-dialectical-authored-reference-v1.json": "841f9e66d7d39c615a2aa62ab4ce66a122b616c2",
     "server/fixtures/aha-dialectical-quality-v1.json": "6f5c5d93b018296caa92ef4398cda32929efaa8e",
     "js/ahaDialecticalLocalPilot.js": "ac9f62f27dddd9ef98a1c871a9369ad91ea6b437",
     "js/ahaDialecticalReflectionSession.js": "5f0c395d686affdaa40ff78c7ab675b987a555b1",
-    "js/ahaDialecticalWatch.js": "eed059adc5163fc42da45da4cd589f768c52282c"
+    "js/ahaDialecticalWatch.js": "eed059adc5163fc42da45da4cd589f768c52282c",
+    "server/fixtures/aha-dialectical-sequence-v1.json": "d35b7a9c03d30226404a81194040fdb4f18620c8"
   }
 }
