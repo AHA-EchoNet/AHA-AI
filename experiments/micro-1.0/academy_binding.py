@@ -133,7 +133,8 @@ def run(folder, seed):
     original, _, _ = open_model(out / "micro.pt", tokenizer)
     print("AHA_BINDING " + json.dumps(dict(seed=seed, selected=winner, history=history,
           initial=probe(original, tok, 2), final=probe(model, tok, 2),
-          chosen=probe(selected, tok, 2), before=baseline, after=retention(selected, tok))))
+          chosen=probe(selected, tok, 2), before=baseline, after=retention(selected, tok),
+          last_retention=retention(model, tok), familiar=probe(model, tok, 0))))
     destination = Path("synthetic-checkpoint")
     destination.mkdir()
     for file in (checkpoint, tokenizer):
