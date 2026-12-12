@@ -29,8 +29,8 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
     const statuses=[];
     ctx.on("response",response=>{
      const u=new URL(response.url());
-     if(u.origin===base&&["/","/app.js","/style.css","/api/info","/api/ask","/api/memory"].includes(u.pathname))
-       statuses.push([u.pathname,response.status()]);
+     if(u.origin===base&&["/","/login","/app.js","/style.css","/api/info","/api/ask","/api/memory","/api/logout"].includes(u.pathname))
+       statuses.push([response.request().method(),u.pathname,response.status()]);
     });
     const page=await ctx.newPage();
     page.on("pageerror",e=>errors.push(e.name));
@@ -51,14 +51,16 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
      if(loginMode==="form"){
        await page.locator('[name="username"]').fill("aha-beta");
        await page.locator('[name="password"]').fill("b".repeat(64));
+       const formResponse=page.waitForResponse(r=>new URL(r.url()).pathname==="/login"&&r.request().method()==="POST");
        await page.getByRole("button",{name:"Logg inn",exact:true}).tap();
+       assert.equal((await formResponse).status(),303,"Native form must establish a session");
        await page.waitForURL(base+"/");
        const cookie=(await ctx.cookies()).find(c=>c.name==="__Host-aha-beta");
        assert.ok(cookie?.secure&&cookie.httpOnly&&cookie.sameSite==="Strict");
      }
      await wait("#mode","Privat beta");
     }catch(error){
-     console.error("AHA_BETA_STARTUP "+JSON.stringify({engine,width,height,statuses,
+     console.error("AHA_BETA_STARTUP "+JSON.stringify({engine,width,height,loginMode,statuses,
        mode:await $("#mode").count()?await $("#mode").textContent():null,errors}));
      throw error;
     }
