@@ -14,7 +14,7 @@
 <p id="notice" role="status"></p>
 <main hidden id="desk">
 <div id="stats"></div><progress id="bar"></progress>
-<nav><select id="filter" aria-label="Vis tekster"><option value="all">Alle tekster</option><option value="pending">Uavklart</option><option value="flags">Med varsel</option><option value="accept">Godkjent</option><option value="reject">Avvist</option></select><span id="counter"></span><button id="prev">← Forrige</button><button id="next">Neste →</button></nav>
+<small id="summary"></small><nav><select id="filter" aria-label="Vis tekster"><option value="all">Alle tekster</option><option value="priority">Prioriterte uavklarte</option><option value="pending">Uavklart</option><option value="flags">Med varsel</option><option value="accept">Godkjent</option><option value="reject">Avvist</option></select><span id="counter"></span><button id="prev">← Forrige</button><button id="next">Neste →</button></nav>
 <section id="pair">
 <article><b id="source"></b><small id="meta"></small><p id="flags"></p><blockquote id="passage"></blockquote><small id="locationInfo"></small></article>
 <div><b id="status"></b>
@@ -24,12 +24,48 @@
 <label>Begrunnelse<textarea rows="2" id="reason"></textarea></label>
 <footer><button id="accept" class="yes">Godkjenn</button><button id="reject">Avvis</button><button id="pending">Utsett</button></footer>
 <small id="error" role="alert"></small></div></section>
-<small>Endrer du en vurdering, må den bekreftes på nytt. Godkjenning starter ingen trening. Bruk pilot_decisions.py for kontroll mot originalarkivene.</small>
+<small>Lokale varsler er veiledende. Overlapp sammenlignes fra åtte ord, uten hensyn til store bokstaver og tegnsetting. Endrer du en vurdering, må den bekreftes på nytt. Godkjenning starter ingen trening. Bruk pilot_decisions.py for kontroll mot originalarkivene.</small>
 </main>
 <script>
 'use strict'
 const $=id=>document.getElementById(id), labels={quality:'Tekstkvalitet kontrollert',privacy:'Personvern kontrollert',rights:'Rettigheter kontrollert',bokmal:'Bokmål bekreftet'}, choices={pending:'Uavklart',accept:'Godkjent',reject:'Avvist'}, fields=['reviewer','rights_basis','reason']
 let rows=[], current, dirty=false
+function audit(data){
+ const results=new Map(), seen=new Map()
+ for(const r of data){
+  const i=r.item, t=i.text, warnings=[]
+  results.set(r,warnings)
+  if(/[\uFFFD\u0000-\u0008\u000b\u000c\u000e-\u001f]|Ã[¸¥¦˜…†]|â€/.test(t))warnings.push('Mulig tegnfeil')
+  if(/<\/?(?:div|span|br|p|page|body|head|note|lb|pb)\b[^>]*>|&(?:amp|nbsp|lt|gt);/i.test(t))warnings.push('Mulige rester av formatering')
+  const words=t.normalize('NFKC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)||[]
+  if(words.length<4)warnings.push('Under fire ord')
+  if(!['nb','nb-NO','nob'].includes(i.language_hint))warnings.push('Bokmål må avklares')
+  if(words.length>=8){
+   const key=words.join(' ')
+   if(!seen.has(key))seen.set(key,new Map())
+   const splits=seen.get(key)
+   if(!splits.has(i.split))splits.set(i.split,[])
+   splits.get(i.split).push(r)
+  }
+ }
+ for(const splits of seen.values()){
+  for(const group of splits.values()){
+   for(const r of group){
+    if(splits.size>1)results.get(r).push('Samme ord i trening og validering')
+    if(group.length>1)results.get(r).push('Mulig duplikat')
+   }
+  }
+ }
+ return results
+}
+let findings=new Map()
+function priority(r){
+ if(r.item.flags.some(f=>f.startsWith('possible_')))return 4
+ const notes=findings.get(r)
+ if(notes.includes('Samme ord i trening og validering'))return 3
+ if(r.item.flags.length||notes.some(n=>n!=='Bokmål må avklares'))return 2
+ return notes.length?1:0
+}
 function message(r,d){
  if(d==='pending')return ''
  if(!r.reviewer.trim())return 'Oppgi hvem som har vurdert teksten.'
@@ -52,13 +88,17 @@ for(const [id,title] of Object.entries(labels)){
 }
 for(const id of fields)$(id).oninput=()=>{current[id]=$(id).value;changed()}
 function stats(){
+ const counts=[0,0,0,0,0]
+ for(const r of rows)if(r.decision==='pending')counts[priority(r)]++
+ $('summary').textContent='Uavklart etter høyeste prioritet · Personvern '+counts[4]+' · Overlapp '+counts[3]+' · Tekstkvalitet '+counts[2]+' · Språk '+counts[1]+' · Uten varsel '+counts[0]
  let n=d=>rows.filter(r=>r.decision===d).length,done=rows.length-n('pending')
  $('stats').textContent=done+' av '+rows.length+' vurdert · '+n('accept')+' godkjent · '+n('reject')+' avvist'
  $('bar').max=rows.length;$('bar').value=done
 }
 function view(){
  let f=$('filter').value
- return rows.filter(r=>f==='all'||r.decision===f||(f==='flags'&&r.item.flags.length))
+ if(f==='priority')return rows.filter(r=>r.decision==='pending'&&priority(r)>0).sort((a,b)=>priority(b)-priority(a))
+ return rows.filter(r=>f==='all'||r.decision===f||(f==='flags'&&priority(r)>0))
 }
 function show(r){
  let list=view()
@@ -72,23 +112,29 @@ function show(r){
  $('meta').textContent=(i.split==='train'?'Trening':'Validering')+' · Språkhint '+(i.language_hint||'ukjent')
  $('passage').textContent=i.text
  $('locationInfo').textContent='Kildeplassering · '+JSON.stringify(i.locator)
- $('flags').textContent=i.flags.map(f=>({repetition:'Gjentakelse',open_ending:'Mulig avbrutt tekst',possible_contact_or_identifier:'Mulig kontaktinfo eller ID',possible_personal_detail:'Mulig personopplysning'})[f]||f).join(' · ')
+ $('flags').textContent=i.flags.map(f=>({repetition:'Gjentakelse',open_ending:'Mulig avbrutt tekst',possible_contact_or_identifier:'Mulig kontaktinfo eller ID',possible_personal_detail:'Mulig personopplysning'})[f]||f).concat(findings.get(current)).join(' · ')
  $('status').textContent=choices[current.decision];$('error').textContent=''
  for(let id of fields)$(id).value=current[id]
  for(let id in labels)$(id).checked=current.checks[id]
 }
 function move(step){
- let a=view(),idx=rows.indexOf(current)
- show(step>0?a.find(r=>rows.indexOf(r)>idx):a.reverse().find(r=>rows.indexOf(r)<idx)||a[0])
+ const a=view(),idx=a.indexOf(current)
+ show(a.length?a[(Math.max(-1,idx)+step+a.length)%a.length]:undefined)
 }
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('filter').onchange=()=>show()
 for(let d in choices)$(d).onclick=()=>{
- let msg=message(current,d);$('error').textContent=msg
+ let msg=message(current,d)
+ if(d==='accept'&&findings.get(current).length&&!current.reason.trim()&&!msg)msg='Begrunn godkjenning av tekst med lokalt varsel.'
+ $('error').textContent=msg
  if(msg)return
- changed();current.decision=d;move(1)
+ const list=view(),index=list.indexOf(current)
+ changed();current.decision=d
+ const remaining=view()
+ if(remaining.includes(current))move(1)
+ else show(remaining[index]||remaining[0])
 }
 $('demo').onclick=async()=>{
- const demo=['Jeg så så så mange trær langs veien.', 'Det begynte å regne da vi kom fram.', 'Utvalget møtes torsdag.'].map((text,n)=>({
+ const demo=['Jeg så så så mange trær langs veien.', 'Det begynte å regne da vi kom fram.', 'Det begynte å regne, da vi kom fram!'].map((text,n)=>({
  item:{text,source:['speech','literature','municipal'][n],language_hint:'nb',locator:'Øving '+(n+1),group:'demo',split:n===2?'validation':'train',flags:n?[]:['repetition'],sha256:String(n).repeat(64)},
  decision:'pending',reviewer:'',reason:'',rights_basis:'',checks:Object.fromEntries(Object.keys(labels).map(k=>[k,false]))}))
  await $('file').onchange({target:{files:[new Blob([JSON.stringify(demo)])]}})
@@ -105,7 +151,7 @@ $('file').onchange=async e=>{
  if(!['speech','municipal','literature'].includes(i.source)||!['train','validation'].includes(i.split)||typeof i.text!=='string'||!Array.isArray(i.flags)||!i.flags.every(f=>typeof f==='string')||!/^[a-f0-9]{64}$/.test(i.sha256)||!Object.keys(choices).includes(r.decision)||fields.some(k=>typeof r[k]!=='string')||Object.keys(labels).some(k=>typeof r.checks[k]!=='boolean')||message(r,r.decision))throw Error()
  }
  if(dirty&&!confirm('Forkaste ulagrede endringer?'))return
- rows=data;dirty=false;$('desk').hidden=false;$('save').disabled=false;$('filter').value='all'
+ findings=audit(data);rows=data;dirty=false;$('desk').hidden=false;$('save').disabled=false;$('filter').value='all'
  $('notice').textContent='Fil åpnet lokalt. Kildekontroll gjenstår.'
  show(rows.find(r=>r.decision==='pending'))
  }catch{$('notice').textContent='Kunne ikke åpne filen. Kontroller JSON-format og vurderinger.'}
