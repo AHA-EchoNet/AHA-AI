@@ -70,6 +70,21 @@ class LiteraturePriorityTests(unittest.TestCase):
         self.assertEqual(len(chosen), 8)
         self.assertEqual(sum(r["locator"][0] == "reserve.xml" for r in chosen), 1)
 
+    def test_training_reserve_fills_shortfall_without_replacing_matched_rows(self):
+        authors = groups("train", 10)
+        matched = [item(g, 0) for g in authors[:5]]
+        reserve = [item(g, i, path="reserve.xml") for g in authors for i in range(1, 7)]
+        validation = [item(g, i, path="validation.xml") for g in groups("validation", 3) for i in range(4)]
+        rows = matched + reserve + validation
+        chosen, ordered = prioritize(rows, {"book.xml"}, training_reserve=True, validation_reserve=True)
+        self.assertEqual(chosen[:5], prioritize(rows, {"book.xml"})[0])
+        report = summary(rows, chosen, {"book.xml"}, "fixture")
+        self.assertEqual(report["priority_records"], {"train": 40, "validation": 8})
+        self.assertEqual(report["training_reserve_records"], 35)
+        self.assertEqual(report["validation_reserve_records"], 8)
+        self.assertCountEqual(rows, ordered)
+        self.assertEqual(len(reconcile(rows, prepare(ordered))["decisions"]), len(rows))
+
     def test_eligibility_requires_title_author_and_ungrouped_work(self):
         row = dict(archive_path="ok.xml", alternative_title_candidate=True,
                    author_exact=True, grouped=False, parser_passages=12)
