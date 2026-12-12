@@ -13,3 +13,10 @@ class ParliamentaryTests(unittest.TestCase):
     def test_reject_declarations(self):
         with self.assertRaises(ValueError):
             meeting(b'<!DOCTYPE TEI><TEI/>')
+
+    def test_inline_and_corpus_index(self):
+        self.assertEqual(meeting(b'<teiCorpus xmlns="http://www.tei-c.org/ns/1.0"/>'), "corpus_root")
+        data = b'<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><u><seg>One <hi>two</hi> <note>hidden</note> three</seg></u></body></text></TEI>'
+        _, counts, words = meeting(data)
+        self.assertEqual(words, {"other": 3})
+        self.assertEqual(counts["direct_words"], 2)
