@@ -1,6 +1,6 @@
 {
   "repository": "EchoNetAHA/AHA-EchoNet",
-  "commit": "40d5b0e394f9650d8f5eb7054889f78081a58de7",
+  "commit": "ef6c6185f4405a4bccec934e101f7c80442c71d7",
   "files": {
     "js/ahaDialecticalComparison.js": "73d2cf6cc24a8aa5b9f67a24eb4c2c90724a437c",
     "js/ahaDialecticalReview.js": "f486f2fd3646f71db75cc21c732f5e778be6c7aa",
@@ -13,7 +13,7 @@
     "server/fixtures/aha-dialectical-authored-reference-v1.json": "841f9e66d7d39c615a2aa62ab4ce66a122b616c2",
     "server/fixtures/aha-dialectical-quality-v1.json": "6f5c5d93b018296caa92ef4398cda32929efaa8e",
     "js/ahaDialecticalLocalPilot.js": "ac9f62f27dddd9ef98a1c871a9369ad91ea6b437",
-    "js/ahaDialecticalReflectionSession.js": "52018c7e2ee3b5863f354007b5ee5b802710d4dd",
-    "js/ahaDialecticalWatch.js": "4fe21cc026ac0324b8d8c336e85e9fe96714a84c"
+    "js/ahaDialecticalReflectionSession.js": "5f0c395d686affdaa40ff78c7ab675b987a555b1",
+    "js/ahaDialecticalWatch.js": "eed059adc5163fc42da45da4cd589f768c52282c"
   }
 }

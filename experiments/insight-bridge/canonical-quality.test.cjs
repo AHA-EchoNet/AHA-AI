@@ -44,3 +44,14 @@ test("AHA AI passes fixed synthetic material through canonical local model adapt
  assert.equal(score.model_execution_authenticated,false);assert.equal(score.canonical_write,false);
  assert.throws(()=>api.score(r,{...judgment,worksheet_id:"stale"}),/stale/);
 });
+
+test("all canonical consumer workflows pin the same exact checkout and cover the verified files",()=>{
+ const repo=path.resolve(__dirname,"../..");
+ for(const name of ["insight-bridge.yml","aha-micro-language.yml","aha-micro-synthesis.yml"]){
+   const yaml=fs.readFileSync(path.join(repo,".github/workflows",name),"utf8");
+   const section=yaml.match(/repository: EchoNetAHA\/AHA-EchoNet\s+ref: ([0-9a-f]{40})\s+path: upstream-canonical-quality\s+persist-credentials: false\s+sparse-checkout: \|\n([\s\S]*?)\n\s+sparse-checkout-cone-mode: false/);
+   assert.ok(section,name);assert.equal(section[1],pin.commit,name);
+   const paths=section[2].split("\n").map(s=>s.trim()).filter(Boolean).sort();
+   assert.deepEqual(paths,Object.keys(pin.files).sort(),name);
+ }
+});

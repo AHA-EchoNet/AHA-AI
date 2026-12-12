@@ -116,3 +116,36 @@ test("a new source copied verbatim is not repeated across selected prior insight
     assert.equal(h.reflection.list().length,0);
   }finally{h.watch.stop();h.reflection.clear();}
 });
+
+test("canonical retained lineage preserves both source anchors and invalidates dependent drafts on withdrawal",()=>{
+  const h=fixture();
+  try{
+    const first=h.pilot.inspect("src-0",h.selection).packets[0];
+    const parent=h.reflection.save(first,h.decision);
+    const second=h.pilot.inspect("src-1",h.selection).packets[0];
+    const decision={...h.decision,incoming_quote:h.sources[1].text,
+      contribution:"Faste rammer kan gi rom for utforskning når lydvalgene er åpne.",
+      changed:"Virkningen kan avhenge av hvilke virkemidler som er frie.",
+      open_question:"Hvordan påvirker åpne lydvalg utforskningen?"};
+    const child=h.reflection.save(second,decision,{parent_id:parent});
+    const chain=h.reflection.history(child);
+    assert.equal(chain.length,2);
+    assert.equal(chain[0].id,parent);assert.equal(chain[0].parent_id,null);
+    assert.equal(chain[1].id,child);assert.equal(chain[1].parent_id,parent);
+    assert.equal(chain[0].draft.source_anchor.quote,h.sources[0].text);
+    assert.equal(chain[1].draft.source_anchor.quote,h.sources[1].text);
+    assert.equal(chain[0].draft.semantic_value_verified,false);
+    assert.equal(chain[1].draft.semantic_value_verified,false);
+    assert.equal(chain[1].draft.persistent_write,false);
+    assert.equal(chain[1].draft.canonical_write,false);
+    assert.equal(chain[1].draft.model_called,false);
+    assert.equal(h.reflection.contextFor(second).id,parent);
+    assert.equal(h.reflection.contextFor(second).question_answered,false);
+    h.rows[1].consent.useForKnowledge=false;
+    assert.equal(h.reflection.history(child).length,0);
+    assert.equal(h.reflection.list().length,0);
+    h.rows[1].consent.useForKnowledge=true;
+    assert.equal(h.reflection.list().length,0);
+  }finally{h.reflection.clear();h.pilot.stop();}
+  assert.equal([...h.listeners.values()].reduce((n,s)=>n+s.size,0),0);
+});
