@@ -147,6 +147,7 @@ def run(out, settings, *, stop_after=None, resume=None, resume_sha=None):
             private_write(root/name,raw)
             private_write(root/(name+".sha256"),(sha(raw)+"\n").encode("ascii"))
     report=dict(version=VERSION,mode="synthetic-only",binding=binding,
+                configuration=settings, dataset_sha256={k:plan["splits"][k]["sha256"] for k in ("train","validation")},
                 completed_steps=end,planned_steps=settings["steps"],resumed_from=start,
                 status="complete" if end==settings["steps"] else "paused",
                 parameters=sum(p.numel() for p in model.parameters()),tokens_processed=tokens,
