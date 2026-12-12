@@ -32,7 +32,7 @@ def run(cert, key):
                     pass
 
                 def forward(self):
-                    allowed=("Host","Authorization","Origin","Content-Type","X-AHA-Request")
+                    allowed=("Host","Authorization","Origin","Content-Type","X-AHA-Request","Cookie")
                     if (self.headers.get_all("Host")!=[HOST] or
                             any(len(self.headers.get_all(k,[]))>1 for k in (*allowed,"Content-Length"))
                             or self.headers.get("Transfer-Encoding")):
