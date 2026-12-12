@@ -86,7 +86,18 @@ def metadata(data):
             hints.add(tag)
         if node.get("lang") or node.get("{http://www.w3.org/XML/1998/namespace}lang"):
             hints.add("language_attribute")
-    return authors, language, rights, hints
+    candidates = set()
+    for node in root.findall(f"./{ns}text/{ns}front//{ns}docAuthor"):
+        name = " ".join(" ".join(node.itertext()).casefold().split())
+        if 2 <= len(name) <= 120 and any(c.isalpha() for c in name):
+            candidates.add(name)
+    if not candidates:
+        status = "header_only" if authors else "missing"
+    elif authors:
+        status = "agreement" if authors == candidates else "conflict"
+    else:
+        status = "single_front" if len(candidates) == 1 else "multiple_front"
+    return authors, language, rights, hints, status, candidates
 
 
 # Exploratory orthographic signals, not verified language or publication dates.
@@ -137,6 +148,8 @@ def quality_profile(raw, works):
     rights_fields = Counter()
     language_words = Counter()
     author_words = Counter()
+    candidate_status = Counter()
+    candidate_names = set()
     author_coverage = Counter()
     unit_words = Counter()
     spelling = Counter()
@@ -155,7 +168,9 @@ def quality_profile(raw, works):
         if path not in expected:
             continue
         parent[path] = path
-        authors, language, rights, fields = metadata(data)
+        authors, language, rights, fields, status, candidates = metadata(data)
+        candidate_status[status] += 1
+        candidate_names.update(candidates)
         hints.update(fields)
         rights_fields[rights] += 1
         for name in authors:
@@ -208,6 +223,8 @@ def quality_profile(raw, works):
             "one_substitution_cross_document_hits": near,
             "rights_fields_documents": dict(rights_fields),
             "declared_language_words": dict(language_words),
+            "front_author_review": dict(candidate_status),
+            "distinct_front_labels": len(candidate_names),
             "author_fields_documents": dict(author_coverage),
             "distinct_author_labels": len(owners),
             "top_10_single_author_words": sum(n for _, n in author_words.most_common(10)),
