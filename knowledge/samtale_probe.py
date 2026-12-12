@@ -177,7 +177,90 @@ def pilot_candidates(rows):
     return review
 
 
-def inspect(path, review_path=None):
+
+def review_flags(text):
+    flags = []
+    if re.search(r"@|https?://|www\.|\d(?:[\s.-]*\d){7}", text, re.I):
+        flags.append("possible_contact_or_identifier")
+    if re.search(r"\b(?:jeg heter|navnet mitt er|bor i|født|telefonnummer|adresse)\b", text, re.I):
+        flags.append("possible_personal_detail")
+    if not text.strip().endswith((".", "!", "?")):
+        flags.append("open_ending")
+    if re.search(r"\b(\w+)(?:\s+\1){2,}\b", text, re.I):
+        flags.append("repetition")
+    return flags
+
+
+def extend_review(rows, original, target=1000):
+    from knowledge import split_for
+    from collections import deque
+    by_name = {r["file_name"]: r for r in rows}
+    owners = {}
+    selected = {}
+    seen = set()
+    counts = Counter()
+    initial_flags = Counter()
+    added_flags = Counter()
+
+    def include(row, split, flags):
+        source = "nb-samtale:" + row["source_file_id"]
+        speaker = row["speaker_id"]
+        text = row["transcription"]
+        key = " ".join(re.findall(r"\w+", text.casefold()))
+        if key in seen or owners.get(speaker, split) != split:
+            return False
+        seen.add(key)
+        owners[speaker] = split
+        counts[split] += 1
+        selected.setdefault(source, {"group_id": source, "split": split, "segments": [],
+                                     "training_approved": False, "rights": "", "reviewer": ""})
+        selected[source]["segments"].append({"file_name": row["file_name"],
+            "sha256": hashlib.sha256(text.encode()).hexdigest(), "flags": flags,
+            "privacy_reviewed": False, "quality_reviewed": False})
+        return True
+
+    for group in original:
+        for item in group["segments"]:
+            row = by_name[item["file_name"]]
+            flags = review_flags(row["transcription"])
+            if not include(row, group["split"], flags):
+                raise ValueError("Initial inventory overlap")
+            initial_flags.update(flags)
+
+    queues = {}
+    for row in sorted(rows, key=lambda r: r["file_name"]):
+        text = row["transcription"]
+        split = split_for("nb-samtale:" + row["source_file_id"])
+        if split == "test" or row["orthography"] not in ("bm", "nb", "bokmål"):
+            continue
+        if len(text) > 600 or "\\" in text or len(re.findall(r"\w+", text)) < 12:
+            continue
+        flags = review_flags(text)
+        if any(f.startswith("possible_") for f in flags):
+            continue
+        queue = queues.setdefault((split, row["source_file_id"]), deque())
+        queue.append((row, flags))
+
+    # Take one segment per recording per pass, reserving validation speakers first.
+    for part in ("validation", "train"):
+        limit = target // 5 if part == "validation" else target - counts["validation"]
+        active = [q for (split, _), q in queues.items() if split == part]
+        while active and counts[part] < limit:
+            for queue in active:
+                while queue:
+                    row, flags = queue.popleft()
+                    if include(row, part, flags):
+                        added_flags.update(flags)
+                        break
+                if counts[part] >= limit:
+                    break
+            active = [q for q in active if q]
+    return list(selected.values()), {"records": dict(counts), "speakers": len(owners),
+            "groups": len(selected), "original_flags": dict(initial_flags),
+            "additional_flags": dict(added_flags), "approved": 0}
+
+
+def inspect(path, review_path=None, expanded=False):
     with zipfile.ZipFile(path) as archive:
         files = [m for m in archive.infolist() if Path(m.filename).name == "metadata.jsonl"]
         if len(files) != 1 or files[0].file_size > 64_000_000:
@@ -190,6 +273,9 @@ def inspect(path, review_path=None):
         candidates = pilot_candidates(rows)
         result["candidate_groups"] = dict(Counter(g["split"] for g in candidates))
         result["candidate_records"] = dict(Counter(g["split"] for g in candidates for _ in g["segments"]))
+        inventory, result["review_screen"] = extend_review(rows, candidates)
+        if expanded:
+            candidates = inventory
         if review_path is not None:
             from literature_intake import write_private
             write_private(review_path, json.dumps(candidates, ensure_ascii=False, indent=2))
@@ -204,8 +290,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", type=Path)
     parser.add_argument("--private-review", type=Path)
+    parser.add_argument("--expanded", action="store_true")
     args = parser.parse_args()
     try:
-        print("AHA_SAMTALE " + json.dumps(inspect(args.archive, args.private_review), sort_keys=True))
+        print("AHA_SAMTALE " + json.dumps(inspect(args.archive, args.private_review, args.expanded), sort_keys=True))
     except Exception as exc:
         sys.exit("Inspection failed: " + type(exc).__name__)
