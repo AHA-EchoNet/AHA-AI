@@ -137,6 +137,17 @@ class BetaHttpTests(unittest.TestCase):
         self.assertEqual(self.request("POST","/api/memory",{"action":"close","session":token})[0],200)
         self.assertEqual(self.request("POST","/api/reading-demo",{})[0],404)
 
+    def test_demo_label_alone_cannot_admit_other_data(self):
+        root=Path(self.tmp.name)
+        rows=[json.loads(line) for line in DEMO.read_text().splitlines()]
+        rows[0]["content"]["example"]="Different fictional fixture"
+        alternate=root/"alternate.jsonl"
+        alternate.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows))
+        out=root/"alternate"
+        cid=freeze([alternate],out,demo=True)["corpus_id"]
+        with self.assertRaisesRegex(ValueError,"bundled demo fixture"):
+            make_server(out,cid,True,port=0,beta_access=ACCESS)
+
     def test_beta_rejects_model_and_unapproved_modes(self):
         for kwargs in (dict(allow_demo=False),dict(allow_demo=True,predict=lambda _:None),
                        dict(allow_demo=True,reading_demo=True),dict(allow_demo=True,insight_demo_root="missing")):
