@@ -52,16 +52,35 @@ def snapshot(model):
 
 def run(out, settings, *, stop_after=None, resume=None, resume_sha=None):
     """Only generated synthetic fixture; checkpoint identity is externally pinned."""
-    if (resume is None)!=(resume_sha is None):
-        raise ValueError("Resume requires checkpoint and its expected SHA-256")
     manifest,files=synthetic_files()
     plan,metadata=plan_from_verified_files(manifest,files,settings)
-    if not plan["pilot_data_thresholds_met"]:
-        raise ValueError("Synthetic fixture unexpectedly blocked")
+    return _run_verified(out, settings, plan, metadata, files, stop_after=stop_after,
+                         resume=resume, resume_sha=resume_sha)
+
+
+def _run_verified(out, settings, plan, metadata, files, *, handoff=None,
+                  stop_after=None, resume=None, resume_sha=None):
+    """Internal shared engine. Authentic callers must replay original evidence."""
+    if (resume is None)!=(resume_sha is None):
+        raise ValueError("Resume requires checkpoint and its expected SHA-256")
+    if not plan["pilot_data_thresholds_met"] or metadata is None:
+        raise ValueError("Pilot thresholds not met")
+    if plan["configuration"] != settings:
+        raise ValueError("Plan configuration mismatch")
+    if any(sha(files[s+".jsonl"].encode()) != plan["splits"][s]["sha256"]
+           for s in ("train","validation")):
+        raise ValueError("Dataset binding mismatch")
+    if sha(tokenizer_payload(metadata).encode()) != plan["tokenizer_sha256"]:
+        raise ValueError("Tokenizer binding mismatch")
+    mode = "synthetic-only" if handoff is None else "authentic-private-pilot"
     tok=Tokenizer(metadata["merges"])
-    binding=dict(version=VERSION, mode="synthetic-only", plan_sha256=sha(json_bytes(plan)),
+    binding=dict(version=VERSION, mode=mode, plan_sha256=sha(json_bytes(plan)),
                  tokenizer_sha256=sha(tokenizer_payload(metadata).encode()),
                  torch_version=str(torch.__version__), device="cpu", threads=2)
+    if handoff is not None:
+        if set(files) != {"train.jsonl", "validation.jsonl"}:
+            raise ValueError("Unexpected authentic trainer inputs")
+        binding["handoff_sha256"] = sha(json_bytes(handoff))
     torch.set_num_threads(2)
     torch.manual_seed(settings["seed"])
     rng=random.Random(settings["seed"])
@@ -114,6 +133,8 @@ def run(out, settings, *, stop_after=None, resume=None, resume_sha=None):
     root.mkdir(mode=0o700,exist_ok=False)
     private_write(root/"plan.json",json_bytes(plan))
     private_write(root/"tokenizer.json",tokenizer_payload(metadata).encode())
+    if handoff is not None:
+        private_write(root/"handoff.json",json_bytes(handoff))
     for step in range(start+1,end+1):
         model.train()
         x,y=batch([rng.choice(tr) for _ in range(size)])
@@ -146,7 +167,7 @@ def run(out, settings, *, stop_after=None, resume=None, resume_sha=None):
             name=f"checkpoint-{step:04d}.pt"
             private_write(root/name,raw)
             private_write(root/(name+".sha256"),(sha(raw)+"\n").encode("ascii"))
-    report=dict(version=VERSION,mode="synthetic-only",binding=binding,
+    report=dict(version=VERSION,mode=mode,binding=binding,
                 configuration=settings, dataset_sha256={k:plan["splits"][k]["sha256"] for k in ("train","validation")},
                 completed_steps=end,planned_steps=settings["steps"],resumed_from=start,
                 status="complete" if end==settings["steps"] else "paused",
@@ -154,7 +175,7 @@ def run(out, settings, *, stop_after=None, resume=None, resume_sha=None):
                 validation_tokens=n,history=history,training_losses=losses,
                 best_validation_step=best_step,best_validation_loss=best_loss,
                 checkpoint=name,checkpoint_sha256=sha(raw),
-                authentic_training_started=False,production_ready=False)
+                authentic_training_started=handoff is not None,production_ready=False)
     private_write(root/"report.json",json_bytes(report))
     return report
 
