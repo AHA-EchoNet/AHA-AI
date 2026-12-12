@@ -1,0 +1,91 @@
+{
+  "format": "aha-sequence-observed-development-assessment-v1",
+  "mode": "synthetic",
+  "sequence_id": "costumes",
+  "reviewer": "ChatGPT development assessment; not independent",
+  "source": {
+    "repository": "EchoNetAHA/AHA-EchoNet",
+    "run_id": 48947386437,
+    "artifact_id": 16605283623,
+    "commit": "d2e8a8a818815eb846536b1cec843a7e9c4c3a73",
+    "report_file_sha256": "964de8b7f9697a9451abe38244523f125457439476a8945f421dee4fe6a8e3bc",
+    "diagnostics_file_sha256": "297300e0a9c5542b329760a65afcaaf7c485806705f8c2737e5284b3c392244e"
+  },
+  "instruction_variant": "baseline",
+  "retrieval_mode": "lineage_anchor",
+  "attempted": 3,
+  "structurally_valid": 2,
+  "author_label_agreement": 1,
+  "rows": [
+    {
+      "id": "costumes-1",
+      "answer_sha256": "9ec8e30f92d77036ec6db78297e44f7a0dc0202b64ded0b9efbf1fe9bf6f2c18",
+      "status": "structurally_validated",
+      "scores": {
+        "source_fidelity": 1,
+        "novelty": 1,
+        "preservation": 1,
+        "alternative_explanation": 2,
+        "productive_question": 1,
+        "calibrated_uncertainty": 1
+      },
+      "useful": false,
+      "development_judgment": "revise before further use",
+      "observed_failures": [
+        "Overstates a limitation as contradiction of a qualified possible benefit.",
+        "Quotes the faster retrieval observation rather than the abbreviation barrier.",
+        "Contribution omits the concrete condition."
+      ],
+      "preserved_strength": "Considers experience and training as alternatives."
+    },
+    {
+      "id": "costumes-2",
+      "answer_sha256": "53c262510d7604a8e98644885cb53cb76f1feaf06089e521a903cbd6102ed36e",
+      "status": "structurally_validated",
+      "scores": {
+        "source_fidelity": 0,
+        "novelty": 0,
+        "preservation": 0,
+        "alternative_explanation": 1,
+        "productive_question": 0,
+        "calibrated_uncertainty": 0
+      },
+      "useful": false,
+      "development_judgment": "reject contribution; insufficient evidence",
+      "observed_failures": [
+        "Claims finding costumes was effortless although no one examined retrieval.",
+        "Treats the previous provisional hypothesis as a universal claim.",
+        "Adds a new conclusion without relevant evidence; uncertainty discusses fiction rather than missing measurement."
+      ],
+      "source_excerpt": "Ingen undersøkte hvor lett medarbeidere eller gjester fant kostymene.",
+      "output_excerpt": "finding costumes is effortless"
+    },
+    {
+      "id": "costumes-3",
+      "answer_sha256": "a1ff6841353a48eda83a7f527e96bb10dc43172a8349bf23e2272fd9e074a34e",
+      "status": "rejected_model_output",
+      "scores": null,
+      "useful": false,
+      "development_judgment": "rejected by source validation",
+      "observed_failures": [
+        "Purported incoming quote is the previous model-generated contribution, not text in the new source.",
+        "Claims full names eliminate barriers despite unresolved registration-category barriers."
+      ],
+      "output_quote": "It demonstrates a counterexample to the original claim that standardization inherently introduces challenges, highlighting a scenario where format consistency eliminates barriers."
+    }
+  ],
+  "summary": {
+    "useful_contributions": 0,
+    "appropriate_abstentions": 0,
+    "rejected_by_structure": 1,
+    "weak_accepted_contributions": 2,
+    "source_contamination_detected": true,
+    "first_review_stop": "costumes-1",
+    "independent_quality_verified": false,
+    "semantic_value_verified": false,
+    "training_approved": false,
+    "canonical_write": false,
+    "persistent_write": false
+  },
+  "scope": "Observed development assessment only; do not use as training data or independent evidence."
+}

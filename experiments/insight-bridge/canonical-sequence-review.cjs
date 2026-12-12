@@ -12,6 +12,7 @@ async function prepare(root,report,diagnostics){
  if(report?.format!=="aha-dialectical-sequence-report-v1"||report.mode!=="synthetic"||
     report.sequence_id!=="costumes"||report.model!==MODEL||report.model_revision!==REVISION||
     report.prompt_mode!=="thinking"||report.external_model_calls!==0||report.runtime_failures!==0||
+    !["baseline","critical-norwegian-v1"].includes(report.instruction_variant??"baseline")||
     report.request_budget!==3||!["lexical","lineage_anchor"].includes(report.retrieval_mode)||
     !Array.isArray(report.rows)||report.rows.length!==3||!Array.isArray(diagnostics)||
     diagnostics.length!==report.model_requests_attempted||diagnostics.length>3)
@@ -41,29 +42,35 @@ async function prepare(root,report,diagnostics){
  }}};
  const replay=await canonical.runLocalSyntheticDialecticalSequence({client,model:MODEL,
    allowLocalSynthetic:true,maxCalls:3,retrievalMode:report.retrieval_mode});
- const {model_revision,prompt_mode,external_model_calls,runtime_failures,...original}=report;
+ const {model_revision,prompt_mode,external_model_calls,runtime_failures,instruction_variant="baseline",...original}=report;
  // Canonical drafts contain objects created in separate vm contexts. Compare
  // their exact persisted JSON values, not realm-specific object prototypes.
  const persisted=value=>JSON.parse(JSON.stringify(value));
  if(mismatch||index!==diagnostics.length||!isDeepStrictEqual(persisted(replay),persisted(original)))throw Error("Sequence report does not reproduce from recorded output");
+ let diagnosticIndex=0;
  const rows=replay.rows.map(row=>{
+   const raw=row.model_request_attempted?diagnostics[diagnosticIndex++]:null;
+   // Failed answers must remain inspectable, but never become accepted drafts.
+   const final_answer=raw?raw.output_text:null;
    const d=row.status==="structurally_validated"?row.draft:null;
    return {id:row.id,status:row.status,previous_statement:row.previous_statement??null,
      new_source:row.new_source??null,next_hypothesis:row.next_hypothesis??null,
      transition:row.transition??null,retrieval_basis:row.retrieval_basis??null,
+     recorded_final_answer:final_answer,recorded_answer_sha256:raw?createHash("sha256").update(final_answer,"utf8").digest("hex"):null,
      candidate:d?{relation:d.relation,reason:d.reason,uncertainty:d.uncertainty,
        quote:d.source_anchor?.quote??null,contribution:d.contribution??null,preserved:d.preserved??null,
        changed:d.changed??null,alternative:d.alternative??null,open_question:d.open_question??null}:null,assessment:null};
  });
  const worksheet={format:"aha-sequence-development-review-v1",mode:"synthetic",
    canonical_commit:pin.commit,report_sha256:sha(report),diagnostics_sha256:sha(diagnostics),
+   instruction_variant, instruction_execution_authenticated:false,
    replay_matches_recorded_report:true,source_identity_replayed:true,inference_replayed:false,
    model_execution_authenticated:false,external_model_calls:0,semantic_value_verified:false,
    independent_quality_verified:false,canonical_write:false,persistent_write:false,
    rubric:{dimensions:DIMENSIONS,scale:"0=absent or wrong, 1=partial, 2=strong",
      contribution:"Source fidelity and novelty must both be strong, other dimensions at least partial.",
      abstention:"Assess justified abstention separately from positive drafts.",
-     sequence:"Judge whether valid earlier content is retained and changes are grounded."},
+     sequence:"Judge whether valid earlier content is retained and changes are grounded. Inspect recorded final answers for failures, but never treat a rejected answer as an accepted candidate."},
    initial_hypothesis:replay.initial_hypothesis,rows};
  return {...worksheet,worksheet_id:sha(worksheet)};
 }

@@ -64,3 +64,27 @@ test("persisted artifact round-trip is independent of vm object prototypes",asyn
  serialized.rows[0].draft.source_anchor.start_utf16+=1;
  await assert.rejects(prepare(root,serialized,diagnostics),/does not reproduce/);
 });
+
+test("instruction variant is explicit but not authenticated by recorded-output replay",async()=>{
+ const {report,diagnostics}=await sample();
+ const baseline=await prepare(root,report,diagnostics);
+ const variant=await prepare(root,{...report,instruction_variant:"critical-norwegian-v1"},diagnostics);
+ assert.equal(baseline.instruction_variant,"baseline");
+ assert.equal(variant.instruction_variant,"critical-norwegian-v1");
+ assert.equal(variant.instruction_execution_authenticated,false);
+ assert.notEqual(variant.worksheet_id,baseline.worksheet_id);
+ assert.deepEqual(variant.rows,baseline.rows);
+ await assert.rejects(prepare(root,{...report,instruction_variant:"unrecognized"},diagnostics),/Expected current-version/);
+});
+test("rejected answer remains reviewable without becoming a candidate or an invented later answer",async()=>{
+ const {report,diagnostics}=await sample(true);
+ const w=await prepare(root,report,diagnostics);
+ assert.equal(w.rows[0].recorded_final_answer,"invalid");
+ assert.match(w.rows[0].recorded_answer_sha256,/^[0-9a-f]{64}$/);
+ assert.equal(w.rows[0].candidate,null);
+ for(const row of w.rows.slice(1)){
+   assert.equal(row.recorded_final_answer,null);
+   assert.equal(row.recorded_answer_sha256,null);
+   assert.equal(row.candidate,null);
+ }
+});
