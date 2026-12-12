@@ -14,7 +14,10 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
   }finally{await anonymous.close();}
   for(const [width,height] of [[390,844],[820,1180],[1180,820]]){
    const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,
-      httpCredentials:{username:"aha-beta",password:"b".repeat(64),origin:base}});
+      // WebKit's challenge matching can include the explicit default port.
+      // Test-only credential; use the native challenge with no origin filter
+      // for this isolated fictional fixture, never a real operator credential.
+      httpCredentials:{username:"aha-beta",password:"b".repeat(64),...(engine==="webkit"?{}:{origin:base})}});
    try{
     const external=[],errors=[];
     // Observe the real network flow without Playwright interception:
