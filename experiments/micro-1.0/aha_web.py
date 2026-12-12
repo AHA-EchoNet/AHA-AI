@@ -125,6 +125,10 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                     return self.reply(200,sessions.operate(data))
                 # Memory answers are an explicit, mutually exclusive route.
                 # No retrieval, model inference or fallback runs on this path.
+                if isinstance(data,dict) and "memory_followup" in data:
+                    if set(data)!={"memory_followup"}:
+                        raise ValueError("Memory follow-up must be separate")
+                    return self.reply(200,sessions.followup(data["memory_followup"]))
                 if isinstance(data,dict) and "memory_query" in data:
                     if set(data)!={"memory_query"}:
                         raise ValueError("Memory and knowledge requests must be separate")
