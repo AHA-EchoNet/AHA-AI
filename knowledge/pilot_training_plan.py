@@ -31,6 +31,10 @@ def config(preset="wide-long", steps=300, batch=4, seed=42, vocab=512, interval=
                 context_policy="nonoverlapping-document-windows")
 
 
+def tokenizer_payload(tokenizer):
+    return json.dumps(tokenizer,sort_keys=True,ensure_ascii=False)+"\n"
+
+
 def plan_from_verified_files(manifest, files, settings):
     """Internal helper: call only after rebuilding from original evidence."""
     if settings != config(settings["preset"],settings["steps"],settings["batch_size"],
@@ -76,7 +80,7 @@ def plan_from_verified_files(manifest, files, settings):
                 package_manifest_sha256=digest(files["manifest.json"]),
                 configuration=settings, splits=stats, blockers=blockers,
                 tokenizer_prepared=tokenizer is not None,
-                tokenizer_sha256=digest(json.dumps(tokenizer,sort_keys=True,ensure_ascii=False)) if tokenizer else None,
+                tokenizer_sha256=digest(tokenizer_payload(tokenizer)) if tokenizer else None,
                 pilot_data_thresholds_met=not blockers,
                 independent_evaluation_approved=False,
                 authentic_training_authorized=False, training_started=False,
@@ -115,7 +119,7 @@ def main():
         raise ValueError("Tokenizer blocked by pilot thresholds")
     write_private(a.private_plan,json.dumps(plan,sort_keys=True,indent=2)+"\n")
     if a.private_tokenizer:
-        write_private(a.private_tokenizer,json.dumps(tok,sort_keys=True,ensure_ascii=False)+"\n")
+        write_private(a.private_tokenizer,tokenizer_payload(tok))
     print("AHA_TRAINING_PLAN "+json.dumps({k:plan[k] for k in
           ("version","splits","blockers","tokenizer_prepared","training_started","production_ready")},sort_keys=True))
 
