@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/aha-private-beta-access.yml'
       - 'experiments/micro-1.0/private_beta_access.py'
+      - 'experiments/micro-1.0/private_beta_browser_login.py'
       - 'experiments/micro-1.0/test_private_beta*.py'
       - 'experiments/micro-1.0/private_beta_launch.py'
       - 'experiments/micro-1.0/private_beta_preflight.py'
