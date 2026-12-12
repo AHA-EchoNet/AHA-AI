@@ -115,6 +115,17 @@ class PublicProbeTests(unittest.TestCase):
             self.assertTrue(near_repeat(changed, "b", index))
             self.assertFalse(near_repeat(changed[:-1], "b", index))
 
+    def test_front_author_review(self):
+        def document(label):
+            return (f'<TEI><teiHeader><fileDesc><titleStmt><author>Secret Author</author>'
+                    f'</titleStmt></fileDesc></teiHeader><text><front><titlePage><docAuthor>{label}'
+                    '</docAuthor></titlePage></front><body><p>This sentence has enough characters.</p>'
+                    '</body></text></TEI>').encode()
+        result = report(tar([("a.xml", document("SECRET AUTHOR")),
+                             ("b.xml", document("Other Author"))]))
+        self.assertEqual(result["quality"]["front_author_review"], {"agreement": 1, "conflict": 1})
+        self.assertNotIn("secret author", json.dumps(result).lower())
+
     def test_reject_unsafe_archive(self):
         with self.assertRaises(ValueError):report(tar([("../outside.xml",A)]))
 if __name__=="__main__":unittest.main()
