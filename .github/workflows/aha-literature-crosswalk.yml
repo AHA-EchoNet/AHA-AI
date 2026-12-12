@@ -41,4 +41,4 @@ jobs:
           printf '%s  %s\n' '5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb' "$tmp/bokselskap.tar.gz" | sha256sum --check --status
           python knowledge/literature_crosswalk.py "$tmp/bokselskap.tar.gz" --allow-public-cc0-inspection
           mv "$tmp/bokselskap.tar.gz" "$tmp/literature"
-          python knowledge/literature_priority.py "$tmp" --public-literature-probe
+          python knowledge/literature_priority.py "$tmp" --public-literature-probe --validation-reserve
