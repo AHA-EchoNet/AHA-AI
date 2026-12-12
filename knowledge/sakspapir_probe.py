@@ -7,15 +7,15 @@ import tarfile
 from collections import Counter
 
 
-def review(documents, observe=None):
+def review(documents, observe=None, page_observer=None):
     counts = Counter()
     languages = Counter()
     seen = set()
     aliases = {"nno": "nn", "nn": "nn", "nynorsk": "nn",
                "nb": "nb", "nob": "nb", "bokmål": "nb"}
-    for pages in documents.values():
+    for document, pages in documents.items():
         counts["documents"] += 1
-        for page in pages:
+        for ordinal, page in enumerate(pages, 1):
             counts["pages"] += 1
             if not isinstance(page, list):
                 counts["unsupported"] += 1
@@ -38,12 +38,15 @@ def review(documents, observe=None):
             seen.add(key)
             if observe is not None:
                 observe(texts[0])
-            languages[labels[0] if len(labels) == 1 else "other"] += len(tokens)
+            language = labels[0] if len(labels) == 1 else "other"
+            languages[language] += len(tokens)
+            if page_observer is not None:
+                page_observer(document, ordinal, language, texts[0])
     return {"counts": dict(counts), "unique_page_words": dict(languages),
             "training_approved": 0, "training_started": False}
 
 
-def inspect(path, observe=None):
+def inspect(path, observe=None, page_observer=None):
     with open(path, "rb") as stream:
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
     if checksum != "fac1f1f3a7409ad4933e282fda1f416fc1f4d2c80fa8acf98d7de1eb815e343e":
@@ -63,7 +66,7 @@ def inspect(path, observe=None):
                 if result is not None:
                     raise ValueError("Multiple payloads")
                 with archive.extractfile(item) as stream:
-                    result = review(json.load(stream), observe)
+                    result = review(json.load(stream), observe, page_observer)
         if result is None:
             raise ValueError("Missing payload")
         result["archive_sha256"] = checksum
