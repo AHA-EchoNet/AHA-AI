@@ -12,6 +12,8 @@ on:
       - 'knowledge/literature_intake.py'
       - 'knowledge/test_literature_dtd.py'
       - 'knowledge/test_literature_namespaces.py'
+      - 'knowledge/literature_context_profile.py'
+      - 'knowledge/test_literature_context_profile.py'
 permissions:
   contents: read
 concurrency:
@@ -21,7 +23,7 @@ jobs:
   inspect:
     if: github.repository == 'AHA-EchoNet/AHA-AI'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,3 +48,4 @@ jobs:
             --output "$tmp/bokselskap.tar.gz"
           printf '%s  %s\n' '5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb' "$tmp/bokselskap.tar.gz" | sha256sum --check --status
           python knowledge/literature_archive_probe.py "$tmp/bokselskap.tar.gz" --allow-public-cc0-inspection
+          python knowledge/literature_context_profile.py "$tmp/bokselskap.tar.gz" --allow-public-cc0-inspection

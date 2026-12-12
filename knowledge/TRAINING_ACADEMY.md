@@ -50,3 +50,6 @@ The public probe retrieved the exact 38,661,436-byte archive (382 XML members), 
 
 ## 1.9 real literature format expansion
 The 1.8 public schema probe passed on 5/382 documents with 7,920 eligible passages (1,187,780 characters). Of 377 blocked documents, 375 lacked the TEI namespace. Added conservative uniform namespace-free body support and word counts, preserved all approval gates, and incremented review format to invalidate stale reviews. Six new tests and another pinned real-archive probe. Actual expanded coverage pending. No model training.
+
+## 2.0 authentic language volume and context measurement
+The pinned literature probe 48946016212 succeeded with 379 documents, 411,308 candidate passages and 14,856,229 words. Added aggregate-only measurement of exact AHA BPE token counts and contiguous context blocks, retaining all original admission and approval decisions. The tokenizer is trained only on the existing synthetic train corpus, not the literature. No source data or tokenizer trained on literature is published. Six new tests. Real token and context counts pending new probe. Work-level rights and grouping review remains the gate before actual training.

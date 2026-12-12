@@ -143,24 +143,33 @@ def parse_document(raw):
     return body,removed,layout
 
 
-def passages(raw):
+def passages(raw, include_segments=False):
     body,_,_=parse_document(raw)
-    result=[];excluded=0;ordinal=0
+    result=[];excluded=0;ordinal=0;segment=0
     def walk(node):
-        nonlocal ordinal,excluded
+        nonlocal ordinal,excluded,segment
         name=local_name(node.tag)
-        if name in EXCLUDE or name in AMBIGUOUS:return
+        if name in EXCLUDE or name in AMBIGUOUS:
+            segment+=1
+            return
         if name in ("p","l"):
             ordinal+=1
             if ordinal>MAX_PASSAGES:raise ValueError("Passage count limit")
             try:s=clean(visible_text(node))
-            except ValueError:excluded+=1;return
-            if not 20<=len(s)<=MAX_TEXT:excluded+=1;return
-            result.append({"index":ordinal,"text":s,"sha256":text_digest(s),"characters":len(s),"word_count":len(re.findall(r"\w+",s,flags=re.UNICODE))})
+            except ValueError:
+                excluded+=1;segment+=1;return
+            if not 20<=len(s)<=MAX_TEXT:
+                excluded+=1;segment+=1;return
+            row={"index":ordinal,"text":s,"sha256":text_digest(s),"characters":len(s),"word_count":len(re.findall(r"\w+",s,flags=re.UNICODE))}
+            if include_segments:row.update(segment=segment,kind=name)
+            result.append(row)
             return
-        # Traverse only known body containers; avoid marginal or front matter.
+        # Never join across divisions, speakers, verse groups, omitted blocks
+        # or unknown markup. Preserve exactly the prior passage admission.
+        segment+=1
         if name in {"body","div","lg","sp","quote","ab","floatingText","text","group"}:
             for child in node:walk(child)
+        segment+=1
     walk(body)
     return result,excluded
 
