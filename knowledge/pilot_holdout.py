@@ -169,14 +169,17 @@ def paired_losses(expected_ids, baseline, candidate):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("folder", type=Path)
-    p.add_argument("--private-holdout", type=Path, required=True)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--private-holdout", type=Path)
+    mode.add_argument("--public-aggregate-probe", action="store_true")
     args = p.parse_args()
     pilot,revisions = load_pilot(args.folder)
     candidates = collect_candidates(args.folder)
     if archive_revisions(args.folder) != revisions:
         raise ValueError("Source changed during holdout selection")
     plan = prepare_holdout(pilot,candidates,revisions)
-    write_private(args.private_holdout,json.dumps(plan,ensure_ascii=False,indent=2)+"\n")
+    if args.private_holdout:
+        write_private(args.private_holdout,json.dumps(plan,ensure_ascii=False,indent=2)+"\n")
     print("AHA_HOLDOUT "+json.dumps(summary(plan),sort_keys=True))
 
 
