@@ -71,6 +71,28 @@ class PublicProbeTests(unittest.TestCase):
             data = f"<TEI><text>{content}</text></TEI>".encode()
             self.assertEqual(report(tar([("group.xml", data)]))["blocked_xml_documents"], 1)
 
+    def test_quality_profile_is_aggregate_only(self):
+        def document(author, language, text):
+            return (f'<TEI xml:lang="{language}"><teiHeader><fileDesc><titleStmt>'
+                    f'<author>{author}</author></titleStmt><publicationStmt><availability>'
+                    '<licence>secret</licence></availability></publicationStmt></fileDesc>'
+                    f'</teiHeader><text><body><p>{text}</p></body></text></TEI>').encode()
+        phrase = "Jeg mig ogsaa ikke " * 5
+        raw = tar([("a.xml", document("Private Name", "nob", phrase)),
+                   ("b.xml", document("Other Name", "nn", phrase.upper() + "!")),
+                   ("c.xml", document("Other Name", "unknown", "Eg har ikkje sett dette før."))])
+        result = report(raw)
+        q = result["quality"]
+        self.assertEqual(q["declared_language_words"], {"nb": 20, "nn": 20, "other": 6})
+        self.assertEqual(q["rights_fields_documents"], {"licence": 3})
+        self.assertEqual(q["distinct_author_labels"], 2)
+        self.assertEqual(q["normalized_repeated_passages"], 1)
+        self.assertEqual(q["long_repeats_outside_first_document"], 1)
+        self.assertEqual(q["largest_split_group_documents"], 3)
+        self.assertEqual(q["spelling_counts"]["ogsaa"], 10)
+        self.assertNotIn("private name", json.dumps(result).lower())
+        self.assertNotIn("secret", json.dumps(result))
+
     def test_reject_unsafe_archive(self):
         with self.assertRaises(ValueError):report(tar([("../outside.xml",A)]))
 if __name__=="__main__":unittest.main()
