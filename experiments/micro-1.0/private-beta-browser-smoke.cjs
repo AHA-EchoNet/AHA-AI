@@ -12,12 +12,13 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
    const r=await anonymous.request.get(base+"/api/info");
    assert.equal(r.status(),401);
   }finally{await anonymous.close();}
+  for(const loginMode of ["basic","form"]){
   for(const [width,height] of [[390,844],[820,1180],[1180,820]]){
    const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,
       // WebKit's challenge matching can include the explicit default port.
       // Test-only credential; use the native challenge with no origin filter
       // for this isolated fictional fixture, never a real operator credential.
-      httpCredentials:{username:"aha-beta",password:"b".repeat(64),...(engine==="webkit"?{}:{origin:base})}});
+      ...(loginMode==="basic"?{httpCredentials:{username:"aha-beta",password:"b".repeat(64),...(engine==="webkit"?{}:{origin:base})}}:{})});
    try{
     const external=[],errors=[];
     // Observe the real network flow without Playwright interception:
@@ -45,8 +46,16 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
      await page.waitForFunction(()=>!document.querySelector("#send").disabled);
     };
     try{
-     const navigation=await page.goto(base);
+     const navigation=await page.goto(base+(loginMode==="form"?"/login":""));
      assert.equal(navigation.status(),200);
+     if(loginMode==="form"){
+       await page.locator('[name="username"]').fill("aha-beta");
+       await page.locator('[name="password"]').fill("b".repeat(64));
+       await page.getByRole("button",{name:"Logg inn",exact:true}).tap();
+       await page.waitForURL(base+"/");
+       const cookie=(await ctx.cookies()).find(c=>c.name==="__Host-aha-beta");
+       assert.ok(cookie?.secure&&cookie.httpOnly&&cookie.sameSite==="Strict");
+     }
      await wait("#mode","Privat beta");
     }catch(error){
      console.error("AHA_BETA_STARTUP "+JSON.stringify({engine,width,height,statuses,
@@ -90,9 +99,21 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
     assert.deepEqual(external,[]);
     assert.deepEqual(errors,[]);
-    results.push({width,height,secure_context:true,authenticated:true,source_audit:true,abstention:true,
+    if(loginMode==="form"){
+      const old=(await ctx.cookies()).find(c=>c.name==="__Host-aha-beta");
+      await click("#logout");
+      await page.waitForURL(base+"/login");
+      assert.ok(!(await ctx.cookies()).some(c=>c.name==="__Host-aha-beta"));
+      const check=await browser.newContext();
+      try{
+        const r=await check.request.get(base+"/api/info",{headers:{Cookie:old.name+"="+old.value}});
+        assert.equal(r.status(),401);
+      }finally{await check.close();}
+    }
+    results.push({width,height,loginMode,logout_revocation:loginMode==="form",secure_context:true,authenticated:true,source_audit:true,abstention:true,
        memory_correction:true,followup:true,forget:true,clear:true,restricted_features:true,no_external_requests:true,no_browser_storage:true});
    }finally{await ctx.close();}
+  }
   }
   console.log("AHA_PRIVATE_BETA_BROWSER "+JSON.stringify({engine,anonymous_denied:true,certificate_errors_ignored:false,results}));
  }finally{await browser.close();}
