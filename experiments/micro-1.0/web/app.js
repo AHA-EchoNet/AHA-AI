@@ -86,6 +86,7 @@ async function init(){
       document.querySelector(".header-right .version").textContent="Privat beta · testdata";
       $("mode").textContent="Privat beta · syntetiske testkilder · ingen permanent lagring.";
     }
+    $("logout").hidden=info.browser_session!==true;
     $("draft-option").hidden=!info.draft_available;
     $("insight-panel").hidden=!info.insight_demo_available;
     $("dialectical-panel").hidden=!info.insight_demo_available;
@@ -125,6 +126,21 @@ $("ask").addEventListener("submit",async event=>{
     render(result,reply);
   }catch{reply.replaceChildren(node("p","Kunne ikke koble til lokal kunnskapsmotor.","error"));}
   finally{busy=false;send.disabled=false;$("clear").disabled=false;question.focus();}
+});
+$("logout").addEventListener("click",async()=>{
+  if(busy||memoryBusy||insightBusy)return;
+  busy=true;$("logout").disabled=true;send.disabled=true;
+  try{
+    const response=await fetch("/api/logout",{method:"POST",headers:{"X-AHA-Request":"1"},cache:"no-store"});
+    if(!response.ok)throw new Error();
+    conversation.replaceChildren();question.value="";topic.value="";
+    memorySession=null;
+    location.replace("/login");
+  }catch{$("mode").textContent="Utlogging kunne ikke bekreftes. Prøv igjen.";}
+  finally{busy=false;$("logout").disabled=false;send.disabled=!ready;}
+});
+window.addEventListener("pageshow",event=>{
+  if(event.persisted&&!$("logout").hidden)location.reload();
 });
 init();
 
