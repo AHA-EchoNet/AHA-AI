@@ -9,14 +9,16 @@ from literature_intake import archive_bytes, write_private
 from literature_priority import eligible_paths, prioritize as literary, summary as literary_summary
 from municipal_priority import prioritize as municipal, summary as municipal_summary
 from pilot_decisions import prepare, reconcile
+from speech_priority import prioritize as speech, load_metadata
 from pilot_rights_registry import load_pilot, archive_revisions
 
 
-def build(items, paths):
+def build(items, paths, speech_metadata):
     items = list(items)
     lit, _ = literary(items, paths, validation_reserve=True)
     mun, _, warnings = municipal(items)
-    priority = lit + mun
+    spoken, _, spoken_report = speech(items, speech_metadata)
+    priority = lit + mun + spoken
     keys = {r["sha256"] for r in priority}
     if len(keys) != len(priority):
         raise ValueError("Overlapping source priorities")
@@ -28,6 +30,7 @@ def build(items, paths):
         prioritized=len(priority),
         literature=literary_summary(items, lit, paths, "mixed_inventory"),
         municipal=municipal_summary(items, mun, warnings, "mixed_inventory"),
+        speech=spoken_report,
         training_approved=0, training_started=False)
 
 
@@ -42,7 +45,7 @@ def main():
         items, revisions = load_pilot(a.folder)
         paths = eligible_paths(match(archive_bytes(a.folder / "literature"),
                         json.loads(a.catalogue.read_text(encoding="utf-8"))))
-        reviewed, report = build(items, paths)
+        reviewed, report = build(items, paths, load_metadata(a.folder / "speech"))
         if archive_revisions(a.folder) != revisions:
             raise ValueError("Archives changed during review preparation")
         write_private(a.private_review, json.dumps(reviewed, ensure_ascii=False, indent=2) + "\n")
