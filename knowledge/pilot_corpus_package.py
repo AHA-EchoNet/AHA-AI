@@ -118,7 +118,10 @@ def write_package(out, files):
 def verify_package(root, items, revisions, registry, reviewed, *, today=None):
     """Rebuild from original evidence and compare every byte, not just self-hashes."""
     root = Path(root)
+    items = list(items)
     today = today or date.today()
+    if root.is_symlink() or (root / "manifest.json").is_symlink():
+        raise ValueError("Symlink package not allowed")
     raw = (root / "manifest.json").read_bytes()
     manifest = json.loads(raw)
     frozen_date = date.fromisoformat(manifest["evaluated_on"])
