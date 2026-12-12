@@ -97,6 +97,27 @@ class LiteratureSchemaError(ValueError):
         super().__init__(code)
         self.code=code
 
+def grouped_bodies(group, ns):
+    """Collect leaf bodies in reading order, excluding front and back matter."""
+    bodies = []
+    pending = [group]
+    while pending:
+        node = pending.pop()
+        if node.tag == ns + "body":
+            bodies.append(node)
+            continue
+        children = [child for child in node
+                    if child.tag not in {ns + "front", ns + "back", ns + "head"}]
+        if node.tag == ns + "group":
+            valid = children and all(c.tag in {ns + "text", ns + "group"} for c in children)
+        else:
+            valid = len(children) == 1 and children[0].tag in {ns + "body", ns + "group"}
+        if not valid:
+            raise LiteratureSchemaError("unsupported_group_layout")
+        pending.extend(reversed(children))
+    return bodies
+
+
 def parse_document(raw):
     try:
         decoded=raw.decode("utf-8-sig")
@@ -125,9 +146,16 @@ def parse_document(raw):
         raise LiteratureSchemaError(code)
     ns=TEI if root.tag==TEI+"TEI" else ""
     bodies=root.findall("./"+ns+"text/"+ns+"body")
-    if len(bodies)!=1:
+    groups = root.findall(f"./{ns}text/{ns}group")
+    if groups:
+        if bodies or len(groups) != 1 or len(root.findall(ns + "text")) != 1:
+            raise LiteratureSchemaError("unsupported_group_layout")
+        body = ET.Element(ns + "group")
+        body.extend(grouped_bodies(groups[0], ns))
+    elif len(bodies) == 1:
+        body = bodies[0]
+    else:
         raise LiteratureSchemaError("unsupported_body_layout")
-    body=bodies[0]
     # Admit only a uniform body vocabulary. Never strip arbitrary namespaces.
     if ns=="":
         for element in body.iter():
@@ -140,7 +168,7 @@ def parse_document(raw):
         if any(not isinstance(e.tag,str) or not e.tag.startswith(TEI) for e in body.iter()):
             raise LiteratureSchemaError("mixed_body_namespace")
         layout="namespaced"
-    return body,removed,layout
+    return body,removed,("grouped_" + layout if groups else layout)
 
 
 def passages(raw, include_segments=False):
@@ -170,7 +198,14 @@ def passages(raw, include_segments=False):
         if name in {"body","div","lg","sp","quote","ab","floatingText","text","group"}:
             for child in node:walk(child)
         segment+=1
-    walk(body)
+    if body.tag == TEI + "group":
+        for work_index, child in enumerate(body, 1):
+            start = len(result)
+            walk(child)
+            for row in result[start:]:
+                row["work_index"] = work_index
+    else:
+        walk(body)
     return result,excluded
 
 def review_queue(raw):
@@ -220,6 +255,8 @@ def export_rows(raw,review):
         if all(v is False for v in flags):
             if w["selected_indices"]:raise ValueError("Selection without approval")
             choices[w["path"]]=None;continue
+        if any("work_index" in row for row in b["passages"]):
+            raise ValueError("Grouped texts require individual rights review before export")
         if any(v is not True for v in flags):raise ValueError("Partial rights approval")
         title,author,work,language,rights,reviewer,url,group=(clean(w[k]) for k in
             ("title","author_id","work_id","language","rights","reviewer","source_url","group_id"))
