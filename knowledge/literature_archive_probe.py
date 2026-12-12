@@ -9,9 +9,18 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
-from literature_intake import archive_bytes, review_queue, ARCHIVE_URL
+from literature_intake import archive_bytes, review_queue, ARCHIVE_URL, xml_members, parse_document, LiteratureSchemaError, digest
 
+PINNED_SHA256="5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb"
 def report(raw):
+    # Diagnose parser admission independently of passage extraction.
+    schema=Counter()
+    for _,data in xml_members(raw):
+        try:
+            _,removed=parse_document(data)
+            schema["accepted_external_dtd_removed" if removed else "accepted_no_dtd"]+=1
+        except LiteratureSchemaError as exc:
+            schema[exc.code]+=1
     queue=review_queue(raw)
     works=queue["works"]
     blocks=queue["blocked"]
@@ -38,6 +47,8 @@ def report(raw):
             "eligible_xml_documents":len(works),"blocked_xml_documents":len(blocks),
             "blocked_by_reason":dict(sorted(Counter(b["reason"] for b in blocks).items())),
             "eligible_passages":total,"characters":characters,
+            "schema_diagnostics":dict(sorted(schema.items())),
+            "xml_documents":sum(schema.values()),
             "excluded_passages_in_eligible_documents":sum(w["excluded_passages"] for w in works),
             "passage_length_bands":dict(sorted(lengths.items())),
             "exact_repeated_passages":repeated,"distinct_passage_hashes":len(passage_hashes),
@@ -52,7 +63,9 @@ def main():
     a=p.parse_args()
     if not a.allow_public_cc0_inspection:p.error("Explicit public inspection opt-in required")
     try:
-        r=report(archive_bytes(a.archive))
+        raw=archive_bytes(a.archive)
+        if digest(raw)!=PINNED_SHA256:raise ValueError("Pinned archive digest mismatch")
+        r=report(raw)
     except Exception as exc:
         # No tracebacks or exception messages: malformed input might include text.
         print("AHA_PUBLIC_LITERATURE_PROBE_FAILED "+json.dumps({"error_class":type(exc).__name__,"training_started":False,"source_text_exported":False}),file=sys.stderr)

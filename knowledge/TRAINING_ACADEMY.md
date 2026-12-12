@@ -44,3 +44,6 @@ Preserved the concurrent 1.5 evidence curriculum (192 draft examples total). All
 
 ## 1.7 public literature readiness experiment
 All seven workflows for 924bb7f passed, including 205 knowledge tests. Local acquisition of the CC0 Bokselskap archive still fails DNS/download. A new bounded, aggregate-only schema check in the development branch uses the existing literature review parser on the exact public archive. Four synthetic-fixture tests check conservation, duplicate counting, safe parsing and no source leakage. No external model calls, private data, training approval, raw archive artifacts or automatic corpus creation. The experiment reports only metadata; actual public archive retrieval and parser coverage are pending.
+
+## 1.8 real archive format remediation
+The public probe retrieved the exact 38,661,436-byte archive (382 XML members), but all documents were blocked by the first parser. Pinned its SHA-256 for repeatability and added safe prologue-only external DTD removal and fixed aggregate diagnostic codes. The next run tests the same bytes. No evidence yet that DTD is the actual cause; no relaxation for entities or unsupported roots. Five new tests. No training or content export.

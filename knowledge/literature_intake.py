@@ -83,15 +83,53 @@ def visible_text(node):
         parts.append(child.tail or "")
     return "".join(parts)
 
-def passages(raw):
-    # UTF-8 only; refuse DTD/entities before parsing. Never resolve external XML.
-    decoded=raw.decode("utf-8-sig")
-    if re.search(r"<!\s*(DOCTYPE|ENTITY)",decoded,re.I):
-        raise ValueError("DTD/entity forbidden")
-    root=ET.fromstring(decoded)
-    if root.tag!=TEI+"TEI":raise ValueError("Expected TEI P5 document")
+# Permit removal of one simple external TEI DTD declaration, without ever
+# fetching it or processing its contents. No internal subset or entities.
+# All diagnostic labels are fixed, never derived from document text.
+EXTERNAL_DTD=re.compile(
+    r'''<!DOCTYPE[ \t\r\n]+TEI[ \t\r\n]+(?:SYSTEM[ \t\r\n]+(?:"[^"<>\[\]]+"|'[^'<>\[\]]+')|PUBLIC[ \t\r\n]+(?:"[^"<>\[\]]+"|'[^'<>\[\]]+')[ \t\r\n]+(?:"[^"<>\[\]]+"|'[^'<>\[\]]+'))[ \t\r\n]*>''')
+PROLOGUE=re.compile(r"(?:\s|<\?[^?]*(?:\?(?!>)[^?]*)*\?>|<!--(?:(?!-->).)*-->)*",re.S)
+DECLARATION=re.compile(r"<!\s*(?:DOCTYPE|ENTITY)\b",re.I)
+
+class LiteratureSchemaError(ValueError):
+    def __init__(self,code):
+        super().__init__(code)
+        self.code=code
+
+def parse_document(raw):
+    try:
+        decoded=raw.decode("utf-8-sig")
+    except UnicodeError:
+        raise LiteratureSchemaError("unsupported_encoding") from None
+    # An actual NUL is never valid in UTF-8 XML and must not pass the scanner.
+    if "\x00" in decoded:
+        raise LiteratureSchemaError("unsupported_encoding")
+    declarations=list(DECLARATION.finditer(decoded))
+    removed=False
+    if declarations:
+        m=EXTERNAL_DTD.match(decoded,declarations[0].start())
+        if len(declarations)!=1 or m is None or not PROLOGUE.fullmatch(decoded[:m.start()]):
+            raise LiteratureSchemaError("unsafe_or_unsupported_dtd")
+        decoded=decoded[:m.start()]+decoded[m.end():]
+        removed=True
+    if DECLARATION.search(decoded):
+        raise LiteratureSchemaError("unsafe_or_unsupported_dtd")
+    try:
+        root=ET.fromstring(decoded)
+    except ET.ParseError:
+        raise LiteratureSchemaError("xml_parse_error") from None
+    if root.tag!=TEI+"TEI":
+        code=("tei_without_namespace" if root.tag=="TEI" else
+              "tei_p4_root" if root.tag=="TEI.2" else
+              "tei_corpus_root" if root.tag in (TEI+"teiCorpus","teiCorpus") else "unsupported_xml_root")
+        raise LiteratureSchemaError(code)
     bodies=root.findall("./"+TEI+"text/"+TEI+"body")
-    if len(bodies)!=1:raise ValueError("Expected one text body")
+    if len(bodies)!=1:
+        raise LiteratureSchemaError("unsupported_body_layout")
+    return bodies[0],removed
+
+def passages(raw):
+    body,_=parse_document(raw)
     result=[];excluded=0;ordinal=0
     def walk(node):
         nonlocal ordinal,excluded
@@ -108,7 +146,7 @@ def passages(raw):
         # Traverse only known body containers; avoid marginal or front matter.
         if name in {"body","div","lg","sp","quote","ab","floatingText","text","group"}:
             for child in node:walk(child)
-    walk(bodies[0])
+    walk(body)
     return result,excluded
 
 def review_queue(raw):
@@ -120,7 +158,10 @@ def review_queue(raw):
             continue
         seen.add(sha)
         try:rows,excluded=passages(data)
-        except (ValueError,ET.ParseError,UnicodeError) as exc:
+        except LiteratureSchemaError as exc:
+            blocked.append({"path":path,"sha256":sha,"reason":exc.code})
+            continue
+        except (ValueError,ET.ParseError,UnicodeError,RecursionError) as exc:
             blocked.append({"path":path,"sha256":sha,"reason":type(exc).__name__})
             continue
         if not rows:
