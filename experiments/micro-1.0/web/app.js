@@ -82,6 +82,10 @@ async function init(){
     const info=await response.json();
     $("mode").textContent=info.mode==="demo"?
       "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":"Godkjent kildekorpus · lokal tilgang";
+    if(info.access_mode==="private_beta"){
+      document.querySelector(".header-right .version").textContent="Privat beta · testdata";
+      $("mode").textContent="Privat beta · syntetiske testkilder · ingen permanent lagring.";
+    }
     $("draft-option").hidden=!info.draft_available;
     $("insight-panel").hidden=!info.insight_demo_available;
     $("dialectical-panel").hidden=!info.insight_demo_available;
