@@ -79,11 +79,61 @@ def metadata(data):
     rights = "missing"
     if availability:
         rights = "licence" if any(a.find(".//" + ns + "licence") is not None for a in availability) else "availability_only"
-    return authors, language, rights
+    hints = set()
+    for node in root.iter():
+        tag = node.tag.split("}")[-1]
+        if tag in {"author", "byline", "docAuthor", "textLang", "licence", "availability"}:
+            hints.add(tag)
+        if node.get("lang") or node.get("{http://www.w3.org/XML/1998/namespace}lang"):
+            hints.add("language_attribute")
+    return authors, language, rights, hints
+
+
+# Exploratory orthographic signals, not verified language or publication dates.
+MARKERS = {
+    "bokmal": {"meg", "deg", "seg", "også", "nå", "hva", "etter", "ble", "selv"},
+    "nynorsk": {"eg", "ikkje", "kva", "noko", "berre", "frå", "sjølv", "viss", "mykje"},
+    "older": {"mig", "dig", "sig", "ogsaa", "nu", "hvad", "efter", "blev", "skulde"},
+    "dialect": {"æ", "mæ", "dæ", "itte", "veitj", "dokker"},
+}
+VOCABULARY = set().union(*MARKERS.values())
+
+
+def spelling_profile(counts):
+    scores = Counter()
+    for label, forms in MARKERS.items():
+        if sum(counts[t] > 0 for t in forms) >= 3:
+            scores[label] = sum(counts[t] for t in forms)
+    if not scores or max(scores.values()) < 12:
+        return "uncertain"
+    label, hits = scores.most_common(1)[0]
+    return label if hits * 3 >= sum(scores.values()) * 2 else "mixed"
+
+
+def near_repeat(tokens, path, index):
+    """Screen equal-length passages for one substitution across documents.
+
+    One half must be unchanged. Compare with the first exemplar per half
+    to bound memory and work. Counts are lower bounds.
+    """
+    if not 20 <= len(tokens) <= 150:
+        return False
+    mid = len(tokens) // 2
+    found = False
+    for side, half in enumerate((tokens[:mid], tokens[mid:])):
+        key = (len(tokens), side, digest(" ".join(half).encode()))
+        other, exemplar = index.setdefault(key, (path, tokens))
+        if other != path and sum(a != b for a, b in zip(tokens, exemplar)) == 1:
+            found = True
+    return found
 
 
 def quality_profile(raw, works):
     expected = {work["path"]: work for work in works}
+    hints = Counter()
+    signals = {}
+    near_index = {}
+    screened = near = 0
     rights_fields = Counter()
     language_words = Counter()
     author_words = Counter()
@@ -105,7 +155,8 @@ def quality_profile(raw, works):
         if path not in expected:
             continue
         parent[path] = path
-        authors, language, rights = metadata(data)
+        authors, language, rights, fields = metadata(data)
+        hints.update(fields)
         rights_fields[rights] += 1
         for name in authors:
             parent[component(path)] = component(owners.setdefault(name, path))
@@ -124,6 +175,13 @@ def quality_profile(raw, works):
         for row in rows:
             unit_words[path, row.get("work_index", 1)] += row["word_count"]
             tokens = re.findall(r"\w+", row["text"].casefold())
+            unit = path, row.get("work_index", 1)
+            if unit not in signals:
+                signals[unit] = Counter()
+            signals[unit].update(t for t in tokens if t in VOCABULARY)
+            if 20 <= len(tokens) <= 150:
+                screened += 1
+                near += near_repeat(tokens, path, near_index)
             spelling.update(t for t in tokens if t in {"ikke", "ikkje", "jeg", "eg", "mig", "meg", "ogsaa", "også"})
             if not tokens:
                 continue
@@ -139,7 +197,16 @@ def quality_profile(raw, works):
     if expected:
         raise ValueError("Incomplete quality profile")
     groups = Counter(component(path) for path in parent)
-    return {"rights_fields_documents": dict(rights_fields),
+    profiles = Counter()
+    profile_words = Counter()
+    for unit, counts in signals.items():
+        label = spelling_profile(counts)
+        profiles[label] += 1
+        profile_words[label] += unit_words[unit]
+    return {"spelling_units": dict(profiles), "spelling_words": dict(profile_words),
+            "metadata_hints_documents": dict(hints), "screened_passages": screened,
+            "one_substitution_cross_document_hits": near,
+            "rights_fields_documents": dict(rights_fields),
             "declared_language_words": dict(language_words),
             "author_fields_documents": dict(author_coverage),
             "distinct_author_labels": len(owners),
