@@ -10,6 +10,7 @@ from memory_sessions import MemorySessions
 from intent_router import classify, guidance
 from insight_demo import load_preview, load_dialectical_preview, reflect_dialectical, encounter_dialectical
 from reading_lab import read
+from private_beta_access import PrivateBetaAccess, CHALLENGE
 
 STATIC=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),
@@ -18,9 +19,16 @@ ASSETS={"/":("index.html","text/html; charset=utf-8"),
 MAX_BODY=16384
 
 
-def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False):
+def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False,*,beta_access=None):
+    if beta_access is not None and not isinstance(beta_access,PrivateBetaAccess):
+        raise ValueError("Explicit private beta configuration required")
+    # First remote-access pilot uses only fictional data and no model.
+    if beta_access is not None and (not allow_demo or predict is not None or insight_demo_root is not None or reading_demo):
+        raise ValueError("Private beta requires synthetic-only read/memory pilot")
     index_cache=VerifiedIndexCache(root,corpus_id,allow_demo)
     _,mode,_=index_cache.read(root,corpus_id,allow_demo)
+    if beta_access is not None and mode!="demo":
+        raise ValueError("Private beta requires synthetic demo corpus")
     if insight_demo_root is not None and (mode!="demo" or not allow_demo):
         raise ValueError("Insight preview is synthetic-demo-only")
     insight_preview=load_preview(insight_demo_root) if insight_demo_root is not None else None
@@ -44,6 +52,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             self.send_header("Cache-Control","no-store")
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("Referrer-Policy","no-referrer")
+            if beta_access is not None and status==401:
+                self.send_header("WWW-Authenticate",CHALLENGE)
             self.send_header("Content-Security-Policy",
                              "default-src 'none'; script-src 'self'; style-src 'self'; "
                              "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
@@ -61,20 +71,37 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             origin=self.headers.get("Origin")
             return host in hosts and (origin is None or origin==f"http://{host}")
 
+        def authorize(self):
+            if beta_access is None:
+                if self.trusted():
+                    return True
+                self.reply(403,{"error":"Kun lokal tilgang."})
+                return False
+            if not beta_access.permitted_origin(self.headers,self.command):
+                self.reply(403,{"error":"Privat tilgang kreves."})
+                return False
+            if not beta_access.authenticated(self.headers):
+                self.reply(401,{"error":"Privat tilgang kreves."})
+                return False
+            return True
+
         def do_GET(self):
-            if not self.trusted():
-                return self.reply(403,{"error":"Kun lokal tilgang."})
+            if not self.authorize():
+                return
             if self.path=="/api/info":
                 return self.reply(200,{"mode":mode,"draft_available":predict is not None,
                                        "corpus_id":corpus_id,"insight_demo_available":insight_preview is not None,
-                                       "reading_demo_available":reading_demo})
+                                       "reading_demo_available":reading_demo,
+                                       "access_mode":"private_beta" if beta_access is not None else "local_alpha"})
             if self.path not in ASSETS:
                 return self.reply(404,{"error":"Siden finnes ikke."})
             name,ctype=ASSETS[self.path]
             self.send(200,(STATIC/name).read_bytes(),ctype)
 
         def do_POST(self):
-            if not self.trusted() or self.headers.get("X-AHA-Request")!="1":
+            if not self.authorize():
+                return
+            if self.headers.get_all("X-AHA-Request",[])!=["1"]:
                 return self.reply(403,{"error":"Kun lokal tilgang."})
             if self.path not in ("/api/ask","/api/memory","/api/insight-demo","/api/reading-demo"):
                 return self.reply(404,{"error":"Siden finnes ikke."})
@@ -170,7 +197,12 @@ def main():
     p.add_argument("--tokenizer",type=Path)
     p.add_argument("--insight-demo-root",type=Path,help="Pinned AHA-EchoNet checkout; synthetic preview only")
     p.add_argument("--reading-demo",action="store_true",help="Enable bounded synthetic reading lab")
+    p.add_argument("--private-beta-config",type=Path,help="Opt-in synthetic-only access behind a private HTTPS proxy")
     a=p.parse_args()
+    try:
+        beta_access=PrivateBetaAccess.load(a.private_beta_config) if a.private_beta_config else None
+    except Exception:
+        p.error("Invalid private beta configuration")
     if bool(a.checkpoint)!=bool(a.tokenizer):
         p.error("Supply both model files or neither")
     predict=budget=None
@@ -183,7 +215,7 @@ def main():
             p.error("Model and corpus mismatch or demo opt-in missing")
         budget=lambda prompt:1+len(tok.encode(prompt))+16<=model.config["block"]
         predict=lambda prompt:generate(model,tok,prompt,count=16,temperature=0)
-    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo) as server:
+    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo,beta_access=beta_access) as server:
         print(f"AHA AI: http://127.0.0.1:{server.server_port}",flush=True)
         try:
             server.serve_forever()
