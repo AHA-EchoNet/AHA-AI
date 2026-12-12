@@ -19,32 +19,51 @@ def plain(value):
 def candidates(doc, layout):
     result = {}
 
-    def add(key, title, text, hints):
+    def add(key, title, text, hints, trace_type):
         key = clean(key)
         if key in result:
             raise ValueError(f"Duplicate source key: {key}")
-        result[key] = {"title": clean(title), "text": text, "source_hints": hints}
+        result[key] = {"title": clean(title), "text": text, "source_hints": hints,
+                       "trace_type": trace_type}
 
     if layout == "place":
         place_id = clean(doc["id"])
         for field in ("desc", "popupDesc"):
             if field in doc:
-                add(f"{place_id}:{field}", doc["name"], plain(doc[field]), [])
+                add(f"{place_id}:{field}", doc["name"], plain(doc[field]), [], "place_description")
     elif layout == "fagverk":
+        declared = doc.get("claimIds")
+        if declared is not None and (not isinstance(declared, list) or any(not isinstance(v, str) or not v.strip() for v in declared)):
+            raise ValueError("Invalid declared claim IDs")
         for section in doc["sections"]:
             sid = clean(section["id"])
             paragraphs, claims = section["paragraphs"], section["paragraphClaimIds"]
             if (not isinstance(paragraphs, list) or not isinstance(claims, list)
                     or len(paragraphs) != len(claims)):
                 raise ValueError("Paragraph and claim arrays must align")
+            traces = section.get("paragraphTraceTypes")
+            if traces is not None and (not isinstance(traces, list) or len(traces) != len(paragraphs)):
+                raise ValueError("Paragraph trace array must align")
             for index, (paragraph, ids) in enumerate(zip(paragraphs, claims)):
-                if not isinstance(ids, list) or not ids:
+                trace = traces[index] if traces is not None else "legacy_claim_reference"
+                if not isinstance(ids, list):
+                    raise ValueError("Invalid paragraph claim list")
+                if trace == "analytical":
+                    if ids:
+                        raise ValueError("Analytical paragraph unexpectedly has claim IDs")
+                    # Analytical teaching material needs its own review lane.
+                    # Never silently turn it into factual training content.
+                    continue
+                if trace not in ("claim_supported", "legacy_claim_reference") or not ids:
                     raise ValueError("Paragraph must have source claim IDs")
+                refs = [clean(v) for v in ids]
+                if declared is not None and any(v not in declared for v in refs):
+                    raise ValueError("Paragraph references undeclared claim")
                 add(f"{sid}:p{index+1}", section["title"], plain(paragraph),
-                    [clean(v) for v in ids])
+                    refs, trace)
         for concept in doc.get("concepts", []):
             add("concept:" + clean(concept["id"]), concept["term"],
-                plain(concept["definition"]), [])
+                plain(concept["definition"]), [], "concept_definition")
     else:
         raise ValueError("Unsupported layout")
     if not result:
@@ -92,7 +111,8 @@ def export(raw, review):
                           "rights": clean(decision["rights"]),
                           "reviewer": clean(decision["reviewer"])},
                "content": {"text": record["text"]},
-               "origin": {"record_key": key, "claim_ids": record["source_hints"]}}
+               "origin": {"record_key": key, "claim_ids": record["source_hints"],
+                          "trace_type": record["trace_type"]}}
         normalize(row)
         rows.append(row)
     return rows
