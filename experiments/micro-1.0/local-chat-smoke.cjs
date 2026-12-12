@@ -120,8 +120,12 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.equal(await $(".memory-turn,.memory-suggestion").count(),0);
       await click('[data-memory="ask-current"]');
       await waitText(".memory-turn .grounded-answer","blå");
-      await click('[data-memory="ask-original"]');
-      await page.waitForFunction(()=>Array.from(document.querySelectorAll(".memory-turn .grounded-answer")).some(e=>e.textContent==="rød"));
+      await page.getByRole("button",{name:"Hva var det opprinnelig?",exact:true}).tap();
+      await page.waitForFunction(()=>document.querySelector(".memory-turn:last-child .grounded-answer")?.textContent==="rød");
+      await page.getByRole("button",{name:"Hva er det nå?",exact:true}).tap();
+      await page.waitForFunction(()=>document.querySelector(".memory-turn:last-child .grounded-answer")?.textContent==="blå");
+      assert.equal(await $(".memory-followup-actions").count(),1);
+      assert.equal(requests.filter(r=>r.body?.memory_followup).length,2);
       await click('[data-memory="history"]');
       await waitText("#memory-result","erstattet");
       await page.screenshot({path:path.join(shots,engine+"-"+width+"x"+height+".png"),fullPage:true});
@@ -143,7 +147,7 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.deepEqual(errors,[]);
       assert.deepEqual(external,[]);
       assert.ok(requests.filter(r=>r.path==="/api/ask"&&!r.body.memory_query).every(r=>!r.body.session));
-      checks.push({width,height,reading_demo:true,insight_demo:true,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
+      checks.push({width,height,reading_demo:true,insight_demo:true,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,contextual_followup:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
       await ctx.close();
     }
     const report={engine,checks};
