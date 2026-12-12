@@ -7,7 +7,7 @@ import tarfile
 from collections import Counter
 
 
-def review(documents):
+def review(documents, observe=None):
     counts = Counter()
     languages = Counter()
     seen = set()
@@ -36,14 +36,18 @@ def review(documents):
                 counts["duplicate_words"] += len(tokens)
                 continue
             seen.add(key)
+            if observe is not None:
+                observe(texts[0])
             languages[labels[0] if len(labels) == 1 else "other"] += len(tokens)
     return {"counts": dict(counts), "unique_page_words": dict(languages),
             "training_approved": 0, "training_started": False}
 
 
-def inspect(path):
+def inspect(path, observe=None):
     with open(path, "rb") as stream:
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+    if checksum != "fac1f1f3a7409ad4933e282fda1f416fc1f4d2c80fa8acf98d7de1eb815e343e":
+        raise ValueError("Archive digest mismatch")
     with tarfile.open(path, "r|gz") as archive:
         result = None
         total = 0
@@ -59,7 +63,7 @@ def inspect(path):
                 if result is not None:
                     raise ValueError("Multiple payloads")
                 with archive.extractfile(item) as stream:
-                    result = review(json.load(stream))
+                    result = review(json.load(stream), observe)
         if result is None:
             raise ValueError("Missing payload")
         result["archive_sha256"] = checksum
@@ -68,7 +72,30 @@ def inspect(path):
 
 if __name__ == "__main__":
     try:
-        report = inspect(sys.argv[1])
+        import tempfile
+        from pathlib import Path
+        from literature_context_profile import ExactCounter, assemble, fit, load
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "synthetic"
+            assemble(root)
+            model = root / "tokenizer.json"
+            fit(root / "corpus", model, vocab_size=512, allow_demo=True)
+            tok, meta = load(model)
+            if meta["mode"] != "demo":
+                raise ValueError("Synthetic tokenizer required")
+            counter = ExactCounter(tok)
+            stats = Counter()
+
+            def measure(text):
+                length = counter.count(text) + 2
+                stats["pages"] += 1
+                stats["tokens_with_bos_eos"] += length
+                stats["over_1024"] += length > 1024
+                stats["over_4096"] += length > 4096
+
+            report = inspect(sys.argv[1], measure)
+            report["tokenizer_sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+            report["profile"] = dict(stats)
     except Exception as exc:
         sys.exit("Inspection failed: " + type(exc).__name__)
     print("AHA_SAKSPAPIR " + json.dumps(report))
