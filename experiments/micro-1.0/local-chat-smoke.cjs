@@ -117,8 +117,13 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await ask("Hva er fotosyntese?");
       assert.ok(await $(".source").count()>0);
       assert.ok(!(await $("#chat-welcome").isVisible()));
+      const audit=$(".answer-audit").last();
+      assert.match(await audit.locator("summary").innerText(),/Mulige kilder/);
+      await audit.locator("summary").tap();
+      assert.match(await audit.innerText(),/Faktisk sannhet er ikke uavhengig verifisert/);
       await ask("kvantebananzxyz");
       await waitText("#conversation","ingen tilstrekkelig relevant kilde");
+      assert.match(await $(".answer-audit summary").last().innerText(),/Uavklart/);
       assert.ok(await $("#draft-option").isVisible());
       await $("#draft").check();
       await ask("Hva er fotosyntese?");
@@ -171,7 +176,7 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.deepEqual(errors,[]);
       assert.deepEqual(external,[]);
       assert.ok(requests.filter(r=>r.path==="/api/ask"&&!r.body.memory_query).every(r=>!r.body.session));
-      checks.push({width,height,reading_demo:true,insight_demo:true,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,contextual_followup:true,workspace_navigation:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
+      checks.push({width,height,reading_demo:true,insight_demo:true,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,contextual_followup:true,workspace_navigation:true,answer_audit:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
       await ctx.close();
     }
     const report={engine,checks};
