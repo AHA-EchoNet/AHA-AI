@@ -63,6 +63,10 @@ class HistoryGoTextTests(unittest.TestCase):
         records = candidates(self.doc, "fagverk")
         self.assertEqual(set(records), {"s:p2", "s:p3", "concept:c"})
         self.assertEqual(records["s:p2"]["trace_type"], "claim_supported")
+        from source_review import prepare
+        queue = prepare(json.dumps(self.doc).encode(), "fagverk", "Paradispartiet/History-Go", "a"*40, "data/fagverk/demo.json")
+        self.assertEqual(queue["excluded_candidates"], 1)
+        self.assertEqual(set(queue["records"]), set(records))
         self.review["records"] = {"s:p2": self.decision}
         self.assertEqual(self.run_export()[0]["origin"]["trace_type"], "claim_supported")
         self.review["records"] = {"s:p1": self.decision}
@@ -72,7 +76,7 @@ class HistoryGoTextTests(unittest.TestCase):
     def test_trace_mismatch_and_unknown_claim_block(self):
         self.fagverk()
         s = self.doc["sections"][0]
-        for trace in (["analytical", "claim_supported"], ["claim_supported"], ["unknown", "claim_supported"]):
+        for trace in (["analytical", "claim_supported"], ["claim_supported"], ["unknown", "claim_supported"], ["legacy_claim_reference", "claim_supported"]):
             s["paragraphTraceTypes"] = trace
             with self.assertRaises(ValueError):
                 candidates(self.doc, "fagverk")
