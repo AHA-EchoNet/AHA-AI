@@ -18,6 +18,13 @@ def summarize_pair(a,b):
     if any(r["mode"]!="synthetic-only" or r["status"]!="complete"
            or r["authentic_training_started"] is not False for r in (a,b)):
         raise ValueError("Expected complete synthetic runs")
+    if a["dataset_sha256"]!=b["dataset_sha256"]:
+        raise ValueError("Different dataset")
+    if (a["configuration"]["preset"],b["configuration"]["preset"])!=PRESETS:
+        raise ValueError("Unexpected architecture comparison")
+    comparable=lambda r:{k:v for k,v in r["configuration"].items() if k not in ("preset","architecture")}
+    if comparable(a)!=comparable(b):
+        raise ValueError("Different training settings")
     if a["binding"]["tokenizer_sha256"]!=b["binding"]["tokenizer_sha256"]:
         raise ValueError("Different tokenizer")
     if a["validation_tokens"]!=b["validation_tokens"]:
@@ -46,7 +53,7 @@ def summarize_pair(a,b):
     return dict(models=result,final_nll_difference=result["wide-long"]["final_nll"]-result["small"]["final_nll"],
                 best_nll_difference=result["wide-long"]["best_nll"]-result["small"]["best_nll"],
                 equal_training_token_budget=a["tokens_processed"]==b["tokens_processed"],
-                tokenizer_sha256=a["binding"]["tokenizer_sha256"])
+                tokenizer_sha256=a["binding"]["tokenizer_sha256"],dataset_sha256=a["dataset_sha256"])
 
 
 def aggregate(pairs):
@@ -54,6 +61,8 @@ def aggregate(pairs):
         raise ValueError("Provide distinct paired seeds")
     if len({p["tokenizer_sha256"] for p in pairs})!=1:
         raise ValueError("Inconsistent tokenizers")
+    if any(p["dataset_sha256"]!=pairs[0]["dataset_sha256"] for p in pairs):
+        raise ValueError("Inconsistent datasets")
     stats={}
     for name in PRESETS:
         values=[p["models"][name]["final_nll"] for p in pairs]
