@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from pilot_authentic_gate import prepare_handoff
+from pilot_authentic_gate import prepare_handoff, from_archives, evaluation_from_archives
 from pilot_corpus_package import build_package, write_package
 from pilot_decisions import prepare
 from pilot_holdout import prepare_holdout
@@ -88,6 +88,23 @@ class AuthenticGateTests(unittest.TestCase):
         self.holdout_review["rows"][0]["reviewer"] = "Fixture reviewer"
         with self.assertRaisesRegex(ValueError, "reviewer overlaps"):
             self.handoff()
+
+    def test_evaluation_entry_point_returns_only_accepted_rows(self):
+        handoff = self.handoff()
+        review = copy.deepcopy(self.holdout_review)
+        review["rows"][0]["decision"] = "pending"
+        self.holdout_review = review
+        handoff = self.handoff()
+        with patch("pilot_authentic_gate._replay_archives",
+                   return_value=(handoff, self.holdout, review)):
+            training = from_archives(*([None]*7))
+            evaluation, rows = evaluation_from_archives(*([None]*7))
+        self.assertEqual(training, evaluation)
+        self.assertEqual(len(rows), 23)
+        self.assertNotIn(review["rows"][0]["id"], {r["id"] for r in rows})
+        self.assertTrue(all(set(r) == {"id", "text", "source", "group"} for r in rows))
+        for row in rows:
+            self.assertNotIn(row["text"], json.dumps(training))
 
 
 if __name__ == "__main__":
