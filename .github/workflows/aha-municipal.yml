@@ -1,0 +1,22 @@
+name: AHA municipal OCR review
+on:
+  push:
+    branches: [incremental-insight-loop]
+    paths: ['knowledge/sakspapir_probe.py', '.github/workflows/aha-municipal.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'AHA-EchoNet/AHA-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          curl --fail --silent --show-error --proto '=https' --max-filesize 350000000 --max-time 360 --retry 1 'https://www.nb.no/sbfil/tekst/sakspapir_nno/sakspapir_nno_01.tar.gz' --output "$archive"
+          python3 knowledge/sakspapir_probe.py "$archive"
