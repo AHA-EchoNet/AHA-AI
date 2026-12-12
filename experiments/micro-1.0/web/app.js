@@ -26,6 +26,17 @@ function node(tag,text,cls){
 function render(result,target){
   target.replaceChildren();
   if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
+  const audit=result.answer_audit;
+  if(audit?.format==="aha-answer-audit-v1"&&audit.source_binding_checked===true&&audit.factual_truth_verified===false){
+    const labels={source_extraction:"Svar fra kildeutdrag",source_candidates:"Mulige kilder – ikke et ferdig svar",abstention:"Uavklart – ingen sikker konklusjon"};
+    const panel=node("details",undefined,"answer-audit");
+    panel.append(node("summary",labels[audit.kind]||"Kildekontroll"),
+      node("p","Kildeidentitet og tekstutdrag er kontrollert mot det låste registeret."),
+      node("p",audit.source_count+" kildeutdrag. Faktisk sannhet er ikke uavhengig verifisert."));
+    if(audit.extraction_replayed)panel.append(node("p","Den avgrensede svaruttrekkingen er gjentatt."));
+    if(audit.synthetic_demo)panel.append(node("p","Syntetisk demomateriale."));
+    target.append(panel);
+  }
   target.append(node("p",result.message));
   if(result.status==="routing_guidance"&&result.intent?.route==="memory_confirm"){
     target.closest(".turn").classList.add("memory-suggestion");
