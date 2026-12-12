@@ -78,6 +78,7 @@ class MemorySessions:
             return {**base,"status":"memory_session_missing",
                     "message":"Hukommelsesøkten er ikke tilgjengelig."}
         if result["status"]=="not_found":
+            self.focus.pop(query["session"],None)
             return {**base,"status":"memory_not_found",
                     "message":"Ingen bekreftet opplysning er registrert for dette emnet."}
         if result["status"]!="recorded_user_statement":
@@ -105,7 +106,7 @@ class MemorySessions:
         if token not in self.sessions:
             return {**base,"status":"memory_session_missing","message":"Hukommelsesøkten er ikke tilgjengelig."}
         focus=self.focus.get(token)
-        if focus is None or not secrets.compare_digest(anchor,focus[0]):
+        if focus is None or anchor!=focus[0]:
             return {**base,"status":"context_stale","message":"Velg en ny hukommelsesopplysning før du følger opp."}
         q=" ".join(question.casefold().strip().rstrip("?! .").split())
         current={"hva er det nå","hva er gjeldende","hva gjelder nå"}
