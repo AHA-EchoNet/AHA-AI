@@ -215,6 +215,60 @@ class BetaHttpTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"bundled demo fixture"):
             make_server(out,cid,True,port=0,beta_access=ACCESS)
 
+    def form_login(self, password=PASSWORD, origin=ORIGIN):
+        from urllib.parse import urlencode
+        c=http.client.HTTPConnection("127.0.0.1",self.server.server_port,timeout=5)
+        try:
+            c.request("POST","/login",urlencode(dict(username=USERNAME,password=password)),
+                      {"Host":HOST,"Origin":origin,"Content-Type":"application/x-www-form-urlencoded"})
+            r=c.getresponse()
+            return r.status,dict(r.getheaders()),r.read()
+        finally:
+            c.close()
+
+    def test_explicit_login_requires_exact_origin_and_secret(self):
+        status,headers,body=self.request("GET","/login",auth=False)
+        self.assertEqual(status,200)
+        self.assertIn(b'name="password"',body)
+        self.assertIn("form-action 'self'",headers["Content-Security-Policy"])
+        for password,origin in (("b"*64,ORIGIN),(PASSWORD,"https://elsewhere.invalid"),(PASSWORD,"null")):
+            status,headers,_=self.form_login(password,origin)
+            self.assertEqual(status,403)
+            self.assertNotIn("Set-Cookie",headers)
+        self.assertEqual(self.request("GET","/api/info",auth=False)[0],401)
+
+    def test_form_cookie_logout_and_memory_invalidation(self):
+        status,headers,_=self.form_login()
+        self.assertEqual(status,303)
+        self.assertEqual(headers["Location"],"/")
+        cookie=headers["Set-Cookie"].split(";")[0]
+        extra={"Cookie":cookie}
+        status,_,body=self.request("GET","/api/info",auth=False,extra=extra)
+        self.assertEqual(status,200)
+        self.assertTrue(json.loads(body)["browser_session"])
+        status,_,body=self.request("POST","/api/memory",{"action":"open"},auth=False,extra=extra)
+        self.assertEqual(status,200)
+        token=json.loads(body)["session"]
+        self.assertEqual(self.request("POST","/api/logout",{},auth=False,
+                         extra={**extra,"Origin":"https://elsewhere.invalid"})[0],403)
+        self.assertEqual(self.request("GET","/api/info",auth=False,extra=extra)[0],200)
+        status,headers,_=self.request("POST","/api/logout",{},auth=False,extra=extra)
+        self.assertEqual(status,200)
+        self.assertIn("Max-Age=0",headers["Set-Cookie"])
+        self.assertEqual(self.request("GET","/api/info",auth=False,extra=extra)[0],401)
+        status,_,body=self.request("POST","/api/memory",{"action":"close","session":token})
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(body)["status"],"session_missing")
+        self.assertEqual(self.request("POST","/api/logout",{})[0],403)
+
+    def test_new_login_revokes_old_cookie(self):
+        _,h1,_=self.form_login()
+        _,h2,_=self.form_login()
+        c1,c2=[h["Set-Cookie"].split(";")[0] for h in (h1,h2)]
+        self.assertNotEqual(c1,c2)
+        self.assertEqual(self.request("GET","/api/info",auth=False,extra={"Cookie":c1})[0],401)
+        self.assertEqual(self.request("GET","/api/info",auth=False,extra={"Cookie":c2})[0],200)
+
     def test_beta_rejects_model_and_unapproved_modes(self):
         for kwargs in (dict(allow_demo=False),dict(allow_demo=True,predict=lambda _:None),
                        dict(allow_demo=True,reading_demo=True),dict(allow_demo=True,insight_demo_root="missing")):
