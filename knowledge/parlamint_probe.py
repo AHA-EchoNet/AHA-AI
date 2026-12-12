@@ -13,16 +13,24 @@ LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 ID = "{http://www.w3.org/XML/1998/namespace}id"
 
 
+def spoken_text(node):
+    yield node.text or ""
+    for child in node:
+        if child.tag not in {TEI + tag for tag in ("note", "incident", "vocal", "kinesic", "gap", "seg")}:
+            yield from spoken_text(child)
+        yield child.tail or ""
+
+
 def meeting(data):
     xml = data.decode("utf-8-sig")
     if "\x00" in xml or re.search(r"<!\s*(DOCTYPE|ENTITY)\b", xml, re.I):
         raise ValueError("Unsupported declaration")
     root = ET.fromstring(xml)
     if root.tag != TEI + "TEI":
-        return None
+        return "corpus_root" if root.tag == TEI + "teiCorpus" else "other_root"
     body = root.find(f"{TEI}text/{TEI}body")
     if body is None:
-        return None
+        return "missing_body"
     counts = Counter()
     languages = Counter()
 
@@ -37,6 +45,8 @@ def meeting(data):
                 code = seg.get(LANG, language)
                 code = {"nb": "nb", "nn": "nn", "nob": "nb", "nno": "nn"}.get(code, "other")
                 text = " ".join([seg.text or ""] + [child.tail or "" for child in seg])
+                counts["direct_words"] += len(re.findall(r"\w+", text))
+                text = "".join(spoken_text(seg))
                 words = len(re.findall(r"\w+", text))
                 counts["segments"] += 1
                 languages[code] += words
@@ -53,6 +63,8 @@ def inspect(path):
         raise ValueError("Archive size")
     with path.open("rb") as stream:
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+    if checksum != "77a2829425bb87ec5d055258afcb59ac361e7d3b99735f659bcd9b7e2e011e90":
+        raise ValueError("Unexpected ParlaMint-NO archive")
     total = Counter()
     words = Counter()
     seen = set()
@@ -76,8 +88,8 @@ def inspect(path):
             except (ValueError, ET.ParseError, RecursionError):
                 total["blocked"] += 1
                 continue
-            if not result:
-                total["auxiliary"] += 1
+            if isinstance(result, str):
+                total[result] += 1
                 continue
             identifier, counts, languages = result
             key = identifier or hashlib.sha256(data).hexdigest()
