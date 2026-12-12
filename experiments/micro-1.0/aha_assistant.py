@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens
 from role_find import find_grounded, scope_rows
+from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
 STOP = set("hva hvem hvor hvordan hvorfor hvilken hvilket hvilke når er var har hadde kan skal vil og eller i på av til fra for om en ei et den det de som med jeg du meg deg seg sin sitt dette denne fortell forklar betyr ligger".split())
@@ -73,6 +74,8 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
     rows,mode=load_index(root,corpus_id,allow_demo)
     rows=scope_rows(rows,topic)
     base={"question":question,"corpus_id":corpus_id,"corpus_mode":mode}
+    def checked(result):
+        return {**result,"answer_audit":audit(result,rows,question,corpus_id,mode)}
     grounded=find_grounded(rows,question)
     if grounded is not None:
         status=grounded["status"]
@@ -82,9 +85,9 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
             "needs_review":"Minst én mulig kilde er uklar. Jeg svarer ikke uten tydelig støtte.",
             "not_in_source":"Jeg fant ikke støtte for et svar i dette kildesøket.",
         }
-        return {**base,"status":"grounded_answer" if status=="answered" else status,
+        return checked({**base,"status":"grounded_answer" if status=="answered" else status,
                 "answer":grounded.get("answer"),"evidence":grounded.get("evidence",[]),
-                "grounded":grounded,"message":messages[status]}
+                "grounded":grounded,"message":messages[status]})
     evidence=retrieve(rows,question,limit)
     result={**base,
             "status":"sources_found" if evidence else "no_relevant_source",
@@ -101,7 +104,7 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
             result["experimental_generation"]={"status":"unverified",
                 "text":sample["continuation"],"valid_utf8":sample["valid_utf8"],
                 "warning":"Modelltekst er ikke faktasjekket og kan være feil."}
-    return result
+    return checked(result)
 
 
 def main():
