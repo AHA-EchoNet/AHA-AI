@@ -65,7 +65,9 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             self.send_header("Content-Length",str(len(data)))
             self.send_header("Cache-Control","no-store")
             self.send_header("X-Content-Type-Options","nosniff")
-            self.send_header("Referrer-Policy","no-referrer")
+            # Native form POST needs the real same-origin Origin header.
+            # no-referrer can serialize Origin as null on a navigation POST.
+            self.send_header("Referrer-Policy","same-origin" if login_page else "no-referrer")
             if beta_access is not None and status==401:
                 self.send_header("WWW-Authenticate",CHALLENGE)
             self.send_header("Content-Security-Policy",
