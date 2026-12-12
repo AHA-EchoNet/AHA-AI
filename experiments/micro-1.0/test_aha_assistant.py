@@ -70,5 +70,53 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(result["experimental_generation"]["status"],"context_too_long")
 
 
+    def test_response_audit_marks_sources_and_abstention(self):
+        rows,_=load_index(self.root,self.id,True)
+        r=ask(self.root,self.id,rows[0]["title"],True)
+        self.assertEqual(r["answer_audit"]["kind"],"source_candidates")
+        self.assertTrue(r["answer_audit"]["source_binding_checked"])
+        self.assertFalse(r["answer_audit"]["factual_truth_verified"])
+        self.assertTrue(r["answer_audit"]["synthetic_demo"])
+        missing=ask(self.root,self.id,"kvantebananzxyz",True)
+        self.assertEqual(missing["answer_audit"]["kind"],"abstention")
+        self.assertEqual(missing["answer_audit"]["source_count"],0)
+
+    def test_response_audit_rejects_mutated_sources_and_invented_answer(self):
+        import copy
+        from answer_audit import audit
+        rows,_=load_index(self.root,self.id,True)
+        q=rows[0]["title"]
+        result=ask(self.root,self.id,q,True)
+        for change in (lambda r:r["evidence"][0].update(quote="Invented text"),
+                       lambda r:r["evidence"][0].update(record_id="unknown"),
+                       lambda r:r["evidence"][0]["citations"][0].update(revision="changed"),
+                       lambda r:r.update(answer="Unsupported conclusion"),
+                       lambda r:r["evidence"].append(r["evidence"][0])):
+            bad=copy.deepcopy(result)
+            change(bad)
+            with self.assertRaises(ValueError):
+                audit(bad,rows,q,self.id,"demo")
+
+    def test_grounded_extraction_replay_and_draft_separation(self):
+        import copy
+        from answer_audit import audit
+        from role_find import find_grounded
+        rows,_=load_index(self.root,self.id,True)
+        row=dict(rows[0],text="Ada fant boken. Jon tok koppen.")
+        question="Hvem fant?"
+        grounded=find_grounded([row],question)
+        result=dict(question=question,corpus_id=self.id,corpus_mode="demo",
+                    status="grounded_answer",answer=grounded["answer"],evidence=grounded["evidence"])
+        quality=audit(result,[row],question,self.id,"demo")
+        self.assertTrue(quality["extraction_replayed"])
+        self.assertEqual(result["answer"],"Ada")
+        for changes in (dict(answer="Jon"),dict(experimental_generation={"status":"unverified","text":"Ada","valid_utf8":True})):
+            with self.assertRaises(ValueError):
+                audit(dict(result,**changes),[row],question,self.id,"demo")
+        bad=copy.deepcopy(result)
+        bad["evidence"][0]["quote"]="Jon tok koppen."
+        with self.assertRaises(ValueError):
+            audit(bad,[row],question,self.id,"demo")
+
 if __name__=="__main__":
     unittest.main()
