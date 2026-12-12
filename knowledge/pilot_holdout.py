@@ -13,7 +13,7 @@ from pilot_quality_audit import digest, normalized_words
 from pilot_rights_registry import fingerprint, load_pilot, archive_revisions
 from samtale_probe import review_flags
 
-VERSION = "4.6"
+VERSION = "6.1"
 SOURCES = ("literature", "municipal")
 SHINGLE = 8
 
@@ -26,11 +26,13 @@ def normalized_group(item):
     return " ".join(item["group"].split()).casefold()
 
 
-def prepare_holdout(pilot, candidates, revisions, *, per_source=60, per_group=6):
+def prepare_holdout(pilot, candidates, revisions, *, per_source=60, per_group=6, literary_language_reserve=False):
     if type(per_source) is not int or not 1 <= per_source <= 1000:
         raise ValueError("Invalid source quota")
     if type(per_group) is not int or not 1 <= per_group <= per_source:
         raise ValueError("Invalid group quota")
+    if type(literary_language_reserve) is not bool:
+        raise ValueError("Invalid language reserve setting")
     pilot = list(pilot)
     groups = set()
     seen = set()
@@ -62,8 +64,10 @@ def prepare_holdout(pilot, candidates, revisions, *, per_source=60, per_group=6)
             excluded["quality_or_privacy_warning"] += 1
             continue
         if row.get("language_hint") not in ("nb", "nb-NO", "nob"):
-            excluded["language_unconfirmed"] += 1
-            continue
+            if not (literary_language_reserve and source == "literature"
+                    and row.get("language_hint") in (None, "", "missing", "und")):
+                excluded["language_unconfirmed"] += 1
+                continue
         key = tuple(words)
         if key in seen or shingles(words) & phrases:
             excluded["pilot_text_overlap"] += 1
@@ -101,7 +105,8 @@ def prepare_holdout(pilot, candidates, revisions, *, per_source=60, per_group=6)
                 break
     return dict(version=VERSION, format="aha-private-holdout-candidates-v1",
                 pilot_inventory_sha256=fingerprint(sorted(pilot,key=lambda r:r["sha256"])),
-                archive_revisions=dict(revisions), quotas=dict(per_source=per_source, per_group=per_group),
+                archive_revisions=dict(revisions), quotas=dict(per_source=per_source, per_group=per_group,
+                            literary_language_reserve=literary_language_reserve),
                 rows=selected, excluded=dict(sorted(excluded.items())),
                 evaluation_approved=0, training_started=False)
 
@@ -111,7 +116,10 @@ def summary(plan):
     return dict(version=VERSION, candidates=len(rows),
                 sources=dict(sorted(Counter(r["item"]["source"] for r in rows).items())),
                 groups=len({(r["item"]["source"],normalized_group(r["item"])) for r in rows}),
-                excluded=plan["excluded"], evaluation_approved=0, training_started=False,
+                excluded=plan["excluded"],
+                literary_language_reserve=sum(r["item"]["source"] == "literature" and
+                    r["item"].get("language_hint") not in ("nb", "nb-NO", "nob") for r in rows),
+                evaluation_approved=0, training_started=False,
                 production_ready=False)
 
 
@@ -172,12 +180,14 @@ def main():
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--private-holdout", type=Path)
     mode.add_argument("--public-aggregate-probe", action="store_true")
+    p.add_argument("--literary-language-reserve", action="store_true")
     args = p.parse_args()
     pilot,revisions = load_pilot(args.folder)
     candidates = collect_candidates(args.folder)
     if archive_revisions(args.folder) != revisions:
         raise ValueError("Source changed during holdout selection")
-    plan = prepare_holdout(pilot,candidates,revisions)
+    plan = prepare_holdout(pilot,candidates,revisions,
+                           literary_language_reserve=args.literary_language_reserve)
     if args.private_holdout:
         write_private(args.private_holdout,json.dumps(plan,ensure_ascii=False,indent=2)+"\n")
     print("AHA_HOLDOUT "+json.dumps(summary(plan),sort_keys=True))
