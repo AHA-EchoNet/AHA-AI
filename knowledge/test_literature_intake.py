@@ -68,10 +68,13 @@ class LiteratureTests(unittest.TestCase):
         for entries in [[("../evil.xml",A)],[("a.xml",A),("a.xml",B)]]:
             with self.assertRaises(ValueError):review_queue(tar(entries))
     def test_dtd_and_bad_xml_blocked_not_extracted(self):
-        r=review_queue(tar([("valid.xml",A),("bad.xml",b'<!DOCTYPE x [<!ENTITY x "abc">]><x/>')]))
+        r=review_queue(tar([("valid.xml",A),("bad.xml",b'<!DOCTYPE x [<!ENTITY x "PRIVATE_DTD_SENTINEL">]><x/>')]))
         self.assertEqual(len(r["works"]),1)
         self.assertEqual(len(r["blocked"]),1)
-        self.assertNotIn("abc",str(r))
+        self.assertEqual(r["blocked"][0]["path"], "bad.xml")
+        self.assertEqual(r["blocked"][0]["reason"], "unsafe_or_unsupported_dtd")
+        self.assertEqual(r["works"][0]["path"], "valid.xml")
+        self.assertNotIn("PRIVATE_DTD_SENTINEL",str(r))
     def test_private_output_no_overwrite_or_worktree(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp);repo=p/"repo";repo.mkdir();(repo/".git").mkdir()
