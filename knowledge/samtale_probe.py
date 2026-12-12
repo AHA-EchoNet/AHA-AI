@@ -8,7 +8,73 @@ from collections import Counter
 from pathlib import Path
 
 
+def isolated_plan(entries):
+    """Try deterministic recording partitions and quarantine crossing segments."""
+    import random
+    sizes = Counter()
+    pairs = Counter()
+    for source, speaker, words, phrase in entries:
+        sizes[source] += words
+        pairs[source, speaker] += words
+    total = sum(sizes.values())
+    rng = random.Random(27)
+    targets = {"train": .8, "validation": .1, "test": .1}
+    best = None
+    for _ in range(256):
+        order = sorted(sizes)
+        rng.shuffle(order)
+        assigned = Counter()
+        split = {}
+        for source in order:
+            name = max(targets, key=lambda k: targets[k] * total - assigned[k])
+            split[source] = name
+            assigned[name] += sizes[source]
+        votes = Counter()
+        for (source, speaker), size in pairs.items():
+            votes[speaker, split[source]] += size
+        owners = {speaker: max(targets, key=lambda k: votes[speaker, k])
+                  for _, speaker in pairs}
+        retained = dict.fromkeys(targets, 0)
+        phrases = {}
+        excluded = 0
+        for source, speaker, words, phrase in entries:
+            name = split[source]
+            if owners[speaker] != name or (phrase and phrases.setdefault(phrase, name) != name):
+                excluded += 1
+                continue
+            retained[name] += words
+        kept = sum(retained.values())
+        loss = total - kept
+        deviation = sum(abs(retained[k] - targets[k] * kept) for k in targets)
+        score = (sum(n == 0 for n in retained.values()), loss + deviation)
+        if best is None or score < best[0]:
+            best = score, {"words": retained, "excluded_words": loss,
+                           "excluded_segments": excluded, "complete": all(retained.values())}
+    return best[1]
+
+
+def token_profiles(texts):
+    import tempfile
+    from literature_context_profile import ExactCounter, assemble, fit, load
+    profiles = {}
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td) / "synthetic"
+        assemble(root)
+        for size in (512, 1024):
+            model = root / f"tokenizer-{size}.json"
+            fit(root / "corpus", model, vocab_size=size, allow_demo=True)
+            tok, meta = load(model)
+            if meta["mode"] != "demo":
+                raise ValueError("Expected synthetic tokenizer")
+            counter = ExactCounter(tok)
+            profiles[size] = {"vocab": tok.vocab_size,
+                              "sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
+                              "tokens": sum(counter.count(text) + 2 for text in texts)}
+    return profiles
+
+
 def profile(rows):
+    entries = []
     parent = {}
     records = []
     seen = set()
@@ -41,6 +107,7 @@ def profile(rows):
         parent[root(("speaker", speaker))] = root(key)
         if len(tokens) >= 20:
             parent[root(("text", tuple(tokens)))] = root(key)
+        entries.append((source, speaker, len(tokens), tuple(tokens) if len(tokens) >= 20 else None))
         records.append((key, len(tokens)))
 
     weights = Counter()
@@ -55,7 +122,7 @@ def profile(rows):
     for size in sorted(weights.values(), reverse=True):
         split = max(targets, key=lambda name: total * targets[name] - assigned[name])
         assigned[split] += size
-    return {"segments": len(records), "recordings": len(sources), "speakers": len(speakers),
+    return {"isolated_plan": isolated_plan(entries), "segments": len(records), "recordings": len(sources), "speakers": len(speakers),
             "words": dict(languages), "groups": len(weights), "largest_group": max(weights.values()),
             "provisional_words": assigned, "training_approved": 0, "training_started": False}
 
@@ -66,7 +133,11 @@ def inspect(path):
         if len(files) != 1 or files[0].file_size > 64_000_000:
             raise ValueError("Unexpected metadata inventory")
         data = archive.read(files[0])
-        result = profile(json.loads(line) for line in data.splitlines() if line.strip())
+        if hashlib.sha256(data).hexdigest() != "30ebe13b4183f89ddec9e10707daa84f4d9a2344dc605fcc5f6c8327436e5e2b":
+            raise ValueError("Unexpected metadata digest")
+        rows = [json.loads(line) for line in data.splitlines() if line.strip()]
+        result = profile(rows)
+        result["token_profiles"] = token_profiles([r["transcription"] for r in rows])
         result["metadata_sha256"] = hashlib.sha256(data).hexdigest()
         return result
 
