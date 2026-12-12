@@ -1,0 +1,30 @@
+name: AHA three-source review
+on:
+  push:
+    branches: [incremental-insight-loop]
+    paths: ['knowledge/pilot_triage.py', '.github/workflows/aha-triage.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'AHA-EchoNet/AHA-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -euo pipefail
+          folder="$(mktemp -d)"
+          trap 'rm -rf "$folder"' EXIT
+          download_corpus() {
+            curl --http1.1 --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-filesize "$3" --max-time 750 --retry 3 --retry-all-errors --retry-max-time 950 "https://www.nb.no/sbfil/$1" --output "$folder/$2"
+          }
+          download_corpus taledata/nb_samtale.zip speech 4500000000
+          download_corpus tekst/sakspapir_nno/sakspapir_nno_01.tar.gz municipal 350000000
+          download_corpus tekst/20230119_bokselskap.no.tar.gz literature 64000000
+          python knowledge/pilot_triage.py "$folder"
