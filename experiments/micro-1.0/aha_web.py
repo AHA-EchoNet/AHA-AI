@@ -11,6 +11,7 @@ from intent_router import classify, guidance
 from insight_demo import load_preview, load_dialectical_preview, reflect_dialectical, encounter_dialectical
 from reading_lab import read
 from private_beta_access import PrivateBetaAccess, CHALLENGE
+from private_beta_browser_login import BrowserLogin, LOGIN_HTML
 
 STATIC=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),
@@ -42,6 +43,12 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
     if reading_demo and (mode!="demo" or not allow_demo):
         raise ValueError("Reading lab is synthetic-demo-only")
     sessions=MemorySessions()
+    def clear_memory():
+        for _,memory in sessions.sessions.values():
+            memory.clear()
+        sessions.sessions.clear()
+        sessions.focus.clear()
+    browser_login=BrowserLogin(beta_access,clear_memory) if beta_access is not None else None
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -52,7 +59,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             # Do not persist user questions or request metadata.
             pass
 
-        def send(self,status,data,ctype):
+        def send(self,status,data,ctype,*,login_page=False,extra=()):
             self.send_response(status)
             self.send_header("Content-Type",ctype)
             self.send_header("Content-Length",str(len(data)))
@@ -63,7 +70,10 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 self.send_header("WWW-Authenticate",CHALLENGE)
             self.send_header("Content-Security-Policy",
                              "default-src 'none'; script-src 'self'; style-src 'self'; "
-                             "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+                             "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action "+
+                             ("'self'" if login_page else "'none'"))
+            for k,v in extra:
+                self.send_header(k,v)
             self.end_headers()
             self.wfile.write(data)
 
@@ -87,25 +97,61 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             if not beta_access.permitted_origin(self.headers,self.command):
                 self.reply(403,{"error":"Privat tilgang kreves."})
                 return False
-            if not beta_access.authenticated(self.headers):
+            cookie_ok=browser_login.authorized(self.headers)
+            if not cookie_ok and not beta_access.authenticated(self.headers):
                 self.reply(401,{"error":"Privat tilgang kreves."})
                 return False
             return True
 
         def do_GET(self):
+            if browser_login is not None and self.path=="/login":
+                browser_login.expire()
+                if not beta_access.permitted_origin(self.headers,self.command):
+                    return self.reply(403,{"error":"Privat tilgang kreves."})
+                return self.send(200,LOGIN_HTML.encode("utf-8"),"text/html; charset=utf-8",login_page=True)
             if not self.authorize():
                 return
             if self.path=="/api/info":
                 return self.reply(200,{"mode":mode,"draft_available":predict is not None,
                                        "corpus_id":corpus_id,"insight_demo_available":insight_preview is not None,
                                        "reading_demo_available":reading_demo,
-                                       "access_mode":"private_beta" if beta_access is not None else "local_alpha"})
+                                       "access_mode":"private_beta" if beta_access is not None else "local_alpha",
+                                       "browser_session":bool(browser_login and browser_login.authorized(self.headers))})
             if self.path not in ASSETS:
                 return self.reply(404,{"error":"Siden finnes ikke."})
             name,ctype=ASSETS[self.path]
             self.send(200,(STATIC/name).read_bytes(),ctype)
 
         def do_POST(self):
+            if browser_login is not None and self.path in ("/login","/api/logout"):
+                if not beta_access.permitted_origin(self.headers,self.command):
+                    return self.reply(403,{"error":"Privat tilgang kreves."})
+                if self.path=="/api/logout":
+                    if (self.headers.get_all("X-AHA-Request",[])!=["1"] or
+                            not browser_login.authorized(self.headers)):
+                        return self.reply(403,{"error":"Privat nettleserøkt kreves."})
+                    browser_login.revoke()
+                    return self.send(200,b'{"status":"logged_out"}',"application/json",
+                                     extra=(("Set-Cookie",browser_login.cookie("",0)),))
+                try:
+                    from urllib.parse import parse_qs
+                    lengths=self.headers.get_all("Content-Length",[])
+                    if (self.headers.get_content_type()!="application/x-www-form-urlencoded"
+                            or self.headers.get("Transfer-Encoding") or len(lengths)!=1):
+                        raise ValueError("Invalid login form")
+                    size=int(lengths[0])
+                    if not 1<=size<=1024:
+                        raise ValueError("Invalid login size")
+                    fields=parse_qs(self.rfile.read(size).decode("ascii"),strict_parsing=True,
+                                    max_num_fields=2,keep_blank_values=True)
+                    if set(fields)!={"username","password"} or any(len(v)!=1 for v in fields.values()):
+                        raise ValueError("Invalid login fields")
+                    cookie=browser_login.login(fields["username"][0],fields["password"][0])
+                except (ValueError,UnicodeError):
+                    cookie=None
+                if cookie is None:
+                    return self.reply(403,{"error":"Innlogging mislyktes. Gå tilbake til /login."})
+                return self.send(303,b"","text/plain",extra=(("Location","/"),("Set-Cookie",cookie)))
             if not self.authorize():
                 return
             if self.headers.get_all("X-AHA-Request",[])!=["1"]:
