@@ -7,7 +7,8 @@ from pathlib import Path
 
 import torch
 
-from train import Micro, PRESETS, BOS, load, train, total_loss
+from train import PRESETS, BOS, load, train, total_loss
+from generate import open_model, generate
 from aha_tokenizer import fit
 from dialectical_language_corpus import assemble
 
@@ -67,17 +68,21 @@ def pilot(folder):
     tok, meta = load(tokenizer)
     if meta["mode"] != "demo":
         raise ValueError("Expected demo mode")
-    run = folder / "run"
+    return {name: measure(folder, root, tokenizer, name)
+            for name in ("wide-insight", "academy-3")}
+
+
+def measure(folder, root, tokenizer, preset):
+    run = folder / preset
     start = time.monotonic()
-    train(root / "corpus", tokenizer, run, steps=50, batch_size=2,
-          allow_demo=True, preset="academy-3", validation_interval=10)
+    report = train(root / "corpus", tokenizer, run, steps=50, batch_size=2,
+          allow_demo=True, preset=preset, validation_interval=10)
     elapsed = time.monotonic() - start
-    state = torch.load(run / "micro-best.pt", map_location="cpu", weights_only=True)
-    model = Micro(**state["config"])
-    model.load_state_dict(state["state_dict"])
+    model, tok, _ = open_model(run / "micro-best.pt", tokenizer)
+    generate(model, tok, "Hva skjer hvis lyset slukker?", count=8, temperature=0)
     results = evaluate_pairs(model, tok)
     parameters = sum(p.numel() for p in model.parameters())
-    block = PRESETS["academy-3"]["block"]
+    block = PRESETS[preset]["block"]
     x = torch.randint(0, 256, (1, block + 1))
     model.train()
     start = time.monotonic()
@@ -95,7 +100,8 @@ def pilot(folder):
     else:
         raise RuntimeError("Exceeded context limit")
     return dict(config=model.config, parameters=parameters, fp32_adam_bytes=16*parameters,
-                best_step=state["step"], validation_loss=state["validation_loss"],
+                best_step=report["best_validation_step"], validation_loss=report["best_validation_loss"],
+                initial_loss=report["initial_validation_loss"], train_tokens=report["tokens_processed"],
                 short_run_seconds=elapsed, full_forward_backward_seconds=full_seconds,
                 peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                 norwegian=results, public_archives_used=False)
