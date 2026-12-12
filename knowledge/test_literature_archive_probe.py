@@ -93,6 +93,28 @@ class PublicProbeTests(unittest.TestCase):
         self.assertNotIn("private name", json.dumps(result).lower())
         self.assertNotIn("secret", json.dumps(result))
 
+    def test_spelling_signals_and_abstention(self):
+        from collections import Counter
+        from literature_archive_probe import spelling_profile
+        self.assertEqual(spelling_profile(Counter(["meg"] * 90)), "uncertain")
+        for label, forms in [("older", "mig dig efter"), ("bokmal", "meg deg etter"),
+                             ("nynorsk", "eg ikkje kva"), ("dialect", "æ mæ dokker"),
+                             ("mixed", "meg deg etter mig dig efter")]:
+            self.assertEqual(spelling_profile(Counter(forms.split() * 5)), label)
+
+    def test_one_substitution_screen(self):
+        from literature_archive_probe import near_repeat
+        tokens = list(map(str, range(20)))
+        for position in (0, 19):
+            index = {}
+            self.assertFalse(near_repeat(tokens, "a", index))
+            self.assertFalse(near_repeat(tokens, "b", index))
+            changed = tokens.copy()
+            changed[position] = "changed"
+            self.assertFalse(near_repeat(changed, "a", index))
+            self.assertTrue(near_repeat(changed, "b", index))
+            self.assertFalse(near_repeat(changed[:-1], "b", index))
+
     def test_reject_unsafe_archive(self):
         with self.assertRaises(ValueError):report(tar([("../outside.xml",A)]))
 if __name__=="__main__":unittest.main()
