@@ -1,0 +1,66 @@
+{
+  "format": "aha-academy-domain-sources-v1",
+  "mode": "synthetic",
+  "sources": [
+    {
+      "id": "logikk",
+      "domain": "Logikk og begrepsavgrensning",
+      "text": "En fiktiv debattgruppe vedtok regelen at alle deltakere med adgangskort kunne bruke lesesalen. En gjest kom inn sammen med en deltaker, selv om gjesten ikke hadde eget kort. Regelen sa ikke at adgangskort var den eneste mulige adgangsgrunnen. Gruppen måtte skille en tilstrekkelig betingelse fra en nødvendig betingelse."
+    },
+    {
+      "id": "statistikk",
+      "domain": "Statistikk og utvalgsfeil",
+      "text": "I en fiktiv undersøkelse av et kurs svarte 18 av 20 som fullførte at de var fornøyde. Av 30 som begynte, sluttet ti før kurset var ferdig. De som sluttet fikk ikke spørreskjemaet. Rapporten oppga bare tilfredshet blant dem som fullførte."
+    },
+    {
+      "id": "okologi",
+      "domain": "Økologi og indirekte virkninger",
+      "text": "I en fiktiv innsjøundersøkelse ble antallet småfisk lavere etter at rovfisk ble satt ut. Samtidig økte mengden dyreplankton i vannprøvene. Vannets temperatur var også høyere i den andre måleperioden. Forskerne målte ikke hvor mye småfisken spiste."
+    },
+    {
+      "id": "etikk",
+      "domain": "Etikk og regelkonflikter",
+      "text": "Et fiktivt kulturhus fordelte øvingsrom etter først til mølla. En gruppe uten tilgang til internett fikk ofte ingen reservasjon. Kulturhuset hadde som mål både forutsigbar fordeling og likeverdig tilgang. En telefonordning ble foreslått, men var ennå ikke prøvd."
+    },
+    {
+      "id": "okonomi",
+      "domain": "Økonomi og måleproblemer",
+      "text": "En fiktiv liten butikk reduserte prisen på en vare fra 100 til 80 kroner. Antallet solgte varer økte fra 40 til 55 i samme type uke. Utgiftene til innkjøp og ekstra bemanning var ikke oppgitt. Butikken ønsket å vurdere om prisendringen lønte seg."
+    },
+    {
+      "id": "demokrati",
+      "domain": "Demokrati og representasjon",
+      "text": "I et fiktivt lokalsamfunn ble en møteordning endret fra kveldsmøter til nettmøter. Antall deltakere økte, men det kom færre innlegg fra eldre innbyggere. Rapporten registrerte ikke hvor mange som forsøkte å delta uten å lykkes. Utvalget ville gjøre medvirkningen mer representativ."
+    },
+    {
+      "id": "teknologi",
+      "domain": "Teknologi og systempålitelighet",
+      "text": "Et fiktivt digitalt arkiv la til en ekstra kopi av dokumentene. Begge kopiene ble lagret på samme maskin. Ved et strømbrudd var ingen av kopiene tilgjengelige. Arkivet hadde ikke prøvd en gjenoppretting fra en separat enhet."
+    },
+    {
+      "id": "psykologi",
+      "domain": "Psykologi og måling av oppmerksomhet",
+      "text": "I en fiktiv oppmerksomhetsøvelse utførte deltakerne en sorteringsoppgave før og etter en kort pause. De løste flere oppgaver etter pausen, men oppgavene var av samme type som før. Det fantes ingen gruppe som fortsatte uten pause. Forsøket målte antall riktige svar, ikke opplevd konsentrasjon."
+    },
+    {
+      "id": "geografi",
+      "domain": "Geografi og romlig skala",
+      "text": "En fiktiv byrapport viste at gjennomsnittlig avstand til en park var 400 meter. I ett boligområde var avstanden betydelig større enn i de andre områdene. Rapporten brukte avstand i luftlinje og målte ikke gangruter. Planleggerne ville vurdere tilgjengeligheten til grøntområder."
+    },
+    {
+      "id": "materialer",
+      "domain": "Fysikk og materialegenskaper",
+      "text": "Et fiktivt verksted testet to isolasjonsplater i like store beholdere. Beholderen med plate A mistet mindre varme enn beholderen med plate B. Plate A var dobbelt så tykk som plate B. Verkstedet oppga ikke platenes varmeledningsevne."
+    },
+    {
+      "id": "rettslare",
+      "domain": "Normer og rettslig metode",
+      "text": "I en fiktiv forening sa vedtektene at styret kunne innvilge støtte til kulturprosjekter. En søker oppfylte de oppgitte minstekravene, men fikk avslag. Vedtektsutdraget oppga ingen plikt til å innvilge alle kvalifiserte søknader. Begrunnelsen for avslaget var ikke tilgjengelig."
+    },
+    {
+      "id": "journalistikk",
+      "domain": "Journalistikk og kildeuavhengighet",
+      "text": "I en fiktiv redaksjon publiserte tre nettsteder samme påstand om åpningstiden til en utstilling. Alle tre viste til den samme pressemeldingen. En medarbeider hadde ikke fått bekreftelse direkte fra arrangøren. Redaksjonen ønsket å vurdere hvor godt påstanden var dokumentert."
+    }
+  ]
+}

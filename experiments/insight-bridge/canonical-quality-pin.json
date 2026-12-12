@@ -1,0 +1,21 @@
+{
+  "repository": "EchoNetAHA/AHA-EchoNet",
+  "commit": "bc0adea6350a66d89bdebced744af5e3a8c780df",
+  "files": {
+    "js/ahaDialecticalComparison.js": "735bb9f88d40b11ee6786624dd5bd0ce4026e5c7",
+    "js/ahaDialecticalReview.js": "f486f2fd3646f71db75cc21c732f5e778be6c7aa",
+    "js/ahaDialecticalSourceBridge.js": "1159c1627bd3a13f35a1cb0cd794b955a5908710",
+    "js/ahaInsightRelationClassifierV2.js": "4c7123db394162157bfbc425670abf7298db25eb",
+    "js/ahaPersonalRetrieval.js": "f4e142c15a14a7bcad2dc5e90f9e590457f0a5a1",
+    "package.json": "1df9176aba929710a64f4b86c08a13cc124a1ff7",
+    "server/ahaDialecticalModelPilotV1.js": "9026d43476a5ab3204e22a271d362da14e70aa36",
+    "server/ahaDialecticalQualityReviewV1.js": "f4b0127efe429d856bed222ce7885a9146f21b6a",
+    "server/fixtures/aha-dialectical-authored-reference-v1.json": "841f9e66d7d39c615a2aa62ab4ce66a122b616c2",
+    "server/fixtures/aha-dialectical-quality-v1.json": "6f5c5d93b018296caa92ef4398cda32929efaa8e",
+    "js/ahaDialecticalLocalPilot.js": "77ecce86ea77ba8af0bf3a127475452856b65400",
+    "js/ahaDialecticalReflectionSession.js": "5f0c395d686affdaa40ff78c7ab675b987a555b1",
+    "js/ahaDialecticalWatch.js": "ceda8b6f6a249876af38a594fc8670fbf2c857b6",
+    "server/fixtures/aha-dialectical-sequence-v1.json": "d35b7a9c03d30226404a81194040fdb4f18620c8",
+    "experiments/dialectical-qwen3-reference/staged-sequence.mjs": "d36d3743880550644527eaf5a029bbbdc9bcf4cd"
+  }
+}

@@ -51,6 +51,27 @@ class PilotTests(unittest.TestCase):
                     pilot("unused",CID,out)
             self.assertFalse(out.exists())
 
+    def test_academy_requires_review_before_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "blocked"
+            with patch("reviewed_pilot.checked_trainer_rows", side_effect=fake_loader(mode="demo")):
+                with self.assertRaisesRegex(ValueError, "reviewed corpus"):
+                    pilot("unused", CID, out, preset="academy-3")
+            self.assertFalse(out.exists())
+
+    def test_preset_and_batch_forwarding(self):
+        for name, size in (("wide-long", 8), ("academy-3", 1)):
+            with tempfile.TemporaryDirectory() as tmp, patch(
+                "reviewed_pilot.checked_trainer_rows", side_effect=fake_loader()
+            ), patch("reviewed_pilot.fit"), patch("reviewed_pilot.evaluate", return_value={}), patch(
+                "train.train", return_value={"corpus_id": CID, "mode": "reviewed"}
+            ) as trainer:
+                options = {} if name == "wide-long" else {"preset": name}
+                pilot("unused", CID, Path(tmp) / "run", **options)
+                self.assertEqual(trainer.call_args.kwargs["preset"], name)
+                self.assertEqual(trainer.call_args.kwargs["batch_size"], size)
+                self.assertFalse(trainer.call_args.kwargs["allow_demo"])
+
     def test_overlap(self):
         def load(root,split):
             cid,mode,rows,h=fake_loader()(root,split)

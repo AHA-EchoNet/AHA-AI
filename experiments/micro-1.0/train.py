@@ -22,6 +22,9 @@ PRESETS = {
     "small": dict(block=64, width=64, heads=4, layers=2),
     "wide": dict(block=64, width=128, heads=4, layers=4),
     "wide-long": dict(block=128, width=128, heads=4, layers=4),
+    # Experimental only: fresh weights and larger positional embeddings.
+    "academy-3": dict(block=4096, width=256, heads=8, layers=6),
+    "wide-insight": dict(block=1024, width=128, heads=4, layers=4),
 }
 
 
@@ -61,13 +64,16 @@ class Micro(nn.Module):
                 if getattr(module, "bias", None) is not None:
                     nn.init.zeros_(module.bias)
 
-    def forward(self, x):
+    def features(self, x):
         t = x.size(1)
         if not 1 <= t <= self.config["block"]:
             raise ValueError("Sequence outside context window")
         mask = torch.ones((t,t), dtype=torch.bool, device=x.device).triu(1)
         h = self.token(x) + self.position(torch.arange(t, device=x.device))
-        return self.output(self.norm(self.stack(h, mask=mask, is_causal=True)))
+        return self.norm(self.stack(h, mask=mask, is_causal=True))
+
+    def forward(self, x):
+        return self.output(self.features(x))
 
 
 def windows(texts, tokenizer, block):
@@ -90,6 +96,12 @@ def batch(rows):
 
 
 def total_loss(model, x, y):
+    if model.config["block"] >= 1024:
+        # Only trailing columns ignored by every row can be omitted.
+        columns = (y != PAD).any(dim=0).nonzero()
+        if columns.numel():
+            end = int(columns[-1, 0]) + 1
+            x, y = x[:, :end], y[:, :end]
     return F.cross_entropy(model(x).reshape(-1, model.config["vocab"]),
                            y.reshape(-1), ignore_index=PAD, reduction="sum")
 

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="nb"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AHA · Tekstgjennomgang</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vw;max-width:1220px;background:#102926;color:#f6f2df;font:17px/1.5 system-ui}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}strong{letter-spacing:.12em;color:#bbedb9;margin-right:auto}h1{font:normal clamp(36px,5vw,68px) Georgia;margin:30px 0 12px}button,select,input,textarea,.open{font:inherit;border:1px solid #70918b;border-radius:8px;color:inherit;background:#193934;padding:10px;min-height:46px}button,.open{cursor:pointer}button:hover,.open:hover{border-color:white}.yes,.open{background:#baebba;color:#10302b}progress{width:100%;accent-color:#baebba}section{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;margin:22px 0}article{background:#faf4e4;color:#15322c;border-radius:12px;padding:clamp(20px,3vw,46px);overflow-wrap:anywhere}blockquote{white-space:pre-wrap;font:26px/1.55 Georgia;margin:30px 0}small{display:block;font-size:15px}#flags{color:#8b3717;font-weight:bold}label{display:block;margin:6px 0}input:not([type=checkbox]),textarea{width:100%}input[type=checkbox]{vertical-align:middle;width:23px;min-height:23px;accent-color:#bae8b7;margin-right:10px}#notice{color:#ffda93}nav{margin-top:15px}#counter{margin-right:auto}button:disabled{opacity:.55} @media(max-width:760px){section{grid-template-columns:1fr}blockquote{font-size:22px}}
+</style>
+<header><strong>AHA / AKADEMIET</strong><button id="demo">Prøv med øvingstekster</button><button id="open" class="open">Åpne vurderingsfil</button><input type="file" hidden id="file" accept=".json"><button id="save" disabled>Last ned kopi</button></header>
+<h1>Tekstgjennomgang</h1>
+<div>Åpne en privat JSON-fil fra pilot_triage.py eller fortsett med en lagret kopi. Alt behandles i nettleseren.</div>
+<small>Last ned før du lukker siden. Kopien inneholder originaltekstene og må oppbevares privat utenfor Git.</small>
+<details><summary>Slik lager og kontrollerer du en privat vurderingsfil</summary><p>Kjør fra prosjektmappen med arkivene speech, literature og municipal i ARKIV. Bytt ut PRIVAT med en eksisterende privat mappe utenfor Git. Bruk nye filnavn hver gang.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_triage.py ARKIV --private-review PRIVAT/kø.json</code><p>Åpne køen her. Last ned vurderingene og lagre kopien som vurdert.json i den private mappen.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_decisions.py ARKIV PRIVAT/vurdert.json --out PRIVAT/kontroll.json</code><p>Bruk bare følgende kommando dersom alle godkjente tekster også er klarert for offentlig bruk. Filen inkluderer navn på vurderer og rettighetsgrunnlag. Hold den privat.</p><code style="overflow-wrap:anywhere">python knowledge/pilot_export.py ARKIV PRIVAT/vurdert.json --out PRIVAT/pilot.jsonl --confirm-public-content</code></details>
+<p id="notice" role="status"></p>
+<main hidden id="desk">
+<div id="stats"></div><progress id="bar"></progress>
+<small id="summary"></small><nav><select id="filter" aria-label="Vis tekster"><option value="all">Alle tekster</option><option value="priority">Prioriterte uavklarte</option><option value="pending">Uavklart</option><option value="flags">Med varsel</option><option value="accept">Godkjent</option><option value="reject">Avvist</option></select><span id="counter"></span><button id="prev">← Forrige</button><button id="next">Neste →</button></nav>
+<section id="pair">
+<article><b id="source"></b><small id="meta"></small><p id="flags"></p><blockquote id="passage"></blockquote><small id="locationInfo"></small></article>
+<div><b id="status"></b>
+<label>Vurdert av<input id="reviewer"></label>
+<label>Rettighetsgrunnlag<input id="rights_basis"></label>
+<div id="checks"></div>
+<label>Begrunnelse<textarea rows="2" id="reason"></textarea></label>
+<footer><button id="accept" class="yes">Godkjenn</button><button id="reject">Avvis</button><button id="pending">Utsett</button></footer>
+<small id="error" role="alert"></small></div></section>
+<small>Lokale varsler er veiledende. Overlapp sammenlignes fra åtte ord, uten hensyn til store bokstaver og tegnsetting. Endrer du en vurdering, må den bekreftes på nytt. Godkjenning starter ingen trening. Bruk pilot_decisions.py for kontroll mot originalarkivene.</small>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), labels={quality:'Tekstkvalitet kontrollert',privacy:'Personvern kontrollert',rights:'Rettigheter kontrollert',bokmal:'Bokmål bekreftet'}, choices={pending:'Uavklart',accept:'Godkjent',reject:'Avvist'}, fields=['reviewer','rights_basis','reason']
+let rows=[], current, dirty=false
+function audit(data){
+ const results=new Map(), seen=new Map()
+ for(const r of data){
+  const i=r.item, t=i.text, warnings=[]
+  results.set(r,warnings)
+  if(/[\uFFFD\u0000-\u0008\u000b\u000c\u000e-\u001f]|Ã[¸¥¦˜…†]|â€/.test(t))warnings.push('Mulig tegnfeil')
+  if(/<\/?(?:div|span|br|p|page|body|head|note|lb|pb)\b[^>]*>|&(?:amp|nbsp|lt|gt);/i.test(t))warnings.push('Mulige rester av formatering')
+  const words=t.normalize('NFKC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)||[]
+  if(words.length<4)warnings.push('Under fire ord')
+  if(!['nb','nb-NO','nob'].includes(i.language_hint))warnings.push('Bokmål må avklares')
+  if(words.length>=8){
+   const key=words.join(' ')
+   if(!seen.has(key))seen.set(key,new Map())
+   const splits=seen.get(key)
+   if(!splits.has(i.split))splits.set(i.split,[])
+   splits.get(i.split).push(r)
+  }
+ }
+ for(const splits of seen.values()){
+  for(const group of splits.values()){
+   for(const r of group){
+    if(splits.size>1)results.get(r).push('Samme ord i trening og validering')
+    if(group.length>1)results.get(r).push('Mulig duplikat')
+   }
+  }
+ }
+ return results
+}
+let findings=new Map()
+function priority(r){
+ if(r.item.flags.some(f=>f.startsWith('possible_')))return 4
+ const notes=findings.get(r)
+ if(notes.includes('Samme ord i trening og validering'))return 3
+ if(r.item.flags.length||notes.some(n=>n!=='Bokmål må avklares'))return 2
+ return notes.length?1:0
+}
+function message(r,d){
+ if(d==='pending')return ''
+ if(!r.reviewer.trim())return 'Oppgi hvem som har vurdert teksten.'
+ if((d==='reject'||r.item.flags.length)&&!r.reason.trim())return 'Skriv en begrunnelse.'
+ if(d==='accept'&&(!r.rights_basis.trim()||!Object.values(r.checks).every(Boolean)))return 'Oppgi rettighetsgrunnlag og bekreft alle fire kontroller.'
+ return ''
+}
+function changed(){
+ dirty=true
+ $('notice').textContent='Ulagrede endringer · Last ned en ny kopi.'
+ current.decision='pending'
+ $('error').textContent=''
+ $('status').textContent=choices.pending
+ stats()
+}
+for(const [id,title] of Object.entries(labels)){
+ let label=document.createElement('label'),box=document.createElement('input')
+ box.type='checkbox';box.id=id;label.append(box,title);$('checks').append(label)
+ box.onchange=()=>{current.checks[id]=box.checked;changed()}
+}
+for(const id of fields)$(id).oninput=()=>{current[id]=$(id).value;changed()}
+function stats(){
+ const counts=[0,0,0,0,0]
+ for(const r of rows)if(r.decision==='pending')counts[priority(r)]++
+ $('summary').textContent='Uavklart etter høyeste prioritet · Personvern '+counts[4]+' · Overlapp '+counts[3]+' · Tekstkvalitet '+counts[2]+' · Språk '+counts[1]+' · Uten varsel '+counts[0]
+ let n=d=>rows.filter(r=>r.decision===d).length,done=rows.length-n('pending')
+ $('stats').textContent=done+' av '+rows.length+' vurdert · '+n('accept')+' godkjent · '+n('reject')+' avvist'
+ $('bar').max=rows.length;$('bar').value=done
+}
+function view(){
+ let f=$('filter').value
+ if(f==='priority')return rows.filter(r=>r.decision==='pending'&&priority(r)>0).sort((a,b)=>priority(b)-priority(a))
+ return rows.filter(r=>f==='all'||r.decision===f||(f==='flags'&&priority(r)>0))
+}
+function show(r){
+ let list=view()
+ current=r||list[0]; stats()
+ $('pair').hidden=!current;$('pair').style.display=current?'':'none'
+ $('counter').textContent=current?(list.indexOf(current)+1)+' / '+list.length:'Ingen treff'
+ $('prev').disabled=$('next').disabled=list.length<2
+ if(!current)return
+ let i=current.item
+ $('source').textContent=(i.group==='demo'?'ØVING · ':'')+({speech:'Tale',literature:'Litteratur',municipal:'Kommunale dokumenter'})[i.source]
+ $('meta').textContent=(i.split==='train'?'Trening':'Validering')+' · Språkhint '+(i.language_hint||'ukjent')
+ $('passage').textContent=i.text
+ $('locationInfo').textContent='Kildeplassering · '+JSON.stringify(i.locator)
+ $('flags').textContent=i.flags.map(f=>({repetition:'Gjentakelse',open_ending:'Mulig avbrutt tekst',possible_contact_or_identifier:'Mulig kontaktinfo eller ID',possible_personal_detail:'Mulig personopplysning'})[f]||f).concat(findings.get(current)).join(' · ')
+ $('status').textContent=choices[current.decision];$('error').textContent=''
+ for(let id of fields)$(id).value=current[id]
+ for(let id in labels)$(id).checked=current.checks[id]
+}
+function move(step){
+ const a=view(),idx=a.indexOf(current)
+ show(a.length?a[(Math.max(-1,idx)+step+a.length)%a.length]:undefined)
+}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('filter').onchange=()=>show()
+for(let d in choices)$(d).onclick=()=>{
+ let msg=message(current,d)
+ if(d==='accept'&&findings.get(current).length&&!current.reason.trim()&&!msg)msg='Begrunn godkjenning av tekst med lokalt varsel.'
+ $('error').textContent=msg
+ if(msg)return
+ const list=view(),index=list.indexOf(current)
+ changed();current.decision=d
+ const remaining=view()
+ if(remaining.includes(current))move(1)
+ else show(remaining[index]||remaining[0])
+}
+$('demo').onclick=async()=>{
+ const demo=['Jeg så så så mange trær langs veien.', 'Det begynte å regne da vi kom fram.', 'Det begynte å regne, da vi kom fram!'].map((text,n)=>({
+ item:{text,source:['speech','literature','municipal'][n],language_hint:'nb',locator:'Øving '+(n+1),group:'demo',split:n===2?'validation':'train',flags:n?[]:['repetition'],sha256:String(n).repeat(64)},
+ decision:'pending',reviewer:'',reason:'',rights_basis:'',checks:Object.fromEntries(Object.keys(labels).map(k=>[k,false]))}))
+ await $('file').onchange({target:{files:[new Blob([JSON.stringify(demo)])]}})
+}
+$('open').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ let file=e.target.files[0];e.target.value=''
+ if(!file)return
+ try{
+ let data=JSON.parse(await file.text())
+ if(!Array.isArray(data)||!data.length||new Set(data.map(r=>r.item.sha256)).size!==data.length)throw Error()
+ for(let r of data){
+ let i=r.item
+ if(!['speech','municipal','literature'].includes(i.source)||!['train','validation'].includes(i.split)||typeof i.text!=='string'||!Array.isArray(i.flags)||!i.flags.every(f=>typeof f==='string')||!/^[a-f0-9]{64}$/.test(i.sha256)||!Object.keys(choices).includes(r.decision)||fields.some(k=>typeof r[k]!=='string')||Object.keys(labels).some(k=>typeof r.checks[k]!=='boolean')||message(r,r.decision))throw Error()
+ }
+ if(dirty&&!confirm('Forkaste ulagrede endringer?'))return
+ findings=audit(data);rows=data;dirty=false;$('desk').hidden=false;$('save').disabled=false;$('filter').value='all'
+ $('notice').textContent='Fil åpnet lokalt. Kildekontroll gjenstår.'
+ show(rows.find(r=>r.decision==='pending'))
+ }catch{$('notice').textContent='Kunne ikke åpne filen. Kontroller JSON-format og vurderinger.'}
+}
+$('save').onclick=()=>{
+ let a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}))
+ a.download='aha-vurdering-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ dirty=false;$('notice').textContent='Nedlasting forespurt. Kontroller at kopien er lagret før du lukker.'
+}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+</script></html>

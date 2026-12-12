@@ -1,0 +1,223 @@
+{
+  "format": "aha-micro-synthesis-training-v1",
+  "mode": "synthetic",
+  "author": "development-authored examples, not model output",
+  "cases": [
+    {
+      "id": "paper",
+      "input": {
+        "previous_statement": "Tykt papir kan gjøre en bokside mer motstandsdyktig mot slitasje.",
+        "new_source": "I et fiktivt trykkeri ble en bok med tykt papir bøyd gjentatte ganger. Flere sider sprakk langs bretten. Papirfibrenes retning var ulik i prøvene."
+      },
+      "decision": {
+        "relation": "new_condition",
+        "reason": "Slitestyrke ved bøying kan avhenge av papirets tykkelse og fiberretning.",
+        "incoming_quote": "Flere sider sprakk langs bretten.",
+        "contribution": "Tykt papir kan tåle overflateslitasje, men likevel være sårbart ved gjentatt bøying.",
+        "preserved": "Tykkelse kan fortsatt beskytte overflaten.",
+        "changed": "Brettens holdbarhet må vurderes særskilt.",
+        "alternative": "Fiberretningen kan forklare sprekkene.",
+        "open_question": "Hva skjer ved lik fiberretning og ulik tykkelse?",
+        "uncertainty": "Prøvene isolerer ikke tykkelsens virkning."
+      }
+    },
+    {
+      "id": "water",
+      "input": {
+        "previous_statement": "Dryppvanning kan redusere vannforbruk i et plantebed.",
+        "new_source": "I et fiktivt dyrkingsforsøk fikk to bed like mye dryppvanning. I sandjorden nådde vannet dypere enn de grunne røttene. Jordtypene hadde ulik startfuktighet."
+      },
+      "decision": {
+        "relation": "new_condition",
+        "reason": "Vanntilførsel og tilgjengelig vann ved røttene er forskjellige størrelser.",
+        "incoming_quote": "I sandjorden nådde vannet dypere enn de grunne røttene.",
+        "contribution": "Effektiv vanning avhenger også av hvordan vannet fordeles i rotsonen.",
+        "preserved": "Dryppvanning kan fortsatt begrense vannmengden.",
+        "changed": "Lavt forbruk sikrer ikke tilgang ved røttene.",
+        "alternative": "Startfuktigheten kan påvirke fordelingen.",
+        "open_question": "Hvordan fordeles samme vannmengde ved lik startfuktighet?",
+        "uncertainty": "Forsøket måler ikke samlet plantevekst."
+      }
+    },
+    {
+      "id": "music",
+      "input": {
+        "previous_statement": "En fast puls kan gjøre samspill enklere for musikere.",
+        "new_source": "I en fiktiv ensembleprøve holdt musikerne fast puls under en fri solo. Solisten fikk mindre rom til å variere frasenes lengde. Ensemblet hadde ikke øvd på fri improvisasjon."
+      },
+      "decision": {
+        "relation": "scope_extension",
+        "reason": "Samordning og uttrykksmessig frihet kan kreve ulike rammer.",
+        "incoming_quote": "Solisten fikk mindre rom til å variere frasenes lengde.",
+        "contribution": "En fast puls kan støtte koordinasjon, mens fleksibel puls kan åpne for frasering.",
+        "preserved": "Felles puls kan fortsatt lette samspill.",
+        "changed": "Samspill må ikke likestilles med uttrykksfrihet.",
+        "alternative": "Manglende improvisasjonserfaring kan ha betydning.",
+        "open_question": "Hvordan endres samspillet etter trening i fri improvisasjon?",
+        "uncertainty": "Prøven fastslår ingen generell årsak."
+      }
+    },
+    {
+      "id": "translation",
+      "input": {
+        "previous_statement": "En felles ordliste kan gjøre oversettelser mer ensartede.",
+        "new_source": "I et fiktivt oversettelsesprosjekt ble samme fagord brukt gjennom hele teksten. To forskjellige betydninger i et kildedokument fikk identisk oversettelse. Oversetterne hadde ulik erfaring."
+      },
+      "decision": {
+        "relation": "hidden_assumption",
+        "reason": "Ensartet terminologi forutsetter at begrepene faktisk har samme betydning.",
+        "incoming_quote": "To forskjellige betydninger i et kildedokument fikk identisk oversettelse.",
+        "contribution": "Terminologisk konsistens er nyttig når betydningen er stabil, men ikke når den varierer.",
+        "preserved": "Ordlisten kan fortsatt støtte konsistens.",
+        "changed": "Lik ordform er ikke nok til å fastslå lik betydning.",
+        "alternative": "Oversettererfaring kan forklare sammenblandingen.",
+        "open_question": "Vil kontekstmerknader i ordlisten redusere sammenblandingen?",
+        "uncertainty": "Erfaring og ordliste er ikke undersøkt hver for seg."
+      }
+    },
+    {
+      "id": "stage",
+      "input": {
+        "previous_statement": "En tydelig scenemarkering kan hjelpe skuespillere å finne sin plass.",
+        "new_source": "I en fiktiv forestilling fulgte skuespillerne faste gulvmerker. Da scenografien ble flyttet, førte merkene dem bak en kulisse. Bare én scene ble prøvd."
+      },
+      "decision": {
+        "relation": "counterexample",
+        "reason": "Merkenes nytte avhenger av om de samsvarer med rommet.",
+        "incoming_quote": "Da scenografien ble flyttet, førte merkene dem bak en kulisse.",
+        "contribution": "Orienteringsstøtte bør oppdateres når rommets faktiske organisering endres.",
+        "preserved": "Gulvmerker kan fortsatt hjelpe i et stabilt rom.",
+        "changed": "Merker er ikke pålitelige uavhengig av scenografien.",
+        "alternative": "Manglende prøvetid kan ha bidratt.",
+        "open_question": "Kan nymerking alene gjenopprette orienteringen?",
+        "uncertainty": "Én scene gir begrenset generalisering."
+      }
+    },
+    {
+      "id": "queue",
+      "input": {
+        "previous_statement": "Flere betjeningspunkter kan redusere ventetiden i en kø.",
+        "new_source": "I et fiktivt servicelokale ble to nye skranker åpnet. Alle kunder måtte fortsatt registreres ved én terminal. Køen ved terminalen ble lengre."
+      },
+      "decision": {
+        "relation": "new_mechanism",
+        "reason": "En oppstrøms flaskehals kan begrense nytten av økt kapasitet senere.",
+        "incoming_quote": "Køen ved terminalen ble lengre.",
+        "contribution": "Ventetid avhenger av kapasiteten i hele prosessen, ikke bare ved skrankene.",
+        "preserved": "Flere skranker kan fortsatt redusere venting ved betjening.",
+        "changed": "Den samlede ventetiden kan styres av registreringen.",
+        "alternative": "Flere besøkende kan også ha økt køen.",
+        "open_question": "Hva skjer med total ventetid ved samme kundetilstrømning?",
+        "uncertainty": "Samlet ventetid og kundetall er ikke oppgitt."
+      }
+    },
+    {
+      "id": "map-repeat",
+      "input": {
+        "previous_statement": "Et rutekart kan vise hvilke stopp som ligger langs en busslinje.",
+        "new_source": "I et fiktivt transportsystem viste et nytt kart stoppene i rekkefølge langs busslinjen."
+      },
+      "decision": {
+        "relation": "duplicate",
+        "reason": "Den nye teksten gjentar kartets funksjon.",
+        "incoming_quote": null,
+        "contribution": null,
+        "preserved": null,
+        "changed": null,
+        "alternative": null,
+        "open_question": null,
+        "uncertainty": "Ingen ny virkning eller betingelse undersøkes."
+      }
+    },
+    {
+      "id": "paint-object",
+      "input": {
+        "previous_statement": "Mørk maling kan redusere refleksjon fra en vegg.",
+        "new_source": "I et fiktivt atelier ble malingboksene sortert etter leverandør. Ingen veggflater ble undersøkt."
+      },
+      "decision": {
+        "relation": "unrelated",
+        "reason": "Sorteringen sier ikke noe om veggens lysrefleksjon.",
+        "incoming_quote": null,
+        "contribution": null,
+        "preserved": null,
+        "changed": null,
+        "alternative": null,
+        "open_question": null,
+        "uncertainty": "Refleksjon ble ikke målt."
+      }
+    },
+    {
+      "id": "training-unknown",
+      "input": {
+        "previous_statement": "En pause kan støtte oppmerksomhet under en lang leseøkt.",
+        "new_source": "I en fiktiv lesegruppe fikk deltakerne en pause. Forskerne registrerte bare stoltypen i rommet."
+      },
+      "decision": {
+        "relation": "insufficient_evidence",
+        "reason": "Materialet viser ingen forskjell i oppmerksomhet.",
+        "incoming_quote": null,
+        "contribution": null,
+        "preserved": null,
+        "changed": null,
+        "alternative": null,
+        "open_question": null,
+        "uncertainty": "Effekten av pausen er ukjent."
+      }
+    },
+    {
+      "id": "shelf-repeat",
+      "input": {
+        "previous_statement": "Nummerering kan gjøre det lettere å identifisere en bestemt arkivhylle.",
+        "new_source": "I et fiktivt arkiv fikk hver hylle et eget nummer. Ansatte brukte nummeret for å identifisere hyllen."
+      },
+      "decision": {
+        "relation": "duplicate",
+        "reason": "Nummereringens identifikasjonsfunksjon er allerede uttrykt.",
+        "incoming_quote": null,
+        "contribution": null,
+        "preserved": null,
+        "changed": null,
+        "alternative": null,
+        "open_question": null,
+        "uncertainty": "Ingen nye vilkår eller begrensninger vises."
+      }
+    },
+    {
+      "id": "shoe-other",
+      "input": {
+        "previous_statement": "En sklisikker såle kan øke friksjonen mot gulvet.",
+        "new_source": "I en fiktiv skobutikk ble skoeskene merket med farger etter størrelse."
+      },
+      "decision": {
+        "relation": "unrelated",
+        "reason": "Merking av emballasje undersøker ikke sålens friksjon.",
+        "incoming_quote": null,
+        "contribution": null,
+        "preserved": null,
+        "changed": null,
+        "alternative": null,
+        "open_question": null,
+        "uncertainty": "Friksjonen er ikke undersøkt."
+      }
+    },
+    {
+      "id": "garden-unknown",
+      "input": {
+        "previous_statement": "Lange røtter kan hjelpe planter å nå vann dypere i jorden.",
+        "new_source": "I et fiktivt planteforsøk ble røttene målt. Rapporten oppga ikke jordfuktighet eller vannopptak."
+      },
+      "decision": {
+        "relation": "insufficient_evidence",
+        "reason": "Rotlengde alene dokumenterer ikke tilgang til vann.",
+        "incoming_quote": null,
+        "contribution": null,
+        "preserved": null,
+        "changed": null,
+        "alternative": null,
+        "open_question": null,
+        "uncertainty": "Vannopptaket er ukjent."
+      }
+    }
+  ]
+}

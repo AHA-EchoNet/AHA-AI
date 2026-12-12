@@ -1,0 +1,30 @@
+name: AHA ParlaMint-NO aggregate inspection
+on:
+  push:
+    branches: [incremental-insight-loop]
+    paths:
+      - '.github/workflows/aha-parlamint.yml'
+      - 'knowledge/parlamint_probe.py'
+      - 'knowledge/test_parlamint_probe.py'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'AHA-EchoNet/AHA-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s knowledge -p 'test_parlamint_probe.py'
+      - name: Inspect public TEI archive
+        run: |
+          set -euo pipefail
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-filesize 300000000 --max-time 360 --retry 2 'https://www.nb.no/sbfil/parlamint/v1.2_ParlaMint-NO.TEI.tar.gz' --output "$archive"
+          python knowledge/parlamint_probe.py "$archive"

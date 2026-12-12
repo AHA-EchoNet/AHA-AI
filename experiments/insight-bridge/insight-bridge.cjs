@@ -59,7 +59,7 @@ function validate(input){
     }
   }
 }
-function evaluate(root,input){
+function evaluateInternal(root,input,includeSignals){
   validate(input);
   const ctx=load(root);
   // Supply plain JSON in the VM, never host callbacks or filesystem access.
@@ -85,13 +85,19 @@ function evaluate(root,input){
       throw Error("Upstream authority boundary changed");
     return JSON.stringify({decisions,relations:relations.pairs.map(p=>({
       left_id:p.left_id,right_id:p.right_id,relation:p.relation,confidence:p.confidence
+    })),signals:relations.pairs.map(p=>({left_id:p.left_id,right_id:p.right_id,
+      overlap:p.features.semantic_score,polarity_conflict:p.features.polarity_conflict,
+      direction_conflict:p.features.direction_conflict,causal_conflict:p.features.causal_conflict
     }))});
   })()`,ctx,{timeout:2000});
+  const {signals,...result}=JSON.parse(output);
   return {format:"aha-insight-bridge-report-v1",mode:"synthetic",upstream_revision:REVISION,
-    ...JSON.parse(output),human_review_required:true,canonical_write:false,
+    ...result,...(includeSignals?{heuristic_signals:signals}:{}),human_review_required:true,canonical_write:false,
     dedupe_write:false,production_gate_authority:false,model_called:false};
 }
-module.exports={evaluate,blobId,REVISION,MODULES};
+function evaluate(root,input){return evaluateInternal(root,input,false);}
+function evaluateWithSignals(root,input){return evaluateInternal(root,input,true);}
+module.exports={evaluate,evaluateWithSignals,blobId,REVISION,MODULES};
 if(require.main===module){
   const [root,input]=process.argv.slice(2);
   if(!root||!input)throw Error("Usage: node insight-bridge.cjs UPSTREAM_CHECKOUT SYNTHETIC_FIXTURE.json");

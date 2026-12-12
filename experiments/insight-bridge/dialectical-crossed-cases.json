@@ -1,0 +1,217 @@
+{
+  "format": "aha-dialectical-crossed-v1",
+  "mode": "synthetic",
+  "labels": "author_expectations_not_independent_review",
+  "groups": [
+    {
+      "id": "ceramics",
+      "prior": [
+        {
+          "sentences": [
+            "En oppdiktet keramiker tørket tynne skåler langsomt.",
+            "Skålene beholdt formen."
+          ],
+          "claim": "Langsom tørking kan støtte formstabilitet i tynne skåler."
+        },
+        {
+          "sentences": [
+            "En oppdiktet keramiker tørket tykke skåler langsomt.",
+            "Flere skåler fikk sprekker."
+          ],
+          "claim": "Langsom tørking er ikke tilstrekkelig for sprekkfri tørking av tykke skåler."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I et fiktivt verksted fikk tynne skåler lang tørketid.",
+            "De beholdt formen uten synlige sprekker."
+          ],
+          "claim": "Tynne skåler kan beholde formen ved langsom tørking."
+        },
+        {
+          "sentences": [
+            "I et fiktivt verksted fikk tykke skåler lang tørketid.",
+            "Flere sprakk under tørkingen."
+          ],
+          "claim": "Tykkere skåler kan få sprekker selv når tørketiden er lang."
+        }
+      ]
+    },
+    {
+      "id": "theatre",
+      "prior": [
+        {
+          "sentences": [
+            "En oppdiktet teatergruppe øvde med et fast manus.",
+            "Nye skuespillere kom raskere inn i scenen."
+          ],
+          "claim": "Fast manus kan støtte nye skuespillere i å finne scenens rytme."
+        },
+        {
+          "sentences": [
+            "Erfarne skuespillere i en oppdiktet gruppe øvde med et fast manus.",
+            "De utforsket færre alternative rytmer."
+          ],
+          "claim": "Fast manus kan begrense erfarne skuespilleres utforskning av rytme."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv oppsetning fikk debutanter faste replikker.",
+            "De fant rytmen raskere."
+          ],
+          "claim": "Faste replikker kan hjelpe debutanter med scenens rytme."
+        },
+        {
+          "sentences": [
+            "I en fiktiv oppsetning fikk erfarne skuespillere faste replikker.",
+            "De prøvde færre rytmiske varianter."
+          ],
+          "claim": "For erfarne skuespillere kan faste replikker henge sammen med mindre rytmisk utforskning."
+        }
+      ]
+    },
+    {
+      "id": "beekeeping",
+      "prior": [
+        {
+          "sentences": [
+            "En oppdiktet bigård la til flere blomsterarter nær kubene.",
+            "Biene hadde flere tilgjengelige pollenkilder tidlig på våren."
+          ],
+          "claim": "Flere blomsterarter kan gi bier flere pollenkilder tidlig på våren."
+        },
+        {
+          "sentences": [
+            "En oppdiktet bigård la til flere blomsterarter som blomstret tidlig.",
+            "Sent på sommeren var det fortsatt få pollenkilder."
+          ],
+          "claim": "Flere tidligblomstrende arter sikrer ikke pollenkilder sent på sommeren."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv bigård blomstret flere nye arter om våren.",
+            "Biene fikk tilgang til flere pollenkilder."
+          ],
+          "claim": "Økt mangfold av vårblomster kan utvide bienes pollentilgang om våren."
+        },
+        {
+          "sentences": [
+            "I en fiktiv bigård var alle nye arter ferdigblomstret i juli.",
+            "Pollentilgangen var liten i august."
+          ],
+          "claim": "Vårblomster alene er ikke nok til å sikre pollentilgang i august."
+        }
+      ]
+    },
+    {
+      "id": "repair",
+      "prior": [
+        {
+          "sentences": [
+            "Et oppdiktet verksted brukte en felles feilsøkingsliste ved rutinefeil.",
+            "Reparasjonene tok kortere tid."
+          ],
+          "claim": "Felles feilsøkingslister kan redusere tidsbruk ved rutinefeil."
+        },
+        {
+          "sentences": [
+            "Et oppdiktet verksted fulgte en felles liste ved ukjente feil.",
+            "Teknikerne brukte lenger tid før de fant årsaken."
+          ],
+          "claim": "Felles feilsøkingslister kan forsinke undersøkelse av ukjente feil."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv reparasjonsprøve gjaldt feilene velkjente komponenter.",
+            "En standardisert sjekkliste var forbundet med kortere reparasjonstid."
+          ],
+          "claim": "Ved velkjente feil kan en standardisert sjekkliste støtte rask reparasjon."
+        },
+        {
+          "sentences": [
+            "I en fiktiv reparasjonsprøve var feiltypen ny.",
+            "Teknikerne fulgte standardlisten før de undersøkte andre komponenter."
+          ],
+          "claim": "Ved en ny feiltype kan en standardliste forsinke letingen etter andre årsaker."
+        }
+      ]
+    },
+    {
+      "id": "weaving",
+      "prior": [
+        {
+          "sentences": [
+            "En oppdiktet vever brukte samme trådspenning i et jevnt garn.",
+            "Mønsteret ble ensartet."
+          ],
+          "claim": "Fast trådspenning kan bidra til ensartet mønster når garnet er jevnt."
+        },
+        {
+          "sentences": [
+            "En oppdiktet vever brukte fast trådspenning i garn med varierende tykkelse.",
+            "Mønsteret fikk ujevne partier."
+          ],
+          "claim": "Fast trådspenning sikrer ikke ensartet mønster når garnets tykkelse varierer."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "I en fiktiv veveprøve hadde garnet jevn tykkelse.",
+            "Mønsteret ble ensartet med fast spenning."
+          ],
+          "claim": "Ved jevn garntykkelse kan en konstant trådspenning støtte regelmessig mønster."
+        },
+        {
+          "sentences": [
+            "I en fiktiv veveprøve var garnet ujevnt.",
+            "Konstant trådspenning ga et uregelmessig mønster."
+          ],
+          "claim": "Når garnet varierer i tykkelse, kan konstant spenning være utilstrekkelig for et regelmessig mønster."
+        }
+      ]
+    },
+    {
+      "id": "trail",
+      "prior": [
+        {
+          "sentences": [
+            "En oppdiktet natursti fikk tydelig merking langs åpne partier.",
+            "Besøkende fant fram uten kart."
+          ],
+          "claim": "Tydelig merking kan støtte orientering langs åpne deler av en natursti."
+        },
+        {
+          "sentences": [
+            "En oppdiktet natursti fikk merking i tett skog.",
+            "Besøkende mistet sikten til de neste merkene."
+          ],
+          "claim": "Merking alene kan være utilstrekkelig i tett skog når merkene ikke er synlige fra hverandre."
+        }
+      ],
+      "incoming": [
+        {
+          "sentences": [
+            "På en fiktiv sti over åpent terreng var skiltene synlige på avstand.",
+            "Turgåere fant veien uten kart."
+          ],
+          "claim": "Synlig merking kan hjelpe turgåere å orientere seg i åpent terreng."
+        },
+        {
+          "sentences": [
+            "På en fiktiv sti i tett vegetasjon var skiltene skjult rundt svinger.",
+            "Turgåere mistet oversikten over ruten."
+          ],
+          "claim": "Merking kan gi utilstrekkelig orienteringsstøtte når tett vegetasjon skjuler skiltene."
+        }
+      ]
+    }
+  ]
+}

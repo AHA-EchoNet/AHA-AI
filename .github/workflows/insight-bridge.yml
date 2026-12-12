@@ -29,13 +29,38 @@ jobs:
             js/ahaInsightQualityGateV2.js
             js/ahaInsightRelationClassifierV2.js
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: EchoNetAHA/AHA-EchoNet
+          ref: bc0adea6350a66d89bdebced744af5e3a8c780df
+          path: upstream-canonical-quality
+          persist-credentials: false
+          sparse-checkout: |
+            js/ahaDialecticalComparison.js
+            js/ahaDialecticalReview.js
+            js/ahaDialecticalSourceBridge.js
+            js/ahaInsightRelationClassifierV2.js
+            js/ahaPersonalRetrieval.js
+            package.json
+            server/ahaDialecticalModelPilotV1.js
+            server/ahaDialecticalQualityReviewV1.js
+            server/fixtures/aha-dialectical-authored-reference-v1.json
+            server/fixtures/aha-dialectical-quality-v1.json
+            server/fixtures/aha-dialectical-sequence-v1.json
+            experiments/dialectical-qwen3-reference/staged-sequence.mjs
+            js/ahaDialecticalLocalPilot.js
+            js/ahaDialecticalReflectionSession.js
+            js/ahaDialecticalWatch.js
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify and test existing modules without production calls
         run: |
           test "$(git -C upstream-insight rev-parse HEAD)" = "007f27cccf76a4a9aff5c49681a944009798c6d0"
-          AHA_UPSTREAM_ROOT="$PWD/upstream-insight" node --test experiments/insight-bridge/*.test.cjs
+          test "$(git -C upstream-canonical-quality rev-parse HEAD)" = "bc0adea6350a66d89bdebced744af5e3a8c780df"
+          AHA_UPSTREAM_ROOT="$PWD/upstream-insight" AHA_CANONICAL_QUALITY_ROOT="$PWD/upstream-canonical-quality" node --test experiments/insight-bridge/*.test.cjs
+          node experiments/insight-bridge/canonical-quality.cjs "$PWD/upstream-canonical-quality" reference >/tmp/aha-canonical-reference.json
           node experiments/insight-bridge/cross-domain-fixture.cjs >/tmp/aha-cross-domain-fixture.json
           node experiments/insight-bridge/cross-domain.cjs "$PWD/upstream-insight" /tmp/aha-cross-domain-fixture.json >/tmp/aha-cross-domain-report.json
           node experiments/insight-bridge/hypothesis-fixture.cjs >/tmp/aha-hypothesis-fixture.json
@@ -51,4 +76,5 @@ jobs:
             /tmp/aha-hypothesis-worksheet.json
             /tmp/aha-conditional-reasoning.json
             /tmp/aha-reasoning-audit.json
+            /tmp/aha-canonical-reference.json
           retention-days: 14

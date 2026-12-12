@@ -1,0 +1,80 @@
+{
+  "format": "aha-academy-source-catalog-v1",
+  "mode": "metadata_only",
+  "records_imported": 0,
+  "notes": "Catalogue claims only; inspect actual archive license and pin checksum before authorized local intake. NorNe and NDT overlap: assign same underlying documents to same split, never count them as independent tests.",
+  "sources": [
+    {
+      "id": "ndt-2",
+      "name": "Norsk dependenstrebank 2.0",
+      "url": "https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-86/",
+      "reported_license": "CC0",
+      "role": "grammar and syntax",
+      "language": [
+        "nb",
+        "nn"
+      ],
+      "version": "2.0",
+      "notes": "Preserve official train/validation/test and verify document overlap before combining with NorNe. Official licence excludes original third-party content; no raw text or lexical sequence export. Annotation-only aggregate profiling requires local verified input.",
+      "content_sha256": null,
+      "training_approved": false,
+      "download_approved": false,
+      "license_scope": "linguistic annotations only; original third-party texts not covered",
+      "license_url": "https://www.nb.no/sbfil/trebank/license_ndt.txt",
+      "text_import_status": "blocked_pending_separate_rights_review"
+    },
+    {
+      "id": "norne",
+      "name": "NorNe",
+      "url": "https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-49/",
+      "reported_license": "CC0",
+      "role": "named entities and context",
+      "language": [
+        "nb",
+        "nn"
+      ],
+      "version": "catalogue resource 49",
+      "notes": "Approximately 300000 words per written standard; shares NDT text. Review privacy; no test-text reuse. Official licence excludes original third-party content; no raw text or lexical sequence export. Annotation-only aggregate profiling requires local verified input.",
+      "content_sha256": null,
+      "training_approved": false,
+      "download_approved": false,
+      "license_scope": "linguistic annotations only; original third-party texts not covered",
+      "license_url": "https://www.nb.no/sbfil/dok/LICENSE_NDT.txt",
+      "text_import_status": "blocked_pending_separate_rights_review"
+    },
+    {
+      "id": "ordbank-nb",
+      "name": "Norsk ordbank bokmål 2005",
+      "url": "https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-5/",
+      "reported_license": "CC BY",
+      "role": "lexical and morphological competence",
+      "language": [
+        "nb"
+      ],
+      "version": "2022-02-01 snapshot",
+      "notes": "154824 lemmas reported for this snapshot; check actual archive, attribution and version. Not a free-text corpus.",
+      "content_sha256": null,
+      "training_approved": false,
+      "download_approved": false,
+      "license_scope": "catalogue statement; verify exact artifact and applicable work-level rights",
+      "text_import_status": "pending_review"
+    },
+    {
+      "id": "bokselskap-2023",
+      "name": "bokselskap.no 2023",
+      "url": "https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-81/",
+      "reported_license": "CC0",
+      "role": "long-form literary language",
+      "language": [
+        "no"
+      ],
+      "version": "2023-01-19",
+      "notes": "Approximately 380 works; check individual work rights and TEI structure; group by work/author; screen overlap with NCC.",
+      "content_sha256": null,
+      "training_approved": false,
+      "download_approved": false,
+      "license_scope": "catalogue statement; verify exact artifact and applicable work-level rights",
+      "text_import_status": "pending_review"
+    }
+  ]
+}

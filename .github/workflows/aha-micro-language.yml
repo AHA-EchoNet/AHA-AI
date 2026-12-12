@@ -1,0 +1,88 @@
+name: AHA Micro broader Norwegian language experiment
+on:
+  pull_request:
+    paths:
+      - 'knowledge/dialectical_language_corpus.py'
+      - 'knowledge/examples/dialectical-language-passages.json'
+      - 'experiments/micro-1.0/dialectical_language_pretrain.py'
+      - 'experiments/micro-1.0/test_dialectical_language_pretrain.py'
+      - 'experiments/insight-bridge/compare-micro-transfer*.cjs'
+      - 'experiments/insight-bridge/run-micro-synthesis.cjs'
+      - '.github/workflows/aha-micro-language.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: EchoNetAHA/AHA-EchoNet
+          ref: bc0adea6350a66d89bdebced744af5e3a8c780df
+          path: upstream-canonical-quality
+          persist-credentials: false
+          sparse-checkout: |
+            js/ahaDialecticalComparison.js
+            js/ahaDialecticalReview.js
+            js/ahaDialecticalSourceBridge.js
+            js/ahaInsightRelationClassifierV2.js
+            js/ahaPersonalRetrieval.js
+            package.json
+            server/ahaDialecticalModelPilotV1.js
+            server/ahaDialecticalQualityReviewV1.js
+            server/fixtures/aha-dialectical-authored-reference-v1.json
+            server/fixtures/aha-dialectical-quality-v1.json
+            server/fixtures/aha-dialectical-sequence-v1.json
+            experiments/dialectical-qwen3-reference/staged-sequence.mjs
+            js/ahaDialecticalLocalPilot.js
+            js/ahaDialecticalReflectionSession.js
+            js/ahaDialecticalWatch.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Test corpus and sampling
+        run: python -m unittest discover -s experiments/micro-1.0 -p test_dialectical_language_pretrain.py -v
+      - name: Freeze grouped synthetic language families
+        run: |
+          python knowledge/dialectical_language_corpus.py --out /tmp/aha-language
+          python knowledge/freeze_corpus.py verify /tmp/aha-language/corpus
+          python knowledge/aha_tokenizer.py fit /tmp/aha-language/corpus --out /tmp/aha-language-tokenizer.json --vocab 512 --allow-demo
+      - name: Compare equal steps using shared tokenizer and Micro architecture
+        run: python experiments/micro-1.0/dialectical_language_pretrain.py /tmp/aha-language/corpus /tmp/aha-language-tokenizer.json --steps 400 --out /tmp/aha-language-models
+      - name: Verify canonical contract and transfer accounting
+        run: |
+          node experiments/insight-bridge/canonical-quality.cjs "$PWD/upstream-canonical-quality" reference >/tmp/aha-transfer-reference.json
+          node --test experiments/insight-bridge/compare-micro-transfer.test.cjs
+      - name: Compare both checkpoints before and after identical synthesis training
+        run: |
+          mkdir /tmp/aha-transfer
+          for arm in demo mixed; do
+            mkdir "/tmp/aha-transfer/$arm"
+            python experiments/micro-1.0/dialectical_synthesis.py train "/tmp/aha-language-models/$arm.pt" /tmp/aha-language-tokenizer.json upstream-canonical-quality/server/fixtures/aha-dialectical-quality-v1.json --steps 300 --out "/tmp/aha-transfer/$arm/trained"
+            node experiments/insight-bridge/run-micro-synthesis.cjs "$PWD/upstream-canonical-quality" "/tmp/aha-language-models/$arm.pt" /tmp/aha-language-tokenizer.json "/tmp/aha-transfer/$arm/before" --allow-local-synthetic
+            node experiments/insight-bridge/run-micro-synthesis.cjs "$PWD/upstream-canonical-quality" "/tmp/aha-transfer/$arm/trained/micro-synthesis.pt" /tmp/aha-language-tokenizer.json "/tmp/aha-transfer/$arm/after" --allow-local-synthetic
+          done
+          node experiments/insight-bridge/compare-micro-transfer.cjs "$PWD/upstream-canonical-quality" /tmp/aha-language-models/comparison.json /tmp/aha-transfer /tmp/aha-transfer/summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aha-language-comparison
+          path: |
+            /tmp/aha-language/inventory.json
+            /tmp/aha-language-models/comparison.json
+            /tmp/aha-transfer/summary.json
+            /tmp/aha-transfer/*/trained/training-report.json
+            /tmp/aha-transfer/*/before/
+            /tmp/aha-transfer/*/after/
+          if-no-files-found: warn
+          retention-days: 14

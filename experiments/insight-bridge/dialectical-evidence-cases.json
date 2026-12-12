@@ -1,0 +1,159 @@
+{
+  "format": "aha-dialectical-evidence-v1",
+  "mode": "synthetic",
+  "label_status": "author_expectations_not_independent_review",
+  "groups": [
+    {
+      "id": "archive",
+      "prior": {
+        "claim": "Digitale kataloger kan gjøre det lettere å finne dokumenter etter tittel.",
+        "sentences": [
+          "I et fiktivt arkiv fant brukerne dokumenter raskere ved tittelsøk.",
+          "Alle dokumentene i forsøket hadde registrerte titler."
+        ]
+      },
+      "incoming_claim": "Tittelsøk kan ha begrenset verdi når gamle dokumenter mangler registrerte titler.",
+      "support": [
+        "I et annet fiktivt arkiv manglet halvparten av dokumentene registrert tittel.",
+        "Brukerne fant sjeldnere disse dokumentene ved tittelsøk."
+      ],
+      "insufficient": [
+        "I et annet fiktivt arkiv manglet halvparten av dokumentene registrert tittel.",
+        "Forskerne registrerte antall dokumenter, men undersøkte ikke søk eller gjenfinning."
+      ]
+    },
+    {
+      "id": "choir",
+      "prior": {
+        "claim": "Felles pustetegn kan bidra til samordnet frasering i korsang.",
+        "sentences": [
+          "Et fiktivt kor avtalte pustesteder før øvingen.",
+          "Opptak viste at sangerne avsluttet frasene samtidig."
+        ]
+      },
+      "incoming_claim": "Felles pustetegn kan være utilstrekkelige når sangerne ikke kan høre hverandre.",
+      "support": [
+        "Et fiktivt kor brukte de samme pustetegnene i et lokale med svak medhør.",
+        "Opptak viste større forskjeller i frasenes avslutning enn under øvingen med god medhør."
+      ],
+      "insufficient": [
+        "Et fiktivt kor brukte de samme pustetegnene i et lokale med svak medhør.",
+        "Opptakene inneholdt bare en samtale om konsertantrekk, ikke korsang."
+      ]
+    },
+    {
+      "id": "bridge",
+      "prior": {
+        "claim": "Brede gangbaner kan lette passering mellom gående.",
+        "sentences": [
+          "På en fiktiv gangbro ble bredden utvidet.",
+          "Observatører registrerte færre stopp ved møtende trafikk."
+        ]
+      },
+      "incoming_claim": "Utvidet gangbane kan ha liten effekt når inngangene fortsatt danner flaskehalser.",
+      "support": [
+        "En fiktiv gangbro ble bredere uten endringer ved inngangene.",
+        "Ventetiden ved de smale inngangene forble omtrent uendret."
+      ],
+      "insufficient": [
+        "En fiktiv gangbro ble bredere uten endringer ved inngangene.",
+        "Rapporten beskrev materialvalg og oppga ingen målinger av passering eller ventetid."
+      ]
+    },
+    {
+      "id": "bread",
+      "prior": {
+        "claim": "Fuktig luft kan redusere uttørking av ubakt deig.",
+        "sentences": [
+          "I et fiktivt bakeriforsøk ble deig oppbevart i to rom.",
+          "Deigen i rommet med høy luftfuktighet hadde mindre tørr overflate."
+        ]
+      },
+      "incoming_claim": "Høy luftfuktighet kan gjøre det vanskeligere å håndtere klebrig deig.",
+      "support": [
+        "I et fiktivt bakeriforsøk ble den samme deigen håndtert ved to fuktighetsnivåer.",
+        "Ved høy luftfuktighet festet mer deig seg til arbeidsflaten."
+      ],
+      "insufficient": [
+        "I et fiktivt bakeriforsøk ble deigen oppbevart ved høy luftfuktighet.",
+        "Bare romtemperatur ble registrert; håndtering og klebrighet ble ikke undersøkt."
+      ]
+    },
+    {
+      "id": "language",
+      "prior": {
+        "claim": "Bilder ved nye fremmedspråklige ord kan støtte gjenkjenning av konkrete gjenstander.",
+        "sentences": [
+          "I en fiktiv språkklasse fikk elevene bilder av gjenstander sammen med ordene.",
+          "De gjenkjente flere av de avbildede gjenstandene."
+        ]
+      },
+      "incoming_claim": "Bilder kan gi mindre støtte når et ord har flere abstrakte betydninger.",
+      "support": [
+        "I en fiktiv språkklasse fikk elevene ett bilde for hvert abstrakte ord med flere betydninger.",
+        "De gjenkjente bildet, men blandet fortsatt betydningene i nye setninger."
+      ],
+      "insufficient": [
+        "I en fiktiv språkklasse fikk elevene ett bilde for hvert abstrakte ord med flere betydninger.",
+        "Læreren telte antall bilder, men gjennomførte ingen test av betydningsforståelse."
+      ]
+    },
+    {
+      "id": "museum",
+      "prior": {
+        "claim": "Lavere belysning kan redusere lyseksponeringen til følsomme museumsgjenstander.",
+        "sentences": [
+          "I et fiktivt museum ble lysstyrken ved tekstiler senket.",
+          "En lysmåler viste lavere samlet lyseksponering."
+        ]
+      },
+      "incoming_claim": "Svak belysning kan gjøre små detaljer vanskeligere å oppfatte for besøkende.",
+      "support": [
+        "I et fiktivt museum ble samme gjenstand vist ved to lysstyrker.",
+        "Besøkende identifiserte færre små detaljer ved den laveste lysstyrken."
+      ],
+      "insufficient": [
+        "I et fiktivt museum ble samme gjenstand vist ved to lysstyrker.",
+        "Undersøkelsen registrerte bare strømforbruket, ikke besøkendes oppfatning av detaljer."
+      ]
+    },
+    {
+      "id": "team",
+      "prior": {
+        "claim": "Skriftlige sjekklister kan redusere utelatelser ved rutinemessig overlevering.",
+        "sentences": [
+          "I et fiktivt verksted ble en sjekkliste brukt ved overlevering.",
+          "Færre av de faste kontrollpunktene ble glemt."
+        ]
+      },
+      "incoming_claim": "En fast sjekkliste kan overse uvanlige feil som ikke står på listen.",
+      "support": [
+        "I et fiktivt verksted oppsto en ny type feil under overlevering.",
+        "Alle faste punkter ble krysset av, men den nye feilen ble ikke registrert."
+      ],
+      "insufficient": [
+        "I et fiktivt verksted oppsto en ny type feil under overlevering.",
+        "Rapporten oppga ikke sjekklistens innhold eller om feilen ble registrert."
+      ]
+    },
+    {
+      "id": "exercise",
+      "prior": {
+        "claim": "Selvvalgte pauser kan hjelpe deltakere med å fullføre lengre øvelser.",
+        "sentences": [
+          "I en fiktiv øvingsgruppe kunne deltakerne velge når de tok pause.",
+          "Flere fullførte hele øvelsen enn i gruppen med faste pauser."
+        ]
+      },
+      "incoming_claim": "Selvvalgte pauser kan avbryte samarbeid når oppgavene krever samtidig deltakelse.",
+      "support": [
+        "I en fiktiv samarbeidsøvelse tok deltakerne pauser på ulike tidspunkter.",
+        "Gruppen måtte stoppe fellesoppgaven når nødvendige deltakere var borte."
+      ],
+      "insufficient": [
+        "I en fiktiv samarbeidsøvelse kunne deltakerne selv velge pauser.",
+        "Bare individuell pausetid ble registrert; fellesoppgaven ble ikke observert."
+      ]
+    }
+  ]
+}

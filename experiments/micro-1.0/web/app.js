@@ -58,6 +58,7 @@ async function init(){
       "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":"Godkjent kildekorpus · lokal tilgang";
     $("draft-option").hidden=!info.draft_available;
     $("insight-panel").hidden=!info.insight_demo_available;
+    $("dialectical-panel").hidden=!info.insight_demo_available;
     $("reading-panel").hidden=!info.reading_demo_available;
     ready=true;send.disabled=false;
   }catch{$("mode").textContent="Kunnskapsmotoren er utilgjengelig.";}
@@ -67,7 +68,7 @@ $("clear").addEventListener("click",async()=>{
   busy=true;send.disabled=true;$("clear").disabled=true;
   try{
     if(!(await closeMemory()))return;
-    conversation.replaceChildren();$("insight-result").replaceChildren();
+    conversation.replaceChildren();$("insight-result").replaceChildren();resetDialectical();
     $("reading-result").replaceChildren();$("reading-source").value="";$("reading-question").value="";$("reading-mode").value="reference";
     question.value="";topic.value="";$("draft").checked=false;question.focus();
   }finally{busy=false;send.disabled=!ready;$("clear").disabled=false;}
@@ -313,3 +314,127 @@ $("reading-run").addEventListener("click",async()=>{
   finally{for(const id of controls)$(id).disabled=false;
     insightBusy=false;send.disabled=!ready;$("clear").disabled=false;}
 });
+
+let dialecticalData=null,dialecticalEpoch=0,dialecticalPending=false;
+const encounteredSources=new Set();
+function resetDialectical(){
+  dialecticalEpoch++;dialecticalPending=false;encounteredSources.clear();dialecticalData=null;
+  $("dialectical-reading").replaceChildren();$("dialectical-reading").hidden=true;
+  $("dialectical-repeat").hidden=false;$("dialectical-repeat").disabled=false;
+  $("dialectical-run").disabled=false;
+  $("dialectical-card").replaceChildren();$("dialectical-card").hidden=true;
+  $("dialectical-status").textContent="Prøv hvordan en ny tanke kan utfordre en tidligere innsikt.";
+  $("dialectical-run").hidden=false;
+}
+async function encounterSource(sourceId){
+  if(!ready||$("dialectical-panel").hidden||dialecticalPending||encounteredSources.has(sourceId)||dialecticalData)return;
+  const epoch=dialecticalEpoch;dialecticalPending=true;
+  $("dialectical-run").disabled=true;$("dialectical-repeat").disabled=true;
+  $("dialectical-status").textContent="Undersøker fiktiv ny kunnskap …";
+  try{
+    const res=await fetch("/api/insight-demo",{method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
+      body:JSON.stringify({action:"knowledge-encounter",source_id:sourceId})});
+    const event=await res.json();
+    if(epoch!==dialecticalEpoch)return;
+    if(!res.ok||event.format!=="aha-dialectical-knowledge-event-v1"||event.mode!=="synthetic"||
+      event.event?.source_id!==sourceId||event.event?.origin!=="approved_source"||
+      event.model_called!==false||event.canonical_write!==false||event.persistent_write!==false||event.truth_verified!==false)throw Error();
+    encounteredSources.add(sourceId);
+    $("dialectical-reading").replaceChildren(node("p",event.event.source_text));$("dialectical-reading").hidden=false;
+    if(event.insight===null){$("dialectical-status").textContent="Ingen ny innsikt – kilden tilfører ingen vesentlig ny forståelse.";$("dialectical-repeat").hidden=true;return;}
+    const d=event.insight;
+    if(!res.ok||d.format!=="aha-dialectical-chat-demo-v1"||d.mode!=="synthetic"||d.reviewer!=="authored_demo"||
+       d.model_called!==false||d.truth_verified!==false||d.canonical_write!==false||d.persistent_write!==false||
+       d.discussion.trigger_ingest!==false||d.proposal.request_id!==d.discussion.request_id)throw Error();
+    dialecticalData=d;
+    const p=d.proposal,card=$("dialectical-card");
+    card.replaceChildren(node("p","Fiktivt innsiktsforslag · skrevet for demoen","memory-label"),
+      node("h3",p.contribution),node("p",p.open_question));
+    const actions=node("div",undefined,"actions");
+    const discuss=node("button","Tenk videre"),dismiss=node("button","Avvis");
+    discuss.type=dismiss.type="button";discuss.id="dialectical-discuss";dismiss.id="dialectical-dismiss";
+    discuss.addEventListener("click",()=>{
+      if(!dialecticalData||busy||memoryBusy||insightBusy)return;
+      const x=dialecticalData.discussion;
+      const turn=node("article",undefined,"turn dialectical-turn"),body=node("div",undefined,"response");
+      turn.append(node("p","Videre tenkning · fiktivt eksempel","memory-label"),body);
+      body.append(node("h3",x.proposal.contribution),node("p",x.conversation_goal));
+      for(const [label,side] of [["Tidligere innsikt",x.prior],["Ny kunnskap",x.incoming]]){
+        const section=node("details");section.append(node("summary",label),node("p",side.claim));
+        for(const e of side.evidence)section.append(node("p",e.quote,"memory-quote"));
+        body.append(section);
+      }
+      body.append(node("p",x.proposal.uncertainty,"footnote"),node("h3",x.question),
+        node("p","Dette er et åpent refleksjonsspørsmål. Ingen AI-samtale er startet automatisk.","footnote"));
+      addReflectionControls(body,x);
+      conversation.append(turn);card.hidden=true;card.replaceChildren();
+      $("dialectical-status").textContent="Innsikten er åpnet i samtalen.";
+      turn.scrollIntoView({block:"nearest"});
+    });
+    dismiss.addEventListener("click",()=>{
+      if(!dialecticalData||busy||memoryBusy||insightBusy)return;
+      card.hidden=true;card.replaceChildren();
+      $("dialectical-status").textContent="Forslaget er avvist for denne økten.";
+    });
+    actions.append(discuss,dismiss);card.append(actions);card.hidden=false;
+    $("dialectical-run").hidden=true;$("dialectical-repeat").hidden=true;$("dialectical-status").textContent="Ett forslag til videre tenkning";
+  }catch{if(epoch===dialecticalEpoch)$("dialectical-status").textContent="Innsiktsforslaget kunne ikke vises.";}
+  finally{if(epoch===dialecticalEpoch){dialecticalPending=false;$("dialectical-run").disabled=false;$("dialectical-repeat").disabled=false;}}
+}
+$("dialectical-run").addEventListener("click",()=>encounterSource("film-reading"));
+$("dialectical-repeat").addEventListener("click",()=>encounterSource("repeat-reading"));
+
+function addReflectionControls(target,x){
+  const detail=node("details");detail.id="reflection-editor";
+  detail.append(node("summary","Bearbeid innsikten selv"),node("p","Ditt lokale refleksjonsutkast. Ingen modell eller permanent lagring.","footnote"));
+  const form=node("form");form.id="reflection-form";
+  const select=node("select");select.id="reflection-outcome";
+  for(const [value,label] of [["unresolved","La spørsmålet stå åpent"],["retain","Behold tidligere innsikt"],["revise","Revider innsikten"]]){
+    const o=node("option",label);o.value=value;select.append(o);
+  }
+  const label=node("label","Hva vil du gjøre?");label.htmlFor=select.id;form.append(label,select);
+  const fields={};
+  for(const [key,title,value] of [
+    ["claim","Din reviderte innsikt",x.proposal.contribution],
+    ["preserved","Hva holder fortsatt?",""],
+    ["changed","Hva utfordres eller endres?",""],
+    ["alternative","Hvilken annen forklaring er mulig?",""],
+    ["open_question","Hva bør undersøkes videre?",x.question]]){
+    const wrapper=node("div");const l=node("label",title),t=node("textarea");
+    t.id="reflection-"+key;l.htmlFor=t.id;t.rows=2;t.maxLength=1200;t.required=true;t.value=value;
+    wrapper.append(l,t);form.append(wrapper);fields[key]={wrapper,t};
+  }
+  function toggle(){
+    const revise=select.value==="revise";
+    fields.claim.wrapper.hidden=!revise;fields.claim.t.required=revise;
+  }
+  select.addEventListener("change",toggle);toggle();
+  const submit=node("button","Vis refleksjonsutkast");submit.type="submit";
+  const result=node("div");result.id="reflection-result";result.setAttribute("role","status");
+  form.append(submit,result);detail.append(form);target.append(detail);
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();if(busy||memoryBusy||insightBusy||!dialecticalData)return;
+    insightBusy=true;send.disabled=true;$("clear").disabled=true;submit.disabled=true;
+    const outcome=select.value;
+    const reflection={request_id:x.request_id,outcome,claim:outcome==="revise"?fields.claim.t.value:null};
+    for(const k of ["preserved","changed","alternative","open_question"])reflection[k]=fields[k].t.value;
+    result.textContent="Kontrollerer kildegrunnlaget …";
+    try{
+      const res=await fetch("/api/insight-demo",{method:"POST",cache:"no-store",
+        headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
+        body:JSON.stringify({action:"dialectical-reflect",reflection})});
+      const d=await res.json();
+      if(!res.ok||d.format!=="aha-dialectical-chat-reflection-v1"||d.request_id!==x.request_id||
+        d.author!=="user_draft"||d.model_called!==false||d.canonical_write!==false||
+        d.persistent_write!==false||d.truth_verified!==false||d.trigger_ingest!==false)throw Error();
+      const [original,revised]=d.history.history;
+      result.replaceChildren(node("h3","Ditt refleksjonsutkast"),node("p","Tidligere: "+original.claim),
+        node("p","Utkast: "+revised.claim),node("p","Bevart: "+revised.preserved),
+        node("p","Endring eller spenning: "+revised.changed),node("p","Alternativ: "+revised.alternative),
+        node("p","Videre spørsmål: "+revised.open_question),
+        node("p","Ikke en verifisert innsikt. Ingen automatisk lagring.","footnote"));
+    }catch{result.textContent="Utkastet kunne ikke kontrolleres. Sjekk at alle felter er fylt ut og at en revisjon faktisk endrer innsikten.";}
+    finally{insightBusy=false;send.disabled=!ready;$("clear").disabled=false;submit.disabled=false;}
+  });
+}

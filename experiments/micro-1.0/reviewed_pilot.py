@@ -81,7 +81,12 @@ def private_destination(out):
     return path
 
 
-def pilot(root,corpus_id,out,steps=300,seed=42,vocab=512):
+PILOT_BATCH = {"wide-long": 8, "academy-3": 1}
+
+
+def pilot(root,corpus_id,out,steps=300,seed=42,vocab=512,preset="wide-long"):
+    if preset not in PILOT_BATCH:
+        raise ValueError("Unknown pilot preset")
     plan=preflight(root,corpus_id)
     if not plan["ready"]:
         raise ValueError("Pilot blocked: "+"; ".join(plan["blockers"]))
@@ -96,8 +101,8 @@ def pilot(root,corpus_id,out,steps=300,seed=42,vocab=512):
     if preflight(root,corpus_id)!=plan:
         raise ValueError("Corpus changed during preparation")
     from train import train
-    report=train(root,tokenizer,path/"weights",steps=steps,batch_size=8,seed=seed,
-                 allow_demo=False,preset="wide-long")
+    report=train(root,tokenizer,path/"weights",steps=steps,batch_size=PILOT_BATCH[preset],seed=seed,
+                 allow_demo=False,preset=preset)
     if report["corpus_id"]!=corpus_id or report["mode"]!="reviewed":
         raise RuntimeError("Training corpus mismatch")
     result={**plan,"status":"trained_pilot","tokenizer_validation":token_report,
@@ -116,17 +121,21 @@ def main():
     p.add_argument("--steps",type=int,default=300)
     p.add_argument("--vocab",type=int,default=512)
     p.add_argument("--seed",type=int,default=42)
+    p.add_argument("--preset", choices=tuple(PILOT_BATCH), default="wide-long")
     a=p.parse_args()
     if a.run!=bool(a.out):
         p.error("--run and --out must be supplied together")
     if a.run:
-        result=pilot(a.corpus,a.corpus_id,a.out,a.steps,a.seed,a.vocab)
+        result=pilot(a.corpus,a.corpus_id,a.out,a.steps,a.seed,a.vocab,a.preset)
         # Do not print source excerpts or generated text.
         print(json.dumps({"status":result["status"],"parameters":result["training"]["parameters"],
                           "best_validation_loss":result["training"]["best_validation_loss"],
                           "production_ready":False},indent=2))
     else:
-        print(json.dumps(preflight(a.corpus,a.corpus_id),indent=2))
+        plan = preflight(a.corpus, a.corpus_id)
+        if a.preset == "academy-3":
+            plan = {**plan, "preset": a.preset, "batch_size": PILOT_BATCH[a.preset]}
+        print(json.dumps(plan, indent=2))
 
 
 if __name__=="__main__":
