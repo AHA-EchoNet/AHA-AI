@@ -54,7 +54,7 @@ def candidates(doc, layout):
                     # Analytical teaching material needs its own review lane.
                     # Never silently turn it into factual training content.
                     continue
-                if trace not in ("claim_supported", "legacy_claim_reference") or not ids:
+                if trace not in (("claim_supported",) if traces is not None else ("legacy_claim_reference",)) or not ids:
                     raise ValueError("Paragraph must have source claim IDs")
                 refs = [clean(v) for v in ids]
                 if declared is not None and any(v not in declared for v in refs):
