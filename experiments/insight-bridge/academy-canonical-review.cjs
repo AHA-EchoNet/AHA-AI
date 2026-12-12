@@ -58,6 +58,11 @@ function localReview(root,h){
      const api=AHADialecticalReview.create({comparison});
      const prepared=api.prepare(sourceId,{});
      const draft=decision===null?null:api.review(sourceId,{},prepared.packets[0],decision);
+     // Preserve the canonical algorithm, but label academy inputs accurately.
+     for(const p of prepared.packets){
+       p.prior.evidence_kind="analytical_statement_not_confirmed_insight";
+       p.incoming.evidence_kind="claim_linked_text_not_verified_fact";
+     }
      return JSON.stringify({format:"aha-academy-canonical-review-preview-v1",
        case_id:h.case_id,review_sha256:h.review_sha256,permission_sha256:h.permission_sha256,
        prior_role:"analytical_statement_not_confirmed_insight",incoming_role:"claim_linked_text_not_verified_fact",
@@ -88,7 +93,9 @@ function writePrivate(p,value){
 function run(root,input,expected,out,decisionPath=null){
  const raw=readPrivate(input);
  if(!isSha(expected)||sha(raw)!==expected)throw Error("Handoff digest mismatch");
- const h=JSON.parse(raw),decision=decisionPath===null?null:JSON.parse(readPrivate(decisionPath));
+ const h=JSON.parse(raw),envelope=decisionPath===null?null:JSON.parse(readPrivate(decisionPath));
+ if(envelope!==null&&(Object.keys(envelope).sort().join()!=="decision,handoff_file_sha256"||envelope.handoff_file_sha256!==expected))throw Error("Decision handoff mismatch");
+ const decision=envelope?.decision??null;
  const result=localReview(root,h).prepare(decision);
  result.handoff_file_sha256=expected;
  result.canonical_revision=pin.commit;
