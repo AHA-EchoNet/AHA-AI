@@ -1,0 +1,70 @@
+{
+  "format": "aha-authentic-source-catalog-5.0",
+  "checked": "2026-12-12",
+  "mode": "metadata_only",
+  "training_approved": 0,
+  "records_imported": 0,
+  "sources": [
+    {
+      "id": "literature",
+      "catalogue": "https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-81/",
+      "archive": "https://www.nb.no/sbfil/tekst/20230119_bokselskap.no.tar.gz",
+      "reported_license": "CC0",
+      "version": "2023-01-19",
+      "reported_archive_mb": 36.9,
+      "reported_works_approx": 380,
+      "archive_sha256": "5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb",
+      "pin_origin": "existing literature_archive_probe.py, not reverified this session",
+      "scope": "exact XML work and edition",
+      "split_unit": "author",
+      "review": [
+        "work-level provenance and permissions",
+        "editorial contributions and historical spelling",
+        "author aliases and duplicate passages"
+      ],
+      "approval": "pending"
+    },
+    {
+      "id": "municipal",
+      "catalogue": "https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-60/",
+      "archive": "https://www.nb.no/sbfil/tekst/sakspapir_nno/sakspapir_nno_01.tar.gz",
+      "reported_license": "CC0",
+      "reported_archive_mb": 266.1,
+      "reported_documents_approx": 50000,
+      "reported_words_approx": 127000000,
+      "reported_nynorsk_words_approx": 88500000,
+      "archive_sha256": null,
+      "scope": "exact document and applicable third-party material",
+      "split_unit": "document",
+      "review": [
+        "personal information and sensitive matters",
+        "third-party attachments",
+        "OCR and related documents"
+      ],
+      "approval": "pending"
+    },
+    {
+      "id": "speech",
+      "catalogue": "https://www.nb.no/sprakbanken/ressurskatalog/oai-nb-no-sbr-85/",
+      "archive": "https://www.nb.no/sbfil/taledata/nb_samtale.zip",
+      "reported_license": "CC0",
+      "reported_archive_gb": 3.8,
+      "reported_segments": 12080,
+      "reported_speakers": 69,
+      "reported_hours": 24,
+      "archive_sha256": null,
+      "metadata_sha256": "30ebe13b4183f89ddec9e10707daa84f4d9a2344dc605fcc5f6c8327436e5e2b",
+      "pin_origin": "existing pilot_triage.py metadata pin, not full archive hash",
+      "scope": "recording and selected segment rights/privacy",
+      "split_unit": "recording with speaker isolation",
+      "review": [
+        "speaker overlap across recordings",
+        "personal information in transcription",
+        "consent scope and language metadata"
+      ],
+      "approval": "pending"
+    }
+  ],
+  "license_guidance": "https://www.nb.no/tilgang/lisens/",
+  "note": "Catalogue evidence is not an individual attestation. No authentic passages, private identifiers or approval records are stored here."
+}
