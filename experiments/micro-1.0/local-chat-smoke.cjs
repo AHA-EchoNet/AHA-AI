@@ -25,6 +25,12 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       const $=selector=>page.locator(selector);
       const waitText=(selector,text)=>page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[selector,text]);
       const click=selector=>$(selector).tap();
+      const workspace=async name=>{
+        await click('[data-workspace="'+name+'"]');
+        await page.waitForFunction(n=>!document.querySelector("#workspace-"+n).hidden,name);
+        assert.equal(await page.locator('[data-workspace][aria-pressed="true"]').count(),1);
+        assert.equal(await page.locator(".workspace:visible").count(),1);
+      };
       const ask=async text=>{
         await $("#question").fill(text);
         await click("#send");
@@ -43,7 +49,13 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       };
       await page.goto(base);
       await page.waitForFunction(()=>!document.querySelector("#send").disabled);
-      assert.match(await page.title(),/5\.0/);
+      assert.match(await page.title(),/7\.0/);
+      assert.ok(await $("#workspace-chat").isVisible());
+      assert.ok(await $("#chat-welcome").isVisible());
+      assert.ok(!(await $("#memory-panel").isVisible()));
+      const beforeNav=requests.length;
+      await workspace("insight");
+      assert.equal(requests.length,beforeNav);
       assert.ok(await $("#insight-panel").isVisible());
       const beforeInsight=requests.length;
       await click("#insight-run");
@@ -79,12 +91,14 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.equal(requests.length,beforeDialectical+2);
       await click("#clear");
       await page.waitForFunction(()=>document.querySelector("#conversation").children.length===0);
+      await workspace("insight");
       await click("#dialectical-run");
       await waitText("#dialectical-card","Begrensninger kan flytte");
       await click("#dialectical-dismiss");
       await waitText("#dialectical-status","avvist");
       assert.ok(!(await $("#dialectical-card").isVisible()));
       assert.ok(!(await $("#dialectical-run").isVisible()));
+      await workspace("reading");
       assert.ok(await $("#reading-panel").isVisible());
       await click("#reading-example");
       await click("#reading-run");
@@ -99,8 +113,10 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.equal(await $("#reading-result .grounded-answer").innerText(),"Ada");
       await $("#reading-question").fill("Hvem løftet?");
       await click("#reading-run");await waitText("#reading-result","Ingen støtte i teksten");
+      await workspace("chat");
       await ask("Hva er fotosyntese?");
       assert.ok(await $(".source").count()>0);
+      assert.ok(!(await $("#chat-welcome").isVisible()));
       await ask("kvantebananzxyz");
       await waitText("#conversation","ingen tilstrekkelig relevant kilde");
       assert.ok(await $("#draft-option").isVisible());
@@ -108,14 +124,17 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await ask("Hva er fotosyntese?");
       assert.ok(await $(".draft").count()>0);
       await $("#draft").uncheck();
+      await workspace("memory");
       await click("#memory-open");
       await waitText("#memory-result","hukommelsesøkt startet");
       await key();await save("rød","save");
+      await workspace("chat");
       const prior=requests.length;
       await ask("Hva husker du om «koppen»: «farge»?");
       assert.ok(!requests.slice(prior).some(r=>r.body?.memory_query));
       await page.getByRole("button",{name:"Hent fra samtalehukommelsen",exact:true}).last().tap();
       await waitText(".memory-turn .grounded-answer","rød");
+      await workspace("memory");
       await save("blå","replace");
       assert.equal(await $(".memory-turn,.memory-suggestion").count(),0);
       await click('[data-memory="ask-current"]');
@@ -126,6 +145,7 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await page.waitForFunction(()=>document.querySelector(".memory-turn:last-child .grounded-answer")?.textContent==="blå");
       assert.equal(await $(".memory-followup-actions").count(),1);
       assert.equal(requests.filter(r=>r.body?.memory_followup).length,2);
+      await workspace("memory");
       await click('[data-memory="history"]');
       await waitText("#memory-result","erstattet");
       await page.screenshot({path:path.join(shots,engine+"-"+width+"x"+height+".png"),fullPage:true});
@@ -138,7 +158,11 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await page.waitForFunction(()=>document.querySelector("#conversation").children.length===0&&!document.querySelector("#memory-open").hidden);
       assert.equal(await $("#memory-value").inputValue(),"");
       assert.equal(await $("#insight-result").innerText(),"");
+      assert.ok(await $("#workspace-chat").isVisible());
+      assert.ok(await $("#chat-welcome").isVisible());
+      await workspace("insight");
       assert.ok(await $("#dialectical-run").isVisible());
+      await workspace("reading");
       assert.equal(await $("#reading-result").innerText(),"");
       assert.equal(await $("#reading-source").inputValue(),"");
       assert.equal(await $("#reading-question").inputValue(),"");
@@ -147,7 +171,7 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.deepEqual(errors,[]);
       assert.deepEqual(external,[]);
       assert.ok(requests.filter(r=>r.path==="/api/ask"&&!r.body.memory_query).every(r=>!r.body.session));
-      checks.push({width,height,reading_demo:true,insight_demo:true,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,contextual_followup:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
+      checks.push({width,height,reading_demo:true,insight_demo:true,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,contextual_followup:true,workspace_navigation:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
       await ctx.close();
     }
     const report={engine,checks};
