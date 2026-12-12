@@ -102,19 +102,19 @@ class AssistantTests(unittest.TestCase):
         from answer_audit import audit
         from role_find import find_grounded
         rows,_=load_index(self.root,self.id,True)
-        row=dict(rows[0],text="Ada fant boken. Jon tok koppen.")
-        question="Hvem fant?"
+        row=dict(rows[0],text="Åsa åpnet esken. Rune lukket døren.")
+        question="Hvem åpnet?"
         grounded=find_grounded([row],question)
         result=dict(question=question,corpus_id=self.id,corpus_mode="demo",
                     status="grounded_answer",answer=grounded["answer"],evidence=grounded["evidence"])
         quality=audit(result,[row],question,self.id,"demo")
         self.assertTrue(quality["extraction_replayed"])
-        self.assertEqual(result["answer"],"Ada")
-        for changes in (dict(answer="Jon"),dict(experimental_generation={"status":"unverified","text":"Ada","valid_utf8":True})):
+        self.assertEqual(result["answer"],"Åsa")
+        for changes in (dict(answer="Rune"),dict(experimental_generation={"status":"unverified","text":"Ada","valid_utf8":True})):
             with self.assertRaises(ValueError):
                 audit(dict(result,**changes),[row],question,self.id,"demo")
         bad=copy.deepcopy(result)
-        bad["evidence"][0]["quote"]="Jon tok koppen."
+        bad["evidence"][0]["quote"]="Rune lukket døren."
         with self.assertRaises(ValueError):
             audit(bad,[row],question,self.id,"demo")
 
