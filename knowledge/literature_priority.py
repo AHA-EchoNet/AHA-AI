@@ -29,7 +29,7 @@ def eligible_paths(report):
             and r.get("archive_path")}
 
 
-def prioritize(items, paths):
+def prioritize(items, paths, *, validation_reserve=False):
     """Return ordered identities from existing inventory, not new approvals."""
     items = list(items)
     if len({r["sha256"] for r in items}) != len(items):
@@ -56,18 +56,40 @@ def prioritize(items, paths):
                     break
                 if i < len(groups[group]):
                     chosen.append(groups[group][i])
+    # The publisher tranche may not cover the immutable validation split.
+    # Fill only that shortfall from other existing validation candidates;
+    # these remain unverified works requiring additional manual identity review.
+    if validation_reserve:
+        reserve = defaultdict(list)
+        used = Counter(r["group"] for r in chosen if r["split"] == "validation")
+        for row in items:
+            if (row["source"] == "literature" and row["split"] == "validation"
+                    and row["locator"][0] not in paths
+                    and split_for(row["group"]) == "validation"
+                    and quality[row["sha256"]]["level"] != "red"):
+                reserve[row["group"]].append(row)
+        for rows in reserve.values():
+            rows.sort(key=lambda r: (quality[r["sha256"]]["level"] != "green",
+                                     r["sha256"]))
+        for i in range(GROUP_CAP):
+            for group in sorted(reserve):
+                if sum(r["split"] == "validation" for r in chosen) >= GOALS["validation"]:
+                    break
+                if used[group] < GROUP_CAP and i < len(reserve[group]):
+                    chosen.append(reserve[group][i])
+                    used[group] += 1
     ids = {r["sha256"] for r in chosen}
     ordered = chosen + [r for r in items if r["sha256"] not in ids]
     return chosen, ordered
 
 
-def literary_probe(folder, paths):
+def literary_probe(folder, paths, *, validation_reserve=False):
     """Standalone candidate estimate; NOT the mixed-source export inventory."""
     seen = set()
     pools = Counter()
     items = []
     for group, locator, lang, text in literature(folder):
-        if locator[0] not in paths:
+        if locator[0] not in paths and not (validation_reserve and split_for(group) == "validation"):
             continue
         if review_flags(text):
             continue
@@ -89,6 +111,7 @@ def summary(items, chosen, paths, mode):
                 priority_groups={s: len({r["group"] for r in chosen if r["split"] == s}) for s in GOALS},
                 priority_words=sum(len(normalized_words(r["text"])) for r in chosen),
                 priority_language_hints=dict(Counter(r["language_hint"] for r in chosen)),
+                validation_reserve_records=sum(r["split"] == "validation" and r["locator"][0] not in paths for r in chosen),
                 targets=dict(GOALS), training_approved=0, training_started=False,
                 source_text_exported=False)
 
@@ -101,13 +124,15 @@ def main():
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--public-literature-probe", action="store_true")
     mode.add_argument("--private-review", type=Path)
+    p.add_argument("--validation-reserve", action="store_true",
+                   help="Include other existing validation works requiring identity review")
     a = p.parse_args()
     try:
         paths = eligible_paths(match(archive_bytes(a.folder / "literature"),
                     json.loads(a.catalogue.read_text(encoding="utf-8"))))
         if a.public_literature_probe:
-            items = literary_probe(a.folder, paths)
-            chosen, _ = prioritize(items, paths)
+            items = literary_probe(a.folder, paths, validation_reserve=a.validation_reserve)
+            chosen, _ = prioritize(items, paths, validation_reserve=a.validation_reserve)
             result = summary(items, chosen, paths, "standalone_literature_estimate")
         else:
             selected, flagged, _ = collect(a.folder)
