@@ -29,7 +29,7 @@ def eligible_paths(report):
             and r.get("archive_path")}
 
 
-def prioritize(items, paths, *, validation_reserve=False):
+def prioritize(items, paths, *, validation_reserve=False, training_reserve=False):
     """Return ordered identities from existing inventory, not new approvals."""
     items = list(items)
     if len({r["sha256"] for r in items}) != len(items):
@@ -56,16 +56,17 @@ def prioritize(items, paths, *, validation_reserve=False):
                     break
                 if i < len(groups[group]):
                     chosen.append(groups[group][i])
-    # The publisher tranche may not cover the immutable validation split.
-    # Fill only that shortfall from other existing validation candidates;
-    # these remain unverified works requiring additional manual identity review.
-    if validation_reserve:
+    # Reserve entries are already in the original inventory and require
+    # additional manual work identity review, regardless of quality level.
+    for split, enabled in (("train", training_reserve), ("validation", validation_reserve)):
+        if not enabled:
+            continue
         reserve = defaultdict(list)
-        used = Counter(r["group"] for r in chosen if r["split"] == "validation")
+        used = Counter(r["group"] for r in chosen if r["split"] == split)
         for row in items:
-            if (row["source"] == "literature" and row["split"] == "validation"
+            if (row["source"] == "literature" and row["split"] == split
                     and row["locator"][0] not in paths
-                    and split_for(row["group"]) == "validation"
+                    and split_for(row["group"]) == split
                     and quality[row["sha256"]]["level"] != "red"):
                 reserve[row["group"]].append(row)
         for rows in reserve.values():
@@ -73,7 +74,7 @@ def prioritize(items, paths, *, validation_reserve=False):
                                      r["sha256"]))
         for i in range(GROUP_CAP):
             for group in sorted(reserve):
-                if sum(r["split"] == "validation" for r in chosen) >= GOALS["validation"]:
+                if sum(r["split"] == split for r in chosen) >= GOALS[split]:
                     break
                 if used[group] < GROUP_CAP and i < len(reserve[group]):
                     chosen.append(reserve[group][i])
@@ -83,13 +84,14 @@ def prioritize(items, paths, *, validation_reserve=False):
     return chosen, ordered
 
 
-def literary_probe(folder, paths, *, validation_reserve=False):
+def literary_probe(folder, paths, *, validation_reserve=False, training_reserve=False):
     """Standalone candidate estimate; NOT the mixed-source export inventory."""
     seen = set()
     pools = Counter()
     items = []
     for group, locator, lang, text in literature(folder):
-        if locator[0] not in paths and not (validation_reserve and split_for(group) == "validation"):
+        if locator[0] not in paths and not ((validation_reserve and split_for(group) == "validation")
+                                            or (training_reserve and split_for(group) == "train")):
             continue
         if review_flags(text):
             continue
@@ -111,6 +113,7 @@ def summary(items, chosen, paths, mode):
                 priority_groups={s: len({r["group"] for r in chosen if r["split"] == s}) for s in GOALS},
                 priority_words=sum(len(normalized_words(r["text"])) for r in chosen),
                 priority_language_hints=dict(Counter(r["language_hint"] for r in chosen)),
+                training_reserve_records=sum(r["split"] == "train" and r["locator"][0] not in paths for r in chosen),
                 validation_reserve_records=sum(r["split"] == "validation" and r["locator"][0] not in paths for r in chosen),
                 targets=dict(GOALS), training_approved=0, training_started=False,
                 source_text_exported=False)
@@ -126,18 +129,21 @@ def main():
     mode.add_argument("--private-review", type=Path)
     p.add_argument("--validation-reserve", action="store_true",
                    help="Include other existing validation works requiring identity review")
+    p.add_argument("--training-reserve", action="store_true",
+                   help="Include existing training works requiring identity review")
     a = p.parse_args()
     try:
         paths = eligible_paths(match(archive_bytes(a.folder / "literature"),
                     json.loads(a.catalogue.read_text(encoding="utf-8"))))
         if a.public_literature_probe:
-            items = literary_probe(a.folder, paths, validation_reserve=a.validation_reserve)
-            chosen, _ = prioritize(items, paths, validation_reserve=a.validation_reserve)
+            items = literary_probe(a.folder, paths, validation_reserve=a.validation_reserve, training_reserve=a.training_reserve)
+            chosen, _ = prioritize(items, paths, validation_reserve=a.validation_reserve, training_reserve=a.training_reserve)
             result = summary(items, chosen, paths, "standalone_literature_estimate")
         else:
             selected, flagged, _ = collect(a.folder)
             items = flagged + selected
-            chosen, ordered = prioritize(items, paths)
+            chosen, ordered = prioritize(items, paths, validation_reserve=a.validation_reserve,
+                                         training_reserve=a.training_reserve)
             write_private(a.private_review, json.dumps(prepare(ordered),
                           ensure_ascii=False, indent=2) + "\n")
             result = summary(items, chosen, paths, "complete_private_pilot_review")
