@@ -5,8 +5,8 @@ import unittest
 
 import torch
 
-from pilot_training_plan import config
 from private_pilot_run import run
+from pilot_training_plan import config
 
 
 class PrivatePilotRunTests(unittest.TestCase):
