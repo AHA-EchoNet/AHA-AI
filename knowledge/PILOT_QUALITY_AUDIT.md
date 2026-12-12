@@ -64,3 +64,27 @@ human-reviewed passages before using prompts for batch review.
 cd knowledge
 python -m unittest test_pilot_quality_audit test_pilot_language_profile -v
 ```
+
+## 4.2: content index
+
+The same private report now includes content_profile with ten thematic
+lexicons, five genre signals and descriptive text complexity. Two distinct
+lexical hits are required for a topic candidate. Equal leading scores remain
+ambiguous; unsupported passages remain unclassified. Topic and genre counts
+can overlap. These signals are not verified semantic classifications.
+
+The LIX-like estimate uses approximate sentence endings and words longer
+than six characters. It is withheld for fragments, fewer than 30 words,
+or fewer than two estimated sentences. The lower/middle/higher bands are
+descriptive thresholds (35 and 50), not CEFR levels or training suitability.
+Abbreviations, inflection, polysemy and historical spelling can bias estimates.
+No individual passage is rewritten, approved, or exported by this index.
+
+Before using classifications for sampling, evaluate coverage and error rates
+on independently human-reviewed examples across all sources, including
+ambiguous and unclassified samples. Preserve group-separated validation.
+
+```sh
+cd knowledge
+python -m unittest test_pilot_quality_audit test_pilot_language_profile test_pilot_content_profile -v
+```
