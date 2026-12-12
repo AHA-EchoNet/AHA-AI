@@ -78,6 +78,21 @@ class WebTests(unittest.TestCase):
         self.assertTrue(result["answer_audit"]["source_binding_checked"])
         self.assertFalse(result["answer_audit"]["factual_truth_verified"])
 
+    def test_warm_index_rejects_tampering_without_serving_stale_sources(self):
+        status,_,body=self.post({"question":self.title})
+        self.assertEqual(status,200)
+        original=json.loads(body)
+        index=self.root/"retrieval"/"search.jsonl"
+        raw=index.read_bytes()
+        index.write_bytes(raw+b" ")
+        status,_,body=self.post({"question":self.title})
+        self.assertEqual(status,503)
+        self.assertEqual(set(json.loads(body)),{"error"})
+        index.write_bytes(raw)
+        status,_,body=self.post({"question":self.title})
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(body),original)
+
     def test_abstention(self):
         status,_,body=self.post({"question":"kvantebananzxyz"})
         self.assertEqual(status,200)
