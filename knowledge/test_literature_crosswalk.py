@@ -49,6 +49,25 @@ class LiteratureCrosswalkTests(unittest.TestCase):
             row = self.check([("book.xml", data)], work())["works"][0]
             self.assertEqual(row["status"], "metadata_review_required")
 
+    def test_front_and_bibliographic_candidates_remain_unapproved(self):
+        data = document(title="Digital edition").replace(
+            b"</titleStmt>", b"</titleStmt><sourceDesc><bibl><title>Example!</title></bibl></sourceDesc>").replace(
+            b"<text><body>", b"<text><front><titlePage><docTitle><titlePart>Example</titlePart></docTitle></titlePage></front><body>")
+        row = self.check([("book.xml", data)], work())["works"][0]
+        self.assertFalse(row["title_exact"])
+        self.assertTrue(row["alternative_title_candidate"])
+        self.assertEqual(set(row["title_fields_match"]), {"bibliography", "front_title", "front_title_part"})
+        self.assertEqual(row["status"], "metadata_review_required")
+        self.assertFalse(row["edition_verified"])
+        self.assertFalse(row["training_approved"])
+
+    def test_body_mentions_and_longer_title_do_not_match(self):
+        data = document(title="Example sequel").replace(
+            b"<text><body>", b"<text><body><p>Example</p>")
+        row = self.check([("book.xml", data)], work())["works"][0]
+        self.assertFalse(row["alternative_title_candidate"])
+        self.assertEqual(row["title_fields_match"], [])
+
     def test_missing_ambiguous_and_no_hint(self):
         report = self.check([("a/book.xml", document()), ("b/book.xml", document())],
                             work(), work("Missing", "missing.xml"), work("No hint", None))
