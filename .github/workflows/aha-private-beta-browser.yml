@@ -1,0 +1,75 @@
+name: Academy private beta browser
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-private-beta-browser.yml'
+      - 'experiments/micro-1.0/private_beta*.py'
+      - 'experiments/micro-1.0/private-beta-browser-smoke.cjs'
+      - 'experiments/micro-1.0/aha_web.py'
+      - 'experiments/micro-1.0/web/**'
+      - 'experiments/micro-1.0/memory_sessions.py'
+      - 'knowledge/examples/demo.jsonl'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Provision temporary local test CA on isolated runner
+        shell: bash
+        run: |
+          umask 077
+          mkdir /tmp/aha-beta-tls
+          cd /tmp/aha-beta-tls
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.crt -days 1 -subj /CN=AHA-Test-CA -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign'
+          openssl req -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj /CN=aha-beta.test
+          printf 'subjectAltName=DNS:aha-beta.test\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' > server.ext
+          openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 1 -sha256 -extfile server.ext
+          sudo install -m 644 ca.crt /usr/local/share/ca-certificates/aha-beta-test.crt
+          sudo update-ca-certificates
+          sudo apt-get install -y libnss3-tools
+          mkdir -p "$HOME/.pki/nssdb"
+          if [ ! -f "$HOME/.pki/nssdb/cert9.db" ]; then certutil -N --empty-password -d "sql:$HOME/.pki/nssdb"; fi
+          certutil -A -d "sql:$HOME/.pki/nssdb" -n aha-beta-test -t "C,," -i ca.crt
+          echo '127.0.0.1 aha-beta.test' | sudo tee -a /etc/hosts >/dev/null
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
+      - name: Real HTTPS browser flow without disabling certificate validation
+        shell: bash
+        env:
+          NODE_EXTRA_CA_CERTS: /tmp/aha-beta-tls/ca.crt
+          NO_PROXY: aha-beta.test,127.0.0.1,localhost
+          no_proxy: aha-beta.test,127.0.0.1,localhost
+        run: |
+          python experiments/micro-1.0/private_beta_browser_fixture.py /tmp/aha-beta-tls/server.crt /tmp/aha-beta-tls/server.key &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if [ "$(curl --noproxy '*' --silent --output /dev/null --write-out '%{http_code}' --cacert /tmp/aha-beta-tls/ca.crt https://aha-beta.test/api/info)" = 401 ]; then break; fi
+            sleep 1
+          done
+          test "$(curl --noproxy '*' --silent --output /dev/null --write-out '%{http_code}' --cacert /tmp/aha-beta-tls/ca.crt https://aha-beta.test/api/info)" = 401
+          node experiments/micro-1.0/private-beta-browser-smoke.cjs ${{ matrix.engine }}
+      - name: Remove test trust and keys
+        if: always()
+        run: |
+          certutil -D -d "sql:$HOME/.pki/nssdb" -n aha-beta-test || true
+          sudo rm -f /usr/local/share/ca-certificates/aha-beta-test.crt
+          sudo update-ca-certificates --fresh
+          rm -rf /tmp/aha-beta-tls
