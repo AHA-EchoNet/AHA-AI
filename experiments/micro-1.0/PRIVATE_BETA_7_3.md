@@ -66,3 +66,33 @@ transport and authorization interaction, not a real DNS/proxy deployment,
 physical iPad, or the external network policy. No secrets are printed or
 published. Authentic rights review, training and independent exams remain
 open.
+
+
+## Academy 7.5 — simpler launch and operator-side verification
+
+The new local launcher prepares the exact bundled fictional corpus in a
+temporary directory and removes it on normal shutdown. It still needs a
+separately configured private HTTPS proxy. Use the configuration created
+by the credential provisioning command above.
+
+```sh
+python experiments/micro-1.0/private_beta_launch.py PRIVAT/beta-config.json --confirm-private-proxy
+```
+
+From an authorized computer with the real hostname and certificate trust
+already configured, run the preflight against that exact hostname:
+
+```sh
+python experiments/micro-1.0/private_beta_preflight.py PRIVAT/beta-config.json PRIVAT/beta-credential --confirm-configured-endpoint
+```
+
+The preflight uses normal CA and hostname validation and TLS 1.2 or newer,
+does not follow redirects, checks no-store responses, denies anonymous
+access to four protected routes, verifies the pinned demo and rejects a
+cross-origin request. It reads the private credential file rather than
+taking the password on the command line. It does not create a memory
+session, change deployment, or print response bodies. Run it only after
+independently establishing the private network boundary. Its success is
+not proof of network isolation, browser logout, or physical iPad access.
+The test suite uses fictional credentials and simulated HTTP responses
+for the operator probe, separately from the existing local TLS test.
