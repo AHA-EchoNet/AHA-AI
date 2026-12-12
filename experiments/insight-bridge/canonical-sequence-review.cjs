@@ -42,7 +42,10 @@ async function prepare(root,report,diagnostics){
  const replay=await canonical.runLocalSyntheticDialecticalSequence({client,model:MODEL,
    allowLocalSynthetic:true,maxCalls:3,retrievalMode:report.retrieval_mode});
  const {model_revision,prompt_mode,external_model_calls,runtime_failures,...original}=report;
- if(mismatch||index!==diagnostics.length||!isDeepStrictEqual(replay,original))throw Error("Sequence report does not reproduce from recorded output");
+ // Canonical drafts contain objects created in separate vm contexts. Compare
+ // their exact persisted JSON values, not realm-specific object prototypes.
+ const persisted=value=>JSON.parse(JSON.stringify(value));
+ if(mismatch||index!==diagnostics.length||!isDeepStrictEqual(persisted(replay),persisted(original)))throw Error("Sequence report does not reproduce from recorded output");
  const rows=replay.rows.map(row=>{
    const d=row.status==="structurally_validated"?row.draft:null;
    return {id:row.id,status:row.status,previous_statement:row.previous_statement??null,

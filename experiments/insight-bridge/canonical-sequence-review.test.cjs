@@ -54,3 +54,13 @@ test("stopped sequence cannot invent later candidates",async()=>{
  assert.equal(w.rows[0].status,"rejected_model_output");assert.equal(w.rows[1].status,"chain_deferred");
  assert.equal(w.rows[2].status,"chain_deferred");assert.ok(w.rows.every(r=>r.candidate===null&&r.assessment===null));
 });
+
+test("persisted artifact round-trip is independent of vm object prototypes",async()=>{
+ const {report,diagnostics}=await sample();
+ const serialized=JSON.parse(JSON.stringify(report));
+ const w=await prepare(root,serialized,JSON.parse(JSON.stringify(diagnostics)));
+ assert.equal(w.replay_matches_recorded_report,true);
+ assert.equal(w.rows[0].candidate.quote,serialized.rows[0].draft.source_anchor.quote);
+ serialized.rows[0].draft.source_anchor.start_utf16+=1;
+ await assert.rejects(prepare(root,serialized,diagnostics),/does not reproduce/);
+});
