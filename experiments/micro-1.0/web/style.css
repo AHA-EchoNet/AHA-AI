@@ -58,3 +58,13 @@ main{max-width:960px;padding:clamp(.85rem,3vw,2rem)}
 button,input,textarea,select{scroll-margin-top:90px}
 #send{min-height:44px}
 @media(max-width:540px){.header-right .version{display:none}#workspace-nav button{flex:1 1 42%}#workspace-nav{margin-bottom:1rem}#chat-welcome h1{font-size:2rem}}
+
+
+/* Tablet preparation: safe-area aware spacing, no forced viewport height. */
+header{padding-top:calc(.65rem + env(safe-area-inset-top,0px));padding-left:max(.85rem,env(safe-area-inset-left,0px));padding-right:max(.85rem,env(safe-area-inset-right,0px))}
+main{padding-bottom:calc(clamp(.85rem,3vw,2rem) + env(safe-area-inset-bottom,0px))}
+textarea,input,select{font-size:16px}
+.answer-audit{margin:.6rem 0;color:var(--muted);font-size:.9rem}
+.answer-audit summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0;color:var(--accent)}
+.answer-audit p{margin:.4rem 0}
+@media(pointer:coarse){button{min-height:44px}textarea{max-height:35vh}}
