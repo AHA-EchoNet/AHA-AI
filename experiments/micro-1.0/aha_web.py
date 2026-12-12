@@ -4,7 +4,7 @@ import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from aha_assistant import ask, load_index
+from aha_assistant import ask, VerifiedIndexCache
 from role_find import topic_terms
 from memory_sessions import MemorySessions
 from intent_router import classify, guidance
@@ -19,7 +19,8 @@ MAX_BODY=16384
 
 
 def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False):
-    _,mode=load_index(root,corpus_id,allow_demo)
+    index_cache=VerifiedIndexCache(root,corpus_id,allow_demo)
+    _,mode,_=index_cache.read(root,corpus_id,allow_demo)
     if insight_demo_root is not None and (mode!="demo" or not allow_demo):
         raise ValueError("Insight preview is synthetic-demo-only")
     insight_preview=load_preview(insight_demo_root) if insight_demo_root is not None else None
@@ -149,7 +150,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 return self.reply(400,{"error":"Ugyldig forespørsel eller manglende bekreftelse."})
             try:
                 result=ask(root,corpus_id,question,allow_demo,
-                           predict=predict if draft else None,token_budget=budget,topic=topic)
+                           predict=predict if draft else None,token_budget=budget,topic=topic,
+                           index_cache=index_cache)
             except Exception:
                 # Do not expose filesystem paths, raw source data or stack traces.
                 return self.reply(503,{"error":"Kunnskapsmotoren kunne ikke behandle spørsmålet."})
