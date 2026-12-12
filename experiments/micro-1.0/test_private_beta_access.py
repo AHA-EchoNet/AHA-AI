@@ -137,6 +137,73 @@ class BetaHttpTests(unittest.TestCase):
         self.assertEqual(self.request("POST","/api/memory",{"action":"close","session":token})[0],200)
         self.assertEqual(self.request("POST","/api/reading-demo",{})[0],404)
 
+    def test_https_proxy_hop_with_verified_test_certificate(self):
+        # Test-only proxy fixture, never deployed or offered as a production proxy.
+        import ssl
+        import subprocess
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        root=Path(self.tmp.name)
+        cert,key=root/"test-cert.pem",root/"test-key.pem"
+        subprocess.run(["openssl","req","-x509","-newkey","rsa:2048","-nodes",
+                        "-keyout",str(key),"-out",str(cert),"-days","1",
+                        "-subj","/CN=127.0.0.1","-addext","subjectAltName=IP:127.0.0.1"],
+                       check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        upstream=self.server.server_port
+
+        class Proxy(BaseHTTPRequestHandler):
+            def log_message(self,*args):
+                pass
+            def forward(self):
+                length=int(self.headers.get("Content-Length","0"))
+                body=self.rfile.read(length) if length else None
+                headers={k:v for k,v in self.headers.items() if k.lower() in
+                         ("host","authorization","origin","content-type","x-aha-request")}
+                c=http.client.HTTPConnection("127.0.0.1",upstream,timeout=5)
+                try:
+                    c.request(self.command,self.path,body=body,headers=headers)
+                    r=c.getresponse()
+                    data=r.read()
+                    self.send_response(r.status)
+                    for k,v in r.getheaders():
+                        if k.lower() not in ("server","date","connection","transfer-encoding"):
+                            self.send_header(k,v)
+                    self.end_headers()
+                    self.wfile.write(data)
+                finally:
+                    c.close()
+            do_GET=forward
+            do_POST=forward
+
+        with HTTPServer(("127.0.0.1",0),Proxy) as proxy:
+            ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+            ctx.load_cert_chain(cert,key)
+            proxy.socket=ctx.wrap_socket(proxy.socket,server_side=True)
+            thread=threading.Thread(target=proxy.serve_forever,daemon=True)
+            thread.start()
+            try:
+                trust=ssl.create_default_context(cafile=str(cert))
+                def request(method,path,headers,data=None):
+                    c=http.client.HTTPSConnection("127.0.0.1",proxy.server_port,context=trust,timeout=5)
+                    try:
+                        c.request(method,path,json.dumps(data) if data is not None else None,headers)
+                        r=c.getresponse()
+                        return r.status,r.read()
+                    finally:
+                        c.close()
+                self.assertEqual(request("GET","/api/info",{"Host":HOST})[0],401)
+                headers={"Host":HOST,"Authorization":authorization()}
+                status,body=request("GET","/api/info",headers)
+                self.assertEqual(status,200)
+                self.assertEqual(json.loads(body)["access_mode"],"private_beta")
+                post={**headers,"Origin":ORIGIN,"X-AHA-Request":"1","Content-Type":"application/json"}
+                self.assertEqual(request("POST","/api/ask",post,{"question":"Bok"})[0],200)
+                self.assertEqual(request("POST","/api/ask",{**post,"Origin":"https://elsewhere.invalid"},
+                                         {"question":"Bok"})[0],403)
+            finally:
+                proxy.shutdown()
+                thread.join()
+
     def test_demo_label_alone_cannot_admit_other_data(self):
         root=Path(self.tmp.name)
         rows=[json.loads(line) for line in DEMO.read_text().splitlines()]
