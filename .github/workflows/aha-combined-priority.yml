@@ -51,4 +51,4 @@ jobs:
           printf '%s  %s\n' 'fac1f1f3a7409ad4933e282fda1f416fc1f4d2c80fa8acf98d7de1eb815e343e' "$folder/municipal" '5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb' "$folder/literature" | sha256sum --check --status
           python knowledge/speech_priority.py "$folder/speech" --public-aggregate-probe
           python knowledge/pilot_priority.py "$folder" --public-aggregate-probe
-          python knowledge/pilot_holdout.py "$folder" --public-aggregate-probe
+          python knowledge/pilot_holdout.py "$folder" --public-aggregate-probe --literary-language-reserve
