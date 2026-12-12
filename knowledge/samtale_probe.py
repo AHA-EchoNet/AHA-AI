@@ -60,7 +60,7 @@ def token_profiles(texts):
     with tempfile.TemporaryDirectory() as td:
         root = Path(td) / "synthetic"
         assemble(root)
-        for size in (512, 1024):
+        for size in (512, 1024, 2048, 4096, 8192):
             model = root / f"tokenizer-{size}.json"
             fit(root / "corpus", model, vocab_size=size, allow_demo=True)
             tok, meta = load(model)
@@ -70,6 +70,8 @@ def token_profiles(texts):
             profiles[size] = {"vocab": tok.vocab_size,
                               "sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
                               "tokens": sum(counter.count(text) + 2 for text in texts)}
+            if tok.vocab_size < size:
+                break
     return profiles
 
 
