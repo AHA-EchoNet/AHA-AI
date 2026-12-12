@@ -118,5 +118,48 @@ class AssistantTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit(bad,[row],question,self.id,"demo")
 
+    def test_cached_and_uncached_search_are_identical(self):
+        from aha_assistant import VerifiedIndexCache
+        from unittest.mock import patch
+        import aha_assistant
+        rows,_=load_index(self.root,self.id,True)
+        cache=VerifiedIndexCache(self.root,self.id,True)
+        cases=[(r["title"],None) for r in rows]+[
+            ("Hvem fant?",None),("Hva er det?",None),
+            (rows[0]["title"],rows[0]["title"]),("kvantebananzxyz",None)]
+        with patch("aha_assistant.parse_index",wraps=aha_assistant.parse_index) as parse:
+            for q,topic in cases:
+                result=ask(self.root,self.id,q,True,topic=topic,index_cache=cache)
+                self.assertEqual(result,ask(self.root,self.id,q,True,topic=topic))
+            self.assertEqual(parse.call_count,len(cases)+1)
+
+    def test_cached_bytes_are_still_verified_after_tampering(self):
+        from aha_assistant import VerifiedIndexCache
+        cache=VerifiedIndexCache(self.root,self.id,True)
+        ask(self.root,self.id,"Bok",True,index_cache=cache)
+        for name in ("manifest.json","manifest.sha256","retrieval/search.jsonl"):
+            p=self.root/name
+            original=p.read_bytes()
+            p.write_bytes(b"changed"+original[7:])
+            with self.assertRaises(ValueError):
+                ask(self.root,self.id,"Bok",True,index_cache=cache)
+            p.write_bytes(original)
+            ask(self.root,self.id,"Bok",True,index_cache=cache)
+        with self.assertRaises(ValueError):
+            ask(self.root,self.id,"Bok",False,index_cache=cache)
+        with self.assertRaises(ValueError):
+            ask(self.root,"0"*64,"Bok",True,index_cache=cache)
+
+    def test_response_mutation_does_not_change_cached_index(self):
+        from aha_assistant import VerifiedIndexCache
+        rows,_=load_index(self.root,self.id,True)
+        q=rows[0]["title"]
+        cache=VerifiedIndexCache(self.root,self.id,True)
+        original=ask(self.root,self.id,q,True,index_cache=cache)
+        altered=ask(self.root,self.id,q,True,index_cache=cache)
+        altered["evidence"][0]["citations"][0]["revision"]="changed"
+        altered["evidence"][0]["quote"]="fake"
+        self.assertEqual(ask(self.root,self.id,q,True,index_cache=cache),original)
+
 if __name__=="__main__":
     unittest.main()
