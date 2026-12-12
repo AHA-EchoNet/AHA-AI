@@ -1,5 +1,6 @@
 """Source-first AHA query interface. Unverified model text is never an answer."""
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 import sys
@@ -18,7 +19,7 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def load_index(root, corpus_id, allow_demo=False):
+def verified_bytes(root, corpus_id, allow_demo=False):
     root=Path(root)
     raw=(root/"manifest.json").read_bytes()
     if sha(raw)!=corpus_id or (root/"manifest.sha256").read_text().strip()!=corpus_id:
@@ -30,13 +31,44 @@ def load_index(root, corpus_id, allow_demo=False):
     info=m["files"][INDEX]
     if sha(data)!=info["sha256"] or len(data)!=info["bytes"]:
         raise ValueError("Retrieval index checksum mismatch")
+    return data,m["mode"],info["sha256"]
+
+
+def parse_index(data):
     rows=[json.loads(line) for line in data.splitlines() if line.strip()]
     seen=set()
     for r in rows:
         if r["split"]!="train" or r["kind"] not in ("language","writing","subject","place") or r["id"] in seen:
             raise ValueError("Ineligible retrieval row")
         seen.add(r["id"])
-    return rows,m["mode"]
+    return rows
+
+
+def load_index(root, corpus_id, allow_demo=False):
+    data,mode,_=verified_bytes(root,corpus_id,allow_demo)
+    return parse_index(data),mode
+
+
+class VerifiedIndexCache:
+    """One corpus per local server; always recheck manifest and index bytes."""
+    def __init__(self,root,corpus_id,allow_demo=False):
+        self.root=Path(root)
+        self.corpus_id=corpus_id
+        self.allow_demo=allow_demo
+        self._key=None
+        self._rows=None
+        self._terms=None
+
+    def read(self,root,corpus_id,allow_demo=False):
+        if (Path(root)!=self.root or corpus_id!=self.corpus_id or allow_demo!=self.allow_demo):
+            raise ValueError("Cache corpus binding mismatch")
+        data,mode,digest=verified_bytes(root,corpus_id,allow_demo)
+        key=(mode,digest)
+        if self._key!=key:
+            rows=parse_index(data)
+            terms={r["id"]:(frozenset(tokens(r["title"])),frozenset(tokens(r["text"]))) for r in rows}
+            self._rows,self._terms,self._key=rows,terms,key
+        return self._rows,mode,self._terms
 
 
 def validate_query(question, limit):
@@ -46,15 +78,17 @@ def validate_query(question, limit):
         raise ValueError("Limit must be 1..10")
 
 
-def retrieve(rows, question, limit=3):
+def retrieve(rows, question, limit=3, *, indexed_terms=None):
     validate_query(question,limit)
     terms=tokens(question)-STOP
     if not terms:
         return []
     ranked=[]
     for r in rows:
-        title=tokens(r["title"])-STOP
-        body=tokens(r["text"])-STOP
+        raw_title,raw_body=(indexed_terms[r["id"]] if indexed_terms is not None else
+                            (tokens(r["title"]),tokens(r["text"])))
+        title=raw_title-STOP
+        body=raw_body-STOP
         overlap=terms & (title|body)
         # Conservative lexical baseline: at least half of the content terms.
         if not overlap or 2*len(overlap)<len(terms):
@@ -69,14 +103,18 @@ def retrieve(rows, question, limit=3):
             for score,r,overlap in sorted(ranked,key=lambda x:(-x[0],x[1]["id"]))[:limit]]
 
 
-def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, token_budget=None, topic=None):
+def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, token_budget=None, topic=None, *, index_cache=None):
     validate_query(question,limit)
-    rows,mode=load_index(root,corpus_id,allow_demo)
-    rows=scope_rows(rows,topic)
+    if index_cache is None:
+        rows,mode=load_index(root,corpus_id,allow_demo)
+        indexed_terms=None
+    else:
+        rows,mode,indexed_terms=index_cache.read(root,corpus_id,allow_demo)
+    rows=scope_rows(rows,topic,indexed_terms=indexed_terms)
     base={"question":question,"corpus_id":corpus_id,"corpus_mode":mode}
     def checked(result):
-        return {**result,"answer_audit":audit(result,rows,question,corpus_id,mode)}
-    grounded=find_grounded(rows,question)
+        return deepcopy({**result,"answer_audit":audit(result,rows,question,corpus_id,mode)})
+    grounded=find_grounded(rows,question,indexed_terms=indexed_terms)
     if grounded is not None:
         status=grounded["status"]
         messages={
@@ -88,7 +126,7 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
         return checked({**base,"status":"grounded_answer" if status=="answered" else status,
                 "answer":grounded.get("answer"),"evidence":grounded.get("evidence",[]),
                 "grounded":grounded,"message":messages[status]})
-    evidence=retrieve(rows,question,limit)
+    evidence=retrieve(rows,question,limit,indexed_terms=indexed_terms)
     result={**base,
             "status":"sources_found" if evidence else "no_relevant_source",
             "answer":None,"evidence":evidence,
