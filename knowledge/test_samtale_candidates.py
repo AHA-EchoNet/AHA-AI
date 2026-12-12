@@ -34,7 +34,7 @@ class CandidateChecks(unittest.TestCase):
         self.assertIn("possible_personal_detail", review_flags("Jeg heter Ola."))
         rows = [dict(source_file_id=str(s), speaker_id=str(s), file_name=f"{s}/{i}",
                      orthography="bm", transcription=f"Dette er en lang syntetisk tekst fra opptak {s} og del {i}.")
-                for s in range(100) for i in range(20)]
+                for s in range(200) for i in range(20)]
         original = pilot_candidates(rows)
         rows.append(dict(rows[0], file_name="extra", transcription="Jeg heter Ola. " + rows[0]["transcription"]))
         groups, stats = extend_review(rows, original)
