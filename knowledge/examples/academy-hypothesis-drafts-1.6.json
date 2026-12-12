@@ -1,0 +1,597 @@
+{
+  "format": "aha-academy-pilot-v1",
+  "mode": "synthetic",
+  "status": "authored_drafts_pending_independent_review",
+  "examples": [
+    {
+      "source_id": "academy-domain:keramikkovn:text",
+      "skill": "explain",
+      "question": "Hva skiller de to mulige forklaringene på sprekkene?",
+      "answer": "Den ene knytter sprekkene til oppvarmingshastighet, den andre til vanninnhold. Begge faktorene endret seg først, slik at den første sammenligningen ikke kunne skille dem.",
+      "explanation": "Den senere hastighetsendringen gir informasjon som den opprinnelige sammenligningen manglet.",
+      "evidence_quotes": [
+        "I et fiktivt keramikkverksted fikk en ny serie kopper flere sprekker enn den forrige serien.",
+        "Den nye serien ble både varmet raskere opp og laget med en leire som inneholdt mer vann.",
+        "Da oppvarmingen senere ble langsommere, men den våtere leiren ble beholdt, sank antallet sprekker."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:keramikkovn:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan vanninnhold og oppvarmingshastighet tenkes å virke sammen?",
+      "answer": "Rask oppvarming av en våtere kopp kan gi større spenninger eller damptrykk under tørking. Dette er en mulig samvirkemekanisme; verkstedet målte ikke slike mekaniske prosesser.",
+      "explanation": "En forklaring av samvirke må prøves med begge faktorer, ikke avledes sikkert fra én sammenligning.",
+      "evidence_quotes": [
+        "Den nye serien ble både varmet raskere opp og laget med en leire som inneholdt mer vann.",
+        "Verkstedet prøvde ikke den tørrere leiren med begge oppvarmingshastighetene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:keramikkovn:text",
+      "skill": "counterexample",
+      "question": "Hva kunne svekke påstanden om at vanninnhold alene forklarer alle sprekkene?",
+      "answer": "En mulig motobservasjon er færre sprekker ved langsom oppvarming selv om vanninnholdet er uendret. Det rapporterte forsøket peker nettopp i den retningen, men andre samtidige endringer er ikke utelukket.",
+      "explanation": "En forklaring med bare én variabel må kunne forklare variasjon når den variabelen holdes fast.",
+      "evidence_quotes": [
+        "Da oppvarmingen senere ble langsommere, men den våtere leiren ble beholdt, sank antallet sprekker."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:keramikkovn:text",
+      "skill": "alternative",
+      "question": "Hvilket forsøk kan skille en hastighetsforklaring fra en forklaring basert på vanninnhold?",
+      "answer": "Prøv fire grupper: våt og tørrere leire ved både rask og langsom oppvarming. Hvis hastighet er viktig, forventes forskjell innen samme leiretype; hvis vanninnhold er viktig, forventes forskjell innen samme hastighet. Samvirke er også mulig.",
+      "explanation": "De manglende kombinasjonene er nødvendige for å undersøke begge forklaringene.",
+      "evidence_quotes": [
+        "Den nye serien ble både varmet raskere opp og laget med en leire som inneholdt mer vann.",
+        "Verkstedet prøvde ikke den tørrere leiren med begge oppvarmingshastighetene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:keramikkovn:text",
+      "skill": "source_critique",
+      "question": "Beviser den siste prøven at leirens vanninnhold ikke betyr noe?",
+      "answer": "Nei. Den viser færre sprekker etter en hastighetsendring med våtere leire, men ingen full sammenligning mellom våt og tørrere leire. Vanninnhold kan fortsatt bidra til sprekkdannelse.",
+      "explanation": "At én faktor har mulig betydning, innebærer ikke at en annen er uten betydning.",
+      "evidence_quotes": [
+        "Da oppvarmingen senere ble langsommere, men den våtere leiren ble beholdt, sank antallet sprekker.",
+        "Verkstedet prøvde ikke den tørrere leiren med begge oppvarmingshastighetene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:keramikkovn:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål videreutvikler hypotesen fra én årsak til betingede virkninger?",
+      "answer": "Hvordan varierer sprekkfrekvensen med oppvarmingshastighet ved forskjellige vanninnhold, når koppform, ovnsplassering og leireblanding ellers holdes like?",
+      "explanation": "Spørsmålet kan avdekke om hastighetsvirkningen avhenger av vanninnhold.",
+      "evidence_quotes": [
+        "Den nye serien ble både varmet raskere opp og laget med en leire som inneholdt mer vann.",
+        "Verkstedet prøvde ikke den tørrere leiren med begge oppvarmingshastighetene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arkivlag:text",
+      "skill": "explain",
+      "question": "Hvorfor er myntens alder ikke nødvendigvis alderen på fyllaget?",
+      "answer": "Mynten kan ha vært i omløp eller ligget i et eldre lag før den havnet i fyllmassen. Dateringen av gjenstanden og tidspunktet for avsetningen må derfor skilles.",
+      "explanation": "Blandet fyllmasse gjør samtidighet til en antakelse, ikke et gitt forhold.",
+      "evidence_quotes": [
+        "I en fiktiv utgravning fant arkeologene en gammel mynt i et yngre fyllag.",
+        "En tidligere rapport tolket alle gjenstander i laget som samtidige med fyllingen.",
+        "Jordprøver viste at fyllmassen inneholdt materiale fra flere eldre lag, og mynten var slitt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arkivlag:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan en eldre gjenstand ende i en yngre kontekst?",
+      "answer": "Ved omgraving kan jord fra eldre lag flyttes inn i et nytt fyllag sammen med gjenstander. Blandet jord er forenlig med denne mekanismen, men myntens konkrete vei er ikke kjent.",
+      "explanation": "En mulig transporthistorie må skilles fra en dokumentert transporthistorie.",
+      "evidence_quotes": [
+        "Jordprøver viste at fyllmassen inneholdt materiale fra flere eldre lag, og mynten var slitt.",
+        "Det fantes ingen sikker registrering av hvor mynten hadde ligget før fyllingen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arkivlag:text",
+      "skill": "counterexample",
+      "question": "Hva slags funn kunne utfordre påstanden om at alle gjenstander i laget er samtidige?",
+      "answer": "En mulig motobservasjon er en sikkert datert eldre gjenstand i fyllmasse som dokumentert ble hentet fra et eldre lag. Mynten gir grunn til å undersøke hypotesen, men dens tidligere plassering er ikke kjent.",
+      "explanation": "Dateringsforskjell alene avgjør ikke når en gjenstand ble brukt eller avsatt.",
+      "evidence_quotes": [
+        "I en fiktiv utgravning fant arkeologene en gammel mynt i et yngre fyllag.",
+        "Det fantes ingen sikker registrering av hvor mynten hadde ligget før fyllingen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arkivlag:text",
+      "skill": "alternative",
+      "question": "Hvordan kan man skille langvarig bruk av mynten fra senere omplassering av gammel jord?",
+      "answer": "Langvarig bruk kan etterlate spor av slitasje og kontekster knyttet til sen bruk. Omplassering kan støttes av sammenhengende fragmenter eller dokumentert jordtransport fra eldre lag. Undersøk begge sporene; slitasje alene skiller dem ikke.",
+      "explanation": "De to forklaringene gir forskjellige forventninger om bruksspor og avsetningskontekst.",
+      "evidence_quotes": [
+        "Jordprøver viste at fyllmassen inneholdt materiale fra flere eldre lag, og mynten var slitt.",
+        "Det fantes ingen sikker registrering av hvor mynten hadde ligget før fyllingen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arkivlag:text",
+      "skill": "source_critique",
+      "question": "Viser jordprøvene at akkurat denne mynten kom fra et bestemt eldre lag?",
+      "answer": "Nei. Prøvene støtter at fyllmassen er blandet, men gir ikke myntens individuelle proveniens. Rapporten mangler en sikker registrering av dens tidligere plassering.",
+      "explanation": "En gruppes sammensetning er ikke et sikkert belegg for historien til hvert enkelt objekt.",
+      "evidence_quotes": [
+        "Jordprøver viste at fyllmassen inneholdt materiale fra flere eldre lag, og mynten var slitt.",
+        "Det fantes ingen sikker registrering av hvor mynten hadde ligget før fyllingen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:arkivlag:text",
+      "skill": "productive_question",
+      "question": "Hvilke undersøkelser kan avgjøre hvor pålitelig fyllaget er som dateringsgrunnlag?",
+      "answer": "Hvor stor andel av de daterbare gjenstandene kan knyttes til eldre lag gjennom sammenføyninger, jordkarakter og dokumenterte flyttinger, og hvilke gjenstander kan knyttes til selve fyllingen?",
+      "explanation": "Undersøkelsen avgrenser hva laget kan brukes til, i stedet for å forkaste alle funnene.",
+      "evidence_quotes": [
+        "En tidligere rapport tolket alle gjenstander i laget som samtidige med fyllingen.",
+        "Jordprøver viste at fyllmassen inneholdt materiale fra flere eldre lag, og mynten var slitt.",
+        "Det fantes ingen sikker registrering av hvor mynten hadde ligget før fyllingen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:nettkapasitet:text",
+      "skill": "explain",
+      "question": "Hva viser forskjellen mellom små søk og store filoverføringer?",
+      "answer": "Resultatene tyder på at forskjellige oppgaver kan ha forskjellige flaskehalser. Nettforbindelsen ser ut til å ha betydning for store overføringer, mens små søk kan påvirkes mer av databehandling.",
+      "explanation": "Den senere prøven avgrenser den generelle påstanden om at én oppgradering forklarer all forbedring.",
+      "evidence_quotes": [
+        "En fiktiv nettjeneste oppgraderte både nettforbindelsen og databaseserveren i samme uke.",
+        "Ved en senere prøve med den gamle nettforbindelsen og den nye databaseserveren var små søk fortsatt raske, mens store filoverføringer tok lengre tid."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:nettkapasitet:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan nettforbindelsen og databasen påvirke ulike typer ventetid?",
+      "answer": "Store filer krever kapasitet til å flytte mye data, mens et lite søk kan bruke mest tid på å finne og behandle informasjon. Begge mekanismene er plausible, men tidskomponentene er ikke målt separat i kilden.",
+      "explanation": "Et samlet svartidsmål identifiserer ikke automatisk hvilken komponent som tar tid.",
+      "evidence_quotes": [
+        "Brukerne rapporterte raskere svar på søk.",
+        "Ved en senere prøve med den gamle nettforbindelsen og den nye databaseserveren var små søk fortsatt raske, mens store filoverføringer tok lengre tid."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:nettkapasitet:text",
+      "skill": "counterexample",
+      "question": "Hva ville utfordret påstanden om at raskere nett alene forklarer raskere små søk?",
+      "answer": "En mulig motobservasjon er at små søk fortsatt er raske når den gamle nettforbindelsen gjeninnføres. Kilden rapporterer nettopp dette, men forskjeller i samtidig belastning kan påvirke sammenligningen.",
+      "explanation": "Bevaring av forbedring uten den foreslåtte årsaken kan svekke en påstand om at årsaken er nødvendig.",
+      "evidence_quotes": [
+        "Ved en senere prøve med den gamle nettforbindelsen og den nye databaseserveren var små søk fortsatt raske, mens store filoverføringer tok lengre tid.",
+        "Antallet samtidige brukere var ikke identisk i de ulike prøvene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:nettkapasitet:text",
+      "skill": "alternative",
+      "question": "Hvordan kan man skille nettverkskapasitet fra databaseytelse som forklaring?",
+      "answer": "Gjennomfør samme sett av søk og overføringer med fire kombinasjoner av gammel og ny nettforbindelse og database. Hold belastningen lik og mål både behandlingstid og overføringstid. Ulike mønstre vil støtte ulike flaskehalsforklaringer.",
+      "explanation": "De opprinnelige oppgraderingene skjedde samtidig, så begge komponenter må varieres uavhengig.",
+      "evidence_quotes": [
+        "En fiktiv nettjeneste oppgraderte både nettforbindelsen og databaseserveren i samme uke.",
+        "Ved en senere prøve med den gamle nettforbindelsen og den nye databaseserveren var små søk fortsatt raske, mens store filoverføringer tok lengre tid.",
+        "Antallet samtidige brukere var ikke identisk i de ulike prøvene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:nettkapasitet:text",
+      "skill": "source_critique",
+      "question": "Kan rapporten fastslå hvor mye hver oppgradering bidro til forbedringen?",
+      "answer": "Nei. Den rapporterer forskjeller mellom oppgaver og oppsett, men belastningen varierer, og den har ikke alle kombinasjonene. Bidragenes størrelse kan ikke beregnes sikkert.",
+      "explanation": "En kvalitativ indikasjon på en flaskehals er ikke et presist effektmål.",
+      "evidence_quotes": [
+        "En fiktiv nettjeneste oppgraderte både nettforbindelsen og databaseserveren i samme uke.",
+        "Ved en senere prøve med den gamle nettforbindelsen og den nye databaseserveren var små søk fortsatt raske, mens store filoverføringer tok lengre tid.",
+        "Antallet samtidige brukere var ikke identisk i de ulike prøvene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:nettkapasitet:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål kan lede til en mer presis forbedringsstrategi?",
+      "answer": "Hvordan fordeler svartiden seg mellom nettverk, database og kø ved forskjellige oppgavestørrelser og brukerbelastninger, og når flytter flaskehalsen seg mellom komponentene?",
+      "explanation": "Dette søker en betinget forklaring som kan brukes ved senere endringer.",
+      "evidence_quotes": [
+        "Ved en senere prøve med den gamle nettforbindelsen og den nye databaseserveren var små søk fortsatt raske, mens store filoverføringer tok lengre tid.",
+        "Antallet samtidige brukere var ikke identisk i de ulike prøvene."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:publikumsreaksjon:text",
+      "skill": "explain",
+      "question": "Hvorfor er de to fortolkningene forskjellige selv om begge kan forklare mer latter?",
+      "answer": "Overraskelsesforklaringen knytter latteren til replikkens rytme og forventning. Forståelsesforklaringen knytter den til at publikum rekker å oppfatte situasjonen. Samme reaksjon kan passe med begge.",
+      "explanation": "Den ekstra forklaringen før scenen gir en måte å påvirke forståelse uten nødvendigvis å endre rytmen.",
+      "evidence_quotes": [
+        "I en fiktiv teaterprøve lo publikum oftere etter at en scene ble spilt med lengre pauser.",
+        "Regissøren mente pausene gjorde replikkene mer overraskende.",
+        "En annen observatør mente at publikum hadde fått bedre tid til å forstå en komplisert situasjon.",
+        "Etter en kort forklaring av situasjonen før scenen lo et nytt publikum også ved den opprinnelige, kortere rytmen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:publikumsreaksjon:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan forståelse og timing sammen bidra til en komisk effekt?",
+      "answer": "Forståelse kan gjøre en uventet replikk meningsfull, mens pausen kan bygge forventning før den kommer. Begge kan virke, men latter alene viser ikke hvordan de virket hos den enkelte.",
+      "explanation": "Det er en mulig kombinasjon av mekanismer, ikke et dokumentert psykologisk forløp.",
+      "evidence_quotes": [
+        "Regissøren mente pausene gjorde replikkene mer overraskende.",
+        "En annen observatør mente at publikum hadde fått bedre tid til å forstå en komplisert situasjon.",
+        "Etter en kort forklaring av situasjonen før scenen lo et nytt publikum også ved den opprinnelige, kortere rytmen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:publikumsreaksjon:text",
+      "skill": "counterexample",
+      "question": "Hvilken observasjon kan svekke tanken om at lange pauser er nødvendige for at scenen blir komisk?",
+      "answer": "En mulig motobservasjon er tydelig latter ved kort rytme når situasjonen allerede er forstått. Det nye publikummet lo under slike forhold, men gruppene kan være forskjellige.",
+      "explanation": "Nødvendighet er en sterkere påstand enn at en faktor av og til bidrar.",
+      "evidence_quotes": [
+        "Etter en kort forklaring av situasjonen før scenen lo et nytt publikum også ved den opprinnelige, kortere rytmen.",
+        "Publikumsgruppene ble ikke tilfeldig fordelt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:publikumsreaksjon:text",
+      "skill": "alternative",
+      "question": "Hvordan kan regissøren skille overraskelsesforklaringen fra forståelsesforklaringen?",
+      "answer": "Fordel sammenlignbare publikummere på kort og lang rytme, med og uten forklaring før scenen. Registrer både forståelse og latter. Hvis forkunnskap opphever rytmeforskjellen, styrkes forståelsesforklaringen; en vedvarende rytmeeffekt kan støtte timingforklaringen.",
+      "explanation": "Begge hypotesene må få en reell mulighet til å forklare resultatet.",
+      "evidence_quotes": [
+        "Regissøren mente pausene gjorde replikkene mer overraskende.",
+        "En annen observatør mente at publikum hadde fått bedre tid til å forstå en komplisert situasjon.",
+        "Etter en kort forklaring av situasjonen før scenen lo et nytt publikum også ved den opprinnelige, kortere rytmen.",
+        "Publikumsgruppene ble ikke tilfeldig fordelt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:publikumsreaksjon:text",
+      "skill": "source_critique",
+      "question": "Beviser den siste scenefremføringen at regissørens første forklaring var feil?",
+      "answer": "Nei. Resultatet passer med at forståelse har betydning, men timing kan også påvirke latter. Ulik sammensetning av publikum gjør en sikker rangering av forklaringene umulig.",
+      "explanation": "En konkurrerende forklaring svekker entydighet, men trenger ikke eliminere den første.",
+      "evidence_quotes": [
+        "Regissøren mente pausene gjorde replikkene mer overraskende.",
+        "Etter en kort forklaring av situasjonen før scenen lo et nytt publikum også ved den opprinnelige, kortere rytmen.",
+        "Publikumsgruppene ble ikke tilfeldig fordelt."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:publikumsreaksjon:text",
+      "skill": "productive_question",
+      "question": "Hvilket spørsmål kan gi en mer generell innsikt i komisk timing?",
+      "answer": "Hvordan endres virkningen av pauser når publikum har ulik forkunnskap om situasjonen, og kan forståelse og overraskelse måles separat før og etter replikken?",
+      "explanation": "Spørsmålet flytter undersøkelsen fra hvilken rytme som er best til når rytmen virker og hvorfor.",
+      "evidence_quotes": [
+        "Regissøren mente pausene gjorde replikkene mer overraskende.",
+        "En annen observatør mente at publikum hadde fått bedre tid til å forstå en komplisert situasjon.",
+        "Etter en kort forklaring av situasjonen før scenen lo et nytt publikum også ved den opprinnelige, kortere rytmen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:huskeord:text",
+      "skill": "explain",
+      "question": "Hvilket skille er avgjørende mellom gjenkjenning og bruk i ny sammenheng?",
+      "answer": "Gjenkjenning med de samme bildene kan dra nytte av kjente ledetråder. Samtaleoppgaven krever at ordet hentes fram i en ny situasjon. De to målene sier derfor ikke nødvendigvis det samme om ordkunnskap.",
+      "explanation": "Resultatforskjellen viser hvorfor én testform ikke bør behandles som hele læringsmålet.",
+      "evidence_quotes": [
+        "Bildegruppen gjenkjente flere ord da de samme bildene ble vist igjen, men gruppene fant like mange ord i en ny samtaleoppgave.",
+        "Læreren diskuterte om bildene hadde styrket ordkunnskapen generelt eller gjort de opprinnelige oppgavene lettere å kjenne igjen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:huskeord:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan bilder fungere som ledetråder uten å styrke spontan ordbruk?",
+      "answer": "Bildet kan aktivere en forbindelse mellom motiv og ord som er tilgjengelig under gjenkjenning. Hvis forbindelsen ikke aktiveres av samtalesituasjonen, kan fordelen bli mindre. Denne mekanismen ble ikke målt direkte.",
+      "explanation": "En mulig forklaring på testmønsteret er kontekstavhengig gjenhenting.",
+      "evidence_quotes": [
+        "Den ene gruppen så ord sammen med bilder, den andre øvde på oversettelser uten bilder.",
+        "Bildegruppen gjenkjente flere ord da de samme bildene ble vist igjen, men gruppene fant like mange ord i en ny samtaleoppgave."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:huskeord:text",
+      "skill": "counterexample",
+      "question": "Hvilket resultat utfordrer en påstand om at bildeøving alltid gir bedre ordbruk?",
+      "answer": "En mulig motobservasjon er lik prestasjon i en ny oppgave selv om gjenkjenningen bedres. Kilden beskriver likt antall ord i samtaleoppgaven. Det avgrenser påstanden, men sier ikke at bilder aldri kan hjelpe.",
+      "explanation": "En fordel i én prøvetype trenger ikke overføres til andre oppgaver.",
+      "evidence_quotes": [
+        "Bildegruppen gjenkjente flere ord da de samme bildene ble vist igjen, men gruppene fant like mange ord i en ny samtaleoppgave."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:huskeord:text",
+      "skill": "alternative",
+      "question": "Hvordan kan en generell ordlæringseffekt skilles fra en effekt av kjente bilder?",
+      "answer": "Prøv gjenkjenning med kjente bilder, nye bilder og uten bilder, samt bruk i nye samtaler. En generell læringseffekt bør kunne vise seg også når den opprinnelige ledetråden fjernes; en ren ledetrådeffekt bør være sterkest ved kjente bilder.",
+      "explanation": "Forskjellige forventede mønstre gjør de to forklaringene prøvbare.",
+      "evidence_quotes": [
+        "Den ene gruppen så ord sammen med bilder, den andre øvde på oversettelser uten bilder.",
+        "Bildegruppen gjenkjente flere ord da de samme bildene ble vist igjen, men gruppene fant like mange ord i en ny samtaleoppgave.",
+        "Læreren diskuterte om bildene hadde styrket ordkunnskapen generelt eller gjort de opprinnelige oppgavene lettere å kjenne igjen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:huskeord:text",
+      "skill": "source_critique",
+      "question": "Kan man konkludere med at de to gruppene lærte nøyaktig like mye?",
+      "answer": "Nei. De hadde samme rapporterte resultat i én samtaleoppgave, men ulik gjenkjenning. Vi mangler opplysninger om langtidsminne, andre oppgaver og hvor presist testen skiller gruppene.",
+      "explanation": "Likhet på ett resultatmål er ikke dokumentasjon av likhet på alle læringsmål.",
+      "evidence_quotes": [
+        "Bildegruppen gjenkjente flere ord da de samme bildene ble vist igjen, men gruppene fant like mange ord i en ny samtaleoppgave."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:huskeord:text",
+      "skill": "productive_question",
+      "question": "Hva bør undersøkes for å avgjøre om bildekunnskap gradvis kan overføres til spontan språkbruk?",
+      "answer": "Hvordan endres prestasjonen uten kjente bilder over tid hvis bildeøving kombineres med øving på gjenhenting i varierte situasjoner?",
+      "explanation": "Dette bevarer den observerte gjenkjenningsfordelen og undersøker betingelsene for overføring.",
+      "evidence_quotes": [
+        "Bildegruppen gjenkjente flere ord da de samme bildene ble vist igjen, men gruppene fant like mange ord i en ny samtaleoppgave.",
+        "Læreren diskuterte om bildene hadde styrket ordkunnskapen generelt eller gjort de opprinnelige oppgavene lettere å kjenne igjen."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:sakskoe:text",
+      "skill": "explain",
+      "question": "Hva betyr det at gjennomsnittet forbedres mens en gruppe får lengre ventetid?",
+      "answer": "Gjennomsnittet kan falle selv om enkelte saker får et dårligere forløp, for eksempel dersom mange enkle saker blir ferdige mye raskere. Forbedring i samlet mål innebærer ikke forbedring for hver gruppe.",
+      "explanation": "Fordeling av effekt er en annen opplysning enn endring i gjennomsnitt.",
+      "evidence_quotes": [
+        "Etter endringen ble den gjennomsnittlige ventetiden kortere.",
+        "Ved gjennomgang av saksloggene viste det seg at enkle saker ble ferdige raskere, mens kompliserte saker ventet lenger enn tidligere."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:sakskoe:text",
+      "skill": "mechanism",
+      "question": "Hvordan kan nye prioriteringsregler gi det observerte ventetidsmønsteret?",
+      "answer": "Hvis korte saker får forrang, kan flere av dem ferdigstilles raskt, samtidig som kompliserte saker blir skjøvet bakover. Dette er en mulig mekanisme som passer med loggene; de viser ikke alene hvordan prioriteringen ble praktisert.",
+      "explanation": "En mulig kømekanisme må prøves mot faktiske prioriteringsbeslutninger.",
+      "evidence_quotes": [
+        "En fiktiv rådgivningstjeneste endret både fordelingen av saker og antallet ansatte på vakt.",
+        "Ved gjennomgang av saksloggene viste det seg at enkle saker ble ferdige raskere, mens kompliserte saker ventet lenger enn tidligere.",
+        "Rapporten skilte ikke virkningen av bemanning fra virkningen av nye prioriteringsregler."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:sakskoe:text",
+      "skill": "counterexample",
+      "question": "Hva utfordrer påstanden om at tjenestens nye ordning reduserer ventetiden for alle?",
+      "answer": "Kompliserte saker er et rapportert moteksempel på en slik generell påstand, siden de ventet lenger. En mulig ytterligere motobservasjon er at personer med flere sammensatte behov får lengre samlet forløp.",
+      "explanation": "Moteksemplet begrenser påstanden om alle, uten å oppheve forbedringen i gjennomsnitt.",
+      "evidence_quotes": [
+        "Etter endringen ble den gjennomsnittlige ventetiden kortere.",
+        "Ved gjennomgang av saksloggene viste det seg at enkle saker ble ferdige raskere, mens kompliserte saker ventet lenger enn tidligere."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:sakskoe:text",
+      "skill": "alternative",
+      "question": "Hvordan kan bemanningsforklaringen skilles fra prioriteringsforklaringen?",
+      "answer": "Sammenlign perioder eller team med samme bemanning og ulike prioriteringsregler, og sammenlign bemanningsnivåer ved samme regler. Mål ventetid innen hver sakstype. Flere ansatte kan øke kapasiteten; regler kan omfordele kapasitet mellom grupper.",
+      "explanation": "Det er nødvendig å skille økt kapasitet fra omfordelt oppmerksomhet.",
+      "evidence_quotes": [
+        "En fiktiv rådgivningstjeneste endret både fordelingen av saker og antallet ansatte på vakt.",
+        "Ved gjennomgang av saksloggene viste det seg at enkle saker ble ferdige raskere, mens kompliserte saker ventet lenger enn tidligere.",
+        "Rapporten skilte ikke virkningen av bemanning fra virkningen av nye prioriteringsregler."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:sakskoe:text",
+      "skill": "source_critique",
+      "question": "Kan vi fastslå at den nye prioriteringen var den eneste årsaken til lengre ventetid for kompliserte saker?",
+      "answer": "Nei. Samtidig endret bemanning og mulig ulik saksmengde kan også ha betydning. Loggene dokumenterer et fordelingsmønster, men rapporten isolerer ikke prioriteringsvirkningen.",
+      "explanation": "En fordelingsforskjell er ikke i seg selv en identifisert årsak.",
+      "evidence_quotes": [
+        "En fiktiv rådgivningstjeneste endret både fordelingen av saker og antallet ansatte på vakt.",
+        "Ved gjennomgang av saksloggene viste det seg at enkle saker ble ferdige raskere, mens kompliserte saker ventet lenger enn tidligere.",
+        "Rapporten skilte ikke virkningen av bemanning fra virkningen av nye prioriteringsregler."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    },
+    {
+      "source_id": "academy-domain:sakskoe:text",
+      "skill": "productive_question",
+      "question": "Hvilken undersøkelse kan bevare effektivitet uten å skjule ulemper for kompliserte saker?",
+      "answer": "Hvordan endres ventetidsfordelingen for enkle og kompliserte saker ved ulike bemanningsnivåer og prioriteringsregler, og hvilken regel gir lavere samlet venting uten at den lengste ventingen øker?",
+      "explanation": "Spørsmålet gjør målkonflikten synlig og gir kriterier som kan prøves.",
+      "evidence_quotes": [
+        "Etter endringen ble den gjennomsnittlige ventetiden kortere.",
+        "Ved gjennomgang av saksloggene viste det seg at enkle saker ble ferdige raskere, mens kompliserte saker ventet lenger enn tidligere.",
+        "Rapporten skilte ikke virkningen av bemanning fra virkningen av nye prioriteringsregler."
+      ],
+      "author": "AHA AI development draft",
+      "reviewer": "",
+      "training_approved": false,
+      "redistribution_approved": false,
+      "public_content": false
+    }
+  ]
+}

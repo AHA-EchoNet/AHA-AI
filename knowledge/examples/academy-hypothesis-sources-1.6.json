@@ -1,0 +1,36 @@
+{
+  "format": "aha-academy-domain-sources-v1",
+  "mode": "synthetic",
+  "sources": [
+    {
+      "id": "keramikkovn",
+      "domain": "Materialforsøk og konkurrerende årsaker",
+      "text": "I et fiktivt keramikkverksted fikk en ny serie kopper flere sprekker enn den forrige serien. Den nye serien ble både varmet raskere opp og laget med en leire som inneholdt mer vann. Da oppvarmingen senere ble langsommere, men den våtere leiren ble beholdt, sank antallet sprekker. Verkstedet prøvde ikke den tørrere leiren med begge oppvarmingshastighetene."
+    },
+    {
+      "id": "arkivlag",
+      "domain": "Arkeologisk datering og avsetningshistorie",
+      "text": "I en fiktiv utgravning fant arkeologene en gammel mynt i et yngre fyllag. En tidligere rapport tolket alle gjenstander i laget som samtidige med fyllingen. Jordprøver viste at fyllmassen inneholdt materiale fra flere eldre lag, og mynten var slitt. Det fantes ingen sikker registrering av hvor mynten hadde ligget før fyllingen."
+    },
+    {
+      "id": "nettkapasitet",
+      "domain": "Teknologisk ytelse og flaskehalser",
+      "text": "En fiktiv nettjeneste oppgraderte både nettforbindelsen og databaseserveren i samme uke. Brukerne rapporterte raskere svar på søk. Ved en senere prøve med den gamle nettforbindelsen og den nye databaseserveren var små søk fortsatt raske, mens store filoverføringer tok lengre tid. Antallet samtidige brukere var ikke identisk i de ulike prøvene."
+    },
+    {
+      "id": "publikumsreaksjon",
+      "domain": "Scenekunst og rivaliserende fortolkninger",
+      "text": "I en fiktiv teaterprøve lo publikum oftere etter at en scene ble spilt med lengre pauser. Regissøren mente pausene gjorde replikkene mer overraskende. En annen observatør mente at publikum hadde fått bedre tid til å forstå en komplisert situasjon. Etter en kort forklaring av situasjonen før scenen lo et nytt publikum også ved den opprinnelige, kortere rytmen. Publikumsgruppene ble ikke tilfeldig fordelt."
+    },
+    {
+      "id": "huskeord",
+      "domain": "Hukommelse og overføring av kunnskap",
+      "text": "I en fiktiv språkundervisning øvde to grupper like lenge på nye ord. Den ene gruppen så ord sammen med bilder, den andre øvde på oversettelser uten bilder. Bildegruppen gjenkjente flere ord da de samme bildene ble vist igjen, men gruppene fant like mange ord i en ny samtaleoppgave. Læreren diskuterte om bildene hadde styrket ordkunnskapen generelt eller gjort de opprinnelige oppgavene lettere å kjenne igjen."
+    },
+    {
+      "id": "sakskoe",
+      "domain": "Organisering, prioritering og gjennomstrømming",
+      "text": "En fiktiv rådgivningstjeneste endret både fordelingen av saker og antallet ansatte på vakt. Etter endringen ble den gjennomsnittlige ventetiden kortere. Ved gjennomgang av saksloggene viste det seg at enkle saker ble ferdige raskere, mens kompliserte saker ventet lenger enn tidligere. Rapporten skilte ikke virkningen av bemanning fra virkningen av nye prioriteringsregler."
+    }
+  ]
+}

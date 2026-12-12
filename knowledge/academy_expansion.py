@@ -19,8 +19,10 @@ SOURCES=HERE/"academy-domain-sources-1.3.json"
 DRAFTS=HERE/"academy-domain-drafts-1.3.json"
 EVIDENCE_SOURCES=HERE/"academy-evidence-sources-1.5.json"
 EVIDENCE_DRAFTS=HERE/"academy-evidence-drafts-1.5.json"
+HYPOTHESIS_SOURCES=HERE/"academy-hypothesis-sources-1.6.json"
+HYPOTHESIS_DRAFTS=HERE/"academy-hypothesis-drafts-1.6.json"
 
-def domain_rows(path=SOURCES,expected_count=12):
+def domain_rows(path=SOURCES,expected_count=12,revision="academy-domain-v1.3"):
     data=json.loads(Path(path).read_text(encoding="utf-8"))
     if data.get("format")!="aha-academy-domain-sources-v1" or data.get("mode")!="synthetic":
         raise ValueError("Synthetic domain sources required")
@@ -38,14 +40,14 @@ def domain_rows(path=SOURCES,expected_count=12):
         group=group_for(key,"train")
         yield {"id":key+":text","kind":"writing","title":r["domain"],"language":"nb",
                "group_id":group,"canonical_fact_ids":["synthetic:"+key],"approved":True,"public_content":True,
-               "source":{"url":"https://example.invalid/aha-academy/"+r["id"],"revision":"academy-domain-v1.3",
+               "source":{"url":"https://example.invalid/aha-academy/"+r["id"],"revision":revision,
                          "rights":"Original synthetic fixture; demo only","reviewer":"development-authored, not independent"},
                "content":{"text":r["text"]}}
 
 def prepare():
     original=list(passage_rows())
-    extra=list(domain_rows())+list(domain_rows(EVIDENCE_SOURCES,4))
-    if len({r["id"] for r in extra})!=16 or len({r["group_id"] for r in extra})!=16:
+    extra=list(domain_rows())+list(domain_rows(EVIDENCE_SOURCES,4))+list(domain_rows(HYPOTHESIS_SOURCES,6,"academy-hypothesis-v1.6"))
+    if len({r["id"] for r in extra})!=22 or len({r["group_id"] for r in extra})!=22 or len({fingerprint(r["content"]["text"]) for r in extra})!=22:
         raise ValueError("Expanded domain identity collision")
     old_groups={r["group_id"] for r in original}
     if any(r["group_id"] in old_groups or split_for(r["group_id"])!="train" for r in extra):
@@ -63,9 +65,10 @@ def prepare():
         old=json.loads(PILOT.read_text(encoding="utf-8"))
         new=json.loads(DRAFTS.read_text(encoding="utf-8"))
         evidence=json.loads(EVIDENCE_DRAFTS.read_text(encoding="utf-8"))
+        hypotheses=json.loads(HYPOTHESIS_DRAFTS.read_text(encoding="utf-8"))
         for k in ("format","mode","status"):
-            if new[k]!=old[k] or evidence[k]!=old[k]:raise ValueError("Draft format mismatch")
-        result=attach(b,{**old,"examples":old["examples"]+new["examples"]+evidence["examples"]},expected_count=32)
+            if new[k]!=old[k] or evidence[k]!=old[k] or hypotheses[k]!=old[k]:raise ValueError("Draft format mismatch")
+        result=attach(b,{**old,"examples":old["examples"]+new["examples"]+evidence["examples"]+hypotheses["examples"]},expected_count=38)
         return result
 
 if __name__=="__main__":
