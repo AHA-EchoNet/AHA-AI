@@ -1,0 +1,22 @@
+name: Academy private review interface tests
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - 'knowledge/pilot_review.html'
+      - 'knowledge/test_pilot_review.cjs'
+      - '.github/workflows/aha-review-interface.yml'
+permissions:
+  contents: read
+jobs:
+  browser-logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test knowledge/test_pilot_review.cjs
