@@ -39,7 +39,9 @@ def main():
     p.add_argument("folder", type=Path)
     p.add_argument("--catalogue", type=Path, default=Path(__file__).with_name(
         "literature-publisher-crosswalk-5.1.json"))
-    p.add_argument("--private-review", type=Path, required=True)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--private-review", type=Path)
+    mode.add_argument("--public-aggregate-probe", action="store_true")
     a = p.parse_args()
     try:
         items, revisions = load_pilot(a.folder)
@@ -48,7 +50,11 @@ def main():
         reviewed, report = build(items, paths, load_metadata(a.folder / "speech"))
         if archive_revisions(a.folder) != revisions:
             raise ValueError("Archives changed during review preparation")
-        write_private(a.private_review, json.dumps(reviewed, ensure_ascii=False, indent=2) + "\n")
+        if a.private_review:
+            write_private(a.private_review, json.dumps(reviewed, ensure_ascii=False, indent=2) + "\n")
+        else:
+            report["mode"] = "combined_public_aggregate_probe"
+        report["private_review_written"] = bool(a.private_review)
         print("AHA_UNIFIED_PRIORITY " + json.dumps(report, sort_keys=True))
     except Exception as exc:
         print("Unified review failed: " + type(exc).__name__, file=sys.stderr)
