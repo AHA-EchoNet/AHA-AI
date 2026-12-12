@@ -149,3 +149,47 @@ test("canonical retained lineage preserves both source anchors and invalidates d
   }finally{h.reflection.clear();h.pilot.stop();}
   assert.equal([...h.listeners.values()].reduce((n,s)=>n+s.size,0),0);
 });
+
+test("a changed approved premise cannot silently redefine an existing reflection session",async()=>{
+  const h=fixture();
+  try{
+    const prior=h.rows[0],old=prior.text;
+    h.watch.start(h.selection);
+    const fresh="Faste rammer styrker kreativ utforskning i en øvelse.";
+    addNote(h,"scope-first",fresh);
+    const first=(await h.watch.scan()).active;
+    assert.ok(first);
+    const saved=h.reflection.save(first,{...h.decision,incoming_quote:fresh});
+    assert.equal(h.reflection.history(saved).length,1);
+    prior.text="Faste rammer styrker kreativ utforskning i visse situasjoner.";
+    const stopped=await h.watch.scan();
+    assert.equal(stopped.outcome,"prior_changed");
+    assert.equal(stopped.enabled,false);assert.equal(stopped.active,null);
+    assert.equal(h.reflection.history(saved).length,0);
+    assert.equal(Object.hasOwn(stopped,"priorSnapshot"),false);
+    assert.equal(stopped.canonical_write,false);assert.equal(stopped.persistent_write,false);
+    prior.text=old;
+    assert.equal(h.reflection.history(saved).length,0);
+    assert.equal((await h.watch.scan()).outcome,"disabled");
+    h.watch.start(h.selection);
+    addNote(h,"scope-new","Faste rammer påvirker kreativ utforskning når lydvalgene er frie.");
+    const resumed=await h.watch.scan();
+    assert.equal(resumed.active.prior.claim,old);
+    assert.equal(resumed.active.incoming.source_event_id,"src-scope-new");
+    assert.equal(h.reflection.contextFor(resumed.active),null);
+  }finally{h.watch.stop();h.reflection.clear();}
+  assert.equal([...h.listeners.values()].reduce((n,s)=>n+s.size,0),0);
+});
+test("a source-origin change in an inactive selected premise stops the whole multi-prior scope",async()=>{
+  const h=fixture();
+  const other=addPrior(h,"soil","Vanning av planter kan være gunstig i sandjord.");
+  try{
+    h.watch.start({claim_ids:[],corpus_ids:["prior","soil"]});
+    addNote(h,"scope","Faste rammer styrker kreativ utforskning i en øvelse.");
+    assert.equal((await h.watch.scan()).active.prior.record_id,"prior");
+    other.sourceId="changed-origin";
+    const stopped=await h.watch.scan();
+    assert.equal(stopped.outcome,"prior_changed");
+    assert.equal(stopped.active,null);assert.equal(stopped.model_called,false);
+  }finally{h.watch.stop();h.reflection.clear();}
+});
