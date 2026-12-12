@@ -2,6 +2,21 @@
 const $=id=>document.getElementById(id);
 const conversation=$("conversation"), question=$("question"), topic=$("topic"), send=$("send");
 let ready=false,busy=false;
+const workspaceButtons=[...document.querySelectorAll("[data-workspace]")];
+function showWorkspace(name){
+  const active=workspaceButtons.find(b=>b.dataset.workspace===name&&!b.hidden);
+  if(!active)return false;
+  for(const button of workspaceButtons){
+    const selected=button===active;
+    button.setAttribute("aria-pressed",String(selected));
+    $("workspace-"+button.dataset.workspace).hidden=!selected;
+  }
+  return true;
+}
+for(const button of workspaceButtons)button.addEventListener("click",()=>{
+  if(!busy&&!memoryBusy&&!insightBusy&&!dialecticalPending)showWorkspace(button.dataset.workspace);
+});
+function updateWelcome(){$("chat-welcome").hidden=conversation.children.length>0;}
 function node(tag,text,cls){
   const el=document.createElement(tag);
   if(text!==undefined) el.textContent=text;
@@ -16,7 +31,7 @@ function render(result,target){
     target.closest(".turn").classList.add("memory-suggestion");
     const choice=node("button","Hent fra samtalehukommelsen");choice.type="button";
     choice.addEventListener("click",async()=>{
-      if(!memorySession){memoryResult.textContent="Start en hukommelsesøkt først.";$("memory-panel").scrollIntoView();return;}
+      if(!memorySession){showWorkspace("memory");memoryResult.textContent="Start en hukommelsesøkt først.";$("memory-open").focus();return;}
       await askMemory(result.intent.when,result.intent.subject,result.intent.field);
     });target.append(choice);
   }
@@ -60,6 +75,8 @@ async function init(){
     $("insight-panel").hidden=!info.insight_demo_available;
     $("dialectical-panel").hidden=!info.insight_demo_available;
     $("reading-panel").hidden=!info.reading_demo_available;
+    document.querySelector('[data-workspace="reading"]').hidden=!info.reading_demo_available;
+    document.querySelector('[data-workspace="insight"]').hidden=!info.insight_demo_available;
     ready=true;send.disabled=false;
   }catch{$("mode").textContent="Kunnskapsmotoren er utilgjengelig.";}
 }
@@ -68,7 +85,7 @@ $("clear").addEventListener("click",async()=>{
   busy=true;send.disabled=true;$("clear").disabled=true;
   try{
     if(!(await closeMemory()))return;
-    conversation.replaceChildren();$("insight-result").replaceChildren();resetDialectical();
+    conversation.replaceChildren();updateWelcome();showWorkspace("chat");$("insight-result").replaceChildren();resetDialectical();
     $("reading-result").replaceChildren();$("reading-source").value="";$("reading-question").value="";$("reading-mode").value="reference";
     question.value="";topic.value="";$("draft").checked=false;question.focus();
   }finally{busy=false;send.disabled=!ready;$("clear").disabled=false;}
@@ -83,7 +100,7 @@ $("ask").addEventListener("submit",async event=>{
   const turn=node("article",undefined,"turn"), reply=node("div",undefined,"response");
   turn.append(node("p",text+(scope?"\nEmne: "+scope:""),"user"),reply);
   reply.append(node("p","Søker i kildene …"));
-  conversation.append(turn);question.value="";
+  conversation.append(turn);updateWelcome();question.value="";
   try{
     const response=await fetch("/api/ask",{method:"POST",headers:{
       "Content-Type":"application/json","X-AHA-Request":"1"},
@@ -111,6 +128,7 @@ function clearContextButtons(){
 function purgeMemoryTurns(){
   clearContextButtons();
   for(const turn of conversation.querySelectorAll(".memory-turn,.memory-suggestion"))turn.remove();
+  updateWelcome();
 }
 function resetMemory(){
   purgeMemoryTurns();
@@ -205,7 +223,7 @@ async function askMemory(when,selectedSubject=null,selectedField=null,followup=n
   turn.append(node("p",followup?.question??("Hukommelsesspørsmål · "+subject+" · "+field+
     (when==="current"?" · gjeldende":" · opprinnelig")),"user"),reply);
   reply.append(node("p","Henter registrert opplysning …"));
-  conversation.append(turn);
+  conversation.append(turn);updateWelcome();showWorkspace("chat");
   try{
     const response=await fetch("/api/ask",{method:"POST",cache:"no-store",
       headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
@@ -384,7 +402,7 @@ async function encounterSource(sourceId){
       body.append(node("p",x.proposal.uncertainty,"footnote"),node("h3",x.question),
         node("p","Dette er et åpent refleksjonsspørsmål. Ingen AI-samtale er startet automatisk.","footnote"));
       addReflectionControls(body,x);
-      conversation.append(turn);card.hidden=true;card.replaceChildren();
+      conversation.append(turn);updateWelcome();showWorkspace("chat");card.hidden=true;card.replaceChildren();
       $("dialectical-status").textContent="Innsikten er åpnet i samtalen.";
       turn.scrollIntoView({block:"nearest"});
     });
