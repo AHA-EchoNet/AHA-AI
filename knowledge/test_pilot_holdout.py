@@ -64,6 +64,25 @@ class HoldoutTests(unittest.TestCase):
         self.assertEqual(p["excluded"]["language_unconfirmed"],1)
         self.assertEqual(summary(p)["candidates"],0)
 
+    def test_literary_language_reserve_does_not_approve_or_admit_other_languages(self):
+        missing = dict(row(1), language_hint="missing")
+        other = dict(row(2), language_hint="nn")
+        municipal = dict(row(3, source="municipal"), language_hint="missing")
+        wrong_split = dict(row(4, "train"), language_hint="missing")
+        plan = self.plan([missing, other, municipal, wrong_split], literary_language_reserve=True)
+        self.assertEqual([r["item"] for r in plan["rows"]], [missing])
+        self.assertEqual(summary(plan)["literary_language_reserve"], 1)
+        self.assertEqual(plan["excluded"]["language_unconfirmed"], 2)
+        self.assertFalse(plan["rows"][0]["evaluation_approved"])
+
+    def test_language_reserve_preserves_overlap_guard(self):
+        text = "En dag gikk vi sammen langs elven og så mange fugler ved vannet."
+        self.pilot = [row(100, "train", text=text)]
+        candidate = dict(row(1, text=text.upper()), language_hint="missing")
+        plan = self.plan([candidate], literary_language_reserve=True)
+        self.assertEqual(plan["excluded"]["pilot_text_overlap"], 1)
+        self.assertEqual(summary(plan)["candidates"], 0)
+
     def test_quotas_and_group_diversity(self):
         candidates=[row(i,group=i%4) for i in range(20)]
         p=self.plan(candidates,per_source=8,per_group=2)
