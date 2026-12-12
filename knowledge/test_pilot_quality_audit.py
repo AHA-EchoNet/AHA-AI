@@ -106,3 +106,27 @@ class QualityAuditTests(unittest.TestCase):
     def test_large_duplicate_group(self):
         rows = audit([item()] * 10000)
         self.assertEqual(report(rows)["levels"]["yellow"], 10000)
+
+    def test_integrated_language_bundle(self):
+        from pilot_quality_audit import audit_bundle
+        data = [item("Thi han kunde ikke gaa efter dem."),
+                item("Jeg heter Testperson og er på vei hjem.", source="speech")]
+        before = copy.deepcopy(data)
+        bundle = audit_bundle(data)
+        self.assertEqual(data, before)
+        self.assertEqual(bundle["summary"]["version"], "4.1")
+        self.assertEqual(bundle["summary"]["language_profile"]["registers"],
+                         {"literary": 1, "spoken": 1})
+        self.assertIn("historical_spelling_context",
+                      bundle["rows"][0]["language_profile"]["review_prompts"])
+        self.assertEqual(bundle["rows"][1]["level"], "red")
+        self.assertFalse(bundle["rows"][0]["training_approved"])
+        self.assertNotIn("Testperson", json.dumps(bundle))
+        self.assertNotIn("Thi", json.dumps(bundle))
+
+    def test_integrated_empty_bundle(self):
+        from pilot_quality_audit import audit_bundle
+        bundle = audit_bundle(iter(()))
+        self.assertEqual(bundle["summary"]["total"], 0)
+        self.assertEqual(bundle["rows"], [])
+        self.assertEqual(bundle["summary"]["language_profile"]["registers"], {})
