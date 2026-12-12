@@ -231,6 +231,9 @@ class BetaHttpTests(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertIn(b'name="password"',body)
         self.assertIn("form-action 'self'",headers["Content-Security-Policy"])
+        self.assertEqual(headers["Referrer-Policy"],"same-origin")
+        _,protected,_=self.request("GET","/api/info")
+        self.assertEqual(protected["Referrer-Policy"],"no-referrer")
         for password,origin in (("b"*64,ORIGIN),(PASSWORD,"https://elsewhere.invalid"),(PASSWORD,"null")):
             status,headers,_=self.form_login(password,origin)
             self.assertEqual(status,403)
