@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/aha-literature-crosswalk.yml'
       - 'knowledge/literature_crosswalk.py'
+      - 'knowledge/literature_priority.py'
+      - 'knowledge/test_literature_priority.py'
       - 'knowledge/test_literature_crosswalk.py'
       - 'knowledge/literature-publisher-crosswalk-5.1.json'
 permissions:
@@ -25,7 +27,9 @@ jobs:
         with:
           python-version: '3.11'
       - name: Test crosswalk safety
-        run: python -m unittest discover -s knowledge -p 'test_literature_crosswalk.py' -v
+        run: |
+          python -m unittest discover -s knowledge -p 'test_literature_crosswalk.py' -v
+          python -m unittest discover -s knowledge -p 'test_literature_priority.py' -v
       - name: Inspect pinned public archive (aggregate only)
         shell: bash
         run: |
@@ -36,3 +40,5 @@ jobs:
           curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-filesize 64000000 --connect-timeout 15 --max-time 150 'https://www.nb.no/sbfil/tekst/20230119_bokselskap.no.tar.gz' --output "$tmp/bokselskap.tar.gz"
           printf '%s  %s\n' '5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb' "$tmp/bokselskap.tar.gz" | sha256sum --check --status
           python knowledge/literature_crosswalk.py "$tmp/bokselskap.tar.gz" --allow-public-cc0-inspection
+          mv "$tmp/bokselskap.tar.gz" "$tmp/literature"
+          python knowledge/literature_priority.py "$tmp" --public-literature-probe
