@@ -41,13 +41,35 @@ class PublicProbeTests(unittest.TestCase):
         ]
         result = report(tar([(f"secret-{i}.xml", data) for i, data in enumerate(documents)]))
         self.assertEqual(result["rejection_details"], {
-            "grouped_texts": 1, "multiple_direct_bodies": 1, "missing_body": 1,
+            "multiple_direct_bodies": 1, "missing_body": 1,
             "multiple_declarations": 1, "internal_subset_marker": 1,
             "different_body_namespace": 1,
         })
+        self.assertEqual(result["blocked_by_reason"]["no_eligible_passages"], 1)
         self.assertEqual(result["blocked_xml_documents"], len(documents))
         self.assertEqual(result["eligible_passages"], 0)
         self.assertNotIn("secret", json.dumps(result))
+
+    def test_grouped_works_are_separate_and_cannot_be_approved_together(self):
+        from literature_intake import FLAGS, export_rows, passages, review_queue
+        from literature_context_profile import blocks
+        leaf = '<text><front><p>Excluded introductory material.</p></front><body><p>Separate fictional passage.</p></body></text>'
+        for namespace in ("", ' xmlns="http://www.tei-c.org/ns/1.0"'):
+            data = f'<TEI{namespace}><text><group>{leaf}<group>{leaf}</group></group></text></TEI>'.encode()
+            rows, _ = passages(data, include_segments=True)
+            self.assertEqual([row["work_index"] for row in rows], [1, 2])
+            self.assertEqual([len(batch) for batch in blocks(rows)], [1, 1])
+            raw = tar([("group.xml", data)])
+            review = review_queue(raw)
+            review["works"][0].update(dict.fromkeys(FLAGS, True))
+            with self.assertRaisesRegex(ValueError, "individual rights"):
+                list(export_rows(raw, review))
+
+    def test_ambiguous_groups_are_blocked(self):
+        for content in ("<body/><group/>", "<group><text><body/><body/></text></group>",
+                        '<group><text><body xmlns="foreign"/></text></group>'):
+            data = f"<TEI><text>{content}</text></TEI>".encode()
+            self.assertEqual(report(tar([("group.xml", data)]))["blocked_xml_documents"], 1)
 
     def test_reject_unsafe_archive(self):
         with self.assertRaises(ValueError):report(tar([("../outside.xml",A)]))
