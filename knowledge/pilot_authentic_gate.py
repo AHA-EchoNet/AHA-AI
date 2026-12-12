@@ -53,8 +53,8 @@ def prepare_handoff(package, items, revisions, registry, reviewed,
     return plan, tokenizer, trainer_files, binding
 
 
-def from_archives(folder, package, registry_path, review_path, holdout_path,
-                  holdout_review_path, settings):
+def _replay_archives(folder, package, registry_path, review_path, holdout_path,
+                     holdout_review_path, settings):
     from pilot_holdout import collect_candidates
     items, revisions = load_pilot(folder)
     metadata = load_metadata(folder / "speech")
@@ -67,4 +67,25 @@ def from_archives(folder, package, registry_path, review_path, holdout_path,
                              holdout, collect_candidates(folder), holdout_review, settings)
     if archive_revisions(folder) != revisions:
         raise ValueError("Archive revisions changed during authentic handoff")
+    return result, holdout, holdout_review
+
+
+def from_archives(folder, package, registry_path, review_path, holdout_path,
+                  holdout_review_path, settings):
+    """Training entry point: never returns evaluation text."""
+    result, _, _ = _replay_archives(folder, package, registry_path, review_path,
+                                   holdout_path, holdout_review_path, settings)
     return result
+
+
+def evaluation_from_archives(folder, package, registry_path, review_path, holdout_path,
+                             holdout_review_path, settings):
+    """Separate evaluation entry point, only after full evidence replay."""
+    result, holdout, review = _replay_archives(folder, package, registry_path, review_path,
+                                             holdout_path, holdout_review_path, settings)
+    accepted = {r["id"] for r in review["rows"] if r["decision"] == "accept"}
+    rows = [dict(id=r["id"], text=r["item"]["text"], source=r["item"]["source"],
+                 group=r["item"]["group"]) for r in holdout["rows"] if r["id"] in accepted]
+    if len(rows) != result[3]["evaluation_records"]:
+        raise ValueError("Evaluation count mismatch")
+    return result, rows
