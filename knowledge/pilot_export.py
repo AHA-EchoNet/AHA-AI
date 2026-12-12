@@ -45,17 +45,27 @@ def export(items, reviewed, *, confirm_public_content=False):
     return "\n".join(lines) + "\n"
 
 
+def export_registered(items, revisions, registry, reviewed, *, confirm_public_content=False, today=None):
+    from pilot_rights_registry import check_accepted
+    items = list(items)
+    check_accepted(items, revisions, registry, reviewed, today=today)
+    return export(items, reviewed, confirm_public_content=confirm_public_content)
+
+
 if __name__ == "__main__":
-    from pilot_triage import collect
+    from pilot_rights_registry import load_pilot
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("review", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--rights-register", type=Path, required=True)
     parser.add_argument("--confirm-public-content", action="store_true", required=True,
                         help="Confirm all accepted texts are cleared for public content use")
     args = parser.parse_args()
-    selected, flagged, _ = collect(args.folder)
-    payload = export(flagged + selected, json.loads(args.review.read_text(encoding="utf-8")),
+    items, revisions = load_pilot(args.folder)
+    payload = export_registered(items, revisions,
+                     json.loads(args.rights_register.read_text(encoding="utf-8")),
+                     json.loads(args.review.read_text(encoding="utf-8")),
                      confirm_public_content=args.confirm_public_content)
     write_private(args.out, payload)
     print(json.dumps(dict(exported=payload.count("\n"), training_started=False)))
