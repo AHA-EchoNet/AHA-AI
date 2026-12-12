@@ -96,7 +96,7 @@ def batch(rows):
 
 
 def total_loss(model, x, y):
-    if model.config["block"] == 4096:
+    if model.config["block"] >= 1024:
         # Only trailing columns ignored by every row can be omitted.
         columns = (y != PAD).any(dim=0).nonzero()
         if columns.numel():
