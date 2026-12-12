@@ -129,7 +129,55 @@ def profile(rows):
             "provisional_words": assigned, "training_approved": 0, "training_started": False}
 
 
-def inspect(path):
+def pilot_candidates(rows):
+    """Select distinct speakers per recording for private Bokmål review only."""
+    from knowledge import split_for
+    groups = {}
+    for row in rows:
+        if row["orthography"] not in ("bm", "nb", "bokmål"):
+            continue
+        text = row["transcription"]
+        tokens = re.findall(r"\w+", text.casefold())
+        if len(tokens) < 12 or len(text) > 600 or "\\" in text:
+            continue
+        source = row["source_file_id"]
+        speaker = row["speaker_id"]
+        groups.setdefault(source, {}).setdefault(speaker, []).append(
+            (" ".join(tokens), row["file_name"], hashlib.sha256(text.encode()).hexdigest()))
+    used = set()
+    seen = set()
+    review = []
+    counts = Counter()
+    # Prefer speakers who appear in fewer recordings to avoid shared hosts.
+    frequency = Counter(s for by_speaker in groups.values() for s in by_speaker)
+    for split, goal, quota in (("validation", 3, 7), ("train", 10, 10)):
+        eligible = [s for s in groups if split_for("nb-samtale:" + s) == split]
+        for source in sorted(eligible, key=lambda s: (len(groups[s]), s)):
+            if counts[split] == goal:
+                break
+            speakers = groups[source]
+            for speaker in sorted(speakers, key=lambda s: (frequency[s], s)):
+                if speaker in used:
+                    continue
+                chosen = {}
+                for key, filename, sha in sorted(speakers[speaker], key=lambda item: item[1]):
+                    if key not in seen:
+                        chosen.setdefault(key, {"file_name": filename, "sha256": sha})
+                    if len(chosen) == quota:
+                        break
+                if len(chosen) < quota:
+                    continue
+                used.add(speaker)
+                seen.update(chosen)
+                counts[split] += 1
+                review.append({"group_id": "nb-samtale:" + source, "split": split,
+                               "segments": list(chosen.values()), "training_approved": False,
+                               "reviewer": "", "rights": ""})
+                break
+    return review
+
+
+def inspect(path, review_path=None):
     with zipfile.ZipFile(path) as archive:
         files = [m for m in archive.infolist() if Path(m.filename).name == "metadata.jsonl"]
         if len(files) != 1 or files[0].file_size > 64_000_000:
@@ -139,13 +187,25 @@ def inspect(path):
             raise ValueError("Unexpected metadata digest")
         rows = [json.loads(line) for line in data.splitlines() if line.strip()]
         result = profile(rows)
-        result["token_profiles"] = token_profiles([r["transcription"] for r in rows])
+        candidates = pilot_candidates(rows)
+        result["candidate_groups"] = dict(Counter(g["split"] for g in candidates))
+        result["candidate_records"] = dict(Counter(g["split"] for g in candidates for _ in g["segments"]))
+        if review_path is not None:
+            from literature_intake import write_private
+            write_private(review_path, json.dumps(candidates, ensure_ascii=False, indent=2))
+        else:
+            result["token_profiles"] = token_profiles([r["transcription"] for r in rows])
         result["metadata_sha256"] = hashlib.sha256(data).hexdigest()
         return result
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--private-review", type=Path)
+    args = parser.parse_args()
     try:
-        print("AHA_SAMTALE " + json.dumps(inspect(sys.argv[1]), sort_keys=True))
+        print("AHA_SAMTALE " + json.dumps(inspect(args.archive, args.private_review), sort_keys=True))
     except Exception as exc:
         sys.exit("Inspection failed: " + type(exc).__name__)
