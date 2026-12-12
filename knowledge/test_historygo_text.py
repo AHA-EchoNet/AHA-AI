@@ -53,6 +53,40 @@ class HistoryGoTextTests(unittest.TestCase):
         self.review["records"] = {"concept:c": self.decision}
         self.assertEqual(self.run_export()[0]["content"]["text"], "Definition.")
 
+    def test_explicit_analytical_passages_are_not_fact_candidates(self):
+        self.fagverk()
+        s = self.doc["sections"][0]
+        s["paragraphs"].insert(0, "Interpretation requires separate review.")
+        s["paragraphClaimIds"].insert(0, [])
+        s["paragraphTraceTypes"] = ["analytical", "claim_supported", "claim_supported"]
+        self.doc["claimIds"] = ["source:1", "source:2"]
+        records = candidates(self.doc, "fagverk")
+        self.assertEqual(set(records), {"s:p2", "s:p3", "concept:c"})
+        self.assertEqual(records["s:p2"]["trace_type"], "claim_supported")
+        self.review["records"] = {"s:p2": self.decision}
+        self.assertEqual(self.run_export()[0]["origin"]["trace_type"], "claim_supported")
+        self.review["records"] = {"s:p1": self.decision}
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_trace_mismatch_and_unknown_claim_block(self):
+        self.fagverk()
+        s = self.doc["sections"][0]
+        for trace in (["analytical", "claim_supported"], ["claim_supported"], ["unknown", "claim_supported"]):
+            s["paragraphTraceTypes"] = trace
+            with self.assertRaises(ValueError):
+                candidates(self.doc, "fagverk")
+        s["paragraphTraceTypes"] = ["claim_supported", "claim_supported"]
+        self.doc["claimIds"] = ["source:1"]
+        with self.assertRaisesRegex(ValueError, "undeclared"):
+            candidates(self.doc, "fagverk")
+
+    def test_legacy_empty_claim_list_is_not_implicitly_analytical(self):
+        self.fagverk()
+        self.doc["sections"][0]["paragraphClaimIds"][0] = []
+        with self.assertRaises(ValueError):
+            candidates(self.doc, "fagverk")
+
     def test_claim_alignment(self):
         self.fagverk()
         self.doc["sections"][0]["paragraphClaimIds"].pop()
