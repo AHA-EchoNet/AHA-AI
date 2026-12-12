@@ -41,3 +41,6 @@ The preceding 192-draft Academy expansion passed 198/198 knowledge tests (488962
 
 ## 1.6 authentic source readiness
 Preserved the concurrent 1.5 evidence curriculum (192 draft examples total). All seven workflows on 1ed3091d passed. Provider licence review distinguished annotation CC0 from third-party text rights for NDT and NorNe. Added a metadata-only priority tranche of 30 listed literary works, and a local aggregate-only profile for reviewed normalized annotations with six official language/split files. Six new synthetic-fixture tests. Actual NDT download failed in local environment; no raw format validation, no external corpus export, no rights approval, no model training. See LITERATURE_INTAKE.md.
+
+## 1.7 public literature readiness experiment
+All seven workflows for 924bb7f passed, including 205 knowledge tests. Local acquisition of the CC0 Bokselskap archive still fails DNS/download. A new bounded, aggregate-only schema check in the development branch uses the existing literature review parser on the exact public archive. Four synthetic-fixture tests check conservation, duplicate counting, safe parsing and no source leakage. No external model calls, private data, training approval, raw archive artifacts or automatic corpus creation. The experiment reports only metadata; actual public archive retrieval and parser coverage are pending.
