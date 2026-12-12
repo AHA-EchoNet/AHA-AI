@@ -1,0 +1,38 @@
+name: Academy 5.2 pinned literature crosswalk
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-literature-crosswalk.yml'
+      - 'knowledge/literature_crosswalk.py'
+      - 'knowledge/test_literature_crosswalk.py'
+      - 'knowledge/literature-publisher-crosswalk-5.1.json'
+permissions:
+  contents: read
+concurrency:
+  group: aha-literature-crosswalk
+  cancel-in-progress: true
+jobs:
+  inspect:
+    if: github.repository == 'AHA-EchoNet/AHA-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test crosswalk safety
+        run: python -m unittest discover -s knowledge -p 'test_literature_crosswalk.py' -v
+      - name: Inspect pinned public archive (aggregate only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-filesize 64000000 --connect-timeout 15 --max-time 150 'https://www.nb.no/sbfil/tekst/20230119_bokselskap.no.tar.gz' --output "$tmp/bokselskap.tar.gz"
+          printf '%s  %s\n' '5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb' "$tmp/bokselskap.tar.gz" | sha256sum --check --status
+          python knowledge/literature_crosswalk.py "$tmp/bokselskap.tar.gz" --allow-public-cc0-inspection
