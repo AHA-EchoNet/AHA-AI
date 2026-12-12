@@ -12,7 +12,7 @@ from knowledge import split_for
 from literature_intake import write_private
 from samtale_probe import review_flags
 
-VERSION = "4.0"
+VERSION = "4.1"
 SOURCES = ("speech", "literature", "municipal")
 LEVELS = ("green", "yellow", "red")
 HARD = {"invalid_source", "invalid_split", "invalid_digest", "invalid_flags",
@@ -111,6 +111,19 @@ def report(rows):
                 rights_verified=False, privacy_verified=False)
 
 
+def audit_bundle(items):
+    """Combine independent risk classification and descriptive language signals."""
+    from pilot_language_profile import profile, summarize
+    items = list(items)
+    rows = audit(items)
+    profiles = [profile(item.get("text"), row["source"], item.get("language_hint"))
+                for item, row in zip(items, rows)]
+    summary = report(rows)
+    summary["language_profile"] = summarize(profiles)
+    return {"summary": summary,
+            "rows": [dict(row, language_profile=p) for row, p in zip(rows, profiles)]}
+
+
 def main():
     from pilot_triage import collect
     parser = argparse.ArgumentParser(description=__doc__)
@@ -118,11 +131,11 @@ def main():
     parser.add_argument("--private-report", type=Path)
     args = parser.parse_args()
     selected, flagged, _ = collect(args.folder)
-    rows = audit(flagged + selected)
-    summary = report(rows)
+    bundle = audit_bundle(flagged + selected)
+    summary = bundle["summary"]
     if args.private_report:
         write_private(args.private_report, json.dumps(
-            {"summary": summary, "rows": rows}, ensure_ascii=False, indent=2) + "\n")
+            bundle, ensure_ascii=False, indent=2) + "\n")
     print("AHA_QUALITY " + json.dumps(summary, sort_keys=True))
 
 
