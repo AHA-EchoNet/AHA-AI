@@ -11,6 +11,7 @@ on:
       - 'knowledge/test_literature_archive_probe.py'
       - 'knowledge/literature_intake.py'
       - 'knowledge/test_literature_dtd.py'
+      - 'knowledge/test_literature_namespaces.py'
 permissions:
   contents: read
 concurrency:

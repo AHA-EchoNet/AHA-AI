@@ -17,8 +17,8 @@ def report(raw):
     schema=Counter()
     for _,data in xml_members(raw):
         try:
-            _,removed=parse_document(data)
-            schema["accepted_external_dtd_removed" if removed else "accepted_no_dtd"]+=1
+            _,removed,layout=parse_document(data)
+            schema[layout+("_external_dtd_removed" if removed else "_no_dtd")]+=1
         except LiteratureSchemaError as exc:
             schema[exc.code]+=1
     queue=review_queue(raw)
@@ -28,11 +28,13 @@ def report(raw):
     passage_hashes=set()
     repeated=0
     characters=0
+    words=0
     total=0
     for work in works:
         for p in work["passages"]:
             n=p["characters"]
             characters+=n
+            words+=p["word_count"]
             total+=1
             band="20-99" if n<100 else "100-399" if n<400 else "400-999" if n<1000 else "1000-11999" if n<12000 else "12000"
             lengths[band]+=1
@@ -46,7 +48,7 @@ def report(raw):
             "archive_bytes":queue["archive_bytes"],
             "eligible_xml_documents":len(works),"blocked_xml_documents":len(blocks),
             "blocked_by_reason":dict(sorted(Counter(b["reason"] for b in blocks).items())),
-            "eligible_passages":total,"characters":characters,
+            "eligible_passages":total,"characters":characters,"word_count":words,
             "schema_diagnostics":dict(sorted(schema.items())),
             "xml_documents":sum(schema.values()),
             "excluded_passages_in_eligible_documents":sum(w["excluded_passages"] for w in works),

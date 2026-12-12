@@ -26,6 +26,7 @@ MAX_MEMBER=16_000_000
 MAX_TOTAL=512_000_000
 MAX_MEMBERS=5000
 MAX_PASSAGES=200000
+MAX_ARCHIVE_PASSAGES=500000
 MAX_TEXT=12000
 FLAGS=("training_approved","redistribution_approved","public_content")
 EXCLUDE={"note","fw","figure","figDesc","pb","lb","cb","gap"}
@@ -118,18 +119,32 @@ def parse_document(raw):
         root=ET.fromstring(decoded)
     except ET.ParseError:
         raise LiteratureSchemaError("xml_parse_error") from None
-    if root.tag!=TEI+"TEI":
-        code=("tei_without_namespace" if root.tag=="TEI" else
-              "tei_p4_root" if root.tag=="TEI.2" else
+    if root.tag not in (TEI+"TEI","TEI"):
+        code=("tei_p4_root" if root.tag=="TEI.2" else
               "tei_corpus_root" if root.tag in (TEI+"teiCorpus","teiCorpus") else "unsupported_xml_root")
         raise LiteratureSchemaError(code)
-    bodies=root.findall("./"+TEI+"text/"+TEI+"body")
+    ns=TEI if root.tag==TEI+"TEI" else ""
+    bodies=root.findall("./"+ns+"text/"+ns+"body")
     if len(bodies)!=1:
         raise LiteratureSchemaError("unsupported_body_layout")
-    return bodies[0],removed
+    body=bodies[0]
+    # Admit only a uniform body vocabulary. Never strip arbitrary namespaces.
+    if ns=="":
+        for element in body.iter():
+            if not isinstance(element.tag,str) or "{" in element.tag or "}" in element.tag:
+                raise LiteratureSchemaError("mixed_body_namespace")
+        for element in body.iter():
+            element.tag=TEI+element.tag
+        layout="unnamespaced"
+    else:
+        if any(not isinstance(e.tag,str) or not e.tag.startswith(TEI) for e in body.iter()):
+            raise LiteratureSchemaError("mixed_body_namespace")
+        layout="namespaced"
+    return body,removed,layout
+
 
 def passages(raw):
-    body,_=parse_document(raw)
+    body,_,_=parse_document(raw)
     result=[];excluded=0;ordinal=0
     def walk(node):
         nonlocal ordinal,excluded
@@ -141,7 +156,7 @@ def passages(raw):
             try:s=clean(visible_text(node))
             except ValueError:excluded+=1;return
             if not 20<=len(s)<=MAX_TEXT:excluded+=1;return
-            result.append({"index":ordinal,"text":s,"sha256":text_digest(s),"characters":len(s)})
+            result.append({"index":ordinal,"text":s,"sha256":text_digest(s),"characters":len(s),"word_count":len(re.findall(r"\w+",s,flags=re.UNICODE))})
             return
         # Traverse only known body containers; avoid marginal or front matter.
         if name in {"body","div","lg","sp","quote","ab","floatingText","text","group"}:
@@ -168,14 +183,14 @@ def review_queue(raw):
             blocked.append({"path":path,"sha256":sha,"reason":"no_eligible_passages"})
             continue
         total_passages+=len(rows)
-        if total_passages>MAX_PASSAGES:raise ValueError("Total passage count limit")
+        if total_passages>MAX_ARCHIVE_PASSAGES:raise ValueError("Total passage count limit")
         works.append({"path":path,"xml_sha256":sha,"excluded_passages":excluded,
                       "title":"","author_id":"","work_id":"","language":"","rights":"",
                       "reviewer":"","source_url":"","group_id":"","selected_indices":[],
                       **{k:False for k in FLAGS},
                       "passages":[{k:v for k,v in p.items() if k!="text"} for p in rows]})
     if not works and not blocked:raise ValueError("No XML documents")
-    return {"format":"aha-literature-review-v1","dataset":"bokselskap-2023","catalogue":CATALOGUE,
+    return {"format":"aha-literature-review-v2","dataset":"bokselskap-2023","catalogue":CATALOGUE,
             "archive_url":ARCHIVE_URL,"version":VERSION,"archive_sha256":digest(raw),
             "archive_bytes":len(raw),"works":works,"blocked":blocked,"candidate_passages":total_passages,
             "training_approved":0,"production_corpus_created":False}

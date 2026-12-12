@@ -47,3 +47,6 @@ All seven workflows for 924bb7f passed, including 205 knowledge tests. Local acq
 
 ## 1.8 real archive format remediation
 The public probe retrieved the exact 38,661,436-byte archive (382 XML members), but all documents were blocked by the first parser. Pinned its SHA-256 for repeatability and added safe prologue-only external DTD removal and fixed aggregate diagnostic codes. The next run tests the same bytes. No evidence yet that DTD is the actual cause; no relaxation for entities or unsupported roots. Five new tests. No training or content export.
+
+## 1.9 real literature format expansion
+The 1.8 public schema probe passed on 5/382 documents with 7,920 eligible passages (1,187,780 characters). Of 377 blocked documents, 375 lacked the TEI namespace. Added conservative uniform namespace-free body support and word counts, preserved all approval gates, and incremented review format to invalidate stale reviews. Six new tests and another pinned real-archive probe. Actual expanded coverage pending. No model training.

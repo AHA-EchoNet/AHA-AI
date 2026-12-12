@@ -11,7 +11,8 @@ class LiteratureDTDTests(unittest.TestCase):
         for dtd in ('<!DOCTYPE TEI SYSTEM "https://example.invalid/no.dtd">',
                     '<!DOCTYPE TEI PUBLIC "-//EXAMPLE//DTD TEI//EN" "file:///no/such/file.dtd">'):
             raw=b'<?xml version="1.0" encoding="UTF-8"?>\n<!-- public fixture -->\n'+self.add_dtd(dtd)
-            body,removed=parse_document(raw)
+            body,removed,layout=parse_document(raw)
+            self.assertEqual(layout,"namespaced")
             self.assertTrue(removed)
             self.assertEqual(passages(raw),passages(A))
     def test_reject_internal_subset_entities_and_duplicate_doctype(self):
@@ -29,10 +30,10 @@ class LiteratureDTDTests(unittest.TestCase):
         r=report(tar([("secret.xml",self.add_dtd('<!DOCTYPE TEI SYSTEM "https://example.invalid/no.dtd">')),
                       ("different.xml",b"<TEI><text><body/></text></TEI>"),
                       ("broken.xml",b"<sensitive>")]))
-        self.assertEqual(r["schema_diagnostics"],{"accepted_external_dtd_removed":1,"tei_without_namespace":1,"xml_parse_error":1})
+        self.assertEqual(r["schema_diagnostics"],{"namespaced_external_dtd_removed":1,"unnamespaced_no_dtd":1,"xml_parse_error":1})
         self.assertEqual(r["xml_documents"],3)
         self.assertEqual(r["eligible_xml_documents"],1)
-        self.assertEqual(r["blocked_by_reason"],{"tei_without_namespace":1,"xml_parse_error":1})
+        self.assertEqual(r["blocked_by_reason"],{"no_eligible_passages":1,"xml_parse_error":1})
         self.assertNotIn("secret.xml",json.dumps(r))
         self.assertNotIn("sensitive",json.dumps(r))
     def test_unsafe_declaration_not_accepted_after_root(self):
