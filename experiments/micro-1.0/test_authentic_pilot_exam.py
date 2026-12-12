@@ -81,9 +81,10 @@ class AuthenticPilotExamTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Explicit final"):
                 run(*([root/"missing"]*7), root/"exam.json", checkpoint_sha="0"*64)
             (root/"exam.json").write_text("existing")
-            with self.assertRaisesRegex(ValueError, "New private"):
+            with self.assertRaises(FileExistsError):
                 run(*([root/"missing"]*7), root/"exam.json", checkpoint_sha="0"*64, confirm_final_exam=True)
             load.assert_not_called()
+            self.assertEqual((root/"exam.json").read_text(), "existing")
 
 
 if __name__ == "__main__":
