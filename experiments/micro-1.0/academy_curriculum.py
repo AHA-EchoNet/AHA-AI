@@ -7,7 +7,14 @@ from pathlib import Path
 import torch
 from torch.nn import functional as F
 
-from academy_pilot import assemble, evaluate_pairs, fit, open_model, recall, train
+# Explicit sibling import: knowledge/academy_pilot.py has a different purpose.
+import importlib.util
+_pilot_spec = importlib.util.spec_from_file_location("micro_academy_pilot_local", Path(__file__).with_name("academy_pilot.py"))
+_pilot = importlib.util.module_from_spec(_pilot_spec)
+_pilot_spec.loader.exec_module(_pilot)
+assemble, evaluate_pairs, fit, open_model, recall, train = (
+    _pilot.assemble, _pilot.evaluate_pairs, _pilot.fit, _pilot.open_model, _pilot.recall, _pilot.train
+)
 from train import BOS, PAD, PROMPT_BOUNDARY, batch, checked_trainer_rows, total_loss, training_parts, windows
 
 
