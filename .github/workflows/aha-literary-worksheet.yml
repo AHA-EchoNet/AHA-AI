@@ -10,6 +10,8 @@ on:
       - 'knowledge/academy_context_language.py'
       - 'knowledge/academy_semantic_contrast.py'
       - 'knowledge/academy_concept_network.py'
+      - 'knowledge/academy_concept_dialectical.py'
+      - 'knowledge/test_academy_concept_dialectical.py'
       - 'knowledge/test_academy_concept_network.py'
       - 'knowledge/test_academy_semantic_contrast.py'
       - 'knowledge/test_academy_context_language.py'
@@ -35,6 +37,7 @@ jobs:
           python -m unittest discover -s knowledge -p test_academy_context_language.py -v
           python -m unittest discover -s knowledge -p test_academy_semantic_contrast.py -v
           python -m unittest discover -s knowledge -p test_academy_concept_network.py -v
+          python -m unittest discover -s knowledge -p test_academy_concept_dialectical.py -v
       - name: Replay authentic literary candidates without publishing texts
         run: |
           set -euo pipefail
