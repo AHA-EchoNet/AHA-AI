@@ -164,3 +164,19 @@ class ReviewQueue:
         """Derive testable patterns from a fresh local explanation report."""
         from academy_review_hypotheses import generate
         return generate(self.explain(annotations, through=through))
+
+    def hypothesis_history(self):
+        """Return validated local checkpoints, oldest first."""
+        from academy_hypothesis_history import read
+        with self._transaction() as db:
+            return read(db, self._context)
+
+    def checkpoint(self, annotations=(), *, through=None, expected_head):
+        """Append one reproducible assessment without changing canonical memory."""
+        from academy_hypothesis_history import save
+        return save(self, annotations, through, expected_head)
+
+    def verify_hypotheses(self, *, expected_head):
+        """Recompute saved checkpoints against an independently retained head."""
+        from academy_hypothesis_history import verify
+        return verify(self, expected_head)
