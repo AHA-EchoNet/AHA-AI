@@ -102,6 +102,21 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     await page.locator('#undo').click();
     await waitText('#bars','1 takter');
 
+    // RC16: read-only project evidence, atomic proposal and undo.
+    await page.locator('#analyze-project').click();
+    assert.equal(await page.locator('#production-analysis [data-goal]').count(),6);
+    assert.equal(await page.locator('#apply').isDisabled(),true);
+    await workspace('mix');
+    const bassGain=page.locator('[data-channel="bass"] [data-mix="gain"]');
+    const originalBass=Number(await bassGain.inputValue());
+    await page.locator('[data-goal="bass-balance"] button').click();
+    assert.equal(Number(await bassGain.inputValue()),originalBass,'analysis and preview must not mutate active project');
+    await waitText('#preview','Konkrete endringer');
+    await apply();
+    assert.equal(Number(await bassGain.inputValue()),originalBass-3);
+    await waitText('#production-analysis','Analyser på nytt');
+    await page.locator('#undo').click();
+    assert.equal(Number(await bassGain.inputValue()),originalBass);
     // RC13 direct controls and solo exported through the same engine.
     await workspace('mix');
     const kickChannel=page.locator('[data-channel="kick"]');
