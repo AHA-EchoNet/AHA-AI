@@ -19,7 +19,7 @@ export function exportMusicMidi(studio,state){
  const tracks=[encode([event(0,0,[255,81,3,...be(tempo,3)]),event(0,1,[255,88,4,4,2,24,8])])];
  const drums={kick:36,snare:38,hat:42,perc:39},programs={bass:38,pad:89,lead:81,keys:4};
  let channel=0;
- for(const t of state.tracks){
+ for(const t of (typeof studio.audibleTracks==='function'?studio.audibleTracks(state):state.tracks)){
   if(t.muted||t.gainDb<=-60)continue;
   const drum=Object.hasOwn(drums,t.instrument);
   if(!drum&&!Object.hasOwn(programs,t.instrument))continue;
