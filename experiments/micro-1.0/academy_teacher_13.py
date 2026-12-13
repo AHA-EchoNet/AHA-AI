@@ -51,6 +51,9 @@ def cases(split):
                    for letters in ("A","B","C","AC","CA","BC","CB","ABC","CBA")]
     elif split == "validation":
         configs = [("X",letters) for letters in ("A","B","AB","BA","BAC")]
+    elif split == "stress":
+        # D is a new identifier. BAC and BAD differ only in the third source ID.
+        configs = [("X","BAD"),("X","BADC")]
     else:
         raise ValueError("Unknown split")
     for subject,letters in configs:

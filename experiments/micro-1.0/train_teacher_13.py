@@ -1,5 +1,7 @@
 """Train isolated Micro weights. Score greedy continuations without supplying targets."""
 import argparse
+from pathlib import Path
+import hashlib
 from collections import defaultdict
 import json
 import random
@@ -8,7 +10,8 @@ from academy_teacher_13 import cases, tokenizer
 from academy_norwegian_12 import encode
 from aha_tokenizer import BOS, EOS, PAD
 from train import Micro, batch, total_loss
-from generate import generate
+from generate import generate, open_model
+from academy_dialogue import _model_check
 
 
 @torch.no_grad()
@@ -49,7 +52,8 @@ def evaluate(model,tok,held):
             a,b=q.split("? ")[1].split(". ")[:2]
             reverse=f"X varm? {b}. {a}. Vurder:"
             paired+=int(predictions[q]==predictions[reverse]==answer)
-    stats["both_orders"]=[paired,36]
+    if any(q.startswith("X varm? A:") and q.count(":")==3 for _,q,_ in held):
+        stats["both_orders"]=[paired,36]
     demo={}
     for task,q,answer in held:
         if q in ("X varm? A: ja. Vurder:","X varm? B: nei. Vurder:",
@@ -61,7 +65,23 @@ def evaluate(model,tok,held):
     return dict(stats=stats,demo=demo)
 
 
-def run(seed):
+def export(model,tok,directory,seed):
+    directory.mkdir(parents=True,exist_ok=True)
+    corpus_id=hashlib.sha256(json.dumps(list(cases("train"))).encode()).hexdigest()
+    metadata=dict(mode="demo",corpus_id=corpus_id)
+    path=directory/"tokenizer.json"
+    path.write_text(json.dumps(dict(**metadata,format="aha-byte-bpe-v1",merges=tok.merges,
+        special_ids=dict(bos=BOS,eos=EOS,pad=PAD),vocab_size=tok.vocab_size)),encoding="utf8")
+    checkpoint=directory/"micro.pt"
+    torch.save(dict(**metadata,config=model.config,state_dict=model.state_dict(),seed=seed,
+        tokenizer_sha256=hashlib.sha256(path.read_bytes()).hexdigest()),checkpoint)
+    restored,encoder,_=open_model(checkpoint,path)
+    assert all(torch.equal(v,restored.state_dict()[k]) for k,v in model.state_dict().items())
+    assert tok.merges==encoder.merges
+    return restored,encoder
+
+
+def run(seed,directory):
     torch.set_num_threads(2)
     torch.manual_seed(seed)
     rng=random.Random(seed)
@@ -87,7 +107,20 @@ def run(seed):
             print("TEACHER13 "+json.dumps(dict(seed=seed,steps=step,**result),ensure_ascii=False),flush=True)
 
 
+    model,tok=export(model,tok,directory,seed)
+    def predict(prompt):
+        return generate(model,tok,prompt,count=16,temperature=0)
+    gate={label:_model_check(pos,neg,label,predict,lambda p:len(tok.encode(p))+17<=96)
+          for pos,neg,label in [(True,False,"støtte"),(False,True,"motstand"),(True,True,"konflikt")]}
+    stress=evaluate(model,tok,list(cases("stress")))["stats"]
+    report=dict(seed=seed,gate=gate,validation=result,stress=stress)
+    (directory/"evaluation.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+    print("RELOAD13 "+json.dumps(dict(seed=seed,gate=gate,stress=stress),ensure_ascii=False),flush=True)
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--seed",type=int,choices=(42,73),required=True)
-    run(parser.parse_args().seed)
+    parser.add_argument("--out",type=Path,required=True)
+    args=parser.parse_args()
+    run(args.seed,args.out)

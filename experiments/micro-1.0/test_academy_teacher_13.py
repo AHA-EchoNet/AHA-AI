@@ -34,3 +34,11 @@ class TeacherTests(unittest.TestCase):
             for row in cases(split):
                 encode(tok,row,96)
                 self.assertLess(len(tok.encode(" "+row[2])),24)
+
+    def test_stress_is_separate(self):
+        other={q for s in ("train","validation") for _,q,v in cases(s)}
+        stress=list(cases("stress"))
+        self.assertEqual(len(stress),4536)
+        self.assertFalse(other & {q for _,q,v in stress})
+        tok=tokenizer()
+        self.assertLessEqual(max(len(tok.encode(q))+25 for _,q,_ in stress),96)
