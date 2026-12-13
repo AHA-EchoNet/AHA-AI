@@ -1,5 +1,5 @@
 // RC23: rhythmic sidechain emulation, not a signal-driven compressor.
-export function createMusicStudioRC23(base){
+export function createMusicStudioRC23(base,{maxBars=16}={}){
  const clone=x=>JSON.parse(JSON.stringify(x)),aliases={basstrommen:'kick',skarptrommen:'snare','hi-haten':'hat',perkusjonen:'perc',bassen:'bass',paden:'pad','lead-synthen':'lead',pianoet:'keys'};
  const finite=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
  function validate(s){
@@ -8,7 +8,7 @@ export function createMusicStudioRC23(base){
    const p=t.production;if(p===undefined)continue;
    if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!['duck','filter'].includes(k)))throw Error('invalid production settings');
    if(p.duck!==undefined&&(t.instrument==='kick'||!p.duck||Object.keys(p.duck).some(k=>!['depthDb','releaseMs'].includes(k))||!finite(p.duck.depthDb,0,24)||!finite(p.duck.releaseMs,20,500)))throw Error('invalid sidechain');
-   if(p.filter!==undefined){if(!Array.isArray(p.filter)||p.filter.length>16)throw Error('invalid filter lane');let last=0;for(const point of p.filter){if(!point||!Number.isInteger(point.bar)||point.bar<=last||point.bar>(s.bars??1)||!finite(point.hz,80,16000))throw Error('invalid filter point');last=point.bar;}}
+   if(p.filter!==undefined){if(!Array.isArray(p.filter)||p.filter.length>maxBars)throw Error('invalid filter lane');let last=0;for(const point of p.filter){if(!point||!Number.isInteger(point.bar)||point.bar<=last||point.bar>(s.bars??1)||!finite(point.hz,80,16000))throw Error('invalid filter point');last=point.bar;}}
   }
  }
  function filterAt(track,step){
