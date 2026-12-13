@@ -18,6 +18,7 @@ from literature_priority import eligible_paths,literary_probe,prioritize
 from pilot_quality_audit import audit,normalized_words
 from pilot_rights_registry import fingerprint,load_pilot,archive_revisions
 from knowledge import split_for
+from academy_orthography_review import orthography, summarize as orthography_summary
 
 CHECKS=("work_identity","edition","body_text","language","privacy","rights","quality")
 
@@ -72,7 +73,8 @@ def worksheet(raw,items,crosswalk,*,expected_sha=PINNED_SHA256):
                     or item["language_hint"]!=lang):
                 raise ValueError("Source passage mismatch")
             rows.append(dict(item=item,risk=risk["level"],reasons=risk["reasons"],
-                             words=len(normalized_words(item["text"])),decision="pending",
+                             words=len(normalized_words(item["text"])),
+                             orthography=orthography(item["text"],item["language_hint"]),decision="pending",
                              checks=dict.fromkeys(CHECKS,False),reviewer="",reason=""))
         works.append(dict(path=path,xml_sha256=digest(data),author_labels=sorted(names),
                           titles=titles,bibliography=bibliography,source_dates=dates,
@@ -101,7 +103,8 @@ def summary(sheet):
                 works_with_publisher_match=sum(bool(w["publisher_hint"] and
                     w["publisher_hint"].get("author_exact") and
                     w["publisher_hint"].get("alternative_title_candidate")) for w in works),
-                exact_passages_replayed=len(rows),training_approved=0,training_started=False)
+                exact_passages_replayed=len(rows),orthography=orthography_summary(r["orthography"] for r in rows),
+                training_approved=0,training_started=False)
 
 
 def main():
