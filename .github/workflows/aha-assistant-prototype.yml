@@ -1,0 +1,28 @@
+name: AHA assistant prototype verification
+on:
+  push:
+    branches: ['prototype/action-engine-0-1']
+    paths:
+      - 'prototypes/action-engine/**'
+      - '.github/workflows/aha-assistant-prototype.yml'
+  pull_request:
+    paths:
+      - 'prototypes/action-engine/**'
+      - '.github/workflows/aha-assistant-prototype.yml'
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run complete prototype suite
+        run: node --test prototypes/action-engine/*.test.mjs
+      - name: Check browser module syntax
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const h=fs.readFileSync('prototypes/action-engine/music-demo.html','utf8'); const m=h.match(/<script type=\"module\">([\\s\\S]*?)<\\/script>/); if(!m)throw Error('Missing module'); fs.writeFileSync('/tmp/aha-music-demo.mjs',m[1]);"
+          node --check /tmp/aha-music-demo.mjs
