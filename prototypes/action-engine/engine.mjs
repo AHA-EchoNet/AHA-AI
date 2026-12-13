@@ -7,12 +7,13 @@ export function createEngine({ read, write, authorize, actions }) {
   function requireAllowed(actor, action, context) {
     if (!authorize(actor, action, context)) throw Error('forbidden');
   }
-  function preview({ actor, world, project, action, args }) {
+  function preview({ actor, world, project, action, args, expectedRevision }) {
     const context = { world, project };
     const key = `${world}:${action}`;
     if (!Object.hasOwn(actions, key)) throw Error('unknown action');
     requireAllowed(actor, key, context);
     const current = copy(read(context));
+    if (expectedRevision !== undefined && current.revision !== expectedRevision) throw Error('stale context');
     const result = actions[key](copy(current.state), copy(args));
     const id = String(++sequence);
     pending.set(id, { actor, context, key, revision: current.revision,
