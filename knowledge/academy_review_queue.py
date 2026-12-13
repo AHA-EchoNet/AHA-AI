@@ -159,3 +159,8 @@ class ReviewQueue:
         """Compare declared observation contexts against a fresh timeline snapshot."""
         from academy_review_explanations import explain
         return explain(self._ledger, self.timeline(through=through), annotations)
+
+    def hypothesize(self, annotations=(), *, through=None):
+        """Derive testable patterns from a fresh local explanation report."""
+        from academy_review_hypotheses import generate
+        return generate(self.explain(annotations, through=through))
