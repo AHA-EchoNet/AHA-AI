@@ -18,3 +18,17 @@ prompts. The latter hold out name and object combinations, not templates
 or vocabulary. Inspect raw samples as well as blank and invalid UTF-8 counts.
 The test split is excluded. Synthetic validation cannot certify open chat.
 No weights are promoted or installed in the application.
+
+## Transfer comparison
+
+Use --study original to reproduce the first control comparison. The default
+transfer run compares expanded (1346) with varied (3234), always from fresh
+weights. Every held-out premise is queried for person, color and object with
+known and unseen formulations. Count complete triples, not just individual
+answers. The known color condition repeats the earlier source task. Do not
+sum the two as independent scores. A second probe holds noun and color
+constant across four polarity combinations. Count complete groups to expose
+constant answers. Equal step budgets do not imply equal examples per skill.
+
+The 11.4 open prompts are deliberately outside the new short-answer tasks.
+A correct short label is not evidence of an ability to explain a topic.

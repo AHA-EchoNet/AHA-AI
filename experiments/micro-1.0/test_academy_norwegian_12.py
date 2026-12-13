@@ -56,3 +56,31 @@ class CurriculumTests(unittest.TestCase):
     def test_reject_truncation(self):
         with self.assertRaises(ValueError):
             a.encode(self.tok, self.training[0], block=2)
+
+class ContrastTests(unittest.TestCase):
+    def test_separate_prompts(self):
+        train = list(a.varied_training())
+        validation = list(a.contrast("validation")) + list(a.conflicts("validation"))
+        self.assertEqual(len(train), 3234)
+        self.assertEqual(len(validation), 224)
+        self.assertEqual(len({q for _,q,_ in train+validation}),len(train+validation))
+
+    def test_paired_answers(self):
+        rows = list(a.contrast("validation"))
+        for i in range(0,len(rows),6):
+            group = rows[i:i+6]
+            self.assertEqual(len({q.split("Spørsmål:")[0] for _,q,_ in group}), 1)
+            self.assertEqual([x[2] for x in group[:3]], [x[2] for x in group[3:]])
+            self.assertEqual(len({x[2] for x in group}),3)
+
+    def test_both_polarities(self):
+        for split in ("train","validation"):
+            rows = list(a.conflicts(split))
+            for i in range(0,len(rows),4):
+                self.assertEqual([x[2] for x in rows[i:i+4]],["Ja","Nei","Nei","Ja"])
+
+    def test_context_limit(self):
+        tok = a.tokenizer()
+        for row in list(a.contrast("train")) + list(a.conflicts("train")) + list(a.contrast("validation")) + list(a.conflicts("validation")):
+            self.assertLessEqual(len(row[1].encode())+1,128)
+            self.assertLessEqual(len(tok.encode(row[1])) + 41,128)

@@ -84,3 +84,54 @@ def encode(tok, row, block=128):
     if len(ids)-1 > block:
         raise ValueError("Exercise too long")
     return ids[:-1], [PAD]*(len(context)-1) + target
+
+# Same premise, three independently scored questions. The fourth phrasing
+# and the diagonal name/object pairs occur only in validation.
+FORMS = (
+    ("Hvem har den?", "Hvilken farge har gjenstanden?", "Hva har personen?"),
+    ("Hva heter personen?", "Hva er fargen?", "Hvilken gjenstand er det?"),
+    ("Hvem eier den?", "Hvilken farge har den?", "Hva eier personen?"),
+    ("Hvem har gjenstanden?", "Hvilken farge er det på den?", "Hva har personen her?"),
+)
+
+
+def contrast(split):
+    if split not in ("train", "validation"):
+        raise ValueError("Invalid split")
+    for i, name in enumerate(PEOPLE):
+        for j, item in enumerate(ITEMS):
+            if (i == j) != (split == "validation"):
+                continue
+            for color in COLORS:
+                for k in (range(3) if split == "train" else (0,3)):
+                    for index, (question, answer) in enumerate(zip(FORMS[k],(name,color,item))):
+                        prefix = f"Kilde:\n{name} har en {color} {item}.\n"
+                        prompt = prefix + quiz_prompt(question)
+                        skill = ("person","farge","ting")[index]
+                        if split == "validation":
+                            skill = ("ny_" if k == 3 else "kjent_") + skill
+                        yield skill, prompt, answer
+
+
+def conflicts(split):
+    if split not in ("train", "validation"):
+        raise ValueError("Invalid split")
+    subjects = ("koppen","veggen","genseren","sokken","boken","bilen","hatten","pennen")
+    for i, noun in enumerate(subjects):
+        for j, color in enumerate(COLORS):
+            if (i % 4 == j) != (split == "validation"):
+                continue
+            for left in ("", "ikke "):
+                for right in ("", "ikke "):
+                    prompt = (f"A: {noun} er {left}{color}. B: {noun} er {right}{color}.\n"
+                              + quiz_prompt("Er kildene enige?"))
+                    yield "enighet", prompt, "Ja" if left == right else "Nei"
+
+
+def varied_training():
+    # The color prompt in FORMS[0] is already present in the expanded curriculum.
+    seen = set()
+    for row in curriculum(True) + list(contrast("train")) + list(conflicts("train")):
+        if row[1] not in seen:
+            yield row
+            seen.add(row[1])

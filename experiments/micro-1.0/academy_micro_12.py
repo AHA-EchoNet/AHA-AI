@@ -12,6 +12,7 @@ from generate import generate, open_model
 from evaluate import normalized, answer_line
 from alpha_launch import prepare_demo
 from aha_tokenizer import fit, PAD
+from academy_norwegian_12 import varied_training, contrast, conflicts
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
 
 PROBES = (
@@ -55,6 +56,7 @@ def diagnose():
 def score(model, tok, validation):
     metrics = {}
     examples = {}
+    successes = defaultdict(list)
     for skill, question, answer in validation:
         pred = sample(model, tok, question, 40)
         text = pred["continuation"]
@@ -63,23 +65,33 @@ def score(model, tok, validation):
         m = metrics.setdefault(skill,dict(n=0, correct=0, blank=0, invalid=0))
         m["n"] += 1
         m["correct"] += int(valid and normalized(output) == normalized(answer))
+        successes[skill].append(valid and normalized(output) == normalized(answer))
         m["blank"] += int(not text.strip())
         m["invalid"] += int(not valid)
         examples.setdefault(skill, dict(expected=answer, generated=output))
-    return metrics, examples
+    complete = {}
+    for tag in ("kjent_", "ny_"):
+        outcomes = [successes[tag+k] for k in ("person","farge","ting")]
+        if any(outcomes):
+            assert all(len(group)==32 for group in outcomes)
+            complete[tag+"alle_tre"] = sum(all(triple) for triple in zip(*outcomes))
+    agreement = successes["enighet"]
+    if agreement:
+        assert len(agreement)==32
+        complete["alle_fire"] = sum(all(agreement[i:i+4]) for i in range(0,32,4))
+    return metrics, examples, complete
 
 
-def experiment(extended, seed, validation):
+def experiment(arm, seed, validation):
     tok = tokenizer()
     data = defaultdict(list)
-    for row in curriculum(extended):
+    for row in varied_training() if arm=="varied" else curriculum(arm=="expanded"):
         data[row[0]].append(encode(tok,row))
     skills = sorted(data)
     torch.manual_seed(seed)
     rng = random.Random(seed)
     model = Micro(tok.vocab_size, block=128, width=96, heads=4, layers=3)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
-    arm = "expanded" if extended else "control"
     for step in range(1, 1001):
         model.train()
         rows = [rng.choice(data[rng.choice(skills)]) for _ in range(16)]
@@ -93,18 +105,29 @@ def experiment(extended, seed, validation):
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
         if step in (300,1000):
-            metrics, examples = score(model,tok,validation)
-            emit(arm=arm,seed=seed,steps=step,metrics=metrics,examples=examples,
+            metrics, examples, complete = score(model,tok,validation)
+            emit(arm=arm,seed=seed,steps=step,metrics=metrics,examples=examples,complete=complete,
                  samples=probe(model,tok))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
-    seed = parser.parse_args().seed
+    parser.add_argument("--study", choices=("original","transfer"), default="transfer")
+    args = parser.parse_args()
+    seed = args.seed
     torch.set_num_threads(2)
     if seed == 42:
         diagnose()
     validation = list(grammar("validation")) + list(dialogue("validation"))
-    for extended in (False,True):
-        experiment(extended, seed, validation)
+    # Keep the earlier evaluation available. The transfer comparison holds all
+    # training settings fixed between the expanded and varied curricula.
+    parser_mode = args.study
+    if parser_mode == "original":
+        for arm in ("control","expanded"):
+            experiment(arm, seed, validation)
+    else:
+        # Known color is repeated for matched triples. Never sum both copies.
+        validation += list(contrast("validation")) + list(conflicts("validation"))
+        for arm in ("expanded", "varied"):
+            experiment(arm, seed, validation)
