@@ -400,6 +400,37 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(r["paragraph"]["status"],"uavklart")
         self.assertIn("flere steder",r["message"])
 
+    def test_reports_joined_by_og(self):
+        from academy_teacher_13 import VENUES
+        for place in VENUES:
+            for join in (" og ",", og "):
+                for first,second,status in (("sier","skriver","konflikt"),
+                                            ("tror","sier","motstand"),
+                                            ("bekrefter","antar","støtte"),
+                                            ("gjetter","mener","uavklart")):
+                    q=f"Er {place} åpen? Liv {first} at {place} er åpen{join}Åse {second} at {place} er stengt."
+                    r=self.ask("Vurder tekst: "+q)["paragraph"]
+                    self.assertEqual(r["status"],status,q)
+                    self.assertEqual([part["speaker"] for part in r["parts"]],["Liv","Åse"])
+                    for part in r["parts"]:
+                        self.assertEqual(q[part["start"]:part["end"]],part["quote"])
+
+    def test_implicit_access_with_two_venues(self):
+        for report in ("Vakten slipper alle inn","Jeg fikk gå inn","Per sier ja",
+                       "Vakten avviser alle ved inngangen","Publikum får ikke komme inn"):
+            q="Er hallen åpen? Kafeen er stengt. "+report+"."
+            r=self.ask("Vurder tekst: "+q)
+            self.assertEqual(r["paragraph"]["status"],"uavklart",q)
+            self.assertEqual(r["paragraph"]["parts"][-1]["kind"],"ukjent")
+            self.assertIn("Hvilket sted",r["message"])
+
+    def test_independent_access_and_time(self):
+        for body,status in (("Kafeen er stengt. Publikum får komme inn i hallen.","støtte"),
+                            ("I går var hallen åpen og Liv sier at hallen er stengt.","motstand"),
+                            ("Hun fikk kjøpe billett og gå inn.","støtte")):
+            r=self.ask("Vurder tekst: Er hallen åpen? "+body)
+            self.assertEqual(r["paragraph"]["status"],status,body)
+
     def test_now_against_prior_status(self):
         for place in ("hallen","butikken","parken","klubben","kinoen","kafeen"):
             for old,current in (("stengt","åpen"),("åpen","stengt")):

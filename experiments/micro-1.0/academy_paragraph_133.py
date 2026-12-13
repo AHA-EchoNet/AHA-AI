@@ -4,9 +4,10 @@ from academy_teacher_13 import VENUES, teach
 
 PLACE = "(?:"+"|".join(VENUES)+")"
 QUESTION = re.compile(rf"Er ({PLACE}) (åpen|stengt)(?: nå)?\?\s+",re.I)
+REPORT = r"([A-ZÆØÅ][a-zæøå-]{1,29}) (sier|skriver|forteller|bekrefter|tror|gjetter|antar|mener) "
+SPEECH = re.compile(REPORT+r"(?:at )?(.+)")
 DELIMITER = re.compile(
-    rf"[.!;]\s+|,?\s+men\s+|,?\s+og\s+(?=(?:at )?(?:{PLACE} (?:er|holder) |nå er ))",re.I)
-SPEECH = re.compile(r"([A-ZÆØÅ][a-zæøå-]{1,29}) (sier|skriver|forteller|bekrefter|tror|gjetter|antar|mener) (?:at )?(.+)")
+    rf"[.!;]\s+|,?\s+men\s+|,?\s+og\s+(?=(?:at )?(?:{PLACE} (?:er|holder) |nå er )|(?-i:{REPORT}))",re.I)
 UNCERTAIN = {"tror","gjetter","antar","mener"}
 LABEL = {"åpen":"tyder på åpent","stengt":"tyder på stengt","usikker":"usikker opplysning",
          "sprik":"meldt uenighet","annen":"annet sted","tid":"annet tidspunkt","ukjent":"uklar formulering"}
@@ -65,6 +66,8 @@ def assess_text(text):
         return result,"Start med et spørsmål som «Er hallen åpen?» og legg til et kort avsnitt."
     venue,claim=(s.casefold() for s in m.groups())
     result.update(venue=venue,claim=claim)
+    other_places=set(re.findall(rf"\b{PLACE}\b",text.casefold()))-{venue}
+    ambiguous_access=False
     pos=m.end()
     inherited=None
     for sep in list(DELIMITER.finditer(text,pos))+[None]:
@@ -82,6 +85,11 @@ def assess_text(text):
         if inherited and not speech:
             effective=" ".join((*inherited,quote))
         speaker,kind=interpret(effective,venue,claim)
+        # A guard, an admission or a bare yes/no may concern another venue.
+        if other_places and kind in {"åpen","stengt","sprik"} and not re.search(
+                rf"\b{venue}\b",quote,re.I):
+            ambiguous_access=True
+            kind="ukjent"
         result["parts"].append(dict(start=start,end=start+len(quote),quote=quote,
                                     speaker=speaker,kind=kind,label=LABEL[kind]))
         if sep:
@@ -90,10 +98,11 @@ def assess_text(text):
             pos=sep.end()
     kinds={p["kind"] for p in result["parts"]}
     states=sorted(kinds & {"åpen","stengt"})
-    other_places=set(re.findall(rf"\b{PLACE}\b",text.casefold()))-{venue}
     if other_places and any(re.search(r"\bden\b",p["quote"],re.I)
                                  for p in result["parts"]):
         return result,"Teksten nevner flere steder. Hvilket sted viser «den» til?"
+    if ambiguous_access:
+        return result,"Teksten nevner flere steder. Hvilket sted gjelder opplysningen om adgang?"
     if "sprik" in kinds or len(states)==2:
         result["status"]="konflikt"
         return result,"Teksten beskriver uenighet. Sjekk om opplysningene gjelder samme tidspunkt og inngang."
