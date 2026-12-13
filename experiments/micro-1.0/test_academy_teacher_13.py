@@ -95,7 +95,11 @@ class HybridTests(unittest.TestCase):
     def test_unseen_clauses(self):
         from academy_teacher_13 import paragraphs,parse_paragraph,readings,free_probes
         known={q for _,q,v in readings()}
-        self.assertEqual(len(known),96)
+        self.assertEqual(len(known),192)
+        from academy_teacher_13 import fresh_readings
+        fresh={q for _,q,_ in fresh_readings()}
+        self.assertEqual(len(fresh),48)
+        self.assertFalse(fresh & known)
         for split in ("mix","new"):
             for task,q,v in paragraphs(split):
                 if task=="Vurder":

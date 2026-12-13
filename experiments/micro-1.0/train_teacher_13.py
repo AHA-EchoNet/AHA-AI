@@ -233,6 +233,13 @@ def run_hybrid(seed,directory):
             scores[key][0]+=int(x and y)
             scores[key][1]+=1
         report[split]=scores
+    from academy_teacher_13 import fresh_readings
+    fresh=defaultdict(lambda:[0,0])
+    for _,q,label in fresh_readings():
+        r=generate(model,tok,q,count=12,temperature=0)
+        fresh[label][0]+=int(r["stop"]=="eos" and r["continuation"].strip()==label)
+        fresh[label][1]+=1
+    report["fresh"]=fresh
     print("HYBRID13 "+json.dumps(report,ensure_ascii=False),flush=True)
     report["readings"]=cache
     (directory/"evaluation.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")

@@ -152,8 +152,18 @@ def free_probes():
 
 def readings():
     """Synthetic clause supervision. Reserve FORMS[4] and all free probes."""
+    extra = (
+        ("besøkende får komme inn i {n}", "besøkende får ikke komme inn i {n}",
+         "jeg tror besøkende får komme inn i {n}", "jeg tror ikke besøkende får komme inn i {n}"),
+        ("publikum får adgang til {n}", "publikum får ikke adgang til {n}",
+         "jeg tror publikum får adgang til {n}", "jeg tror ikke publikum får adgang til {n}"),
+        ("{n} tar imot publikum", "{n} tar ikke imot publikum",
+         "jeg tror {n} tar imot publikum", "jeg tror ikke {n} tar imot publikum"),
+        ("{n} slipper inn folk", "{n} slipper ikke inn folk",
+         "jeg tror {n} slipper inn folk", "jeg tror ikke {n} slipper inn folk"),
+    )
     for n in VENUES:
-        for forms in FORMS[:4]:
+        for forms in FORMS[:4]+extra:
             for clause,label in zip(forms,("åpen","stengt","usikkert","usikkert")):
                 yield "Tolk",clause.format(n=n).capitalize()+". Tolk:",label
 
@@ -181,3 +191,14 @@ def combine(claim,values):
                for origin,value in zip("AB",values)]
     label,reason,_=teach(signals)
     return label,reason,ADVICE[label]
+
+def fresh_readings():
+    # Unseen combinations of known fragments. No claim or source wrappers.
+    for venue in VENUES:
+        for line,label in (("Folk får adgang til ","åpen"),("Folk får ikke adgang til ","stengt"),
+                           ("Jeg tror folk får adgang til ","usikkert"),
+                           ("Jeg tror ikke folk får adgang til ","usikkert")):
+            yield "Tolk",line+venue+". Tolk:",label
+        for tail,label in ((" slipper inn publikum","åpen"),(" slipper ikke inn publikum","stengt"),
+                           (" slipper inn besøkende","åpen"),(" slipper ikke inn besøkende","stengt")):
+            yield "Tolk",venue.capitalize()+tail+". Tolk:",label
