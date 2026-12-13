@@ -163,3 +163,34 @@ def paraphrases(split):
                 for questions in forms:
                     for skill,q,answer in zip(("person","farge","ting"),questions,(name,color,item)):
                         yield ("fersk_" if split=="validation" else "")+skill, prefix+quiz_prompt(q), answer
+
+
+def sentences(split):
+    """Matched evidence cases. Hold back diagonal pairs and one question."""
+    if split not in ("train", "validation"):
+        raise ValueError("Invalid split")
+    questions = ("Hva vet vi om fargen?", "Hva sier kilden om fargen?",
+                 "Hvilken farge kan vi fastslå?")
+    for i, name in enumerate(PEOPLE):
+        for j, item in enumerate(ITEMS):
+            if (i == j) != (split == "validation"):
+                continue
+            subject = item.capitalize() + "en"
+            if item == "sykkel":
+                subject = "Sykkelen"
+            for k, color in enumerate(COLORS):
+                other = COLORS[(k+1) % len(COLORS)]
+                fact = f"{name} har en {color} {item}."
+                cases = [
+                    ("observasjon", fact, f"Ifølge kilden er {subject.lower()} {color}."),
+                    ("hypotese", f"Kanskje har {name} en {color} {item}.",
+                     f"{subject} kan være {color}, men det er usikkert."),
+                    ("motstrid", fact + f" {subject} er {other}.",
+                     "Kilden oppgir to ulike farger."),
+                ]
+                if k == 0:
+                    cases.append(("mangler", f"{name} har en {item}.",
+                                  "Kilden oppgir ingen farge."))
+                for skill, source, answer in cases:
+                    for q in (questions[:2] if split == "train" else questions[2:]):
+                        yield "setning_"+skill, "Kilde:\n"+source+"\n"+quiz_prompt(q), answer

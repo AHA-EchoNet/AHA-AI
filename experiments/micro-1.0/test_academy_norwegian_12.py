@@ -100,3 +100,30 @@ class ParaphraseTests(unittest.TestCase):
         all_questions = [q for _,q,_ in rows + held + list(a.varied_training())]
         self.assertEqual(len(all_questions),len(set(all_questions)))
         self.assertTrue(all(len(q.encode())+41<=128 for _,q,_ in held+rows))
+
+    def test_sentence_split(self):
+        train = list(a.sentences("train"))
+        held = list(a.sentences("validation"))
+        self.assertEqual((len(train),len(held)), (1456,104))
+        prompts = [q for _,q,_ in train+held+list(a.varied_training())+list(a.paraphrases("train"))]
+        self.assertEqual(len(prompts),len(set(prompts)))
+        self.assertFalse({q.split("Spørsmål:")[0] for _,q,_ in train} &
+                         {q.split("Spørsmål:")[0] for _,q,_ in held})
+
+    def test_sentence_targets(self):
+        self.tok = a.tokenizer()
+        for row in list(a.sentences("train"))+list(a.sentences("validation")):
+            a.encode(self.tok,row)
+            skill,q,answer = row
+            self.assertTrue(answer.endswith("."))
+            self.assertLess(len(self.tok.encode(" "+answer)), 56)
+            colors = [c for c in a.COLORS if c in q]
+            if skill == "setning_mangler":
+                self.assertEqual(colors,[])
+                self.assertIn("ingen",answer)
+            elif skill == "setning_motstrid":
+                self.assertEqual(len(colors),2)
+                self.assertIn("ulike",answer)
+            else:
+                self.assertIn(colors[0],answer)
+                self.assertEqual("Kanskje" in q, "usikkert" in answer)

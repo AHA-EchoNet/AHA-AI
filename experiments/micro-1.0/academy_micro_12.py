@@ -12,7 +12,7 @@ from generate import generate, open_model
 from evaluate import normalized, answer_line
 from alpha_launch import prepare_demo
 from aha_tokenizer import fit, PAD
-from academy_norwegian_12 import varied_training, contrast, conflicts, paraphrases
+from academy_norwegian_12 import varied_training, contrast, conflicts, paraphrases, sentences
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
 
 PROBES = (
@@ -58,14 +58,19 @@ def score(model, tok, validation):
     examples = {}
     successes = defaultdict(list)
     for skill, question, answer in validation:
-        pred = sample(model, tok, question, 40)
+        sentence = skill.startswith("setning_")
+        pred = sample(model, tok, question, 56 if sentence else 40)
         text = pred["continuation"]
         output = answer_line(text)
         valid = pred["valid_utf8"]
         m = metrics.setdefault(skill,dict(n=0, correct=0, blank=0, invalid=0))
         m["n"] += 1
-        m["correct"] += int(valid and normalized(output) == normalized(answer))
-        successes[skill].append(valid and normalized(output) == normalized(answer))
+        correct = valid and normalized(output) == normalized(answer)
+        if sentence:
+            output = text.strip()
+            correct = valid and pred["stop"] == "eos" and output == answer
+        m["correct"] += int(correct)
+        successes[skill].append(correct)
         m["blank"] += int(not text.strip())
         m["invalid"] += int(not valid)
         examples.setdefault(skill, dict(expected=answer, generated=output))
@@ -85,9 +90,13 @@ def score(model, tok, validation):
 def experiment(arm, seed, validation):
     tok = tokenizer()
     data = defaultdict(list)
-    rows = list(varied_training()) if arm in ("varied", "paraphrase") else curriculum(arm=="expanded")
-    if arm == "paraphrase":
+    rows = list(varied_training()) if arm in ("varied", "paraphrase", "sentence_replay") else curriculum(arm=="expanded")
+    if arm in ("paraphrase", "sentence_replay"):
         rows.extend(paraphrases("train"))
+    if arm == "sentence_replay":
+        new = defaultdict(list)
+        for row in sentences("train"):
+            new[row[0]].append(encode(tok,row))
     for row in rows:
         data[row[0]].append(encode(tok,row))
     skills = sorted(data)
@@ -95,9 +104,12 @@ def experiment(arm, seed, validation):
     rng = random.Random(seed)
     model = Micro(tok.vocab_size, block=128, width=96, heads=4, layers=3)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
-    for step in range(1, 1001):
+    for step in range(1, 2001 if arm == "sentence_replay" else 1001):
         model.train()
         rows = [rng.choice(data[rng.choice(skills)]) for _ in range(16)]
+        if step > 1000:
+            # Replay half the batch from the original curriculum.
+            rows[8:] = [rng.choice(new[rng.choice(sorted(new))]) for _ in range(8)]
         size = max(len(x) for x,y in rows)
         x,y = batch([(a+[PAD]*(size-len(a)), b+[PAD]*(size-len(b))) for a,b in rows])
         optimizer.zero_grad(set_to_none=True)
@@ -107,7 +119,7 @@ def experiment(arm, seed, validation):
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
-        if step in (300,1000):
+        if step in ((1000,2000) if arm == "sentence_replay" else (300,1000)):
             metrics, examples, complete = score(model,tok,validation)
             emit(arm=arm,seed=seed,steps=step,metrics=metrics,examples=examples,complete=complete,
                  samples=probe(model,tok))
@@ -116,11 +128,11 @@ def experiment(arm, seed, validation):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
-    parser.add_argument("--study", choices=("original","transfer","paraphrase"), default="paraphrase")
+    parser.add_argument("--study", choices=("original","transfer","paraphrase","sentences"), default="paraphrase")
     args = parser.parse_args()
     seed = args.seed
     torch.set_num_threads(2)
-    if seed == 42:
+    if seed == 42 and args.study != "sentences":
         diagnose()
     validation = list(grammar("validation")) + list(dialogue("validation"))
     # Keep the earlier evaluation available. The transfer comparison holds all
@@ -133,8 +145,11 @@ if __name__ == "__main__":
         # Known color is repeated for matched triples. Never sum both copies.
         validation += list(contrast("validation")) + list(conflicts("validation"))
         arms = ("expanded","varied")
-        if parser_mode == "paraphrase":
+        if parser_mode in ("paraphrase","sentences"):
             validation += list(paraphrases("validation"))
             arms = ("varied","paraphrase")
+        if parser_mode == "sentences":
+            validation += list(sentences("validation"))
+            arms = ("sentence_replay",)
         for arm in arms:
             experiment(arm, seed, validation)
