@@ -12,7 +12,7 @@ from generate import generate, open_model
 from evaluate import normalized, answer_line
 from alpha_launch import prepare_demo
 from aha_tokenizer import fit, PAD
-from academy_norwegian_12 import varied_training, contrast, conflicts
+from academy_norwegian_12 import varied_training, contrast, conflicts, paraphrases
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
 
 PROBES = (
@@ -70,7 +70,7 @@ def score(model, tok, validation):
         m["invalid"] += int(not valid)
         examples.setdefault(skill, dict(expected=answer, generated=output))
     complete = {}
-    for tag in ("kjent_", "ny_"):
+    for tag in ("kjent_", "ny_", "fersk_"):
         outcomes = [successes[tag+k] for k in ("person","farge","ting")]
         if any(outcomes):
             assert all(len(group)==32 for group in outcomes)
@@ -85,7 +85,10 @@ def score(model, tok, validation):
 def experiment(arm, seed, validation):
     tok = tokenizer()
     data = defaultdict(list)
-    for row in varied_training() if arm=="varied" else curriculum(arm=="expanded"):
+    rows = list(varied_training()) if arm in ("varied", "paraphrase") else curriculum(arm=="expanded")
+    if arm == "paraphrase":
+        rows.extend(paraphrases("train"))
+    for row in rows:
         data[row[0]].append(encode(tok,row))
     skills = sorted(data)
     torch.manual_seed(seed)
@@ -113,7 +116,7 @@ def experiment(arm, seed, validation):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
-    parser.add_argument("--study", choices=("original","transfer"), default="transfer")
+    parser.add_argument("--study", choices=("original","transfer","paraphrase"), default="paraphrase")
     args = parser.parse_args()
     seed = args.seed
     torch.set_num_threads(2)
@@ -129,5 +132,9 @@ if __name__ == "__main__":
     else:
         # Known color is repeated for matched triples. Never sum both copies.
         validation += list(contrast("validation")) + list(conflicts("validation"))
-        for arm in ("expanded", "varied"):
+        arms = ("expanded","varied")
+        if parser_mode == "paraphrase":
+            validation += list(paraphrases("validation"))
+            arms = ("varied","paraphrase")
+        for arm in arms:
             experiment(arm, seed, validation)

@@ -32,3 +32,12 @@ constant answers. Equal step budgets do not imply equal examples per skill.
 
 The 11.4 open prompts are deliberately outside the new short-answer tasks.
 A correct short label is not evidence of an ability to explain a topic.
+
+## Paraphrase study
+
+Use --study transfer for round two. Round three (default) compares varied
+training against the same ten skills sampled with 24 additional question
+wordings across three of those skills. The fresh triple was withheld from
+both. The earlier diagonal source combinations remain held out. These are
+new questions about synthetic premises, not new topics. Different CPU runs
+may diverge even at a fixed seed. Compare arms within the same run.

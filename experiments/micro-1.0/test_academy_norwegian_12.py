@@ -84,3 +84,19 @@ class ContrastTests(unittest.TestCase):
         for row in list(a.contrast("train")) + list(a.conflicts("train")) + list(a.contrast("validation")) + list(a.conflicts("validation")):
             self.assertLessEqual(len(row[1].encode())+1,128)
             self.assertLessEqual(len(tok.encode(row[1])) + 41,128)
+
+class ParaphraseTests(unittest.TestCase):
+    def test_fresh_questions(self):
+        questions = lambda forms: {text for group in forms for text in group}
+        self.assertFalse(questions(a.PRACTICE_FORMS) & questions(a.FORMS))
+        self.assertFalse(set(a.FRESH_FORM) & questions(a.PRACTICE_FORMS+a.FORMS))
+        self.assertEqual(len(questions(a.PRACTICE_FORMS)),24)
+
+    def test_paraphrase_data(self):
+        rows = list(a.paraphrases("train"))
+        held = list(a.paraphrases("validation"))
+        self.assertEqual(len(rows),5376)
+        self.assertEqual(len(held),96)
+        all_questions = [q for _,q,_ in rows + held + list(a.varied_training())]
+        self.assertEqual(len(all_questions),len(set(all_questions)))
+        self.assertTrue(all(len(q.encode())+41<=128 for _,q,_ in held+rows))

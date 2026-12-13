@@ -135,3 +135,31 @@ def varied_training():
         if row[1] not in seen:
             yield row
             seen.add(row[1])
+
+# Additional training variants. Preserve both earlier validation forms.
+PRACTICE_FORMS = (
+    ("Hvem holder den?", "Hva er fargen på den?", "Hva slags ting eier personen?"),
+    ("Hvem har denne tingen?", "Hvilken farge beskrives?", "Hva heter tingen?"),
+    ("Hvem er eieren?", "Oppgi gjenstandens farge.", "Oppgi navnet på gjenstanden."),
+    ("Hva heter eieren?", "Si hvilken farge den har.", "Hvilken ting har personen?"),
+    ("Hvem er nevnt her?", "Hva er fargen på tingen?", "Hva har eieren?"),
+    ("Oppgi navnet på personen.", "Hvilken farge ser vi?", "Hva slags gjenstand er det?"),
+    ("Hvem tilhører tingen?", "Hva er gjenstandens farge?", "Hva er det som tilhører eieren?"),
+    ("Hvem har den her?", "Hvilken farge har denne tingen?", "Hva er det personen eier?"),
+)
+FRESH_FORM = ("Hvem har tingen?", "Hvilken farge har tingen?", "Hva er det personen har?")
+
+
+def paraphrases(split):
+    if split not in ("train", "validation"):
+        raise ValueError("Invalid split")
+    forms = PRACTICE_FORMS if split=="train" else (FRESH_FORM,)
+    for i,name in enumerate(PEOPLE):
+        for j,item in enumerate(ITEMS):
+            if (i==j) != (split=="validation"):
+                continue
+            for color in COLORS:
+                prefix = f"Kilde:\n{name} har en {color} {item}.\n"
+                for questions in forms:
+                    for skill,q,answer in zip(("person","farge","ting"),questions,(name,color,item)):
+                        yield ("fersk_" if split=="validation" else "")+skill, prefix+quiz_prompt(q), answer
