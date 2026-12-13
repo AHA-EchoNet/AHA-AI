@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 from knowledge import split_for
+from academy_orthography_review import orthography, summarize as orthography_summary
 from literature_intake import write_private
 from pilot_quality_audit import audit,digest,normalized_words
 from pilot_rights_registry import load_pilot,archive_revisions,fingerprint
@@ -37,7 +38,8 @@ def municipal_sheet(path,items,*,reader=inspect):
                 or lang!="nb" or row["language_hint"]!=lang
                 or row["group"]!=group or row["split"]!=split_for(group)):
             raise ValueError("Municipal page provenance mismatch")
-        found.append(dict(item=row,decision="pending",reviewer="",reason="",
+        found.append(dict(item=row,orthography=orthography(row["text"],row["language_hint"]),
+                          decision="pending",reviewer="",reason="",
                           checks=dict.fromkeys(("document_identity","page_text","ocr_quality",
                             "language","privacy","rights"),False)))
     report=reader(path,page_observer=observe)
@@ -60,7 +62,8 @@ def speech_sheet(items,metadata):
         m=metadata[item["locator"]]
         if review_flags(item["text"]) or item["language_hint"]!="nb":
             raise ValueError("Speech review warning")
-        rows.append(dict(item=item,metadata_speaker=m["speaker_id"],
+        rows.append(dict(item=item,orthography=orthography(item["text"],item["language_hint"]),
+                         metadata_speaker=m["speaker_id"],
                          metadata_recording=m["source_file_id"],orthography=m["orthography"],
                          decision="pending",reviewer="",reason="",
                          checks=dict.fromkeys(("recording_identity","transcript_accuracy",
@@ -79,6 +82,7 @@ def summary(sheet):
                 words=sum(len(normalized_words(r["item"]["text"])) for r in rows),
                 metadata_speakers=len({r["metadata_speaker"] for r in rows if "metadata_speaker" in r}),
                 language_hints=dict(Counter(r["item"]["language_hint"] for r in rows)),
+                orthography=orthography_summary(r["orthography"] for r in rows),
                 training_approved=0,training_started=False,rights_verified=False,
                 privacy_verified=False,audio_reviewed=False)
 
