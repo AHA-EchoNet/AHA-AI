@@ -48,7 +48,7 @@ export function encodePcmWav(buffer){
  return {bytes,clippedSamples:clipped,peak};
 }
 
-export async function renderMusicWav({studio,state,OfflineContext,createTrackBus,createSynthVoice,createDrumVoice,sampleRate=44100,analyzeBuffer,includeAudio=false,trackId}){
+export async function renderMusicWav({studio,state,OfflineContext,createTrackBus,createSynthVoice,createDrumVoice,sampleRate=44100,analyzeBuffer,includeAudio=false,trackId,createTransitionVoice}){
  if(typeof OfflineContext!=='function')throw Error('OfflineAudioContext unavailable');
  const plan=createRenderPlan(studio,state,{sampleRate});
  if(trackId!==undefined){
@@ -78,8 +78,15 @@ export async function renderMusicWav({studio,state,OfflineContext,createTrackBus
    const voice=e.type==='drum'?createDrumVoice(audio,typeof studio.drumPatch==='function'?{...t,drumPatch:studio.drumPatch(t)}:t,e.time,destination,randoms.get(t.id)):createSynthVoice(audio,studio.synth(t),e.note,{time:e.time,duration:e.duration,volume:Math.pow(10,t.gainDb/20)*e.note.velocity*.12,destination});
    if(voice)voice.start();
   }
+  let transitionCount=0;
+  if(trackId===undefined&&typeof studio.transitionsAt==='function'&&typeof createTransitionVoice==='function'){
+   const stepSeconds=60/state.bpm/4;
+   for(let i=0;i<(state.bars??1)*16;i+=16)for(const e of studio.transitionsAt(state,i)){
+    createTransitionVoice(audio,e,i*stepSeconds,master).start();transitionCount++;
+   }
+  }
   const buffer=await audio.startRendering();
-  if(typeof analyzeBuffer==='function')return {analysis:analyzeBuffer(buffer,{arrangementSeconds:plan.arrangementSeconds,bars:state.bars??1}),...(includeAudio?encodePcmWav(buffer):{}),duration:plan.duration,events:plan.events.length};
-  return {...encodePcmWav(buffer),duration:plan.duration,events:plan.events.length};
+  if(typeof analyzeBuffer==='function')return {analysis:analyzeBuffer(buffer,{arrangementSeconds:plan.arrangementSeconds,bars:state.bars??1}),...(includeAudio?encodePcmWav(buffer):{}),duration:plan.duration,events:plan.events.length+transitionCount};
+  return {...encodePcmWav(buffer),duration:plan.duration,events:plan.events.length+transitionCount};
  }finally{for(const b of buses.values())b.dispose();master.disconnect();}
 }
