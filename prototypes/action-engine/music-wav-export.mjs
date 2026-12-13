@@ -55,6 +55,12 @@ export async function renderMusicWav({studio,state,OfflineContext,createTrackBus
  for(const t of plan.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master));
  let seed=19421;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  try{
+  if(typeof studio.valueAt==='function'){
+   const base=60/state.bpm/4,at=i=>base*(i+(i%2?state.swing/100:0));
+   for(const t of plan.tracks)if(Object.values(t.automation??{}).some(points=>points.length)){
+    for(let i=0;i<(state.bars??1)*16;i++)buses.get(t.id).automate({gainStart:studio.valueAt(t,'gain',i),gainEnd:studio.valueAt(t,'gain',i+1),panStart:studio.valueAt(t,'pan',i),panEnd:studio.valueAt(t,'pan',i+1),time:at(i),duration:at(i+1)-at(i)});
+   }
+  }
   for(const e of plan.events){
    const t=tracks.get(e.trackId),destination=buses.get(t.id).input;
    const voice=e.type==='drum'?createDrumVoice(audio,t,e.time,destination,random):createSynthVoice(audio,studio.synth(t),e.note,{time:e.time,duration:e.duration,volume:Math.pow(10,t.gainDb/20)*e.note.velocity*.12,destination});
