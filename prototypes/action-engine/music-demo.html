@@ -10,8 +10,8 @@
 </head>
 <body>
 <main>
-<header><h1>AHA Music AI · Studio 1.0 RC8</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
-<section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span><button id="save">Lagre prosjektfil</button><button id="midi">Eksporter MIDI</button><label for="open">Åpne prosjektfil</label><input type="file" id="open" accept=".json,application/json"></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button></div><h2>Arrangement</h2><div class="tracks" id="sections"></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas som standard. Trommefills kan endre en bestemt takt. Seksjoner er strukturmarkører.</p><h2>Miksebord</h2><div id="mixer" class="tracks"></div><h2>Instrumentverksted</h2><div id="synths" class="tracks"></div><h2>Piano roll</h2><label for="note-length">Notelengde for nye noter</label><select id="note-length"><option value="1">1/16</option><option value="2">1/8</option><option value="4" selected>1/4</option><option value="8">1/2</option><option value="16">Helnote</option></select><p class="small">Trykk en rute for å legge til eller fjerne en note. Godkjenn forslaget i assistenten.</p><div id="piano" class="tracks"></div></section>
+<header><h1>AHA Music AI · Studio 1.0 RC9</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
+<section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span><button id="save">Lagre prosjektfil</button><button id="midi">Eksporter MIDI</button><button id="wav">Eksporter WAV</button><label for="open">Åpne prosjektfil</label><input type="file" id="open" accept=".json,application/json"></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button><label for="start-bar">Start i takt</label><select id="start-bar"></select><label><input id="loop" type="checkbox" checked> Gjenta arrangementet</label></div><h2>Arrangement</h2><div class="tracks" id="sections"></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas som standard. Trommefills kan endre en bestemt takt. Seksjoner er strukturmarkører.</p><h2>Miksebord</h2><div id="mixer" class="tracks"></div><h2>Instrumentverksted</h2><div id="synths" class="tracks"></div><h2>Piano roll</h2><label for="note-length">Notelengde for nye noter</label><select id="note-length"><option value="1">1/16</option><option value="2">1/8</option><option value="4" selected>1/4</option><option value="8">1/2</option><option value="16">Helnote</option></select><p class="small">Trykk en rute for å legge til eller fjerne en note. Godkjenn forslaget i assistenten.</p><div id="piano" class="tracks"></div></section>
 <section aria-label="Kreativ produsent"><h2>Kreativ produsent</h2><p>Velg et musikalsk uttrykk og få et forslag til et redigerbart prosjekt på åtte takter.</p><div class="row"><label for="creative-style">Uttrykk</label><select id="creative-style"></select><label for="creative-variant">Variant</label><select id="creative-variant"></select><button id="creative-propose" type="button">Foreslå prosjekt</button></div><p class="small">Forslaget erstatter det aktive prosjektet bare hvis du godkjenner. Du kan angre endringen. Lagre eksisterende prosjekt først hvis du vil beholde det som en egen fil.</p></section><section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv et kreativt prosjekt eller en konkret justering</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Lag melankolsk prosjekt · Lag drømmende prosjekt rolig · Lag energisk prosjekt drivende · Lag basslinje i A moll · Bruk mørk lyd på bassen · Sett filter på bassen til 600 Hz · Sett release på bassen til 400 ms · Sett LFO-dybde på bassen til 100 Hz</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
 <section aria-label="Musikkakademiet"><h2>Musikkakademiet</h2><p class="small">Øv i ditt aktive prosjekt. Kontrollen vurderer innstillinger og noter, ikke lydkvalitet eller musikalsk mestring.</p><div class="row"><label for="lesson">Verksted</label><select id="lesson"></select></div><div id="lesson-detail"></div><div class="row"><button id="lesson-propose" type="button">Foreslå øvelsens endring</button><button id="lesson-check" type="button">Kontroller prosjektet</button><button id="lesson-record" type="button">Registrer gjennomført øvelse</button></div><p id="lesson-result" role="status"></p><fieldset><legend>Frivillig læringsprofil (kun denne økten)</legend><label><input type="checkbox" id="learning-consent"> Bruk personlig læringsprofil</label><label for="learning-level">Forklaringsnivå</label><select id="learning-level" disabled><option value="beginner">Nybegynner</option><option value="intermediate">Viderekommen</option><option value="advanced">Avansert</option></select><p id="learning-progress" class="small"></p></fieldset></section></main>
 <script type="module">
@@ -25,6 +25,7 @@ import {createMusicStudioRC5} from './music-studio-rc5.mjs';
 import {createMusicStudioRC7} from './music-studio-rc7.mjs';
 import {createMusicStudioRC8} from './music-studio-rc8.mjs';
 import {exportMusicMidi} from './music-midi-export.mjs';
+import {createDrumVoice,renderMusicWav} from './music-wav-export.mjs';
 import {createLearningProfiles} from './learning.mjs';
 import {createMusicAcademy} from './music-academy.mjs';
 import {createSynthVoice} from './music-synth-voice.mjs';
@@ -82,7 +83,11 @@ function proposeCell(command){
  if(pending&&!confirm('Erstatte det eksisterende, ikke godkjente forslaget?'))return;
  $('command').value=command;$('form').requestSubmit();$('preview').scrollIntoView({block:'nearest'});
 }
+let exportingWav=false;
 function render(){
+ const start=$('start-bar'),selected=Math.max(1,Math.min(state.bars??1,Number(start.value)||1));
+ start.replaceChildren();for(let i=1;i<=(state.bars??1);i++){const opt=document.createElement('option');opt.value=String(i);opt.textContent=String(i);start.append(opt);}start.value=String(selected);start.disabled=playing;
+ $('wav').disabled=exportingWav;
  $('tempo').textContent=state.bpm+' BPM';$('swing').textContent='Swing '+state.swing+' %';$('bars').textContent=(state.bars??1)+' takter';
  const arrangement=$('sections');arrangement.replaceChildren();
  const stripSections=document.createElement('div');stripSections.className='section-strip';
@@ -152,6 +157,15 @@ function describe(p){
  }return [...new Set(lines)].join('\n');
 }
 for(const name of studio.catalog().templates){const option=document.createElement('option');option.value=name;option.textContent=name;$('genre').append(option);}
+$('wav').addEventListener('click',async()=>{
+ if(exportingWav)return;
+ const snapshot=structuredClone(state);exportingWav=true;render();status('Gjengir WAV fra prosjektets nåværende tilstand…');
+ try{
+  const result=await renderMusicWav({studio,state:snapshot,OfflineContext:window.OfflineAudioContext||window.webkitOfflineAudioContext,createTrackBus,createSynthVoice,createDrumVoice});
+  const url=URL.createObjectURL(new Blob([result.bytes],{type:'audio/wav'}));const a=document.createElement('a');a.href=url;a.download='aha-music-project.wav';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  status('WAV klargjort · stereo 44,1 kHz / 16 bit · '+result.duration.toFixed(1)+' sekunder'+(result.clippedSamples?' · Advarsel: '+result.clippedSamples+' samples klippet.':' · Ingen samples klippet.'));
+ }catch(e){status('WAV-eksport feilet: '+e.message);}finally{exportingWav=false;render();}
+});
 $('midi').addEventListener('click',()=>{try{const bytes=exportMusicMidi(studio,state);const url=URL.createObjectURL(new Blob([bytes],{type:'audio/midi'}));const a=document.createElement('a');a.href=url;a.download='aha-music-project.mid';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('MIDI-fil klargjort. Synthlyder og lydeffekter følger ikke med.');}catch(e){status('MIDI-eksport feilet: '+e.message);}});
 $('save').addEventListener('click',()=>{try{const raw=studio.serialize(state);const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='aha-music-project.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Prosjektfil klargjort for lagring.');}catch(e){status('Kunne ikke lagre: '+e.message);}});
 $('open').addEventListener('change',async()=>{const file=$('open').files?.[0];$('open').value='';if(!file)return;try{if(file.size>1000000)throw Error('Prosjektfilen er for stor');const loaded=studio.deserialize(await file.text());if(!confirm('Erstatte det aktive prosjektet med den valgte prosjektfilen?'))return;stop();state=loaded;revision++;receipt=null;api=newGateway();clearPreview();status('Prosjektfil åpnet.');}catch(e){status('Prosjektfilen ble avvist: '+e.message);}});
@@ -162,19 +176,9 @@ $('cancel').addEventListener('click',()=>{clearPreview();status('Forslag avvist.
 $('undo').addEventListener('click',()=>{if(!receipt)return;try{if(playing)stop();api.undo({...ctx,id:receipt});receipt=null;clearPreview();status('Siste endring angret.');}catch(e){status('Kunne ikke angre: '+e.message);}render();});
 function register(node,cleanup=[]){sources.add(node);node.addEventListener('ended',()=>{sources.delete(node);for(const n of cleanup)try{n.disconnect();}catch{}},{once:true});}
 function hit(track,time){
- if(track.muted||track.gainDb<=-60)return;
  const bus=buses.get(track.id);if(!bus)return;
- const gain=audio.createGain(),volume=Math.pow(10,track.gainDb/20)*0.35;
- gain.connect(bus.input);
- if(track.instrument==='kick'){
-  const osc=audio.createOscillator();osc.frequency.setValueAtTime(145,time);osc.frequency.exponentialRampToValueAtTime(43,time+.11);
-  gain.gain.setValueAtTime(Math.max(.0001,volume),time);gain.gain.exponentialRampToValueAtTime(.0001,time+.18);
-  osc.connect(gain);register(osc,[osc,gain]);osc.start(time);osc.stop(time+.19);
- }else if(track.instrument==='snare'||track.instrument==='hat'){
-  const duration=track.instrument==='hat'?.055:.15,buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*duration),audio.sampleRate),samples=buffer.getChannelData(0);
-  for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(1-i/samples.length);
-  const src=audio.createBufferSource(),filter=audio.createBiquadFilter();src.buffer=buffer;filter.type='highpass';filter.frequency.value=track.instrument==='hat'?6500:1000;src.connect(filter);filter.connect(gain);gain.gain.setValueAtTime(volume,time);register(src,[src,filter,gain]);src.start(time);
- }
+ const voice=createDrumVoice(audio,track,time,bus.input);
+ if(!voice)return;register(voice.source,voice.nodes);voice.start();
 }
 function stepDuration(index){return 60/state.bpm/4*(1+(index%2===0?1:-1)*state.swing/100);}
 function playNote(track,n,time){
@@ -195,10 +199,10 @@ function tick(){
    for(const n of t.notes??[])if(n.step===step)playNote(t,n,nextTime);
   }
   highlight(step,nextTime);
-  nextTime+=stepDuration(step);step=(step+1)%((state.bars??1)*16);
+  nextTime+=stepDuration(step);step++;if(step>=(state.bars??1)*16){if($('loop').checked){step=0;}else{clearInterval(timer);timer=setTimeout(()=>{stop();status('Arrangementet er ferdigspilt.');},Math.max(0,(nextTime-audio.currentTime+4)*1000));return;}}
  }
 }
-async function play(){if(playing)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing)return;master=audio.createGain();master.gain.value=.45;master.connect(audio.destination);for(const t of state.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master));playing=true;step=0;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){stop();status('Lyd kunne ikke startes: '+e.message);}}
+async function play(){if(playing)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing)return;master=audio.createGain();master.gain.value=.45;master.connect(audio.destination);for(const t of state.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master));playing=true;step=(Number($('start-bar').value)-1)*16;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){stop();status('Lyd kunne ikke startes: '+e.message);}}
 function stop(){playing=false;clearInterval(timer);timer=null;for(const id of highlightTimers)clearTimeout(id);highlightTimers.clear();for(const src of sources){try{src.stop();}catch{}}sources.clear();for(const bus of buses.values())bus.dispose();buses.clear();if(master){master.disconnect();master=null;}document.querySelectorAll('.steps [data-step]').forEach(el=>el.classList.remove('now'));render();}
 $('play').addEventListener('click',play);$('stop').addEventListener('click',()=>{stop();status('Avspilling stoppet.');});window.addEventListener('pagehide',stop);render();
 </script>
