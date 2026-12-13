@@ -1,16 +1,17 @@
 export function createDrumVoice(audio,track,time,destination,random=Math.random){
- if(track.muted||track.gainDb<=-60||!['kick','snare','hat'].includes(track.instrument))return null;
+ if(track.muted||track.gainDb<=-60||!['kick','snare','hat','perc'].includes(track.instrument))return null;
+ const patch=track.drumPatch??{};
  const gain=audio.createGain(),volume=Math.pow(10,track.gainDb/20)*.35;
  gain.connect(destination);
  if(track.instrument==='kick'){
-  const osc=audio.createOscillator();osc.frequency.setValueAtTime(145,time);osc.frequency.exponentialRampToValueAtTime(43,time+.11);
-  gain.gain.setValueAtTime(Math.max(.0001,volume),time);gain.gain.exponentialRampToValueAtTime(.0001,time+.18);
+  const duration=patch.decay??.18,osc=audio.createOscillator();osc.frequency.setValueAtTime(patch.startHz??145,time);osc.frequency.exponentialRampToValueAtTime(patch.endHz??43,time+duration*.61);
+  gain.gain.setValueAtTime(Math.max(.0001,volume),time);gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
   osc.connect(gain);
-  return {source:osc,nodes:[osc,gain],start(){osc.start(time);osc.stop(time+.19);}};
+  return {source:osc,nodes:[osc,gain],start(){osc.start(time);osc.stop(time+duration+.01);}};
  }
- const duration=track.instrument==='hat'?.055:.15,buffer=audio.createBuffer(1,Math.max(1,Math.floor(audio.sampleRate*duration)),audio.sampleRate),samples=buffer.getChannelData(0);
+ const duration=patch.decay??(track.instrument==='hat'?.055:track.instrument==='perc'?.12:.15),buffer=audio.createBuffer(1,Math.max(1,Math.floor(audio.sampleRate*duration)),audio.sampleRate),samples=buffer.getChannelData(0);
  for(let i=0;i<samples.length;i++)samples[i]=(random()*2-1)*(1-i/samples.length);
- const src=audio.createBufferSource(),filter=audio.createBiquadFilter();src.buffer=buffer;filter.type='highpass';filter.frequency.value=track.instrument==='hat'?6500:1000;src.connect(filter);filter.connect(gain);gain.gain.setValueAtTime(volume,time);
+ const src=audio.createBufferSource(),filter=audio.createBiquadFilter();src.buffer=buffer;filter.type='highpass';filter.frequency.value=patch.cutoff??(track.instrument==='hat'?6500:track.instrument==='perc'?4500:1000);src.connect(filter);filter.connect(gain);gain.gain.setValueAtTime(volume,time);
  return {source:src,nodes:[src,filter,gain],start(){src.start(time);}};
 }
 
@@ -21,7 +22,7 @@ export function createRenderPlan(studio,state,{sampleRate=44100,tailSeconds=4}={
  const at=step=>base*(step+(step%2?state.swing/100:0));
  const events=[],length=bars*16,tracks=typeof studio.audibleTracks==='function'?studio.audibleTracks(state):state.tracks.filter(t=>!t.muted&&t.gainDb>-60);
  for(const track of tracks){
-  if(['kick','snare','hat'].includes(track.instrument)){
+  if(['kick','snare','hat','perc'].includes(track.instrument)){
    for(let i=0;i<length;i++)if(studio.stepsFor(track,Math.floor(i/16)+1)[i%16])events.push({type:'drum',trackId:track.id,time:at(i)});
   }
   if(['bass','pad','lead','keys'].includes(track.instrument))for(const n of track.notes??[])events.push({type:'note',trackId:track.id,time:at(n.step),duration:at(n.step+n.length)-at(n.step),note:{...n}});
@@ -63,7 +64,7 @@ export async function renderMusicWav({studio,state,OfflineContext,createTrackBus
   }
   for(const e of plan.events){
    const t=tracks.get(e.trackId),destination=buses.get(t.id).input;
-   const voice=e.type==='drum'?createDrumVoice(audio,t,e.time,destination,random):createSynthVoice(audio,studio.synth(t),e.note,{time:e.time,duration:e.duration,volume:Math.pow(10,t.gainDb/20)*e.note.velocity*.12,destination});
+   const voice=e.type==='drum'?createDrumVoice(audio,typeof studio.drumPatch==='function'?{...t,drumPatch:studio.drumPatch(t)}:t,e.time,destination,random):createSynthVoice(audio,studio.synth(t),e.note,{time:e.time,duration:e.duration,volume:Math.pow(10,t.gainDb/20)*e.note.velocity*.12,destination});
    if(voice)voice.start();
   }
   const buffer=await audio.startRendering();
