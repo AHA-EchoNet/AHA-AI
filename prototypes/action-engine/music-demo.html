@@ -17,11 +17,11 @@ body{overflow:hidden}main{max-width:none;margin:0;padding:0;height:100vh;height:
 .studio-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,340px);flex:1;min-height:0;overflow:hidden}.studio-layout.assistant-closed{grid-template-columns:minmax(0,1fr)}.work-area,.assistant-panel{overflow:auto;min-width:0;min-height:0;overscroll-behavior:contain}.work-area{padding:14px}.work-area section{background:none;border:none;margin:0;padding:0;min-width:0}.work-area h2,.assistant-panel h2{font-size:1.05rem;margin:0 0 12px}.assistant-panel{background:#181b25;border-left:1px solid var(--edge);padding:12px}.assistant-panel section{background:var(--surface);margin:0 0 10px;border-radius:8px;padding:12px}.assistant-panel p{font-size:.83rem}.assistant-panel .row{gap:6px}.assistant-panel button,.assistant-panel input,.assistant-panel select{font-size:.86rem}.assistant-panel .grow{min-width:0;flex-basis:100%}.assistant-panel #preview{max-height:36vh;overflow:auto;background:#11141c;padding:8px;border-radius:5px;font-size:.82rem}.assistant-panel #preview:empty{display:none}
 .tracks{max-width:100%;padding-bottom:8px}.channel{background:#222633;border-color:var(--edge);border-radius:6px}.section-item{background:#34354d}.instrument-add{margin:0 0 16px}.instrument-add button{background:#292c3b}.work-area [hidden],.assistant-panel[hidden]{display:none!important}
 @media(max-width:760px){.studio-layout{display:block;position:relative}.work-area{height:100%;padding:10px}.assistant-panel{position:absolute;top:0;right:0;bottom:0;width:min(100%,360px);z-index:5;box-shadow:-10px 0 25px #0008}.studio-brand{padding:6px 10px}.studio-brand small{display:none}.transport{padding:6px 8px}.transport .project-tools{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.transport .project-tools>*{flex-shrink:0}.transport-controls{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.work-tabs{padding:4px 6px}.work-tabs button{padding:8px 10px}}
-</style>
+.mix-controls input[type=range]{width:100%;accent-color:var(--mint);padding:0;min-height:32px}.mix-controls label{display:block;font-size:.78rem}.mix-controls output{float:right;font-variant-numeric:tabular-nums;color:#a7e0cf}.mix-controls button{font-size:.72rem;flex:1;padding:6px}.mix-controls button[data-mix=mute][aria-pressed=true]{background:#855060}.mix-controls button[data-mix=solo][aria-pressed=true]{background:#b2a0f0;color:#151421}.channel.inaudible{opacity:.65}.signal-meter{height:9px}.meter-label{font-size:.7rem;color:#a4b9b0}.channel{width:180px}</style>
 </head>
 <body>
 <main>
-<header class="studio-brand"><div><span class="brand-mark">AHA</span><h1>STUDIOS</h1><small>RC12 · lokal utviklingsversjon</small></div><button id="assistant-toggle" type="button" aria-expanded="true" aria-controls="assistant-panel">AI-produsent</button></header>
+<header class="studio-brand"><div><span class="brand-mark">AHA</span><h1>STUDIOS</h1><small>RC13 · lokal utviklingsversjon</small></div><button id="assistant-toggle" type="button" aria-expanded="true" aria-controls="assistant-panel">AI-produsent</button></header>
 <div class="transport"><div class="row project-tools"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span><button id="save">Lagre prosjektfil</button><button id="midi">Eksporter MIDI</button><button id="wav">Eksporter WAV</button><label for="open">Åpne prosjektfil</label><input type="file" id="open" accept=".json,application/json"></div><div class="row transport-controls"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button><label for="start-bar">Start i takt</label><select id="start-bar"></select><label><input id="loop" type="checkbox" checked> Gjenta arrangementet</label></div></div><nav class="work-tabs" aria-label="Studioarbeidsflater"><button type="button" data-view="arrangement" aria-pressed="true">Arrangement</button><button type="button" data-view="piano" aria-pressed="false">Piano roll</button><button type="button" data-view="mix" aria-pressed="false">Miksebord</button><button type="button" data-view="synth" aria-pressed="false">Instrumenter</button><button type="button" data-view="automation" aria-pressed="false">Automatisering</button><button type="button" data-view="academy" aria-pressed="false">Akademiet</button></nav><div class="studio-layout"><div class="work-area"><section data-workspace="arrangement" aria-label="Arrangement"><h2>Arrangement</h2><div class="tracks" id="sections"></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas som standard. Trommefills kan endre en bestemt takt. Seksjoner er strukturmarkører.</p></section><section data-workspace="mix" aria-label="Miksebord" hidden><h2>Miksebord</h2><div id="mixer" class="tracks"></div></section><section data-workspace="automation" aria-label="Automatisering" hidden><h2>Automatisering</h2><p class="small">Volum er relativ demping i dB; panorering er absolutt posisjon fra -100 til 100. Punktene knyttes til starten av en takt, med gradvise overganger.</p><div class="row"><label for="auto-track">Spor</label><select id="auto-track"></select><label for="auto-field">Parameter</label><select id="auto-field"><option value="volum">Volum</option><option value="panorering">Panorering</option></select><label for="auto-bar">Takt</label><select id="auto-bar"></select><label for="auto-value">Verdi</label><input id="auto-value" type="number" min="-100" max="100" step="1" value="-12"><button id="auto-add" type="button">Foreslå punkt</button><button id="auto-remove" type="button">Fjern punkt</button></div><div id="automation" class="tracks"></div></section><section data-workspace="synth" aria-label="Instrumentverksted" hidden><h2>Instrumentverksted</h2><div class="row instrument-add"><button type="button" data-add-instrument="synthbass">+ Synthbass</button><button type="button" data-add-instrument="pad">+ Pad</button><button type="button" data-add-instrument="lead-synth">+ Lead</button><button type="button" data-add-instrument="elektrisk piano">+ El-piano</button></div><div id="synths" class="tracks"></div></section><section data-workspace="piano" aria-label="Piano roll" hidden><h2>Piano roll</h2><label for="note-length">Notelengde for nye noter</label><select id="note-length"><option value="1">1/16</option><option value="2">1/8</option><option value="4" selected>1/4</option><option value="8">1/2</option><option value="16">Helnote</option></select><p class="small">Trykk en rute for å legge til eller fjerne en note. Godkjenn forslaget i assistenten.</p><div id="piano" class="tracks"></div></section>
 <section data-workspace="academy" aria-label="Musikkakademiet" hidden><h2>Musikkakademiet</h2><p class="small">Øv i ditt aktive prosjekt. Kontrollen vurderer innstillinger og noter, ikke lydkvalitet eller musikalsk mestring.</p><div class="row"><label for="lesson">Verksted</label><select id="lesson"></select></div><div id="lesson-detail"></div><div class="row"><button id="lesson-propose" type="button">Foreslå øvelsens endring</button><button id="lesson-check" type="button">Kontroller prosjektet</button><button id="lesson-record" type="button">Registrer gjennomført øvelse</button></div><p id="lesson-result" role="status"></p><fieldset><legend>Frivillig læringsprofil (kun denne økten)</legend><label><input type="checkbox" id="learning-consent"> Bruk personlig læringsprofil</label><label for="learning-level">Forklaringsnivå</label><select id="learning-level" disabled><option value="beginner">Nybegynner</option><option value="intermediate">Viderekommen</option><option value="advanced">Avansert</option></select><p id="learning-progress" class="small"></p></fieldset></section></div><aside id="assistant-panel" class="assistant-panel" aria-label="AI-produsent"><section aria-label="Kreativ produsent"><h2>Kreativ produsent</h2><p>Velg et musikalsk uttrykk og få et forslag til et redigerbart prosjekt på åtte takter.</p><div class="row"><label for="creative-style">Uttrykk</label><select id="creative-style"></select><label for="creative-variant">Variant</label><select id="creative-variant"></select><button id="creative-propose" type="button">Foreslå prosjekt</button></div><p class="small">Forslaget erstatter det aktive prosjektet bare hvis du godkjenner. Du kan angre endringen. Lagre eksisterende prosjekt først hvis du vil beholde det som en egen fil.</p></section><section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv et kreativt prosjekt eller en konkret justering</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Lag melankolsk prosjekt · Lag drømmende prosjekt rolig · Lag energisk prosjekt drivende · Lag basslinje i A moll · Bruk mørk lyd på bassen · Sett filter på bassen til 600 Hz · Sett release på bassen til 400 ms · Sett LFO-dybde på bassen til 100 Hz</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section></aside></div></main>
 <script type="module">
@@ -35,6 +35,7 @@ import {createMusicStudioRC5} from './music-studio-rc5.mjs';
 import {createMusicStudioRC7} from './music-studio-rc7.mjs';
 import {createMusicStudioRC8} from './music-studio-rc8.mjs';
 import {createMusicStudioRC11} from './music-studio-rc11.mjs';
+import {createMusicStudioRC13} from './music-studio-rc13.mjs';
 import {exportMusicMidi} from './music-midi-export.mjs';
 import {createDrumVoice,renderMusicWav} from './music-wav-export.mjs';
 import {createLearningProfiles} from './learning.mjs';
@@ -45,7 +46,7 @@ import {createAssistantGateway} from './assistant-gateway.mjs';
 
 const $=id=>document.getElementById(id);
 let studio=createMusicStudio();
-for(const extend of [createMusicStudioRC2,createMusicStudioRC3,createMusicStudioRC4,createMusicStudioRC5,createMusicStudioRC7,createMusicStudioRC8,createMusicStudioRC11])studio=extend(studio,{maxBars:16});
+for(const extend of [createMusicStudioRC2,createMusicStudioRC3,createMusicStudioRC4,createMusicStudioRC5,createMusicStudioRC7,createMusicStudioRC8,createMusicStudioRC11,createMusicStudioRC13])studio=extend(studio,{maxBars:16});
 const ctx={actor:'local-demo',project:'music-demo',world:'music'};
 let revision=0,state=studio.createProject(),pending=null,receipt=null,api;
 let audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set(),buses=new Map(),master=null;
@@ -134,6 +135,16 @@ function renderAutomation(){
  }
  if(!root.childElementCount)root.textContent='Ingen automatiseringspunkter ennå.';
 }
+function manualMix(command){
+ if(pending&&!confirm('Forkaste det eksisterende AI-forslaget?')){render();return;}
+ clearPreview();
+ try{
+  const p=api.propose({...ctx,text:command});
+  if(p.status==='preview'){if(playing)stop();api.apply({...ctx,id:p.id,confirmed:true});receipt=p.id;status('Endringen er gjennomført. '+p.explanation);}
+  else status(p.message||(p.status==='no-change'?'Ingen endring nødvendig.':'Endringen kunne ikke gjennomføres.'));
+ }catch(e){status('Miksendringen ble avvist: '+e.message);}
+ render();
+}
 function render(){
  renderAutomation();
  const start=$('start-bar'),selected=Math.max(1,Math.min(state.bars??1,Number(start.value)||1));
@@ -158,7 +169,19 @@ function render(){
  for(const track of state.tracks){
   const after=pending?.after?.tracks.find(t=>t.id===track.id),oldFx=studio.effects(track),newFx=after?studio.effects(after):oldFx;
   const box=document.createElement('div');box.className='channel';const title=document.createElement('strong');title.textContent=studio.catalog().instruments.find(i=>i.id===track.instrument)?.name||track.id;box.append(title);
-  const meter=document.createElement('div');meter.className='meter';const fill=document.createElement('span');fill.style.width=((track.gainDb+60)/60*100)+'%';meter.append(fill);box.append(meter);
+  const alias=({kick:'basstrommen',snare:'skarptrommen',hat:'hi-haten',bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet',perc:'perkusjonen'})[track.instrument];
+  box.dataset.channel=track.id;
+  const meter=document.createElement('div');meter.className='meter signal-meter';meter.setAttribute('role','meter');meter.setAttribute('aria-label','Signalnivå '+track.id);meter.setAttribute('aria-valuemin','-60');meter.setAttribute('aria-valuemax','0');meter.setAttribute('aria-valuenow','-60');meter.dataset.meter=track.id;const fill=document.createElement('span');fill.style.width='0%';meter.append(fill);box.append(meter);
+  const meterLabel=document.createElement('small');meterLabel.className='meter-label';meterLabel.textContent='Signal · -∞ dBFS';box.append(meterLabel);
+  const controls=document.createElement('div');controls.className='mix-controls';
+  for(const [field,label,min,max,value,command] of [['gain','Volum',-60,0,track.gainDb,v=>'Sett volum på '+alias+' til '+v+' dB'],['pan','Panorering',-100,100,track.pan,v=>'Panorer '+alias+' til '+v+' %']]){
+   const wrap=document.createElement('label');wrap.textContent=label+' ';const out=document.createElement('output');out.textContent=value+(field==='gain'?' dB':' %');wrap.append(out);
+   const slider=document.createElement('input');slider.type='range';slider.min=String(min);slider.max=String(max);slider.step=field==='gain'?'0.5':'1';slider.value=String(value);slider.dataset.mix=field;slider.setAttribute('aria-label',label+' '+track.id);
+   slider.addEventListener('input',()=>out.textContent=slider.value+(field==='gain'?' dB':' %'));slider.addEventListener('change',()=>manualMix(command(slider.value)));wrap.append(slider);controls.append(wrap);
+  }
+  const toggles=document.createElement('div');toggles.className='row';for(const field of ['mute','solo']){const active=field==='mute'?track.muted:track.solo===true,button=document.createElement('button');button.type='button';button.dataset.mix=field;button.textContent=field==='mute'?'MUTE':'SOLO';button.setAttribute('aria-pressed',String(active));button.addEventListener('click',()=>manualMix('Sett '+field+' på '+alias+' '+(active?'av':'på')));toggles.append(button);}
+  controls.append(toggles);box.append(controls);
+  if(!studio.audibleTracks(state).some(t=>t.id===track.id))box.classList.add('inaudible');
   const vals=[['Volum',track.gainDb,after?.gainDb??track.gainDb,' dB'],['Pan',track.pan,after?.pan??track.pan,' %'],['Bass-EQ',oldFx.lowDb,newFx.lowDb,' dB'],['Mid-EQ',oldFx.midDb,newFx.midDb,' dB'],['Diskant-EQ',oldFx.highDb,newFx.highDb,' dB'],['Terskel',oldFx.thresholdDb,newFx.thresholdDb,' dB'],['Ratio',oldFx.ratio,newFx.ratio,':1'],['Romklang',oldFx.reverb,newFx.reverb,' %'],['Delay',oldFx.delay,newFx.delay,' %'],['Delay-tid',oldFx.delayMs,newFx.delayMs,' ms']];
   for(const [name,old,value,unit] of vals){const row=document.createElement('div');row.className='parameter'+(old!==value?' changed':'');const l=document.createElement('span'),v=document.createElement('span');l.textContent=name;v.textContent=(old!==value?old+' → ':'')+value+unit;row.append(l,v);box.append(row);}
   strip.append(box);
@@ -241,8 +264,16 @@ function playNote(track,n,time){
  register(voice.source,voice.nodes);if(voice.lfo)register(voice.lfo);voice.start();
 }
 function highlight(index,time){const id=setTimeout(()=>{highlightTimers.delete(id);if(!playing)return;document.querySelectorAll('.steps [data-step]').forEach(el=>el.classList.toggle('now',Number(el.dataset.step)===index));},Math.max(0,(time-audio.currentTime)*1000));highlightTimers.add(id);}
+function updateMeters(){
+ for(const el of document.querySelectorAll('[data-meter]')){
+  const peak=buses.get(el.dataset.meter)?.level?.()??0,db=peak>0?20*Math.log10(peak):-60;
+  el.firstElementChild.style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';el.setAttribute('aria-valuenow',String(Math.max(-60,Math.min(0,Math.round(db)))));
+  el.nextElementSibling.textContent='Signal · '+(peak>0?db.toFixed(1):'-∞')+' dBFS';
+ }
+}
 function tick(){
  if(!playing)return;
+ updateMeters();
  if(nextTime<audio.currentTime-.1)nextTime=audio.currentTime+.02;
  while(nextTime<audio.currentTime+.1){
   for(const t of state.tracks){
@@ -254,8 +285,8 @@ function tick(){
   nextTime+=stepDuration(step);step++;if(step>=(state.bars??1)*16){if($('loop').checked){step=0;}else{clearInterval(timer);timer=setTimeout(()=>{stop();status('Arrangementet er ferdigspilt.');},Math.max(0,(nextTime-audio.currentTime+4)*1000));return;}}
  }
 }
-async function play(){if(playing)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing)return;master=audio.createGain();master.gain.value=.45;master.connect(audio.destination);for(const t of state.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master));playing=true;step=(Number($('start-bar').value)-1)*16;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){stop();status('Lyd kunne ikke startes: '+e.message);}}
-function stop(){playing=false;clearInterval(timer);timer=null;for(const id of highlightTimers)clearTimeout(id);highlightTimers.clear();for(const src of sources){try{src.stop();}catch{}}sources.clear();for(const bus of buses.values())bus.dispose();buses.clear();if(master){master.disconnect();master=null;}document.querySelectorAll('.steps [data-step]').forEach(el=>el.classList.remove('now'));render();}
+async function play(){if(playing)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing)return;master=audio.createGain();master.gain.value=.45;master.connect(audio.destination);for(const t of studio.audibleTracks(state))buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master,{meter:true}));playing=true;step=(Number($('start-bar').value)-1)*16;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){stop();status('Lyd kunne ikke startes: '+e.message);}}
+function stop(){playing=false;clearInterval(timer);timer=null;for(const id of highlightTimers)clearTimeout(id);highlightTimers.clear();for(const src of sources){try{src.stop();}catch{}}sources.clear();for(const bus of buses.values())bus.dispose();buses.clear();if(master){master.disconnect();master=null;}updateMeters();document.querySelectorAll('.steps [data-step]').forEach(el=>el.classList.remove('now'));render();}
 $('play').addEventListener('click',play);$('stop').addEventListener('click',()=>{stop();status('Avspilling stoppet.');});window.addEventListener('pagehide',stop);render();
 </script>
 </body>
