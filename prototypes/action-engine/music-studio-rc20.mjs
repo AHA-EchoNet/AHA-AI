@@ -19,7 +19,7 @@ export function createMusicStudioRC20(base){
    const fx=base.effects(t),drum=['kick','snare','hat','perc'].includes(t.instrument),low=['kick','bass'].includes(t.instrument),support=['pad','keys','perc'].includes(t.instrument),melody=['pad','keys','lead'].includes(t.instrument);
    const set=(field,value)=>{const old=field==='gainDb'?t.gainDb:fx[field];if(value!==old)changes.push({trackId:t.id,field,value});};
    const eq=(field,delta)=>set(field,clamp(fx[field]+delta,-12,12));
-   const gain=delta=>set('gainDb',clamp(t.gainDb+delta,-59.5,0));
+   const gain=delta=>set('gainDb',clamp(t.gainDb+delta,Math.min(t.gainDb,-59.5),0));
    const room=delta=>set('reverb',clamp(fx.reverb+delta,0,100));
    if(id==='warm'){eq('highDb',-2);if(melody){eq('midDb',1);room(8);}if(low)eq('lowDb',1);}
    if(id==='clear'){if(melody){eq('lowDb',-3);eq('highDb',2);room(-10);}if(t.instrument==='hat')eq('highDb',1);if(low)room(-8);}
