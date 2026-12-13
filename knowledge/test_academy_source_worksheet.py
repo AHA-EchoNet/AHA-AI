@@ -55,6 +55,8 @@ class SourceWorksheetTests(unittest.TestCase):
         m,r=pair(recordings("train",1)[0],"fictional-speaker",1)
         sheet=speech_sheet([r],index_metadata([m]))
         self.assertEqual(sheet["rows"][0]["item"],r)
+        self.assertEqual(sheet["rows"][0]["metadata_orthography"],m["orthography"])
+        self.assertIsInstance(sheet["rows"][0]["orthography"],dict)
         self.assertFalse(sheet["consent_verified"])
         self.assertFalse(sheet["audio_reviewed"])
         self.assertEqual(sheet["rows"][0]["decision"],"pending")
