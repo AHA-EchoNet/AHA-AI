@@ -185,3 +185,30 @@ class CourseTests(unittest.TestCase):
             self.assertEqual(sorted(mixed),fixed)
             self.assertEqual(mixed[1000:],fixed[1000:])
             self.assertEqual(mixed,a.lesson_order(seed,True))
+
+
+class ConversationTests(unittest.TestCase):
+    def test_dialogue_split(self):
+        train = list(a.conversation("train"))
+        held = list(a.conversation("validation"))
+        self.assertEqual((len(train),len(held)),(1120,160))
+        self.assertEqual(len({q for _,q,_ in train+held}),1280)
+        self.assertEqual(Counter(s for s,q,v in held)["setning_fremtid"],32)
+        for _,q,_ in held:
+            self.assertTrue(any(n+" (" in q and item in q.lower()
+                                for n,item in zip(a.PEOPLE,a.ITEMS)))
+
+    def test_pronoun_pairs_and_context(self):
+        tok = a.tokenizer()
+        for split in ("train","validation"):
+            rows = list(a.conversation(split))
+            pairs = {q:v for _,q,v in rows}
+            for row in rows:
+                a.encode(tok,row)
+                tag,q,v = row
+                self.assertLess(len(tok.encode(" "+v)),56)
+                if "(han)" in q:
+                    self.assertIn("han",v.lower().split())
+                    self.assertEqual(pairs[q.replace("(han)","(hun)")].lower(),
+                                     v.lower().replace("han","hun"))
+                self.assertEqual("skal" in v,tag=="setning_fremtid")

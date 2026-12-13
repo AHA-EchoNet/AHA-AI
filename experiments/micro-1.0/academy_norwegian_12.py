@@ -241,3 +241,36 @@ def lesson_order(seed, mixed):
         random.Random(seed+9000).shuffle(early)
         order[:1000] = early
     return order
+
+
+def conversation(split):
+    """Synthetic speakers explicitly supply pronouns. Hold out name/item pairs."""
+    if split not in ("train", "validation"):
+        raise ValueError("Invalid split")
+    for i, name in enumerate(PEOPLE):
+        for j, item in enumerate(ITEMS):
+            if (i == j) != (split == "validation"):
+                continue
+            for pronoun in ("han", "hun"):
+                prefix = f"Bruker: {name} ({pronoun})"
+                for verb, now, past in (("hente","henter","hentet"),("kjøpe","kjøper","kjøpte")):
+                    for tag, time, form in (("fortid","i går",past),("nåtid","nå",now),
+                                            ("fremtid","i morgen","skal "+verb)):
+                        q = f"{prefix} – {verb} en {item}.\nAHA: Når?\nBruker: {time}.\nSvar:"
+                        yield "setning_"+tag, q, f"{pronoun.capitalize()} {form} en {item} {time}."
+                for link, condition, action in (
+                    ("fordi","er fin","velger"),
+                    ("derfor","er fin","velger"),
+                    ("men","er dyr","velger"),
+                    ("selv om","er dyr","velger")):
+                    subject = "Sykkelen" if item=="sykkel" else item.capitalize()+"en"
+                    a = f"{subject} {condition}"
+                    b = f"{name} {action} den"
+                    q = f"{prefix}. {a}. {b}.\nAHA: Bindeord?\nBruker: {link}.\nSvar:"
+                    if link == "derfor":
+                        answer = f"{a}. Derfor {action} {pronoun} den."
+                    elif link == "men":
+                        answer = f"{a}, men {pronoun} {action} den."
+                    else:
+                        answer = f"{pronoun.capitalize()} {action} den {link} {a.lower()}."
+                    yield "setning_dialog_"+link.replace(" ","_"), q, answer
