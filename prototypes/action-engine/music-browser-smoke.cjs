@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { chromium, webkit } = require('playwright');
 
 test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 120000 }, async () => {
@@ -43,7 +44,12 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
       await page.locator('#apply').click();
       await waitText('#status','Endringen er gjennomført');
     };
-    await page.goto('http://127.0.0.1:'+server.address().port+'/music-demo.html');
+    if(process.env.AHA_PREVIEW_FILE){
+      await context.setOffline(true);
+      await page.goto(pathToFileURL(path.resolve(process.env.AHA_PREVIEW_FILE)).href);
+    }else{
+      await page.goto('http://127.0.0.1:'+server.address().port+'/music-demo.html');
+    }
     await waitText('#tempo','124 BPM');
     await propose('Sett tempoet til 120 BPM');
     assert.equal(await page.locator('#tempo').textContent(),'124 BPM');
