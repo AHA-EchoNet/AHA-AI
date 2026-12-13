@@ -10,9 +10,9 @@
 </head>
 <body>
 <main>
-<header><h1>AHA Music AI · Studio 1.0 RC4</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
-<section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span><button id="save">Lagre prosjektfil</button><label for="open">Åpne prosjektfil</label><input type="file" id="open" accept=".json,application/json"></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button></div><h2>Arrangement</h2><div class="tracks" id="sections"></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas som standard. Trommefills kan endre en bestemt takt. Seksjoner er strukturmarkører.</p><h2>Miksebord</h2><div id="mixer" class="tracks"></div><h2>Piano roll</h2><div id="piano" class="tracks"></div></section>
-<section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv en miksjustering eller flere adskilt med semikolon</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Sett arrangementet til 4 takter · Lag basslinje i A moll · Lag akkordprogresjon i A moll · Lag trommefill på skarptrommen i takt 4 · Merk takt 2-3 som refreng</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
+<header><h1>AHA Music AI · Studio 1.0 RC5</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
+<section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span><button id="save">Lagre prosjektfil</button><label for="open">Åpne prosjektfil</label><input type="file" id="open" accept=".json,application/json"></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button></div><h2>Arrangement</h2><div class="tracks" id="sections"></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas som standard. Trommefills kan endre en bestemt takt. Seksjoner er strukturmarkører.</p><h2>Miksebord</h2><div id="mixer" class="tracks"></div><h2>Instrumentverksted</h2><div id="synths" class="tracks"></div><h2>Piano roll</h2><div id="piano" class="tracks"></div></section>
+<section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv en miksjustering eller flere adskilt med semikolon</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Lag basslinje i A moll · Bruk mørk lyd på bassen · Sett filter på bassen til 600 Hz · Sett release på bassen til 400 ms · Sett LFO-dybde på bassen til 100 Hz</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
 </main>
 <script type="module">
 import {createEngine} from './engine.mjs';
@@ -21,11 +21,13 @@ import {createMusicStudio} from './music-studio.mjs';
 import {createMusicStudioRC2} from './music-studio-rc2.mjs';
 import {createMusicStudioRC3} from './music-studio-rc3.mjs';
 import {createMusicStudioRC4} from './music-studio-rc4.mjs';
+import {createMusicStudioRC5} from './music-studio-rc5.mjs';
+import {createSynthVoice} from './music-synth-voice.mjs';
 import {createTrackBus} from './music-audio-mixer.mjs';
 import {createAssistantGateway} from './assistant-gateway.mjs';
 
 const $=id=>document.getElementById(id);
-const studio=createMusicStudioRC4(createMusicStudioRC3(createMusicStudioRC2(createMusicStudio()))),ctx={actor:'local-demo',project:'music-demo',world:'music'};
+const studio=createMusicStudioRC5(createMusicStudioRC4(createMusicStudioRC3(createMusicStudioRC2(createMusicStudio())))),ctx={actor:'local-demo',project:'music-demo',world:'music'};
 let revision=0,state=studio.createProject(),pending=null,receipt=null,api;
 let audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set(),buses=new Map(),master=null;
 const authorize=(actor,permission,c)=>actor===ctx.actor&&c.project===ctx.project&&c.world===ctx.world;
@@ -63,6 +65,19 @@ function render(){
   const vals=[['Volum',track.gainDb,after?.gainDb??track.gainDb,' dB'],['Pan',track.pan,after?.pan??track.pan,' %'],['Bass-EQ',oldFx.lowDb,newFx.lowDb,' dB'],['Mid-EQ',oldFx.midDb,newFx.midDb,' dB'],['Diskant-EQ',oldFx.highDb,newFx.highDb,' dB'],['Terskel',oldFx.thresholdDb,newFx.thresholdDb,' dB'],['Ratio',oldFx.ratio,newFx.ratio,':1'],['Romklang',oldFx.reverb,newFx.reverb,' %'],['Delay',oldFx.delay,newFx.delay,' %'],['Delay-tid',oldFx.delayMs,newFx.delayMs,' ms']];
   for(const [name,old,value,unit] of vals){const row=document.createElement('div');row.className='parameter'+(old!==value?' changed':'');const l=document.createElement('span'),v=document.createElement('span');l.textContent=name;v.textContent=(old!==value?old+' → ':'')+value+unit;row.append(l,v);box.append(row);}
   strip.append(box);
+ }
+ const synths=$('synths');synths.replaceChildren();
+ const synthStrip=document.createElement('div');synthStrip.className='mixer-grid';synths.append(synthStrip);
+ const instruments=state.tracks.filter(t=>['bass','pad','lead','keys'].includes(t.instrument));
+ if(!instruments.length){const hint=document.createElement('p');hint.textContent='Lag en basslinje eller legg til et melodisk instrument for å åpne instrumentverkstedet.';synths.append(hint);}
+ for(const track of instruments){
+  const box=document.createElement('div');box.className='channel';const title=document.createElement('strong');title.textContent=studio.catalog().instruments.find(i=>i.id===track.instrument)?.name||track.id;box.append(title);
+  const before=studio.synth(track),proposed=pending?.after?.tracks.find(t=>t.id===track.id),after=proposed?studio.synth(proposed):before;
+  const values=[['Bølgeform','wave',''],['Filter','cutoff',' Hz'],['Resonans','resonance',''],['Attack','attack',' ms'],['Decay','decay',' ms'],['Sustain','sustain',' %'],['Release','release',' ms'],['LFO','lfoRate',' Hz'],['LFO-dybde','lfoDepth',' Hz']];
+  for(const [name,key,unit] of values){const row=document.createElement('div');row.className='parameter'+(before[key]!==after[key]?' changed':'');const l=document.createElement('span'),v=document.createElement('span');l.textContent=name;v.textContent=(before[key]!==after[key]?before[key]+' → ':'')+after[key]+unit;row.append(l,v);box.append(row);}
+  const alias=({bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet'})[track.instrument];
+  for(const preset of ['mørk','myk','skarp','pulserende']){const button=document.createElement('button');button.type='button';button.textContent=preset;button.addEventListener('click',()=>{$('command').value='Bruk '+preset+' lyd på '+alias;$('form').requestSubmit();});box.append(button);}
+  synthStrip.append(box);
  }
  const piano=$('piano');piano.replaceChildren();
  const length=(state.bars??1)*16;
@@ -124,16 +139,10 @@ function stepDuration(index){return 60/state.bpm/4*(1+(index%2===0?1:-1)*state.s
 function playNote(track,n,time){
  if(track.muted||track.gainDb<=-60)return;
  const bus=buses.get(track.id);if(!bus)return;
- const osc=audio.createOscillator(),gain=audio.createGain();
- osc.type=({bass:'triangle',pad:'sine',lead:'sawtooth',keys:'triangle'})[track.instrument]||'sine';
- osc.frequency.value=440*Math.pow(2,(n.pitch-69)/12);
  const duration=Array.from({length:n.length},(_,i)=>stepDuration(n.step+i)).reduce((a,b)=>a+b,0);
  const volume=Math.pow(10,track.gainDb/20)*n.velocity*.12;
- const attack=Math.min(duration/3,track.instrument==='pad'?.08:.012);
- gain.gain.setValueAtTime(0,time);gain.gain.linearRampToValueAtTime(volume,time+attack);
- gain.gain.setValueAtTime(volume,time+Math.max(attack,duration-.04));gain.gain.linearRampToValueAtTime(0,time+duration);
- osc.connect(gain);gain.connect(bus.input);
- register(osc,[osc,gain]);osc.start(time);osc.stop(time+duration+.01);
+ const voice=createSynthVoice(audio,studio.synth(track),n,{time,duration,volume,destination:bus.input});
+ register(voice.source,voice.nodes);if(voice.lfo)register(voice.lfo);voice.start();
 }
 function highlight(index,time){const id=setTimeout(()=>{highlightTimers.delete(id);if(!playing)return;document.querySelectorAll('.steps span').forEach(el=>el.classList.toggle('now',Number(el.dataset.step)===index));},Math.max(0,(time-audio.currentTime)*1000));highlightTimers.add(id);}
 function tick(){
