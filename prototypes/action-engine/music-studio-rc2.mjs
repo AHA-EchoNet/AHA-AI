@@ -1,7 +1,8 @@
 // RC2 extension; wraps the original studio contract.
 export function createMusicStudioRC2(base,{maxBars=8}={}){
- if(![8,16].includes(maxBars))throw Error('invalid arrangement limit');
+ if(![8,16,64].includes(maxBars))throw Error('invalid arrangement limit');
  const clone=x=>JSON.parse(JSON.stringify(x));
+ const maxNotes=maxBars===64?1024:256;
  const pitched=['bass','pad','lead','keys'];
  const names={bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet'};
  const pitchNames={c:0,'c#':1,d:2,'d#':3,e:4,f:5,'f#':6,g:7,'g#':8,a:9,'a#':10,b:11};
@@ -12,7 +13,7 @@ export function createMusicStudioRC2(base,{maxBars=8}={}){
   const bars=barsOf(s);
   if(!Number.isInteger(bars)||bars<1||bars>maxBars||!Array.isArray(s.tracks))throw Error('invalid arrangement');
   base.actions['music:studio'](s,{type:'tempo',bpm:s.bpm});
-  for(const t of s.tracks){const ns=t.notes??[];if(!Array.isArray(ns)||ns.length>256||ns.some(n=>!validNote(n,bars))||(!pitched.includes(t.instrument)&&ns.length))throw Error('invalid notes');}
+  for(const t of s.tracks){const ns=t.notes??[];if(!Array.isArray(ns)||ns.length>maxNotes||ns.some(n=>!validNote(n,bars))||(!pitched.includes(t.instrument)&&ns.length))throw Error('invalid notes');}
  }
  function createProject(genre='house'){return {...base.createProject(genre),bars:1};}
  function action(state,args){
@@ -27,7 +28,7 @@ export function createMusicStudioRC2(base,{maxBars=8}={}){
   }else if(args?.type==='notes'){
    const t=next.tracks.find(t=>t.id===args.trackId);
    if(!t||!pitched.includes(t.instrument))throw Error('invalid melodic track');
-   if(!Array.isArray(args.notes)||args.notes.length>256||args.notes.some(n=>!validNote(n,barsOf(next))))throw Error('invalid notes');
+   if(!Array.isArray(args.notes)||args.notes.length>maxNotes||args.notes.some(n=>!validNote(n,barsOf(next))))throw Error('invalid notes');
    const keys=args.notes.map(n=>n.pitch+':'+n.step);if(new Set(keys).size!==keys.length)throw Error('duplicate notes');
    t.notes=args.notes.map(n=>({pitch:n.pitch,step:n.step,length:n.length,velocity:n.velocity})).sort((a,b)=>a.step-b.step||a.pitch-b.pitch);explanation=`${t.instrument}: erstatter melodien med ${t.notes.length} noter.`;
   }else return base.actions['music:studio'](state,args);
