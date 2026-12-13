@@ -1,5 +1,5 @@
 // RC11: gain attenuation and absolute stereo pan automation.
-export function createMusicStudioRC11(base){
+export function createMusicStudioRC11(base,{maxBars=16}={}){
  const clone=x=>JSON.parse(JSON.stringify(x));
  const fields={gain:[-60,0],pan:[-100,100]};
  const aliases={basstrommen:'kick',skarptrommen:'snare','hi-haten':'hat',perkusjonen:'perc',bassen:'bass',paden:'pad','lead-synthen':'lead',pianoet:'keys'};
@@ -9,7 +9,7 @@ export function createMusicStudioRC11(base){
    if(t.automation===undefined)continue;
    if(!t.automation||typeof t.automation!=='object'||Array.isArray(t.automation))throw Error('invalid automation');
    for(const [field,points] of Object.entries(t.automation)){
-    if(!Object.hasOwn(fields,field)||!Array.isArray(points)||points.length>16)throw Error('invalid automation lane');
+    if(!Object.hasOwn(fields,field)||!Array.isArray(points)||points.length>maxBars)throw Error('invalid automation lane');
     let last=0;for(const p of points){if(!p||!Number.isInteger(p.bar)||p.bar<=last||p.bar>(s.bars??1)||!Number.isFinite(p.value)||p.value<fields[field][0]||p.value>fields[field][1])throw Error('invalid automation point');last=p.bar;}
    }
   }
