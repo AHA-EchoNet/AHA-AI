@@ -132,3 +132,25 @@ class ReviewQueue:
                 stop.set()
                 self._wake.set()
                 worker.result()
+
+    def timeline(self, *, through=None):
+        """Rebuild a consistent preview in submission order, stopping at the first gap."""
+        from academy_review_timeline import summarize
+
+        if through is not None and (type(through) is not int or through < 0):
+            raise ValueError("Expected a nonnegative sequence number")
+        with closing(sqlite3.connect(self._path)) as db:
+            db.execute("BEGIN")
+            self._check_context(db)
+            latest = db.execute("SELECT coalesce(max(seq),0) FROM events").fetchone()[0]
+            if through is not None and through > latest:
+                raise ValueError("Unknown sequence number")
+            end = latest if through is None else through
+            rows = db.execute("SELECT seq,id,state,source FROM events WHERE seq<=? ORDER BY seq",
+                              (end,))
+            snapshot = []
+            for row in rows:
+                snapshot.append(row)
+                if row[2] == "pending":
+                    break
+        return summarize(self._ledger, self._journals, self._context, snapshot, end)
