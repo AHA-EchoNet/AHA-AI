@@ -287,6 +287,12 @@ def respond(question, context, topic, draft, predict, budget, search):
     parsed = [_parse(t) for t in turns]
     if len({p[3::2] for p in parsed}) > 1:
         raise DialogueError("Mixed observations")
+    if question.strip().casefold().startswith("vurder tekst:") and not topic:
+        from academy_paragraph_133 import assess_text
+        assessment,message = assess_text(question.split(":",1)[1].strip())
+        result = _reply(message, turns)
+        result.update(paragraph=assessment,dialogue=context)
+        return result
     q = _followup(question)
     if q == "start personøvelse" and not topic:
         return _start_exercise()

@@ -331,3 +331,71 @@ class DialogueTests(unittest.TestCase):
         for text in ("Støtte. Ekstra tekst","",None,"motstand"):
             self.assertNotEqual(check(text),"matched")
         self.assertEqual(_model_check(True,False,"støtte",lambda p:1/0,lambda p:True),"unavailable")
+
+    def test_original_free_examples(self):
+        from academy_teacher_13 import free_probes
+        for _,prompt,label in free_probes():
+            text = prompt.removesuffix(" Vurder:")
+            result = self.ask("Vurder tekst: "+text)
+            self.assertEqual(result["paragraph"]["status"],label,text)
+            self.assertFalse(result["truth_verified"] or result["canonical_write"])
+            self.assertFalse(result["evidence"])
+            for part in result["paragraph"]["parts"]:
+                self.assertEqual(text[part["start"]:part["end"]],part["quote"])
+
+    def test_paragraph_contrasts(self):
+        examples = {
+            "Vakten sier at døra er låst.":"uavklart",
+            "Nora tror at den er åpen, men Liv sier at den er stengt.":"motstand",
+            "Jon sier nei, men Ada sier ja.":"konflikt",
+            "Jon sier ja. Jon sier nei.":"konflikt",
+            "Vakten avviser alle ved inngangen.":"motstand",
+            "Nora fikk ikke gå inn.":"uavklart",
+            "Eieren sier at den ikke er stengt.":"støtte",
+            "Liv sier at den ikke er åpen.":"motstand",
+            "Per sier at den var åpen i går.":"uavklart",
+            "Ingen vet om den er stengt.":"uavklart",
+            "Nora tror ikke at den er stengt.":"uavklart",
+            "Lea sier at den er åpen. Det er uklart hva vakten sa.":"uavklart",
+            "Vakten sier at kafeen er stengt.":"uavklart",
+            "Vakten sier at hallen er åpen. Kafeen er stengt.":"støtte",
+            "Ada skriver at publikum ikke får komme inn.":"motstand",
+            "Emil sier at publikum får komme inn.":"støtte",
+        }
+        for body,expected in examples.items():
+            r=self.ask("Vurder tekst: Er hallen åpen? "+body)
+            self.assertEqual(r["paragraph"]["status"],expected,body)
+
+    def test_paragraph_preserves_observations(self):
+        self.ask(A)
+        saved=self.state
+        r=self.ask("Vurder tekst: Er kafeen stengt? Liv sier at den er åpen.",draft=True)
+        self.assertEqual(self.state,saved)
+        self.assertEqual(r["paragraph"]["parts"][0]["speaker"],"Liv")
+        self.assertEqual(r["paragraph"]["status"],"motstand")
+        self.assertFalse(self.prompts)
+        self.assertEqual(self.ask(B)["review"]["status"],"conflicting_observations")
+
+    def test_paragraph_limit(self):
+        for text in ("", "Er hallen åpen? "+"Liv sier ja. "*13, "Er hallen åpen?","Når åpner hallen?"):
+            r=self.ask("Vurder tekst: "+text)
+            self.assertEqual(r["paragraph"]["status"],"uavklart")
+
+    def test_paragraph_matrix(self):
+        from academy_paragraph_133 import assess_text
+        from itertools import product
+        for place in ("hallen","butikken","parken","klubben","kinoen","kafeen"):
+            for wanted,actual,source in product(("åpen","stengt"),("åpen","stengt"),("Nora","Emil")):
+                for verb in ("sier","skriver","bekrefter","tror","gjetter","antar","mener"):
+                    text=f"Er {place} {wanted}? {source} {verb} at {place} er {actual}."
+                    assessment,_=assess_text(text)
+                    expected="støtte" if wanted==actual else "motstand"
+                    if verb in ("tror","gjetter","antar","mener"):
+                        expected="uavklart"
+                    self.assertEqual(assessment["status"],expected,text)
+                    self.assertEqual(assessment["parts"][0]["speaker"],source)
+
+    def test_paragraph_ambiguous_reference(self):
+        r=self.ask("Vurder tekst: Er hallen åpen? Kafeen er stengt. Liv sier at den er åpen.")
+        self.assertEqual(r["paragraph"]["status"],"uavklart")
+        self.assertIn("flere steder",r["message"])

@@ -184,6 +184,13 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       console.log("Academy13 model check",compared.comparison.model);
       await $("#draft").uncheck();
       await ask("Avslutt øvelse");
+      await ask("Vurder tekst: Er hallen åpen? Nora tror at den er åpen, men Liv sier at den er stengt.");
+      const reading=$(".turn").last();
+      assert.match(await reading.innerText(),/taler mot/);
+      await reading.locator("summary").last().tap();
+      assert.match(await reading.innerText(),/Nora · usikker opplysning/);
+      assert.match(await reading.innerText(),/Liv · tyder på stengt/);
+      assert.equal(await reading.locator("blockquote").count(),2);
       await workspace("memory");
       await click("#memory-open");
       await waitText("#memory-result","hukommelsesøkt startet");

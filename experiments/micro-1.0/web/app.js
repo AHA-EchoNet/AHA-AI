@@ -73,6 +73,16 @@ function render(result,target){
     panel.append(node("p","Opplysningene er ikke verifisert. Skriv «Ny påstand» for å bytte tema."));
     target.append(panel);
   }
+  if(result.paragraph?.parts?.length){
+    const panel=node("details",undefined,"answer-audit");
+    panel.append(node("summary","Utsagn i teksten · "+result.paragraph.parts.length));
+    for(const part of result.paragraph.parts){
+      panel.append(node("p",(part.speaker||"Uten navngitt kilde")+" · "+part.label),
+        node("blockquote",part.quote));
+    }
+    panel.append(node("p","Regelbasert tekstøvelse. Ingen åpningstider er slått opp."));
+    target.append(panel);
+  }
   if(result.comparison && result.exercise_source){
     const c=result.comparison;
     const panel=node("details",undefined,"answer-audit");
