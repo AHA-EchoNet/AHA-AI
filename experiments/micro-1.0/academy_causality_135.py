@@ -62,32 +62,71 @@ def assess_why(text, match):
         parts.append(dict(start=start, end=start+len(quote), quote=quote,
                           speaker=speaker, kind=kind, event=event, label=LABELS[kind]))
 
-    def events(*kinds):
-        return {p["event"] for p in parts if p["kind"] in kinds}
+    return compare(result)
 
-    causes = events("påstand", "dokumenthenvisning")
-    denied = events("avvist")
-    if causes & denied:
+
+QUESTIONS = {
+    "strømbruddet": "Ble strømbruddet oppgitt som grunn i driftsloggen da stedet stengte?",
+    "brannalarmen": "Ble stedet stengt som følge av en evakueringsbeskjed da alarmen gikk?",
+    "oppussingen": "Viser arbeidsplanen at stedet skulle holde stengt for oppussing akkurat da?",
+    "vannlekkasjen": "Knytter skaderapporten vannlekkasjen til beslutningen om å stenge?",
+}
+ASSERTED = {"påstand", "dokumenthenvisning"}
+
+
+def compare(result):
+    parts = result["parts"]
+    rows = result["explanations"] = []
+    for event in sorted(EVENTS):
+        indices = [i for i, p in enumerate(parts)
+                   if p["event"] == event and p["kind"] not in {"annen", "ukjent"}]
+        kinds = {parts[i]["kind"] for i in indices}
+        if not kinds or kinds == {"rekkefølge"}:
+            continue
+        if kinds & ASSERTED and "avvist" in kinds:
+            status = "konflikt"
+        elif "avvist" in kinds and "hypotese" in kinds:
+            status = "omstridt hypotese"
+        else:
+            status = next(k for k in ("dokumenthenvisning", "påstand", "hypotese", "avvist")
+                          if k in kinds)
+        rows.append(dict(event=event, status=status, part_indices=indices,
+                         question=QUESTIONS[event]))
+
+    statuses = {row["status"] for row in rows}
+    unknown = any(p["kind"] == "ukjent" for p in parts)
+    if "konflikt" in statuses:
         result["status"] = "konflikt"
-        return result, "Teksten både oppgir og avviser samme årsak. Kontroller kildene."
-    if any(p["kind"] == "ukjent" for p in parts):
-        return result, "Jeg kan ikke tolke alle utsagnene. Skriv én forklaring per setning."
-    if causes:
-        result["status"] = "dokumenthenvisning" if events("dokumenthenvisning") else "påstand"
-        messages = []
-        for event in sorted(causes):
-            if event in events("dokumenthenvisning"):
-                messages.append(f"Teksten viser til et dokument som oppgir {event} som årsak.")
-            else:
-                messages.append(f"Teksten oppgir {event} som årsak.")
+    elif not unknown:
+        if len([r for r in rows if r["status"] != "avvist"]) > 1:
+            result["status"] = "flere forklaringer"
+        elif statuses & ASSERTED:
+            result["status"] = next(iter(statuses & ASSERTED))
+        elif "hypotese" in statuses:
+            result["status"] = "hypotese"
+        elif not rows and any(p["kind"] == "rekkefølge" for p in parts):
+            result["status"] = "rekkefølge"
+
+    messages = []
+    if unknown:
+        messages.append("Jeg kan ikke tolke alle utsagnene. Vurderingen gjelder bare dem jeg forstår.")
+    if result["status"] == "flere forklaringer":
+        messages.append("Flere forklaringer er mulige. De kan ha virket sammen.")
+    descriptions = {
+        "konflikt": "oppgis og avvises som årsak",
+        "omstridt hypotese": "foreslås som en mulig årsak, men avvises også",
+        "dokumenthenvisning": "oppgis som årsak i et dokument ifølge teksten",
+        "påstand": "oppgis som årsak i teksten",
+        "hypotese": "foreslås som en mulig årsak",
+        "avvist": "avvises som årsak i teksten",
+    }
+    for row in rows:
+        messages.append(f"{row['event'].capitalize()} {descriptions[row['status']]}.")
+    if any(p["kind"] == "rekkefølge" for p in parts):
+        messages.append("Tidsrekkefølgen alene viser ikke hvorfor stedet stengte.")
+    if rows:
         messages.append("Jeg har ikke kontrollert kildene eller årsakssammenhengen.")
-        return result, " ".join(messages)
-    if denied:
-        return result, "Teksten avviser en forklaring uten å fastslå årsaken."
-    if events("hypotese"):
-        result["status"] = "hypotese"
-        return result, "Teksten foreslår en mulig forklaring. Årsaken er fortsatt usikker."
-    if events("rekkefølge"):
-        result["status"] = "rekkefølge"
-        return result, "Teksten sier hva som skjedde først. Tidsrekkefølgen alene viser ikke hvorfor stedet stengte."
-    return result, f"Teksten gir ingen tydelig forklaring på hvorfor {venue} stengte."
+        messages.extend(row["question"] for row in rows)
+    if not messages:
+        messages.append(f"Teksten gir ingen tydelig forklaring på hvorfor {result['venue']} stengte.")
+    return result, " ".join(messages)

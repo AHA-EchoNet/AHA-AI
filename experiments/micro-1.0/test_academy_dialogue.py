@@ -503,3 +503,54 @@ class DialogueTests(unittest.TestCase):
             ("Hallen stengte etter strømbruddet. "*13,"uavklart")):
             r=self.ask("Vurder tekst: Hvorfor stengte hallen? "+body)
             self.assertEqual(r["paragraph"]["status"],status,body)
+
+    def test_competing_explanations_matrix(self):
+        from itertools import permutations
+        from academy_causality_135 import EVENTS
+        from academy_teacher_13 import VENUES
+        from academy_paragraph_133 import assess_text
+        for place in VENUES:
+            for a,b in permutations(EVENTS,2):
+                report=f"Rapporten oppgir at {place} stengte på grunn av {a}."
+                guess=f"Liv tror at {place} stengte på grunn av {b}."
+                for body in (report+" "+guess,guess+" "+report):
+                    text=f"Hvorfor stengte {place}? "+body
+                    r,msg=assess_text(text)
+                    self.assertEqual(r["status"],"flere forklaringer",text)
+                    rows={x["event"]:x for x in r["explanations"]}
+                    self.assertEqual(set(rows),{a,b})
+                    self.assertEqual(rows[a]["status"],"dokumenthenvisning")
+                    self.assertEqual(rows[b]["status"],"hypotese")
+                    self.assertNotEqual(rows[a]["question"],rows[b]["question"])
+                    for event,row in rows.items():
+                        self.assertIn(row["question"],msg)
+                        self.assertIn(event,msg.casefold())
+                        self.assertEqual([r["parts"][i]["event"] for i in row["part_indices"]],[event])
+                    self.assertFalse(r["verified"])
+
+    def test_comparison_scope(self):
+        base="Liv tror at hallen stengte fordi strømmen gikk. "
+        for extra,status,count in (
+            (base,"hypotese",1),
+            ("Kafeen stengte fordi brannalarmen gikk.","hypotese",1),
+            ("Hallen stengte etter brannalarmen.","hypotese",1),
+            ("Stengingen av hallen skyldtes ikke strømbruddet.","uavklart",1),
+            ("Stengingen av hallen skyldtes ikke brannalarmen.","hypotese",2),
+            ("Hallen stengte fordi brannalarmen gikk. Noe er uklart.","uavklart",2),
+            ("Hallen stengte fordi brannalarmen gikk. Stengingen av hallen skyldtes ikke brannalarmen.","konflikt",2)):
+            r=self.ask("Vurder tekst: Hvorfor stengte hallen? "+base+extra)
+            self.assertEqual(r["paragraph"]["status"],status,extra)
+            self.assertEqual(len(r["paragraph"]["explanations"]),count)
+            self.assertFalse(r["truth_verified"])
+            self.assertFalse(r["canonical_write"])
+            self.assertIn("strømbruddet",r["message"].casefold())
+
+    def test_duplicate_and_conflict_sources(self):
+        report="Hallen stengte på grunn av oppussingen. "
+        body=report*2+"Stengingen av hallen skyldtes ikke oppussingen. Stengingen av hallen kan skyldes vannlekkasjen."
+        r=self.ask("Vurder tekst: Hvorfor stengte hallen? "+body)
+        a,b=r["paragraph"]["explanations"]
+        self.assertEqual(a["part_indices"],[0,1,2])
+        self.assertEqual(a["status"],"konflikt")
+        self.assertEqual(b["status"],"hypotese")
+        self.assertIn("vannlekkasjen",r["message"].casefold())
