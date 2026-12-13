@@ -154,3 +154,8 @@ class ReviewQueue:
                 if row[2] == "pending":
                     break
         return summarize(self._ledger, self._journals, self._context, snapshot, end)
+
+    def explain(self, annotations=(), *, through=None):
+        """Compare declared observation contexts against a fresh timeline snapshot."""
+        from academy_review_explanations import explain
+        return explain(self._ledger, self.timeline(through=through), annotations)
