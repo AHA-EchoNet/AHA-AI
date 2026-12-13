@@ -11,7 +11,7 @@ export function createMusicStudioRC4(base,{maxBars=8}={}){
   const bars=state.bars??1;
   if(state.sections!==undefined&&(!Array.isArray(state.sections)||state.sections.length!==bars||state.sections.some(x=>!sections.includes(x))))throw Error('invalid sections');
   for(const t of state.tracks){
-   if(t.variations!==undefined&&(!['kick','snare','hat'].includes(t.instrument)||!t.variations||typeof t.variations!=='object'||Array.isArray(t.variations)||Object.entries(t.variations).some(([k,v])=>!/^[1-9][0-9]?$/.test(k)||Number(k)>maxBars||Number(k)>bars||!Array.isArray(v)||v.length!==16||v.some(n=>n!==0&&n!==1))))throw Error('invalid variations');
+   if(t.variations!==undefined&&(!['kick','snare','hat','perc'].includes(t.instrument)||!t.variations||typeof t.variations!=='object'||Array.isArray(t.variations)||Object.entries(t.variations).some(([k,v])=>!/^[1-9][0-9]?$/.test(k)||Number(k)>maxBars||Number(k)>bars||!Array.isArray(v)||v.length!==16||v.some(n=>n!==0&&n!==1))))throw Error('invalid variations');
   }
  }
  function createProject(genre='house'){return {...base.createProject(genre),sections:['intro']};}
@@ -35,7 +35,7 @@ export function createMusicStudioRC4(base,{maxBars=8}={}){
    explanation=(args.kind==='chords'?'Akkordprogresjon':'Basslinje')+` i ${args.root.toUpperCase()} ${args.scale==='major'?'dur':'moll'}: ${notes.length} noter over ${bars} takter. Erstatter notene på ${instrument}-sporet.`;
   }else if(args?.type==='fill'){
    const t=next.tracks.find(t=>t.id===args.trackId);
-   if(!t||!['kick','snare','hat'].includes(t.instrument)||!Number.isInteger(args.bar)||args.bar<1||args.bar>(next.bars??1))throw Error('invalid fill');
+   if(!t||!['kick','snare','hat','perc'].includes(t.instrument)||!Number.isInteger(args.bar)||args.bar<1||args.bar>(next.bars??1))throw Error('invalid fill');
    const steps=[...stepsFor(t,args.bar)];
    for(const i of (t.instrument==='kick'?[12,14]:[12,13,14,15]))steps[i]=1;
    if(JSON.stringify(steps)!==JSON.stringify(stepsFor(t,args.bar)))t.variations={...t.variations,[args.bar]:steps};
@@ -59,8 +59,8 @@ export function createMusicStudioRC4(base,{maxBars=8}={}){
   const s=text.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]$/,'');
   let m,args;
   if((m=s.match(/^lag (basslinje|akkordprogresjon) i ([a-g]#?) (dur|moll)$/)))args={type:'generate',kind:m[1]==='basslinje'?'bassline':'chords',root:m[2],scale:m[3]==='dur'?'major':'minor'};
-  else if((m=s.match(/^lag trommefill på (basstrommen|skarptrommen|hi-haten) i takt (\d+)$/))){
-   const instrument=({basstrommen:'kick',skarptrommen:'snare','hi-haten':'hat'})[m[1]];
+  else if((m=s.match(/^lag trommefill på (basstrommen|skarptrommen|hi-haten|perkusjonen) i takt (\d+)$/))){
+   const instrument=({basstrommen:'kick',skarptrommen:'snare','hi-haten':'hat',perkusjonen:'perc'})[m[1]];
    const tracks=snapshot.state.tracks.filter(t=>t.instrument===instrument);if(tracks.length!==1)return clarify();
    args={type:'fill',trackId:tracks[0].id,bar:Number(m[2])};
   }else if((m=s.match(/^merk takt (\d+)(?:-(\d+))? som (intro|vers|refreng|breakdown|outro)$/)))args={type:'section',from:Number(m[1]),to:Number(m[2]??m[1]),section:m[3]};
