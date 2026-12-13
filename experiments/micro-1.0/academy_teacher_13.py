@@ -148,3 +148,36 @@ def free_probes():
         ("Er hallen stengt? Per gjetter at den er åpen. Liv er usikker.", "uavklart"),
     ]:
         yield "Vurder", text+" Vurder:", label
+
+
+def readings():
+    """Synthetic clause supervision. Reserve FORMS[4] and all free probes."""
+    for n in VENUES:
+        for forms in FORMS[:4]:
+            for clause,label in zip(forms,("åpen","stengt","usikkert","usikkert")):
+                yield "Tolk",clause.format(n=n).capitalize()+". Tolk:",label
+
+
+def parse_paragraph(prompt):
+    import re
+    pattern = (r"Påstand: (\w+) er (åpen|stengt) klokka tolv\. "
+               r"Ada skriver om tidspunktet: «([^«»]+)\.» Emil skriver: «([^«»]+)\.» Vurder:")
+    match = re.fullmatch(pattern,prompt)
+    if not match:
+        return None
+    venue,claim,a,b = match.groups()
+    if venue not in VENUES or any(re.findall(r"\b(?:"+"|".join(VENUES)+r")\b",clause.lower()) != [venue]
+                                  for clause in (a,b)):
+        return None
+    return claim,a,b
+
+
+def combine(claim,values):
+    if claim not in ("åpen","stengt") or len(values)!=2:
+        raise ValueError("Expected one claim and two readings")
+    if any(v not in ("åpen","stengt","usikkert") for v in values):
+        return None
+    signals = [(origin, "tror ja" if value=="usikkert" else "ja" if value==claim else "nei")
+               for origin,value in zip("AB",values)]
+    label,reason,_=teach(signals)
+    return label,reason,ADVICE[label]

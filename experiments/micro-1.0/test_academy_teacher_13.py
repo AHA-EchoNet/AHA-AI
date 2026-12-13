@@ -81,3 +81,26 @@ class ParagraphTests(unittest.TestCase):
                 self.assertLess(len(tok.encode(" "+v)),24)
         for _,q,v in free_probes():
             self.assertLessEqual(len(tok.encode(q))+25,160)
+
+
+class HybridTests(unittest.TestCase):
+    def test_interpretations(self):
+        from academy_teacher_13 import combine
+        self.assertEqual(combine("åpen",["stengt","usikkert"])[0],"motstand")
+        self.assertEqual(combine("stengt",["stengt","usikkert"])[0],"støtte")
+        self.assertEqual(combine("stengt",["åpen","stengt"])[0],"konflikt")
+        self.assertEqual(combine("åpen",["usikkert"]*2)[0],"uavklart")
+        self.assertIsNone(combine("åpen",["stengt","ukjent"]))
+
+    def test_unseen_clauses(self):
+        from academy_teacher_13 import paragraphs,parse_paragraph,readings,free_probes
+        known={q for _,q,v in readings()}
+        self.assertEqual(len(known),96)
+        for split in ("mix","new"):
+            for task,q,v in paragraphs(split):
+                if task=="Vurder":
+                    _,a,b=parse_paragraph(q)
+                    self.assertEqual(all(c+". Tolk:" in known for c in (a,b)),split=="mix")
+        self.assertTrue(all(parse_paragraph(q) is None for _,q,v in free_probes()))
+        q=next(paragraphs("mix"))[1]
+        self.assertIsNone(parse_paragraph(q.replace("Butikken","Kinoen",1)))

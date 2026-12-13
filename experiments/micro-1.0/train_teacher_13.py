@@ -179,10 +179,70 @@ def run_paragraphs(seed,directory):
     print("PARAGRAPH13 "+json.dumps(report,ensure_ascii=False),flush=True)
 
 
+def run_hybrid(seed,directory):
+    from academy_teacher_13 import paragraphs,parse_paragraph,readings,combine,paragraph_tokenizer,free_probes
+    torch.set_num_threads(2)
+    torch.manual_seed(seed)
+    rng=random.Random(seed)
+    train=list(readings())
+    tok=paragraph_tokenizer(train)
+    data=[encode(tok,row,96) for row in train]
+    model=Micro(tok.vocab_size,block=96,width=64,heads=4,layers=2)
+    optimizer=torch.optim.AdamW(model.parameters(),lr=0.001)
+    for step in range(600):
+        rows=rng.choices(data,k=16)
+        size=max(len(x) for x,y in rows)
+        x,y=batch([(a+[PAD]*(size-len(a)),b+[PAD]*(size-len(b))) for a,b in rows])
+        optimizer.zero_grad(set_to_none=True)
+        loss=total_loss(model,x,y)/(y!=PAD).sum()
+        if not torch.isfinite(loss):
+            raise ValueError("Nonfinite loss")
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
+        optimizer.step()
+    model,tok=export(model,tok,directory,seed,train)
+    cache={}
+    def predict(q):
+        parsed=parse_paragraph(q)
+        if not parsed:
+            return None
+        claim,a,b=parsed
+        for clause in (a,b):
+            if clause not in cache:
+                output=generate(model,tok,clause+". Tolk:",count=12,temperature=0)
+                cache[clause]=(output["continuation"].strip() if output["valid_utf8"]
+                               and output["stop"]=="eos" else None)
+        return combine(claim,[cache[a],cache[b]])
+    report={"seed":seed,"free_abstentions":sum(predict(q) is None for _,q,v in free_probes())}
+    for split in ("mix","new"):
+        scores=defaultdict(lambda:[0,0])
+        outcomes=[]
+        for task,q,v in paragraphs(split):
+            if task!="Vurder":
+                continue
+            output=predict(q)
+            ok=output is not None and output[0]==v
+            outcomes.append((v,ok))
+            for key in ("all",v):
+                scores[key][0]+=int(ok)
+                scores[key][1]+=1
+            scores["abstain"][0]+=int(output is None)
+            scores["abstain"][1]+=1
+        for (a,x),(b,y) in zip(outcomes[::2],outcomes[1::2]):
+            key="reversal" if a!=b else "stable"
+            scores[key][0]+=int(x and y)
+            scores[key][1]+=1
+        report[split]=scores
+    print("HYBRID13 "+json.dumps(report,ensure_ascii=False),flush=True)
+    report["readings"]=cache
+    (directory/"evaluation.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--seed",type=int,choices=(42,73),required=True)
     parser.add_argument("--out",type=Path,required=True)
     parser.add_argument("--paragraphs",action="store_true")
+    parser.add_argument("--hybrid",action="store_true")
     args=parser.parse_args()
-    (run_paragraphs if args.paragraphs else run)(args.seed,args.out)
+    (run_hybrid if args.hybrid else run_paragraphs if args.paragraphs else run)(args.seed,args.out)
