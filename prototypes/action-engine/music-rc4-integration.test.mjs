@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEngine as m0} from './engine.mjs';
+import {interpretNorwegian as m1} from './language.mjs';
+import {createMusicStudio as m2} from './music-studio.mjs';
+import {createMusicStudioRC2 as m3} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3 as m4} from './music-studio-rc3.mjs';
+import {createMusicStudioRC4 as m5} from './music-studio-rc4.mjs';
+import {createAssistantGateway as m6} from './assistant-gateway.mjs';
+function checks(m,clone){
+ const studio=m["music-studio-rc4"](m["music-studio-rc3"](m["music-studio-rc2"](m["music-studio"]()))),ctx={actor:'alice',world:'music',project:'demo'};
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x!==null&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const eq=(a,b)=>{if(JSON.stringify(canonical(a))!==JSON.stringify(canonical(b)))throw Error('different values')};
+ let state=studio.createProject(),rev=0;
+ const authorize=(actor,p,c)=>actor===ctx.actor&&c.world===ctx.world&&c.project===ctx.project;
+ const read=c=>({...c,revision:rev,state:clone(state)});
+ const engine=m.engine({read,authorize,actions:studio.actions,write:(c,r,s)=>{if(r!==rev)return false;state=clone(s);rev++;return true;}});
+ const api=m["assistant-gateway"]({authorize,read,engine,language:m.language,music:studio});
+ const propose=text=>api.propose({...ctx,text}),apply=p=>api.apply({...ctx,id:p.id,confirmed:true});
+ test('extend arrangement',()=>{apply(propose('Sett arrangementet til 4 takter'));eq(state.bars,4)});
+ test('generate bass preview and undo',()=>{const old=clone(state),p=propose('Lag basslinje i A moll');eq(state,old);eq(p.after.tracks[3].notes.length,16);apply(p);eq(state.tracks.length,4);api.undo({...ctx,id:p.id});eq(state,old)});
+ test('compose bass and chords together',()=>{apply(propose('Lag basslinje i A moll'));apply(propose('Lag akkordprogresjon i A moll'));eq(state.tracks.length,5);eq(state.tracks[4].notes.length,12)});
+ test('fill approved and scoped',()=>{const p=propose('Lag trommefill på skarptrommen i takt 4');eq(state.tracks[1].variations,undefined);apply(p);eq(studio.stepsFor(state.tracks[1],4).slice(12),[1,1,1,1]);eq(studio.stepsFor(state.tracks[1],1),state.tracks[1].steps)});
+ test('section and save roundtrip',()=>{apply(propose('Merk takt 4 som outro'));eq(state.sections[3],'outro');eq(studio.deserialize(studio.serialize(state)),state)});
+ test('stale composition cannot overwrite newer mix',()=>{const p=propose('Lag basslinje i C dur');apply(propose('Demp bassen med 3 dB'));let rejected=false;try{apply(p)}catch(e){rejected=e.message==='stale proposal'}eq(rejected,true);eq(state.tracks[3].gainDb,-21)});
+ return out;
+}
+const m={"engine":m0,"language":m1,"music-studio":m2,"music-studio-rc2":m3,"music-studio-rc3":m4,"music-studio-rc4":m5,"assistant-gateway":m6};
+for(const c of checks(m,structuredClone))test(c.name,()=>assert.ok(c.pass,c.error));
