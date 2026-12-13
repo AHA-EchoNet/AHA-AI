@@ -1,5 +1,5 @@
 // Model-neutral assistant API. Host must authenticate the actor and enforce authorization.
-export function createAssistantGateway({authorize,read,engine,language,music,film,guide,fmAdvisor,memoryContext}){
+export function createAssistantGateway({authorize,read,engine,language,music,film,guide,fmAdvisor,musicAdvisor,memoryContext}){
  const worlds=['film','fm','music'];
  const modes=['off','on-demand','proactive'];
  const allowedActions={film:['music','post-decision'],fm:['width'],music:['studio']};
@@ -57,6 +57,11 @@ export function createAssistantGateway({authorize,read,engine,language,music,fil
   if(!modes.includes(mode))throw Error('invalid guide mode');
   if(mode==='off'||(mode==='on-demand'&&req.requested!==true))return {status:'silent',advice:[]};
   if(ctx.world==='fm'&&req.topic&&typeof fmAdvisor==='function')return {status:'advice',advice:fmAdvisor({...ctx,mode:req.gameMode,topic:req.topic})};
+  if(ctx.world==='music'&&typeof musicAdvisor==='function'){
+   const snapshot=read({world:ctx.world,project:ctx.project});
+   if(!snapshot||snapshot.world!==ctx.world||snapshot.project!==ctx.project||!Number.isSafeInteger(snapshot.revision)||snapshot.revision<0)return {status:'insufficient-data'};
+   return {status:'advice',revision:snapshot.revision,advice:musicAdvisor(snapshot.state)};
+  }
   if(ctx.world==='music'||typeof guide!=='function')return {status:'unsupported'};
   return {status:'advice',advice:guide({...ctx,mode,requested:req.requested===true})};
  }
