@@ -102,6 +102,33 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     await page.locator('#undo').click();
     await waitText('#bars','1 takter');
 
+    // RC13 direct controls and solo exported through the same engine.
+    await workspace('mix');
+    const kickChannel=page.locator('[data-channel="kick"]');
+    const gain=kickChannel.locator('[data-mix="gain"]');
+    await gain.fill('-24');
+    await gain.dispatchEvent('change');
+    await page.waitForFunction(()=>document.querySelector('[data-channel="kick"] [data-mix="gain"]').value==='-24');
+    await page.locator('#undo').click();
+    await page.waitForFunction(()=>document.querySelector('[data-channel="kick"] [data-mix="gain"]').value==='-12');
+    await kickChannel.locator('[data-mix="solo"]').click();
+    assert.equal(await kickChannel.locator('[data-mix="solo"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('[data-channel="snare"]').evaluate(e=>e.classList.contains('inaudible')),true);
+    const soloPromise=page.waitForEvent('download');
+    await page.locator('#midi').click();
+    const soloBytes=await fs.readFile(await (await soloPromise).path());
+    assert.equal(soloBytes.readUInt16BE(10),2,'MIDI must contain conductor and solo instrument only');
+    await page.locator('#play').click();
+    await waitText('#status','Avspilling startet');
+    await page.waitForFunction(()=>Number(document.querySelector('[data-meter="kick"]').getAttribute('aria-valuenow'))>-60);
+    assert.equal(await page.locator('[data-meter="snare"]').getAttribute('aria-valuenow'),'-60');
+    await page.locator('#stop').click();
+    await kickChannel.locator('[data-mix="solo"]').click();
+    assert.equal(await kickChannel.locator('[data-mix="solo"]').getAttribute('aria-pressed'),'false');
+    await kickChannel.locator('[data-mix="mute"]').click();
+    assert.equal(await kickChannel.locator('[data-mix="mute"]').getAttribute('aria-pressed'),'true');
+    await kickChannel.locator('[data-mix="mute"]').click();
+    assert.equal(await kickChannel.locator('[data-mix="mute"]').getAttribute('aria-pressed'),'false');
     await workspace('arrangement');
     await page.locator('#play').click();
     await waitText('#status','Avspilling startet');
