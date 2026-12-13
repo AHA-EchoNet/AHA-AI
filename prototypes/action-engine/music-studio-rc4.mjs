@@ -1,6 +1,6 @@
 // RC4 composition and project-file extension.
 export function createMusicStudioRC4(base,{maxBars=8}={}){
- if(![8,16].includes(maxBars))throw Error('invalid arrangement limit');
+ if(![8,16,64].includes(maxBars))throw Error('invalid arrangement limit');
  const clone=x=>JSON.parse(JSON.stringify(x));
  const roots={c:0,'c#':1,d:2,'d#':3,e:4,f:5,'f#':6,g:7,'g#':8,a:9,'a#':10,b:11};
  const sections=['intro','vers','refreng','breakdown','outro'];
