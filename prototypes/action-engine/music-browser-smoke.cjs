@@ -235,6 +235,22 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.equal(Number(await clubKick.inputValue()),originalKick+2);
     await page.locator('#undo').click();
     assert.equal(Number(await clubKick.inputValue()),originalKick);
+    // RC23: kick-triggered bass ducking is revision-bound and produces a different rendered waveform.
+    await workspace('automation');
+    await page.locator('#production-track').selectOption('bassen');
+    await page.locator('#duck-depth').fill('18');
+    await page.locator('#duck-release').fill('100');
+    await page.locator('#duck-propose').click();
+    await waitText('#preview','rytmisk demping');
+    await apply();
+    await waitText('#production-lanes','Sidechain: 18 dB');
+    const duckPromise=page.waitForEvent('download',{timeout:60000});
+    await page.locator('#wav').click();
+    const duckBytes=await fs.readFile(await (await duckPromise).path());
+    assert.equal(duckBytes.length,wavBytes.length);
+    assert.notDeepEqual(duckBytes,wavBytes,'ducking must change actual rendered audio');
+    await page.locator('#undo').click();
+    await waitText('#production-lanes','Ingen produksjonseffekter aktivert');
     // RC19: real isolated audio rendering, without changing the project.
     await page.locator('#review-mix').click();
     await waitText('#mix-review','Mikserevisjon ferdig');
@@ -296,6 +312,21 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     const percBytes=await fs.readFile(await (await percPromise).path());
     assert.equal(percBytes.toString('ascii',0,4),'RIFF');
     assert.ok(energy(percBytes)>0,'percussion preset must create actual audio');
+    // RC23 low-pass on an isolated percussion track attenuates its high-frequency noise.
+    await workspace('automation');
+    await page.locator('#production-track').selectOption('perkusjonen');
+    await page.locator('#filter-bar').selectOption('1');
+    await page.locator('#filter-hz').fill('80');
+    await page.locator('#filter-propose').click();
+    await apply();
+    await waitText('#production-lanes','Takt 1 = 80 Hz');
+    const filteredPromise=page.waitForEvent('download',{timeout:60000});
+    await page.locator('#wav').click();
+    const filteredBytes=await fs.readFile(await (await filteredPromise).path());
+    assert.ok(energy(filteredBytes)<energy(percBytes)*.2,'low-pass must attenuate rendered percussion audio');
+    await page.locator('#undo').click();
+    await workspace('mix');
+
     await page.locator('[data-channel="perc"] [data-mix="solo"]').click();
     // RC21: compose in an empty range and preserve previously committed notes.
     await workspace('piano');
