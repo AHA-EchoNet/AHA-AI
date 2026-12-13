@@ -320,6 +320,22 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.equal(await page.locator('#apply').isDisabled(),true);
     await page.locator('#undo').click();
     assert.equal(await page.locator('#piano .piano-name').count(),existingPianoTracks);
+    // RC22: shape actual rhythm density while keeping the original project until approval.
+    await workspace('arrangement');
+    assert.equal(await page.locator('#drama-propose').isDisabled(),true);
+    await propose('Sett arrangementet til 8 takter');
+    await apply();
+    assert.equal(await page.locator('#drama-energy [data-energy-bar]').count(),8);
+    const originalEnergy=await page.locator('#drama-energy').textContent();
+    await page.locator('#drama-profile').selectOption('club');
+    await page.locator('#drama-propose').click();
+    await waitText('#preview','Klubboppbygging');
+    assert.equal(await page.locator('#drama-energy').textContent(),originalEnergy);
+    await apply();
+    await waitText('#drama-energy','breakdown');
+    assert.notEqual(await page.locator('#drama-energy').textContent(),originalEnergy);
+    await page.locator('#undo').click();
+    assert.equal(await page.locator('#drama-energy').textContent(),originalEnergy);
     await page.setViewportSize({width:390,height:844});
     await workspace('mix');
     assert.equal(await page.locator('#assistant-panel').isVisible(),false);
