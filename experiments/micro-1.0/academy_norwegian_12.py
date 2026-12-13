@@ -327,3 +327,28 @@ def prioritize(rows, pool, pending):
             result[6+used] = candidate
             used += 1
     return result, used
+
+
+def balance_review(rows, pools, queues, step):
+    """Protect evidence and dialogue. Keep at least half of general draws."""
+    if len(rows) != 16:
+        raise ValueError("Expected 16 rows")
+    batch = list(rows)
+    used = []
+    if step % 2 == 0:
+        # Rotate first choice so a long grammar queue cannot starve agreement.
+        choices = ["grammar", "agreement"]
+        if step % 4 == 0:
+            choices.reverse()
+        slot = 0
+    else:
+        choices = ["syntax"]
+        slot = 1
+    for key in choices:
+        while queues[key]:
+            item = pools[key][queues[key].pop()]
+            if item not in batch:
+                batch[slot] = item
+                used.append(key)
+                return batch, used
+    return batch, used

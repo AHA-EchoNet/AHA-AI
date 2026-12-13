@@ -276,3 +276,28 @@ class AdaptiveTests(unittest.TestCase):
         pool = {q for _,q,_ in a.sentences("train",True)}
         self.assertEqual(len(pool),1456)
         self.assertTrue(pool.isdisjoint(q for _,q,_ in a.sentences("validation",True)))
+
+
+class BalanceTests(unittest.TestCase):
+    def test_rotation_and_protected_rows(self):
+        pools = {"grammar":[20],"agreement":[21],"syntax":[22]}
+        for step,key in enumerate(("agreement","syntax","grammar","syntax")):
+            rows = list(range(16))
+            result,used = a.balance_review(rows,pools,{k:[0] for k in pools},step)
+            self.assertEqual(used,[key])
+            self.assertEqual(result[step%2],pools[key][0])
+            self.assertEqual(result[2:],rows[2:])
+            self.assertEqual(rows,list(range(16)))
+
+    def test_empty_and_duplicate(self):
+        rows = list(range(16))
+        pools = {"grammar":[5],"agreement":[23],"syntax":[]}
+        queues = {"grammar":[0],"agreement":[0],"syntax":[]}
+        self.assertEqual(a.balance_review(rows,pools,queues,2)[1],["agreement"])
+        self.assertEqual(a.balance_review(rows,pools,queues,4),(rows,[]))
+        self.assertEqual(a.balance_review(rows,pools,queues,5),(rows,[]))
+
+    def test_replay_never_uses_validation_prompts(self):
+        training = list(a.varied_training())+list(a.course("train"))
+        held = list(a.grammar("validation"))+list(a.conflicts("validation"))+list(a.course("validation"))
+        self.assertFalse({q for _,q,_ in training} & {q for _,q,_ in held})
