@@ -73,6 +73,19 @@ function render(result,target){
     panel.append(node("p","Opplysningene er ikke verifisert. Skriv «Ny påstand» for å bytte tema."));
     target.append(panel);
   }
+  if(result.comparison && result.exercise_source){
+    const c=result.comparison;
+    const panel=node("details",undefined,"answer-audit");
+    panel.append(node("summary","Grunnlag for sammenligningen"),
+      node("p",result.exercise_source.quote),
+      node("p","Relevante observasjoner: "+c.matches+". Personens utsagn teller ikke som en kilde."));
+    const notes={matched:"Micro ga samme vurdering som reglene.",
+      rejected:"Forslaget fra Micro ble forkastet. Vurderingen bygger på reglene.",
+      unavailable:"Micro var ikke tilgjengelig for denne vurderingen.",
+      invalid:"Micro ga et ugyldig svar. Vurderingen bygger på reglene."};
+    if(notes[c.model])panel.append(node("p",notes[c.model]));
+    target.append(panel);
+  }
   const draft=result.experimental_generation;
   if(draft){
     const block=node("div",undefined,"draft");

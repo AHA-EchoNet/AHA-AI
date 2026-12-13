@@ -159,6 +159,69 @@ def _review(turns, draft, predict, budget, follow=""):
     return result
 
 
+def _model_check(positive, negative, expected, predict, budget):
+    """Use only a synthetic example of the same polarity pattern."""
+    prompt = "X varm?"
+    if positive:
+        prompt += " A: ja."
+    if negative:
+        prompt += " B: nei."
+    prompt += " Vurder:"
+    try:
+        if not predict or not budget or not budget(prompt):
+            return "unavailable"
+        prediction = predict(prompt)
+        if prediction.get("valid_utf8") is not True:
+            return "invalid"
+        text = prediction.get("continuation")
+        if not isinstance(text,str):
+            return "invalid"
+        return "matched" if text.strip().casefold() in {expected, expected+"."} else "rejected"
+    except Exception:
+        return "unavailable"
+
+
+def _compare_opinion(result, entry, sources, draft, predict, budget):
+    normalized = re.sub(rf"^({TERM}) ikke er ({TERM})$",r"\1 er ikke \2",entry.value)
+    match = re.fullmatch(rf"({TERM}) er (ikke )?({TERM})", normalized)
+    if not match:
+        result["message"] += " Jeg kan bare sammenligne enkle påstander på formen «prøven er varm»."
+        return
+    noun, negated, prop = match.groups()
+    selected = [s for s in sources if _parse(s)[3::2] == (noun,prop)]
+    check = dict(statement=entry.number, matches=len(selected), status="insufficient",
+                 supporting=[], challenging=[], model="off", verified=False)
+    result["comparison"] = check
+    if not selected:
+        result["message"] += " Ingen av observasjonene gjelder denne påstanden."
+        return
+    # Use the same evidence engine as the source dialogue. Its target is positive.
+    reviewed = _review(selected,False,None,None)
+    result["review"] = reviewed["review"]
+    for source in selected:
+        origin,_,_,_,neg,_ = _parse(source)
+        group = check["supporting" if bool(neg)==bool(negated) else "challenging"]
+        if origin not in group:
+            group.append(origin)
+    yes, no = check["supporting"], check["challenging"]
+    check["status"] = "konflikt" if yes and no else "støtte" if yes else "motstand"
+    parts = []
+    for origins,verb in ((yes,"støtter"),(no,"utfordrer")):
+        if origins:
+            label = "Kilde " if len(origins)==1 else "Kildene "
+            parts.append(label+", ".join(origins).upper()+" "+verb+" utsagnet.")
+    if yes and no:
+        parts.append("Observasjonene spriker. " + _review(
+            selected,False,None,None,"hva bør vi teste")["message"])
+    if set(yes) & set(no):
+        parts.append("Samme kilde er registrert med begge utfall.")
+    parts.append("Opplysningene er ikke uavhengig bekreftet.")
+    result["message"] += " " + " ".join(parts)
+    if draft:
+        check["model"] = _model_check(bool(yes),bool(no),
+                                      check["status"],predict,budget)
+
+
 def _start_exercise():
     from academy_context_129 import HELP as exercise_help
     result = _reply(exercise_help, [])
@@ -169,8 +232,14 @@ def _start_exercise():
 def respond(question, context, topic, draft, predict, budget, search):
     if isinstance(context,dict) and "exercise" in context:
         from academy_context_129 import ask as exercise_ask
-        if set(context) != {"exercise"}:
+        if set(context) - {"exercise","observations"}:
             raise DialogueError("Mixed dialogue state")
+        sources = context.get("observations",[])
+        if not isinstance(sources,list) or len(sources)>8:
+            raise DialogueError("Invalid exercise observations")
+        parsed_sources = [_parse(s) for s in sources]
+        if len(set(parsed_sources)) != len(sources):
+            raise DialogueError("Duplicate exercise observations")
         try:
             lines, message, entry = exercise_ask(context["exercise"],question)
         except ValueError as exc:
@@ -181,11 +250,33 @@ def respond(question, context, topic, draft, predict, budget, search):
             return _reply("Øvelsen er avsluttet.", [])
         if topic:
             return _reply("Øvelsen er avsluttet. Still emnespørsmålet på nytt.", [])
+        if question.strip().lower().startswith("kilde "):
+            try:
+                observation = _parse(question)
+            except DialogueError:
+                message = HELP
+            else:
+                if observation in parsed_sources:
+                    message = "Denne observasjonen er allerede med."
+                elif len(sources)==8:
+                    message = "Øvelsen har allerede åtte observasjoner."
+                else:
+                    sources = sources+[question.strip()]
+                    message = "Observasjonen er registrert. Spør for eksempel «Hva mener Oda?»."
         result = _reply(message, [])
         result["dialogue"] = {"exercise":lines}
+        if sources:
+            result["dialogue"]["observations"] = sources
         if entry:
             result["exercise_source"] = dict(number=entry.number,previous=entry.previous,
                                              subject=entry.person,field=entry.field,quote=entry.source)
+            if entry.field == "mener" and sources:
+                from academy_context_129 import replay
+                history,_ = replay(lines)
+                previous = history[(entry.person,entry.field)][-1].number != entry.number
+                verb = "mente opprinnelig" if previous else "mener"
+                result["message"] = f"{entry.person} {verb} at {entry.value} (utsagn {entry.number})."
+                _compare_opinion(result,entry,sources,draft,predict,budget)
         return result
     if not isinstance(context, dict) or set(context) - {"turns", "title"}:
         raise DialogueError("Invalid dialogue")

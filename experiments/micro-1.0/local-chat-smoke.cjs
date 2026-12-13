@@ -154,7 +154,7 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.equal(await $(".turn").last().locator(".draft").count(),1);
       assert.doesNotMatch(await $(".turn").last().locator(".draft").innerText(), /får ikke plass/);
 
-      // Only these two fixed synthetic prompts are sampled. No chat history is logged.
+      // Only these two synthetic samples are printed. No chat history is logged.
       if(width===390) console.log(JSON.stringify({syntheticMicroSamples:{
         source:sourceDraft.slice(0,160),conflict:conflictDraft.slice(0,160)}}));
       await $("#draft").uncheck();
@@ -166,6 +166,24 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await ask("Ny påstand");
       await ask("Hva vet vi?");
       assert.match(await $(".turn").last().innerText(), /Hvilket emne/);
+      await ask("Start personøvelse");
+      await ask("Oda mener at prøven er varm.");
+      await ask("Kilde A: Prøven er varm.");
+      await ask("Kilde B: Prøven er ikke varm.");
+      await $("#draft").check();
+      const verdict=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ask" &&
+        r.request().method()==="POST" && r.request().postDataJSON().question==="Hva mener Oda?");
+      await ask("Hva mener Oda?");
+      const compared=await (await verdict).json();
+      assert.equal(compared.comparison.status,"konflikt");
+      assert.ok(["matched","rejected","invalid"].includes(compared.comparison.model));
+      assert.equal(compared.truth_verified,false);
+      assert.match(await $(".turn").last().innerText(),/Observasjonene spriker/);
+      assert.equal(await $(".turn").last().locator(".draft").count(),0);
+      assert.match(await $(".turn").last().locator("summary").last().innerText(),/Grunnlag/);
+      console.log("Academy13 model check",compared.comparison.model);
+      await $("#draft").uncheck();
+      await ask("Avslutt øvelse");
       await workspace("memory");
       await click("#memory-open");
       await waitText("#memory-result","hukommelsesøkt startet");

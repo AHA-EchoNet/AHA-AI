@@ -272,3 +272,62 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(len(self.state["exercise"]),16)
         self.assertIn("Ingen endring",self.ask("Rettelse: Per har en bok.")["message"])
         self.assertTrue(self.ask("Hva har Per?")["message"].startswith("katt "))
+
+    def test_opinion_and_conflict(self):
+        self.exercise()
+        self.ask("Oda (hun) mener at prøven er varm.")
+        self.ask(A)
+        self.ask(B)
+        item = self.ask("Hva mener hun?",draft=True)
+        self.assertEqual(item["comparison"]["status"],"konflikt")
+        self.assertEqual(item["review"]["status"],"conflicting_observations")
+        self.assertEqual(item["comparison"]["model"],"rejected")
+        self.assertNotIn("TESTUTKAST",str(item))
+        self.assertEqual(len(self.prompts),1)
+        for term in ("oda","prøven","morgen","kveld","måling"):
+            self.assertNotIn(term,self.prompts[0].casefold())
+        self.assertFalse(item["canonical_write"] or item["truth_verified"])
+        self.assertIn("Oda mener",item["message"])
+
+    def test_opinion_history_and_sign(self):
+        self.exercise()
+        self.ask("Oda mener at prøven er varm. Liv mener at prøven er varm.")
+        self.ask(A)
+        self.ask("Rettelse: Oda mener at prøven ikke er varm.")
+        for q,status in (("Hva mener Oda?","motstand"),("Hva mente Oda?","støtte"),
+                         ("Hva mener Liv?","støtte")):
+            self.assertEqual(self.ask(q)["comparison"]["status"],status)
+        self.assertFalse(self.prompts)
+
+    def test_scoped_observations(self):
+        self.exercise()
+        self.ask("Ida mener at testen er god.")
+        self.ask(A)
+        self.ask(B)
+        self.assertEqual(self.ask("Hva mener Ida?",draft=True)["comparison"]["matches"],0)
+        self.assertFalse(self.prompts)
+        self.ask("Kilde C: Testen er god.")
+        self.ask("Kilde C: Testen er god.")
+        self.ask("Kilde C (morgen, måling): Testen er god.")
+        r = self.ask("Hva mener Ida?")
+        self.assertEqual(r["comparison"]["supporting"],["c"])
+        self.assertEqual(r["comparison"]["matches"],2)
+        self.assertNotIn(A,r["review"]["sources"])
+        self.ask("Kilde C: Testen er ikke god.")
+        self.assertIn("Samme kilde",self.ask("Hva mener Ida?")["message"])
+        self.exercise()
+        self.assertNotIn("observations",self.state)
+
+    def test_bad_observations(self):
+        for bad in ([A,A],[1],None,[A]*9,["Ada har en penn."]):
+            self.ask("Hva mener Ida?",400,dialogue={"exercise":[],"observations":bad})
+
+    def test_model_check(self):
+        from academy_dialogue import _model_check
+        def check(text):
+            return _model_check(True,False,"støtte",
+                lambda p:dict(valid_utf8=True,continuation=text),lambda p:True)
+        self.assertEqual(check("Støtte."),"matched")
+        for text in ("Støtte. Ekstra tekst","",None,"motstand"):
+            self.assertNotEqual(check(text),"matched")
+        self.assertEqual(_model_check(True,False,"støtte",lambda p:1/0,lambda p:True),"unavailable")
