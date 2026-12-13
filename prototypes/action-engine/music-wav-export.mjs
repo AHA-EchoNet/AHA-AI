@@ -48,12 +48,19 @@ export function encodePcmWav(buffer){
  return {bytes,clippedSamples:clipped,peak};
 }
 
-export async function renderMusicWav({studio,state,OfflineContext,createTrackBus,createSynthVoice,createDrumVoice,sampleRate=44100,analyzeBuffer,includeAudio=false}){
+export async function renderMusicWav({studio,state,OfflineContext,createTrackBus,createSynthVoice,createDrumVoice,sampleRate=44100,analyzeBuffer,includeAudio=false,trackId}){
  if(typeof OfflineContext!=='function')throw Error('OfflineAudioContext unavailable');
- const plan=createRenderPlan(studio,state,{sampleRate}),audio=new OfflineContext(2,plan.frames,plan.sampleRate);
+ const plan=createRenderPlan(studio,state,{sampleRate});
+ if(trackId!==undefined){
+  if(typeof trackId!=='string'||!plan.tracks.some(t=>t.id===trackId))throw Error('track is not audible in current mix');
+  plan.tracks=plan.tracks.filter(t=>t.id===trackId);plan.events=plan.events.filter(e=>e.trackId===trackId);
+ }
+ const audio=new OfflineContext(2,plan.frames,plan.sampleRate);
  const master=audio.createGain();master.gain.value=.45*10**((state.masterDb??0)/20);master.connect(audio.destination);
  const buses=new Map(),tracks=new Map(plan.tracks.map(t=>[t.id,t]));
- let seed=19421;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ // Stable per-track noise: isolated renders use the same random sequence as the full mix.
+ const randoms=new Map();
+ for(const t of plan.tracks){let seed=19421;for(let i=0;i<t.id.length;i++)seed=Math.imul(seed^t.id.charCodeAt(i),16777619)>>>0;randoms.set(t.id,()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});}
  try{
   for(const t of plan.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master));
   if(typeof studio.valueAt==='function'){
@@ -64,7 +71,7 @@ export async function renderMusicWav({studio,state,OfflineContext,createTrackBus
   }
   for(const e of plan.events){
    const t=tracks.get(e.trackId),destination=buses.get(t.id).input;
-   const voice=e.type==='drum'?createDrumVoice(audio,typeof studio.drumPatch==='function'?{...t,drumPatch:studio.drumPatch(t)}:t,e.time,destination,random):createSynthVoice(audio,studio.synth(t),e.note,{time:e.time,duration:e.duration,volume:Math.pow(10,t.gainDb/20)*e.note.velocity*.12,destination});
+   const voice=e.type==='drum'?createDrumVoice(audio,typeof studio.drumPatch==='function'?{...t,drumPatch:studio.drumPatch(t)}:t,e.time,destination,randoms.get(t.id)):createSynthVoice(audio,studio.synth(t),e.note,{time:e.time,duration:e.duration,volume:Math.pow(10,t.gainDb/20)*e.note.velocity*.12,destination});
    if(voice)voice.start();
   }
   const buffer=await audio.startRendering();
