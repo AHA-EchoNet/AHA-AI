@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEditingAssistant} from './film-editing.mjs';
+function checks(factory){
+ const out=[];const test=(name,fn)=>{try{fn();out.push({name,pass:true});}catch(e){out.push({name,pass:false,error:String(e)});}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
+ const throws=(f,msg)=>{try{f();}catch(e){if(e.message===msg)return;throw e;}throw Error('expected '+msg);};
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ const state={clips:[{id:'a',source:'wide',start:0,end:3},{id:'b',source:'reaction',start:1,end:4},{id:'c',source:'take1',start:0,end:4}],takes:[{id:'take1',director:{duration:6}}],sources:[{id:'wide',duration:6,dialogueStatus:'verified',dialogueIntervals:[]},{id:'reaction',duration:6,dialogueStatus:'verified',dialogueIntervals:[]},{id:'take1',duration:6,dialogueStatus:'verified',dialogueIntervals:[{start:1,end:3.8}]}],timing:{status:'verified-clear',recordedDialogue:false,externalAudio:false,absoluteCues:false},mix:{level:.7}};
+ const validate=clips=>copy(clips),a=factory({validate,copy}),apply=a.actions['film:editing-timeline'],req={state,clipId:'a',revision:4};
+ for(const [text,edge,value] of [['gjør klippet kortere','end',2.5],['gjør klippet lengre','end',3.5],['trim starten','start',.5],['forkort klippet med 1,5 sekunder','end',1.5],['forleng klippet med 2 sekunder','end',5]])test(text,()=>{const p=a.propose({...req,text});eq(p.status,'proposal');eq(p.after[0][edge],value);eq(p.expectedRevision,4);});
+ test('extend beginning',()=>eq(a.propose({...req,clipId:'b',text:'forleng starten'}).after[1].start,.5));
+ test('move earlier',()=>eq(a.propose({...req,clipId:'b',text:'flytt klippet frem'}).after.map(x=>x.id),['b','a','c']));
+ test('move later',()=>eq(a.propose({...req,text:'flytt klippet tilbake'}).after.map(x=>x.id),['b','a','c']));
+ test('duration recalculated',()=>{const p=a.propose({...req,text:'gjør klippet kortere'});eq(p.durationBefore,10);eq(p.durationAfter,9.5);});
+ test('source bounds',()=>eq(a.propose({...req,text:'forleng klippet med 4 sekunder'}).status,'clarify'));
+ test('half second granularity',()=>eq(a.propose({...req,text:'forkort klippet med 0,2 sekunder'}).status,'clarify'));
+ test('minimum clip length',()=>eq(a.propose({...req,text:'forkort klippet med 3 sekunder'}).status,'clarify'));
+ test('dialogue cut blocked',()=>eq(a.propose({...req,clipId:'c',text:'gjør klippet kortere'}).message,'dialogue review required'));
+ test('dialogue reorder blocked',()=>eq(a.propose({...req,clipId:'b',text:'flytt klippet tilbake'}).message,'dialogue review required'));
+ test('silent extension allowed',()=>eq(a.propose({...req,clipId:'c',text:'gjør klippet lengre'}).status,'proposal'));
+ for(const k of ['recordedDialogue','externalAudio','absoluteCues'])test(k+' blocks edit',()=>eq(a.propose({...req,state:{...state,timing:{...state.timing,[k]:true}},text:'gjør klippet kortere'}).message,'timing review required'));
+ test('unknown timing fails closed',()=>eq(a.propose({...req,state:{...state,timing:undefined},text:'gjør klippet kortere'}).message,'timing review required'));
+ test('unknown source dialogue fails closed',()=>{const s=copy(state);s.sources[0].dialogueStatus='unknown';eq(a.propose({...req,state:s,text:'gjør klippet kortere'}).message,'source timing unknown');});
+ test('out of range dialogue metadata rejected',()=>{const s=copy(state);s.sources[0].dialogueIntervals=[{start:0,end:7}];eq(a.propose({...req,state:s,text:'gjør klippet kortere'}).message,'invalid dialogue interval');});
+ test('negation not executed',()=>eq(a.propose({...req,text:'ikke gjør klippet kortere'}).status,'clarify'));
+ test('compound instruction not executed',()=>eq(a.propose({...req,text:'gjør klippet kortere og slett alt'}).status,'clarify'));
+ test('unknown clip',()=>eq(a.propose({...req,clipId:'fake',text:'gjør klippet kortere'}).status,'clarify'));
+ test('revision required',()=>eq(a.propose({...req,revision:null,text:'gjør klippet kortere'}).status,'clarify'));
+ test('preserve sources takes mix and input',()=>{const before=copy(state),p=a.propose({...req,text:'gjør klippet kortere'}),r=apply(state,p.args);eq(r.state.takes,before.takes);eq(r.state.sources,before.sources);eq(r.state.mix,before.mix);eq(state,before);eq(r.state.clips[0].end,2.5);});
+ test('host validator normalization not silently accepted',()=>{const x=factory({copy,validate:clips=>clips.map(c=>({...c,end:c.end+.5}))});eq(x.propose({...req,text:'gjør klippet kortere'}).message,'validator changed timeline');});
+ test('unsupported delete rejected',()=>throws(()=>apply(state,{clipId:'a',operation:'delete'}),'unsupported editing operation'));
+ test('empty timeline rejected',()=>eq(a.propose({...req,state:{...state,clips:[]},text:'gjør klippet kortere'}).status,'clarify'));
+ return out;
+}
+for(const c of checks(createEditingAssistant))test(c.name,()=>assert.ok(c.pass,c.error));
