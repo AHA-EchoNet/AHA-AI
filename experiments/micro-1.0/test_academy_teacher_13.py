@@ -42,3 +42,13 @@ class TeacherTests(unittest.TestCase):
         self.assertFalse(other & {q for _,q,v in stress})
         tok=tokenizer()
         self.assertLessEqual(max(len(tok.encode(q))+25 for _,q,_ in stress),96)
+
+    def test_reserved_patterns(self):
+        import re
+        def patterns(split):
+            return {tuple(re.findall(r"[A-E]: ([^.]+)\.",q)) for task,q,v in cases(split) if task=="Vurder"}
+        a,b=patterns("extension"),patterns("reserved")
+        self.assertTrue(a.isdisjoint(b))
+        self.assertEqual(len(a|b),1296)
+        self.assertTrue(all(len(p)==4 for p in a|b))
+        self.assertTrue(all(not q.startswith("X ") and "D:" not in q for _,q,_ in cases("extension")))

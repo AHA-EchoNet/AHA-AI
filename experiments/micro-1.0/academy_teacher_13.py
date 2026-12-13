@@ -44,6 +44,11 @@ def teach(signals):
     return label,REASONS[label],CHECKS[label]
 
 
+def reserved(values):
+    """Hold back every fourth ordered pattern, stratified across signals."""
+    return sum((i+1)*SIGNALS.index(v) for i,v in enumerate(values[::-1])) % 4 == 0
+
+
 def cases(split):
     # Hold back both the subject and source order used by the browser.
     if split == "train":
@@ -51,6 +56,10 @@ def cases(split):
                    for letters in ("A","B","C","AC","CA","BC","CB","ABC","CBA")]
     elif split == "validation":
         configs = [("X",letters) for letters in ("A","B","AB","BA","BAC")]
+    elif split == "extension":
+        configs = [("Y","ABCE"),("Z","ECBA")]
+    elif split == "reserved":
+        configs = [("X","BADC")]
     elif split == "stress":
         # D is a new identifier. BAC and BAD differ only in the third source ID.
         configs = [("X","BAD"),("X","BADC")]
@@ -58,6 +67,8 @@ def cases(split):
         raise ValueError("Unknown split")
     for subject,letters in configs:
         for values in product(SIGNALS,repeat=len(letters)):
+            if split in ("extension","reserved") and reserved(values) != (split=="reserved"):
+                continue
             signals = list(zip(letters,values))
             prefix = subject+" varm?"+"".join(f" {k}: {v}." for k,v in signals)
             answers = teach(signals)

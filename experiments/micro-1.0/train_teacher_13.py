@@ -67,7 +67,7 @@ def evaluate(model,tok,held):
 
 def export(model,tok,directory,seed):
     directory.mkdir(parents=True,exist_ok=True)
-    corpus_id=hashlib.sha256(json.dumps(list(cases("train"))).encode()).hexdigest()
+    corpus_id=hashlib.sha256(json.dumps(list(cases("train"))+list(cases("extension"))).encode()).hexdigest()
     metadata=dict(mode="demo",corpus_id=corpus_id)
     path=directory/"tokenizer.json"
     path.write_text(json.dumps(dict(**metadata,format="aha-byte-bpe-v1",merges=tok.merges,
@@ -90,9 +90,11 @@ def run(seed,directory):
     training=[encode(tok,r,96) for r in cases("train")]
     model=Micro(tok.vocab_size,block=96,width=64,heads=4,layers=2)
     optimizer=torch.optim.AdamW(model.parameters(),lr=0.001)
-    for step in range(1,1501):
+    extra=[encode(tok,r,96) for r in cases("extension")]
+    for step in range(1,2001):
         model.train()
-        rows=rng.choices(training,k=24)
+        rows=(rng.choices(training,k=24) if step<=1500 else
+              rng.choices(training,k=12)+rng.choices(extra,k=12))
         size=max(len(x) for x,y in rows)
         x,y=batch([(a+[PAD]*(size-len(a)),b+[PAD]*(size-len(b))) for a,b in rows])
         optimizer.zero_grad(set_to_none=True)
@@ -102,18 +104,22 @@ def run(seed,directory):
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
         optimizer.step()
-        if step in (500,1500):
+        if step in (500,1500,2000):
             result=evaluate(model,tok,held)
             print("TEACHER13 "+json.dumps(dict(seed=seed,steps=step,**result),ensure_ascii=False),flush=True)
 
 
+        if step==1500:
+            before=evaluate(model,tok,list(cases("reserved")))["stats"]
     model,tok=export(model,tok,directory,seed)
     def predict(prompt):
         return generate(model,tok,prompt,count=16,temperature=0)
     gate={label:_model_check(pos,neg,label,predict,lambda p:len(tok.encode(p))+17<=96)
           for pos,neg,label in [(True,False,"støtte"),(False,True,"motstand"),(True,True,"konflikt")]}
     stress=evaluate(model,tok,list(cases("stress")))["stats"]
-    report=dict(seed=seed,gate=gate,validation=result,stress=stress)
+    after=evaluate(model,tok,list(cases("reserved")))["stats"]
+    print("RESERVED13 "+json.dumps(dict(before=before,after=after),ensure_ascii=False),flush=True)
+    report=dict(seed=seed,gate=gate,validation=result,stress=stress,before=before,after=after)
     (directory/"evaluation.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
     print("RELOAD13 "+json.dumps(dict(seed=seed,gate=gate,stress=stress),ensure_ascii=False),flush=True)
 
