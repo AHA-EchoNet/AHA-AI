@@ -1,0 +1,20 @@
+# Micro 12.0 Norwegian validation
+
+Run academy_micro_12.py with --seed 42 and --seed 73 using CPU PyTorch 2.6.
+Seed 42 also reproduces the two fixed 11.4 questions with the original
+seven-row chat training recipe at 25 and 150 steps. These prompts are
+diagnostics, not a held-out exam. Their source text is in the demo.
+
+The new control and expanded arms share a tokenizer built on fixed prompt
+scaffolding, a 3-layer Micro, answer-only loss and uniform skill sampling.
+They start from identical weights within each seed. The control trains on
+168 grammar examples. Expanded training includes 1346 examples in six
+skills. Changing the mix also changes exposure per skill. Neither arm is
+an isolated test of model architecture against 11.4.
+
+At 300 and 1000 updates, compare normalized first-answer exact matches on
+84 existing grammar validation exercises and 64 new source and follow-up
+prompts. The latter hold out name and object combinations, not templates
+or vocabulary. Inspect raw samples as well as blank and invalid UTF-8 counts.
+The test split is excluded. Synthetic validation cannot certify open chat.
+No weights are promoted or installed in the application.

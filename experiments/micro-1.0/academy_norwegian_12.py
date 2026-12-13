@@ -1,0 +1,86 @@
+"""Synthetic Bokmål curriculum. Validation and test lexemes never enter training."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"knowledge"))
+from knowledge import quiz_prompt, split_for
+from norwegian_grammar import records, NAMES
+from aha_tokenizer import learn, BOS, EOS, PAD
+
+COMMON = "benk butikk ball by dag dal del fisk fuglehund gang gutt hatt hest kveld kniv lampeskjerm lyd matrett måned ost park penn person planteplass pris sal skog skål stein telefon tur vei venn vegg vind".split()
+NEUTER = "bein fjell gulv hav hjul lys navn ord skip språk spill spor svar tog verk".split()
+WEAK = "bade banke danse dusje fiske hente hoppe kaste koste lage lande lytte pakke passe plukke regne rense rydde samle savne snakke starte stoppe takke vente virke".split()
+EXPLICIT = """bake bakte|hilse hilste|koke kokte|leke lekte|male malte|trene trente|tenke tenkte|kjøre kjørte|høre hørte|lære lærte|møte møtte|ringe ringte|prøve prøvde|trenge trengte|leve levde|smile smilte|vise viste|seile seilte|lyse lyste|tåle tålte|føle følte|kjenne kjente|lure lurte|svare svarte|rope ropte|drømme drømte|sitte satt|holde holdt|hjelpe hjalp|vinne vant|ligge lå|komme kom""".split("|")
+EXTRA_VERBS = [(v,v+"r",v+"t") for v in WEAK] + [
+    (v,v+"r",past) for v,past in (s.split() for s in EXPLICIT)]
+EXTRA_NOUNS = [(n,n+"en",n+"er",n+"ene") for n in COMMON] + [
+    (n,n+"et",n,n+"ene") for n in NEUTER]
+PEOPLE = ("Ada","Emil","Nora","Ivar","Ida","Jon","Eva","Liv")
+ITEMS = ("penn","ball","katt","bok","bil","hatt","stol","sykkel")
+COLORS = ("rød","gul","blå","grønn")
+
+
+def grammar(split):
+    if split not in ("train","validation"):
+        raise ValueError("Only practice and validation")
+    for record in records():
+        if split_for(record["group_id"]) == split:
+            item = record["content"]
+            yield record["title"].split(": ")[1], quiz_prompt(item["question"]), item["answer"]
+
+
+def extra():
+    for n, definite, plural, many in EXTRA_NOUNS:
+        for base, form, answer in ((n,"bestemt form entall",definite),
+                                   (n,"ubestemt form flertall",plural),
+                                   (plural,"bestemt form flertall",many)):
+            yield "substantiv", quiz_prompt(f"Skriv «{base}» i {form}. Svar med ett ord."), answer
+    for v, now, past in EXTRA_VERBS:
+        for tense, answer in (("presens",now),("preteritum",past)):
+            yield "verbbøying",quiz_prompt(f"Skriv «{v}» i {tense}."),answer
+        for name in NAMES:
+            yield "ordstilling",quiz_prompt(f"Begynn med «I går» og skriv om: «{name} {past} i stuen.»"),f"I går {past} {name} i stuen."
+            yield "ordstilling",quiz_prompt(f"Fullfør leddsetningen med ordene «{name}», «{now}» og «ikke»: Jeg vet at ___."),f"{name} ikke {now}"
+
+
+def dialogue(split):
+    if split not in ("train","validation"):
+        raise ValueError("Invalid split")
+    for i, name in enumerate(PEOPLE):
+        for j, item in enumerate(ITEMS):
+            if (i==j) != (split=="validation"):
+                continue
+            for color in COLORS:
+                q = f"Kilde:\n{name} har en {color} {item}.\nSpørsmål: Hvilken farge har gjenstanden?\nSvar:"
+                yield "kildesvar", q, color
+                q = f"Bruker: {name} har en {color} {item}.\nAHA: Jeg forstår.\nBruker: Hvem har den?\nSvar:"
+                yield "oppfølging", q, name
+
+
+def curriculum(extended):
+    rows = list(grammar("train"))
+    if extended:
+        rows.extend(extra())
+        rows.extend(dialogue("train"))
+    return rows
+
+
+def tokenizer():
+    # Compress only fixed prompt scaffolding. Keep unseen Norwegian stems spellable.
+    return learn(["Spørsmål: ","\nSvar:", " i bestemt form entall. Svar med ett ord.",
+                  " i ubestemt form flertall. Svar med ett ord.", " i bestemt form flertall.",
+                  "Begynn med «I går» og skriv om: «"," i stuen.»",
+                  "Fullfør leddsetningen med ordene «", "» og «ikke»: Jeg vet at ___.",
+                  "Sett adjektivet «", "» i riktig form: ", "» i flertall: flere ",
+                  "Kilde:\n", "Hvilken farge har gjenstanden?", "Bruker: ", "AHA: Jeg forstår.",
+                  "Hvem har den?", "Skriv «","» i presens.", "» i preteritum."]*2, 440)
+
+
+def encode(tok, row, block=128):
+    _, prompt, answer = row
+    context = [BOS] + tok.encode(prompt)
+    target = tok.encode(" "+answer) + [EOS]
+    ids = context + target
+    if len(ids)-1 > block:
+        raise ValueError("Exercise too long")
+    return ids[:-1], [PAD]*(len(context)-1) + target
