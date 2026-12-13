@@ -64,7 +64,7 @@ def speech_sheet(items,metadata):
             raise ValueError("Speech review warning")
         rows.append(dict(item=item,orthography=orthography(item["text"],item["language_hint"]),
                          metadata_speaker=m["speaker_id"],
-                         metadata_recording=m["source_file_id"],orthography=m["orthography"],
+                         metadata_recording=m["source_file_id"],metadata_orthography=m["orthography"],
                          decision="pending",reviewer="",reason="",
                          checks=dict.fromkeys(("recording_identity","transcript_accuracy",
                            "language","privacy","consent","rights"),False)))
