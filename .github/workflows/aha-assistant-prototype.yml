@@ -27,6 +27,15 @@ jobs:
           node --input-type=module -e "import fs from 'node:fs'; const h=fs.readFileSync('prototypes/action-engine/music-demo.html','utf8'); const m=h.match(/<script type=\"module\">([\\s\\S]*?)<\\/script>/); if(!m)throw Error('Missing module'); fs.writeFileSync('/tmp/aha-music-demo.mjs',m[1]);"
           node --check /tmp/aha-music-demo.mjs
 
+      - name: Build standalone preview
+        run: node prototypes/action-engine/build-music-preview.mjs "$RUNNER_TEMP/aha-music-preview"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-studios-offline-preview
+          path: ${{ runner.temp }}/aha-music-preview/
+          retention-days: 14
+          if-no-files-found: error
+
   browser-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -49,3 +58,9 @@ jobs:
           AHA_BROWSER: ${{ matrix.browser }}
         run: |
           NODE_PATH="$RUNNER_TEMP/aha-browser/node_modules" node --test prototypes/action-engine/music-browser-smoke.cjs
+      - name: Build and test standalone preview without network
+        env:
+          AHA_BROWSER: ${{ matrix.browser }}
+        run: |
+          node prototypes/action-engine/build-music-preview.mjs "$RUNNER_TEMP/aha-music-preview"
+          AHA_PREVIEW_FILE="$RUNNER_TEMP/aha-music-preview/aha-studios.html" NODE_PATH="$RUNNER_TEMP/aha-browser/node_modules" node --test prototypes/action-engine/music-browser-smoke.cjs
