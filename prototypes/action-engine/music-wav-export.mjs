@@ -48,14 +48,14 @@ export function encodePcmWav(buffer){
  return {bytes,clippedSamples:clipped,peak};
 }
 
-export async function renderMusicWav({studio,state,OfflineContext,createTrackBus,createSynthVoice,createDrumVoice,sampleRate=44100}){
+export async function renderMusicWav({studio,state,OfflineContext,createTrackBus,createSynthVoice,createDrumVoice,sampleRate=44100,analyzeBuffer}){
  if(typeof OfflineContext!=='function')throw Error('OfflineAudioContext unavailable');
  const plan=createRenderPlan(studio,state,{sampleRate}),audio=new OfflineContext(2,plan.frames,plan.sampleRate);
  const master=audio.createGain();master.gain.value=.45;master.connect(audio.destination);
  const buses=new Map(),tracks=new Map(plan.tracks.map(t=>[t.id,t]));
- for(const t of plan.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master));
  let seed=19421;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  try{
+  for(const t of plan.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master));
   if(typeof studio.valueAt==='function'){
    const base=60/state.bpm/4,at=i=>base*(i+(i%2?state.swing/100:0));
    for(const t of plan.tracks)if(Object.values(t.automation??{}).some(points=>points.length)){
@@ -68,6 +68,7 @@ export async function renderMusicWav({studio,state,OfflineContext,createTrackBus
    if(voice)voice.start();
   }
   const buffer=await audio.startRendering();
+  if(typeof analyzeBuffer==='function')return {analysis:analyzeBuffer(buffer,{arrangementSeconds:plan.arrangementSeconds,bars:state.bars??1}),duration:plan.duration,events:plan.events.length};
   return {...encodePcmWav(buffer),duration:plan.duration,events:plan.events.length};
  }finally{for(const b of buses.values())b.dispose();master.disconnect();}
 }
