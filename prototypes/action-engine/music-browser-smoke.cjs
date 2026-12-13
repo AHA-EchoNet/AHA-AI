@@ -122,6 +122,28 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     await waitText('#status','Avspilling startet');
     await page.waitForFunction(()=>Number(document.querySelector('[data-meter="kick"]').getAttribute('aria-valuenow'))>-60);
     assert.equal(await page.locator('[data-meter="snare"]').getAttribute('aria-valuenow'),'-60');
+    // RC14: live fader and EQ update without stopping the transport.
+    await page.waitForFunction(()=>Number(document.querySelector('#master-meter').getAttribute('aria-valuenow'))>-60);
+    const liveGain=kickChannel.locator('[data-mix="gain"]');
+    await liveGain.fill('-24');
+    await liveGain.dispatchEvent('change');
+    assert.equal(await page.locator('#stop').isEnabled(),true);
+    assert.equal(await page.locator('#play').isDisabled(),true);
+    const eqSlider=kickChannel.locator('[data-mix="lowDb"]');
+    await eqSlider.fill('6');
+    await eqSlider.dispatchEvent('change');
+    assert.equal(await page.locator('#stop').isEnabled(),true);
+    assert.equal(await eqSlider.inputValue(),'6');
+    await kickChannel.locator('[data-mix="mute"]').click();
+    await page.waitForFunction(()=>Number(document.querySelector('[data-meter="kick"]').getAttribute('aria-valuenow'))===-60);
+    assert.equal(await page.locator('#stop').isEnabled(),true);
+    await kickChannel.locator('[data-mix="mute"]').click();
+    await page.waitForFunction(()=>Number(document.querySelector('[data-meter="kick"]').getAttribute('aria-valuenow'))>-60);
+    await liveGain.fill('-12');
+    await liveGain.dispatchEvent('change');
+    await eqSlider.fill('0');
+    await eqSlider.dispatchEvent('change');
+    assert.equal(await page.locator('#stop').isEnabled(),true);
     await page.locator('#stop').click();
     await kickChannel.locator('[data-mix="solo"]').click();
     assert.equal(await kickChannel.locator('[data-mix="solo"]').getAttribute('aria-pressed'),'false');
