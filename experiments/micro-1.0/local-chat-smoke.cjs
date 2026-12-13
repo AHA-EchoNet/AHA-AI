@@ -49,7 +49,7 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       };
       await page.goto(base);
       await page.waitForFunction(()=>!document.querySelector("#send").disabled);
-      assert.match(await page.title(),/7\.0/);
+      assert.equal(await page.title(),"AHA AI · Academy 11.4");
       assert.ok(await $("#workspace-chat").isVisible());
       assert.ok(await $("#chat-welcome").isVisible());
       assert.ok(!(await $("#memory-panel").isVisible()));
