@@ -13,10 +13,10 @@ from train import Micro, batch, total_loss, train
 from generate import generate, open_model
 from evaluate import normalized, answer_line
 from alpha_launch import prepare_demo
-from aha_tokenizer import fit, PAD
+from aha_tokenizer import fit, PAD, BOS
 from academy_norwegian_12 import contrast_dialogue, course, lesson_order, word_tokenizer, varied_training, contrast, conflicts, paraphrases, sentences
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
-from academy_norwegian_12 import review_batch, retention
+from academy_norwegian_12 import review_batch, retention, review_queue, prioritize
 
 PROBES = (
     "Kilde:\nPlanter bruker lysenergi til å danne sukker fra vann og karbondioksid.\n"
@@ -104,12 +104,29 @@ def score(model, tok, validation):
     return metrics, examples, complete, successes
 
 
+@torch.no_grad()
+def mastered_training_rows(model, pool):
+    """Check all target tokens including EOS with a causal forward pass."""
+    model.eval()
+    correct = set()
+    for start in range(0, len(pool), 32):
+        part = pool[start:start+32]
+        size = max(len(x) for x,y in part)
+        x,y = batch([(a+[PAD]*(size-len(a)),b+[PAD]*(size-len(b))) for a,b in part])
+        logits = model(x)
+        logits[:,:,PAD] = logits[:,:,BOS] = -torch.inf
+        ok = ((logits.argmax(-1) == y) | (y == PAD)).all(dim=1)
+        correct.update(start+i for i,passed in enumerate(ok.tolist()) if passed)
+    model.train()
+    return correct
+
+
 def experiment(arm, seed, validation, explicit=False, variant="base"):
-    study = variant in ("mixed","staged","repeat","dialog","replica","review")
+    study = variant in ("mixed","staged","repeat","dialog","replica","review","adaptive")
     tok = tokenizer() if study or variant == "base" else word_tokenizer()
     if study:
         validation = validation + list(course("validation"))
-    dialog = variant in ("dialog","replica","review")
+    dialog = variant in ("dialog","replica","review","adaptive")
     if dialog:
         validation += list(contrast_dialogue("validation"))
         turns = defaultdict(list)
@@ -155,14 +172,19 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
     if dialog:
         fingerprint(0)
     baseline = None
-    policy = "standard"
-    final = 4000 if variant == "review" else checkpoints[-1]
+    policy = "evidence" if variant == "adaptive" else "standard"
+    if variant == "adaptive":
+        pool = [row for key in sorted(new) for row in new[key]]
+        pending = []
+        replaced = 0
+        windows = []
+    final = 4000 if variant in ("review","adaptive") else checkpoints[-1]
     for iteration in range(1, final+1):
         step = iteration
         if iteration > 3000:
             step -= 1000
             if iteration == 3001:
-                policy = "evidence"
+                policy = "adaptive" if variant == "adaptive" else "evidence"
                 model.load_state_dict(saved_model)
                 optimizer.load_state_dict(saved_optimizer)
                 torch.set_rng_state(saved_rng)
@@ -185,8 +207,15 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
                 rows += draw(new, sorted(new), 8)
             if dialog and step > 2000:
                 dialogue_rows = draw(turns, sorted(turns), 8)
-                rows = review_batch(rows, dialogue_rows, policy)
-                if variant == "review":
+                rows = review_batch(rows, dialogue_rows, "evidence" if policy=="adaptive" else policy)
+                if policy == "adaptive":
+                    if step > 2100 and step % 100 == 1:
+                        correct = mastered_training_rows(model,pool)
+                        mastered,pending = review_queue(mastered,correct,seed*10000+step)
+                        windows.append((step,len(correct),len(pending)))
+                    rows,used = prioritize(rows,pool,pending)
+                    replaced += used
+                if variant in ("review","adaptive"):
                     turn_trace.update(repr(dialogue_rows).encode())
             trace.update(repr(rows).encode())
         else:
@@ -206,15 +235,20 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
             fingerprint(step)
         if step in checkpoints:
             metrics, examples, complete, outcomes = score(model,tok,validation)
-            if variant == "review":
+            if variant in ("review","adaptive"):
                 if step == 2000:
                     baseline = outcomes
+                    if variant == "adaptive":
+                        mastered = mastered_training_rows(model,pool)
+                        windows.append((step,len(mastered),0))
                     saved_model = copy.deepcopy(model.state_dict())
                     saved_optimizer = copy.deepcopy(optimizer.state_dict())
                     saved_rng = torch.get_rng_state()
                     saved_trace = trace.copy()
                     turn_trace = hashlib.sha256()
                 else:
+                    if policy == "adaptive":
+                        emit(arm="queue",seed=seed,replaced=replaced,windows=windows)
                     changes = {key:retention(baseline[key],outcomes[key]) for key in metrics}
                     emit(arm="retention",seed=seed,policy=policy,changes=changes,
                          dialogue_hash=turn_trace.hexdigest())
@@ -229,14 +263,14 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
     parser.add_argument("--study", choices=("original","transfer","paraphrase","sentences"), default="paraphrase")
     parser.add_argument("--explicit", action="store_true")
-    parser.add_argument("--variant", choices=("base","words","wide","mixed","staged","repeat","dialog","replica","review"), default="base")
+    parser.add_argument("--variant", choices=("base","words","wide","mixed","staged","repeat","dialog","replica","review","adaptive"), default="base")
     args = parser.parse_args()
     seed = args.seed
-    if args.variant in ("dialog","replica","review"):
+    if args.variant in ("dialog","replica","review","adaptive"):
         torch.backends.mkldnn.enabled = False
         torch.backends.mha.set_fastpath_enabled(False)
         print("CPU",torch.backends.cpu.get_cpu_capability(),torch.__version__)
-    if args.variant in ("mixed","staged","repeat","dialog","replica","review"):
+    if args.variant in ("mixed","staged","repeat","dialog","replica","review","adaptive"):
         if args.study != "sentences" or not args.explicit:
             parser.error("Course requires --study sentences --explicit")
         torch.use_deterministic_algorithms(True)

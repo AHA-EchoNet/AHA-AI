@@ -249,3 +249,30 @@ class ReviewTests(unittest.TestCase):
             a.review_batch([], [], "standard")
         with self.assertRaises(ValueError):
             a.review_batch([0]*16,[0]*8,"other")
+
+
+class AdaptiveTests(unittest.TestCase):
+    def test_only_forgotten(self):
+        mastered, queue = a.review_queue({1,2,3},{2,4},42)
+        self.assertEqual(mastered,{1,2,3,4})
+        self.assertEqual(sorted(queue),[1,3])
+        self.assertEqual(a.review_queue(mastered,{1,2,3,4},42)[1],[])
+
+    def test_budget_and_protected_slots(self):
+        original = list(range(16))
+        queue = [0,1,2]
+        rows,n = a.prioritize(original,[30,31,32],queue)
+        self.assertEqual(n,2)
+        self.assertEqual(rows,original[:6]+[32,31]+original[8:])
+        self.assertEqual(queue,[0])
+        self.assertEqual(original,list(range(16)))
+
+    def test_no_duplicate_or_invented_rows(self):
+        rows = list(range(16))
+        self.assertEqual(a.prioritize(rows,[4],[0]),(rows,0))
+        self.assertEqual(a.prioritize(rows,[],[]),(rows,0))
+
+    def test_training_pool_isolation(self):
+        pool = {q for _,q,_ in a.sentences("train",True)}
+        self.assertEqual(len(pool),1456)
+        self.assertTrue(pool.isdisjoint(q for _,q,_ in a.sentences("validation",True)))

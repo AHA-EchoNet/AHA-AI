@@ -305,3 +305,25 @@ def retention(before, after):
     kept = sum(a and b for a,b in zip(before,after))
     return dict(kept=kept, lost=sum(before)-kept, gained=sum(after)-kept,
                 before=sum(before), after=sum(after), regression=sum(after)<sum(before))
+
+
+def review_queue(mastered, correct, seed):
+    """Refresh a finite queue, without repeating an item within a window."""
+    import random
+    pending = sorted(mastered - correct)
+    random.Random(seed).shuffle(pending)
+    return mastered | correct, pending
+
+
+def prioritize(rows, pool, pending):
+    """Replace at most two of the five evidence slots in a review batch."""
+    if len(rows) != 16:
+        raise ValueError("Expected 16 rows")
+    result = list(rows)
+    used = 0
+    while pending and used < 2:
+        candidate = pool[pending.pop()]
+        if candidate not in result:
+            result[6+used] = candidate
+            used += 1
+    return result, used
