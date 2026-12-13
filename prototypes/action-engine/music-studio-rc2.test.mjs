@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMusicStudio} from './music-studio.mjs';
+import {createMusicStudioRC2} from './music-studio-rc2.mjs';
+function checks(make,base){
+ const s=make(base),out=[];const test=(name,fn)=>{try{fn();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(`Expected ${JSON.stringify(b)} got ${JSON.stringify(a)}`)};
+ const fail=(f,msg)=>{try{f()}catch(e){if(e.message===msg)return;throw e}throw Error('Expected '+msg)};
+ const a=s.actions['music:studio'],initial=s.createProject(),p=(text,state=initial)=>s.propose({text,snapshot:{state,revision:8}});
+ const bass=a(initial,{type:'add-instrument',instrument:'bass'}).state;
+ const pad=a(bass,{type:'add-instrument',instrument:'pad'}).state;
+ const four=a(pad,{type:'bars',bars:4}).state;
+ test('legacy rhythm retained',()=>eq(initial.tracks,base.createProject().tracks));
+ test('legacy tempo command',()=>eq(p('Sett tempoet til 130 BPM').args.bpm,130));
+ test('legacy rhythm command',()=>eq(p('Sett basstrommen på trinn 1, 7').args.steps[6],1));
+ test('four bars retains rhythm',()=>{eq(four.bars,4);eq(four.tracks[0],initial.tracks[0])});
+ test('bounds bars',()=>eq(p('Sett arrangementet til 9 takter').status,'clarify'));
+ test('add bass proposal',()=>eq(p('Legg til synthbass').args.instrument,'bass'));
+ test('duplicate instrument rejected',()=>eq(p('Legg til synthbass',bass).status,'clarify'));
+ test('original state unchanged',()=>eq(initial.tracks.length,3));
+ test('bass notes',()=>{const q=p('Sett bassen til C2 E2 G2 C3',bass);eq(q.args.notes.map(n=>n.pitch),[36,40,43,48]);eq(q.args.notes.map(n=>n.step),[0,4,8,12]);eq(q.expectedRevision,8)});
+ test('chord notes share step',()=>{const q=p('Sett paden til C4+E4+G4',pad);eq(q.args.notes.map(n=>n.step),[0,0,0]);eq(q.args.notes.map(n=>n.pitch),[60,64,67])});
+ test('multi bar melody',()=>{const q=p('Sett bassen til C2 E2 G2 C3 C2',four);eq(q.args.notes[4].step,16)});
+ test('one bar overflow',()=>eq(p('Sett bassen til C2 E2 G2 C3 C2',bass).status,'clarify'));
+ test('unknown pitch rejected',()=>eq(p('Sett bassen til H2',bass).status,'clarify'));
+ test('out of range pitch',()=>eq(p('Sett bassen til C0',bass).status,'clarify'));
+ test('missing track rejected',()=>eq(p('Sett bassen til C2',initial).status,'clarify'));
+ test('duplicate notes rejected',()=>eq(p('Sett paden til C4+C4',pad).status,'clarify'));
+ test('compound instructions rejected',()=>eq(p('Sett bassen til C2 og slett alt',bass).status,'clarify'));
+ test('negated instruction rejected',()=>eq(p('Ikke legg til synthbass').status,'clarify'));
+ test('notes saved sorted',()=>{const q=p('Sett paden til G4+C4+E4',pad);eq(a(pad,q.args).state.tracks.find(t=>t.id==='pad').notes.map(n=>n.pitch),[60,64,67])});
+ test('shrink cannot destroy notes',()=>{const q=p('Sett bassen til C2 E2 G2 C3 C2',four);const next=a(four,q.args).state;fail(()=>a(next,{type:'bars',bars:1}),'notes outside shortened arrangement')});
+ test('drum cannot receive pitches',()=>fail(()=>a(initial,{type:'notes',trackId:'kick',notes:[]}),'invalid melodic track'));
+ test('invalid velocity rejected',()=>fail(()=>a(bass,{type:'notes',trackId:'bass',notes:[{pitch:36,step:0,length:4,velocity:2}]}),'invalid notes'));
+ test('gain preserves melody',()=>{const q=p('Sett bassen til C2',bass);const next=a(bass,q.args).state;const changed=a(next,{type:'gain',trackId:'bass',gainDb:-20}).state;eq(changed.tracks[3].notes,next.tracks[3].notes)});
+ return out;
+}
+for(const c of checks(createMusicStudioRC2,createMusicStudio()))test(c.name,()=>assert.ok(c.pass,c.error));
