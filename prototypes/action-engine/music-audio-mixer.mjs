@@ -9,7 +9,9 @@ export function createTrackBus(audio,track,effects,destination=audio.destination
  high.type='highshelf';high.frequency.value=4500;high.gain.value=effects.highDb;
  const compressor=node(audio.createDynamicsCompressor());compressor.threshold.value=effects.thresholdDb;compressor.ratio.value=effects.ratio;compressor.knee.value=12;compressor.attack.value=.008;compressor.release.value=.18;
  const pan=node(audio.createStereoPanner());pan.pan.value=track.pan/100;
- input.connect(low);low.connect(mid);mid.connect(high);high.connect(compressor);compressor.connect(pan);
+ const filter=track.production?.filter?.length?node(audio.createBiquadFilter()):null;
+ if(filter){filter.type='lowpass';filter.frequency.value=16000;filter.Q.value=.707;input.connect(filter);filter.connect(low);}else input.connect(low);
+ low.connect(mid);mid.connect(high);high.connect(compressor);compressor.connect(pan);
  const dry=node(audio.createGain()),output=node(audio.createGain());
  const wetR=effects.reverb/100,wetD=effects.delay/100;
  dry.gain.value=(1-wetR)*(1-wetD);pan.connect(dry);dry.connect(output);
@@ -25,9 +27,22 @@ export function createTrackBus(audio,track,effects,destination=audio.destination
   delay.delayTime.value=effects.delayMs/1000;wet.gain.value=wetD;pan.connect(delay);delay.connect(wet);wet.connect(output);
  }
  output.gain.value=1;
- const gate=live?node(audio.createGain()):output;
- if(live){input.gain.value=10**(track.gainDb/20);gate.gain.value=audible?1:0;output.connect(gate);}
+ const duckNode=track.production?.duck?.depthDb>0?node(audio.createGain()):null;
+ if(duckNode){duckNode.gain.value=1;output.connect(duckNode);}
+ const end=duckNode??output,gate=live?node(audio.createGain()):end;
+ if(live){input.gain.value=10**(track.gainDb/20);gate.gain.value=audible?1:0;end.connect(gate);}
  gate.connect(destination);
+ function duck({depthDb,releaseMs,time,duration}){
+  if(!duckNode)return;
+  if(![depthDb,releaseMs,time,duration].every(Number.isFinite)||depthDb<0||depthDb>24||releaseMs<20||releaseMs>500||time<0||duration<=0)throw Error('invalid ducking interval');
+  const attack=Math.min(.005,duration/4),release=Math.min(releaseMs/1000,duration-attack);
+  duckNode.gain.setValueAtTime(1,time);duckNode.gain.linearRampToValueAtTime(10**(-depthDb/20),time+attack);duckNode.gain.linearRampToValueAtTime(1,time+attack+release);
+ }
+ function sweepFilter({from,to,time,duration}){
+  if(!filter)return;
+  if(![from,to,time,duration].every(Number.isFinite)||from<80||from>16000||to<80||to>16000||time<0||duration<=0)throw Error('invalid filter interval');
+  filter.frequency.setValueAtTime(from,time);filter.frequency.exponentialRampToValueAtTime(to,time+duration);
+ }
  function updateMix(next,fx,isAudible,time){
   if(!live)throw Error('not a live track bus');
   if(!Number.isFinite(time)||time<0)throw Error('invalid update time');
@@ -44,5 +59,5 @@ export function createTrackBus(audio,track,effects,destination=audio.destination
   output.gain.setValueAtTime(10**(gainStart/20),time);output.gain.linearRampToValueAtTime(10**(gainEnd/20),time+duration);
   pan.pan.setValueAtTime(panStart/100,time);pan.pan.linearRampToValueAtTime(panEnd/100,time+duration);
  }
- return {input,automate,level,updateMix,dispose(){for(const n of nodes)try{n.disconnect();}catch{}}};
+ return {input,automate,level,updateMix,duck,sweepFilter,dispose(){for(const n of nodes)try{n.disconnect();}catch{}}};
 }
