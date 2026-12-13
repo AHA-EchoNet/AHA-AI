@@ -191,6 +191,17 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.equal(wavBytes.readUInt16LE(34),16);
     assert.ok(wavBytes.length>44);
     assert.ok(wavBytes.subarray(44).some(byte=>byte!==0),'WAV contains audible sample data');
+    // RC17: analyze real pre-PCM audio without changing the active project.
+    const analyzeAudio=async()=>{
+      await page.locator('#analyze-audio').click();
+      await waitText('#audio-analysis','Lydanalyse ferdig');
+      return Number.parseFloat(await page.locator('[data-audio-metric="rms"]').textContent());
+    };
+    const initialRms=await analyzeAudio();
+    assert.ok(Number.isFinite(initialRms));
+    assert.equal(await page.locator('#audio-analysis [data-audio-band]').count(),6);
+    assert.equal(await page.locator('#audio-analysis [data-audio-bar]').count(),1);
+    assert.equal(await page.locator('#apply').isDisabled(),true);
     // RC11: 16-bar arrangement and actual automation on the exported waveform.
     await propose('Sett arrangementet til 16 takter');
     await apply();
@@ -218,6 +229,10 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     const quietBytes=await fs.readFile(await quiet.path());
     const energy=bytes=>{let sum=0;for(let i=44;i+1<bytes.length;i+=2){const x=bytes.readInt16LE(i);sum+=x*x;}return sum;};
     assert.ok(energy(quietBytes)<energy(wavBytes)*.01,'automation must attenuate the actual rendered waveform');
+    await waitText('#audio-analysis','Mål lydsignalet på nytt');
+    const quietRms=await analyzeAudio();
+    assert.ok(Number.isFinite(quietRms)&&quietRms<initialRms-40,'actual audio analysis must reflect attenuation');
+
     // RC15 sound library and isolated audition.
     await workspace('synth');
     assert.equal(await page.locator('#sound-library [data-preset]').count(),24);
