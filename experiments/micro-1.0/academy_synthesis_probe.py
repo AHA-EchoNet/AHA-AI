@@ -25,11 +25,17 @@ def sha(path):
 def exam_tasks():
     rows=[]
     for p in semantic.build()["prompts"]:
-        rows.append(dict(id="sem:"+p["id"],text=p["text"],question="Hvilket alternativ passer?",
+        question={
+            "context_synonym":"Hvilket alternativ er et synonym i denne sammenhengen?",
+            "context_antonym":"Hvilket alternativ er en motsetning i denne sammenhengen?",
+        }.get(p["relation"], "Hvilket alternativ beskriver betydningen av ordet "+p["target"]+" i sammenhengen?")
+        rows.append(dict(id="sem:"+p["id"],text=p["text"],question=question,
+                         overlap_checks=[p["text"]],
                          options=p["options"],correct=semantic.build()["answer_key"][p["id"]]["correct_index"]))
     for p in dialectical.build()["prompts"]:
         rows.append(dict(id="dial:"+p["id"],text="Tidligere: "+p["prior"]+"\nNy: "+p["incoming"],
                          question="Hvilken vurdering passer best?",options=p["options"],
+                         overlap_checks=[p["prior"],p["incoming"]],
                          correct=dialectical.build()["answer_key"][p["id"]]["correct_index"]))
     return rows
 
@@ -128,7 +134,7 @@ def run(corpus,checkpoint,tokenizer,training_report):
         raise ValueError("Corpus mismatch")
     tasks=exam_tasks()
     texts=[r["text"].casefold() for r in tr+va]
-    if any(t["text"].casefold() in txt for t in tasks for txt in texts):
+    if any(part.casefold() in txt for t in tasks for part in t["overlap_checks"] for txt in texts):
         raise ValueError("Exact exam passage overlap")
     torch.manual_seed(info["seed"])
     from train import Micro
