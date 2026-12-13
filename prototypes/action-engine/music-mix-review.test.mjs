@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMixReview} from './music-mix-review.mjs';
+async function checks(factory){
+ const out=[],test=async(name,fn)=>{try{await fn();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
+ const ok=x=>{if(!x)throw Error('assertion failed')};
+ const state={bars:2,tracks:[{id:'kick',instrument:'kick'},{id:'bass',instrument:'bass'},{id:'pad',instrument:'pad'},{id:'hat',instrument:'hat'}]};
+ const studio={audibleTracks:s=>s.tracks.filter(t=>!t.muted),effects:t=>({lowDb:t.lowDb??0})};
+ const report=(id,band=1,rms=-20,bars=[-20,-20])=>({id,analysis:{basis:'rendered-float-audio',rmsDbfs:rms,peakDbfs:rms===null?null:rms+8,bands:Array.from({length:6},(_,i)=>({percent:i===band?100:0})),bars:bars.map(rmsDbfs=>({rmsDbfs}))}});
+ const reports=[report('kick'),report('bass'),report('pad'),report('hat',5)];
+ const r=factory({studio,renderTrack:async(s,id)=>({analysis:reports.find(x=>x.id===id).analysis})});
+ await test('three low-frequency pairs detected',()=>eq(r.review(state,reports).pairs.length,3));
+ await test('kick and bass not automatically equalized',()=>eq(r.review(state,reports).pairs.find(p=>p.a==='kick'&&p.b==='bass').suggestion,null));
+ await test('pad correction targets only pad',()=>{const p=r.review(state,reports).pairs.find(p=>p.a==='kick'&&p.b==='pad');eq(p.suggestion.trackId,'pad');eq(p.suggestion.command,'Sett basseQ på paden til -2 dB')});
+ await test('high frequency disjoint',()=>ok(r.review(state,reports).pairs.every(p=>p.a!=='hat'&&p.b!=='hat')));
+ await test('nonoverlapping bars excluded',()=>{const s={bars:2,tracks:state.tracks.slice(0,2)};eq(r.review(s,[report('kick',1,-20,[-20,null]),report('bass',1,-20,[null,-20])]).pairs.length,0)});
+ await test('silent track excluded',()=>{const s={bars:2,tracks:state.tracks.slice(0,2)};eq(r.review(s,[report('kick'),report('bass',1,null,[null,null])]).pairs.length,0)});
+ await test('large level difference excluded',()=>{const s={bars:2,tracks:state.tracks.slice(0,2)};eq(r.review(s,[report('kick'),report('bass',1,-40)]).pairs.length,0)});
+ await test('EQ bound preserved',()=>{const s=JSON.parse(JSON.stringify(state));s.tracks[2].lowDb=-6;ok(r.review(s,reports).pairs.every(p=>p.suggestion===null))});
+ await test('muted track excluded',()=>{const s=JSON.parse(JSON.stringify(state));s.tracks[2].muted=true;eq(r.review(s,reports).tracks.map(t=>t.id),['kick','bass','hat'])});
+ await test('no project mutation',()=>{const before=JSON.stringify(state);r.review(state,reports);eq(JSON.stringify(state),before)});
+ await test('serial render progress',async()=>{const progress=[];const v=await r.analyze(state,{onProgress:(a,b)=>progress.push([a,b])});eq(v.status,'review');eq(progress,[[1,4],[2,4],[3,4],[4,4]])});
+ await test('revision changed stops further rendering',async()=>{let calls=0;const x=factory({studio,renderTrack:async(s,id)=>{calls++;return {analysis:reports.find(x=>x.id===id).analysis}}});eq((await x.analyze(state,{isCurrent:()=>calls===0})).status,'stale');eq(calls,1)});
+ await test('invalid missing report rejected',()=>{let denied=false;try{r.review(state,reports.slice(0,2))}catch{denied=true}ok(denied)});
+ await test('empty mix supported',async()=>eq((await r.analyze({bars:1,tracks:[]})).tracks,[]));
+ await test('track count bounded',async()=>{let denied=false;try{await r.analyze({bars:2,tracks:Array.from({length:9},(_,i)=>({id:String(i)}))})}catch{denied=true}ok(denied)});
+ return out;
+}
+for(const r of await checks(createMixReview))test(r.name,()=>assert.ok(r.pass,r.error));
