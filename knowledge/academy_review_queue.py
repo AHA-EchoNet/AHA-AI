@@ -180,3 +180,9 @@ class ReviewQueue:
         """Recompute saved checkpoints against an independently retained head."""
         from academy_hypothesis_history import verify
         return verify(self, expected_head)
+
+    def review_mistakes(self, *, expected_head):
+        """Review the exact snapshot reconstructed from local evidence."""
+        from academy_hypothesis_history import verified_history
+        from academy_hypothesis_review import analyze
+        return analyze(verified_history(self, expected_head))

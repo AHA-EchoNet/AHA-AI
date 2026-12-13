@@ -111,7 +111,7 @@ def save(queue, annotations, through, expected_head):
     return dict(body, head=digest)
 
 
-def verify(queue, expected_head):
+def verified_history(queue, expected_head):
     history = queue.hypothesis_history()
     if (history[-1]["head"] if history else None) != expected_head:
         raise ValueError("Unexpected hypothesis history head")
@@ -124,4 +124,8 @@ def verify(queue, expected_head):
                 or fingerprint(tracks) != fingerprint(saved["tracks"])):
             raise ValueError("Hypothesis checkpoint does not replay")
         prior = tracks
-    return len(history)
+    return history
+
+
+def verify(queue, expected_head):
+    return len(verified_history(queue, expected_head))
