@@ -194,3 +194,17 @@ def sentences(split, explicit=False):
                 for skill, source, answer in cases:
                     for q in (questions[:2] if split == "train" else questions[2:]):
                         yield "setning_"+skill, "Kilde:\n"+source+"\n"+quiz_prompt(q + " Svar med en hel setning." if explicit else q), answer
+
+
+def word_tokenizer():
+    """Learn only within words, with capped counts to limit template dominance."""
+    from collections import Counter
+    from itertools import chain
+    import re
+    counts = Counter()
+    for _, question, answer in chain(varied_training(), paraphrases("train"),
+                                     sentences("train", True)):
+        counts.update(re.findall(r"\w+", question))
+        counts.update(re.findall(r"\w+", answer))
+    return learn([word for word,n in sorted(counts.items())
+                  for _ in range(min(n, 32))], tokenizer().vocab_size)

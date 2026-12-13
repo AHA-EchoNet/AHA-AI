@@ -12,7 +12,7 @@ from generate import generate, open_model
 from evaluate import normalized, answer_line
 from alpha_launch import prepare_demo
 from aha_tokenizer import fit, PAD
-from academy_norwegian_12 import varied_training, contrast, conflicts, paraphrases, sentences
+from academy_norwegian_12 import word_tokenizer, varied_training, contrast, conflicts, paraphrases, sentences
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
 
 PROBES = (
@@ -68,6 +68,14 @@ def score(model, tok, validation):
         correct = valid and normalized(output) == normalized(answer)
         if sentence:
             output = text.strip()
+            if skill in ("setning_observasjon", "setning_hypotese"):
+                # Lexical diagnostic only. A match need not imply a true statement.
+                import re
+                words = set(re.findall(r"\w+", output.casefold()))
+                expected = answer.casefold().split()
+                noun = expected[3] if skill == "setning_observasjon" else expected[0]
+                color = expected[4].strip(".") if skill == "setning_observasjon" else expected[3].strip(",")
+                m["noun_color"] = m.get("noun_color",0) + int(valid and {noun,color} <= words)
             correct = valid and pred["stop"] == "eos" and output == answer
         m["correct"] += int(correct)
         successes[skill].append(correct)
@@ -87,8 +95,9 @@ def score(model, tok, validation):
     return metrics, examples, complete
 
 
-def experiment(arm, seed, validation, explicit=False):
-    tok = tokenizer()
+def experiment(arm, seed, validation, explicit=False, variant="base"):
+    tok = tokenizer() if variant == "base" else word_tokenizer()
+    width = 128 if variant == "wide" else 96
     data = defaultdict(list)
     rows = list(varied_training()) if arm in ("varied", "paraphrase", "sentence_replay") else curriculum(arm=="expanded")
     if arm in ("paraphrase", "sentence_replay"):
@@ -102,7 +111,7 @@ def experiment(arm, seed, validation, explicit=False):
     skills = sorted(data)
     torch.manual_seed(seed)
     rng = random.Random(seed)
-    model = Micro(tok.vocab_size, block=128, width=96, heads=4, layers=3)
+    model = Micro(tok.vocab_size, block=128, width=width, heads=4, layers=3)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
     checkpoints = (300, 1000)
     if arm == "sentence_replay":
@@ -124,7 +133,7 @@ def experiment(arm, seed, validation, explicit=False):
         optimizer.step()
         if step in checkpoints:
             metrics, examples, complete = score(model,tok,validation)
-            emit(arm=arm,seed=seed,steps=step,metrics=metrics,examples=examples,complete=complete,
+            emit(arm=arm,seed=seed,steps=step,variant=variant,parameters=sum(p.numel() for p in model.parameters()),metrics=metrics,examples=examples,complete=complete,
                  samples=probe(model,tok))
 
 
@@ -133,6 +142,7 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
     parser.add_argument("--study", choices=("original","transfer","paraphrase","sentences"), default="paraphrase")
     parser.add_argument("--explicit", action="store_true")
+    parser.add_argument("--variant", choices=("base","words","wide"), default="base")
     args = parser.parse_args()
     seed = args.seed
     torch.set_num_threads(2)
@@ -144,7 +154,7 @@ if __name__ == "__main__":
     parser_mode = args.study
     if parser_mode == "original":
         for arm in ("control","expanded"):
-            experiment(arm, seed, validation, args.explicit)
+            experiment(arm, seed, validation, args.explicit, args.variant)
     else:
         # Known color is repeated for matched triples. Never sum both copies.
         validation += list(contrast("validation")) + list(conflicts("validation"))
@@ -156,4 +166,4 @@ if __name__ == "__main__":
             validation += list(sentences("validation", args.explicit))
             arms = ("sentence_replay",)
         for arm in arms:
-            experiment(arm, seed, validation, args.explicit)
+            experiment(arm, seed, validation, args.explicit, args.variant)

@@ -137,3 +137,28 @@ class ParaphraseTests(unittest.TestCase):
             for row in rows:
                 self.assertIn("Svar med en hel setning.", row[1])
                 a.encode(tok,row)
+
+
+class WordTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tok = a.word_tokenizer()
+
+    def test_vocab_budget_and_boundaries(self):
+        self.assertEqual(self.tok.vocab_size, a.tokenizer().vocab_size)
+        for k,b in self.tok.bytes.items():
+            if k >= 259:
+                self.assertFalse(any(c in b for c in (b" ", b"\n", b".")))
+
+    def test_sentence_compression(self):
+        old = a.tokenizer()
+        answers = [v for _,_,v in a.sentences("train",True)]
+        self.assertLess(sum(len(self.tok.encode(v)) for v in answers),
+                        sum(len(old.encode(v)) for v in answers))
+
+    def test_word_context(self):
+        for gen in (a.grammar, a.dialogue, a.contrast, a.conflicts, a.paraphrases):
+            for row in gen("validation"):
+                a.encode(self.tok,row)
+        for row in a.sentences("validation",True):
+            a.encode(self.tok,row)
