@@ -1,8 +1,8 @@
 import unittest
 import torch
+from academy_content_ranker import Ranker,prompt,encode,evaluate,batch_loss
 from aha_tokenizer import learn
 from academy_reasoning_data import tasks
-from academy_content_ranker import Ranker,prompt,encode,evaluate,batch_loss
 
 class ContentRankerTests(unittest.TestCase):
     def setUp(self):
