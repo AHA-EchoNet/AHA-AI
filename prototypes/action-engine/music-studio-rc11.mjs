@@ -2,7 +2,7 @@
 export function createMusicStudioRC11(base){
  const clone=x=>JSON.parse(JSON.stringify(x));
  const fields={gain:[-60,0],pan:[-100,100]};
- const aliases={basstrommen:'kick',skarptrommen:'snare','hi-haten':'hat',bassen:'bass',paden:'pad','lead-synthen':'lead',pianoet:'keys'};
+ const aliases={basstrommen:'kick',skarptrommen:'snare','hi-haten':'hat',perkusjonen:'perc',bassen:'bass',paden:'pad','lead-synthen':'lead',pianoet:'keys'};
  function validate(s){
   base.actions['music:studio'](s,{type:'tempo',bpm:s.bpm});
   for(const t of s.tracks){
@@ -36,8 +36,8 @@ export function createMusicStudioRC11(base){
  function propose({text,snapshot}){
   if(typeof text!=='string'||text.length>500||!Number.isSafeInteger(snapshot?.revision)||snapshot.revision<0)return {status:'clarify'};
   const s=text.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]$/,'');
-  const m=s.match(/^automatiser (volum|panorering) på (basstrommen|skarptrommen|hi-haten|bassen|paden|lead-synthen|pianoet) i takt (\d+) til (-?\d+(?:[,.]\d+)?) ?(db|%)$/);
-  const remove=s.match(/^fjern automatisering av (volum|panorering) på (basstrommen|skarptrommen|hi-haten|bassen|paden|lead-synthen|pianoet) i takt (\d+)$/);
+  const m=s.match(/^automatiser (volum|panorering) på (basstrommen|skarptrommen|hi-haten|perkusjonen|bassen|paden|lead-synthen|pianoet) i takt (\d+) til (-?\d+(?:[,.]\d+)?) ?(db|%)$/);
+  const remove=s.match(/^fjern automatisering av (volum|panorering) på (basstrommen|skarptrommen|hi-haten|perkusjonen|bassen|paden|lead-synthen|pianoet) i takt (\d+)$/);
   if(!m&&!remove)return base.propose({text,snapshot});
   const r=m??remove,field=r[1]==='volum'?'gain':'pan';
   if(m&&m[5]!== (field==='gain'?'db':'%'))return {status:'clarify'};
