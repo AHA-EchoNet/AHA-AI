@@ -208,3 +208,36 @@ def word_tokenizer():
         counts.update(re.findall(r"\w+", answer))
     return learn([word for word,n in sorted(counts.items())
                   for _ in range(min(n, 32))], tokenizer().vocab_size)
+
+
+def course(split):
+    """Hold out every diagonal name/item combination across all lessons."""
+    if split not in ("train", "validation"):
+        raise ValueError("Invalid split")
+    for i, name in enumerate(PEOPLE):
+        for j, item in enumerate(ITEMS):
+            if (i == j) != (split == "validation"):
+                continue
+            for verb, present, past in (("hente","henter","hentet"),
+                                       ("finne","finner","fant"),
+                                       ("kjøpe","kjøper","kjøpte"),
+                                       ("velge","velger","valgte")):
+                for tense, form in (("nå",present),("i går",past)):
+                    prompt = f"{name} / {verb} / en {item} / {tense}"
+                    yield "setning_svo", quiz_prompt(prompt), f"{name} {form} en {item}."
+            for color in COLORS:
+                for reason in ("liker","foretrekker"):
+                    source = f"{name} velger en {item}. Grunn: {name} {reason} {color} farge."
+                    yield ("setning_fordi", quiz_prompt(source+" Bruk fordi."),
+                           f"{name} velger en {item} fordi {name} {reason} {color} farge.")
+
+
+def lesson_order(seed, mixed):
+    import random
+    # Batch IDs determine the examples independently of presentation order.
+    order = list(range(3000))
+    if mixed:
+        early = order[:1000]
+        random.Random(seed+9000).shuffle(early)
+        order[:1000] = early
+    return order

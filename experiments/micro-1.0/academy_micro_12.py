@@ -2,6 +2,7 @@
 from collections import defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import hashlib
 import argparse
 import json
 import random
@@ -12,7 +13,7 @@ from generate import generate, open_model
 from evaluate import normalized, answer_line
 from alpha_launch import prepare_demo
 from aha_tokenizer import fit, PAD
-from academy_norwegian_12 import word_tokenizer, varied_training, contrast, conflicts, paraphrases, sentences
+from academy_norwegian_12 import course, lesson_order, word_tokenizer, varied_training, contrast, conflicts, paraphrases, sentences
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
 
 PROBES = (
@@ -96,7 +97,10 @@ def score(model, tok, validation):
 
 
 def experiment(arm, seed, validation, explicit=False, variant="base"):
-    tok = tokenizer() if variant == "base" else word_tokenizer()
+    study = variant in ("mixed","staged","repeat")
+    tok = tokenizer() if study or variant == "base" else word_tokenizer()
+    if study:
+        validation = validation + list(course("validation"))
     width = 128 if variant == "wide" else 96
     data = defaultdict(list)
     rows = list(varied_training()) if arm in ("varied", "paraphrase", "sentence_replay") else curriculum(arm=="expanded")
@@ -116,12 +120,34 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
     checkpoints = (300, 1000)
     if arm == "sentence_replay":
         checkpoints = (1000, 2000, 3000) if explicit else (1000, 2000)
+    if study:
+        lessons = defaultdict(list)
+        for row in course("train"):
+            lessons[row[0]].append(encode(tok,row))
+        grammar_keys = ("verbbøying","substantiv","adjektivsamsvar","ordstilling")
+        order = lesson_order(seed, variant == "mixed")
+        trace = hashlib.sha256()
+        def draw(pool, keys, count):
+            return [rng.choice(pool[rng.choice(keys)]) for _ in range(count)]
     for step in range(1, checkpoints[-1]+1):
         model.train()
-        rows = [rng.choice(data[rng.choice(skills)]) for _ in range(16)]
-        if step > 1000:
-            # Replay half the batch from the original curriculum.
-            rows[8:] = [rng.choice(new[rng.choice(sorted(new))]) for _ in range(8)]
+        if study:
+            index = order[step-1]
+            rng = random.Random(seed*10000+index)
+            if index < 300:
+                rows = draw(data, grammar_keys, 16)
+            elif index < 650:
+                rows = draw(lessons, ["setning_svo"], 16)
+            elif index < 1000:
+                rows = draw(lessons, ["setning_fordi"], 16)
+            else:
+                rows = draw(data, skills, 6) + draw(lessons, sorted(lessons), 2)
+                rows += draw(new, sorted(new), 8)
+            trace.update(repr(rows).encode())
+        else:
+            rows = [rng.choice(data[rng.choice(skills)]) for _ in range(16)]
+            if step > 1000:
+                rows[8:] = [rng.choice(new[rng.choice(sorted(new))]) for _ in range(8)]
         size = max(len(x) for x,y in rows)
         x,y = batch([(a+[PAD]*(size-len(a)), b+[PAD]*(size-len(b))) for a,b in rows])
         optimizer.zero_grad(set_to_none=True)
@@ -133,6 +159,12 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
         optimizer.step()
         if step in checkpoints:
             metrics, examples, complete = score(model,tok,validation)
+            if study:
+                digest = hashlib.sha256()
+                for tensor in model.parameters():
+                    digest.update(bytes(tensor.detach().contiguous().view(torch.uint8).flatten().tolist()))
+                emit(arm="fingerprint",seed=seed,variant=variant,steps=step,
+                     batches=trace.hexdigest(),weights=digest.hexdigest())
             emit(arm=arm,seed=seed,steps=step,variant=variant,parameters=sum(p.numel() for p in model.parameters()),metrics=metrics,examples=examples,complete=complete,
                  samples=probe(model,tok))
 
@@ -142,10 +174,16 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
     parser.add_argument("--study", choices=("original","transfer","paraphrase","sentences"), default="paraphrase")
     parser.add_argument("--explicit", action="store_true")
-    parser.add_argument("--variant", choices=("base","words","wide"), default="base")
+    parser.add_argument("--variant", choices=("base","words","wide","mixed","staged","repeat"), default="base")
     args = parser.parse_args()
     seed = args.seed
-    torch.set_num_threads(2)
+    if args.variant in ("mixed","staged","repeat"):
+        if args.study != "sentences" or not args.explicit:
+            parser.error("Course requires --study sentences --explicit")
+        torch.use_deterministic_algorithms(True)
+        torch.set_num_threads(1)
+    else:
+        torch.set_num_threads(2)
     if seed == 42 and args.study != "sentences":
         diagnose()
     validation = list(grammar("validation")) + list(dialogue("validation"))

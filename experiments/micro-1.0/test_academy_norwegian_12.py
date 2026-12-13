@@ -162,3 +162,26 @@ class WordTests(unittest.TestCase):
                 a.encode(self.tok,row)
         for row in a.sentences("validation",True):
             a.encode(self.tok,row)
+
+
+class CourseTests(unittest.TestCase):
+    def test_course(self):
+        tok = a.tokenizer()
+        rows = list(a.course("train"))
+        held = list(a.course("validation"))
+        self.assertEqual((len(rows),len(held)), (896,128))
+        self.assertEqual(len({q for _,q,_ in rows+held}),1024)
+        for skill,q,v in rows+held:
+            a.encode(tok,(skill,q,v))
+            self.assertLess(len(tok.encode(" "+v)),56)
+            self.assertEqual(" fordi " in v, skill=="setning_fordi")
+        self.assertFalse({v for _,_,v in rows} & {v for _,_,v in held})
+
+    def test_order(self):
+        for seed in (42,73):
+            fixed = a.lesson_order(seed,False)
+            mixed = a.lesson_order(seed,True)
+            self.assertNotEqual(fixed,mixed)
+            self.assertEqual(sorted(mixed),fixed)
+            self.assertEqual(mixed[1000:],fixed[1000:])
+            self.assertEqual(mixed,a.lesson_order(seed,True))
