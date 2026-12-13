@@ -186,3 +186,9 @@ class ReviewQueue:
         from academy_hypothesis_history import verified_history
         from academy_hypothesis_review import analyze
         return analyze(verified_history(self, expected_head))
+
+    def plan_hypothesis_checks(self, *, expected_head):
+        """Prioritize checks for the latest verified checkpoint."""
+        from academy_hypothesis_history import verified_history
+        from academy_review_feedback import plan
+        return plan(verified_history(self, expected_head))
