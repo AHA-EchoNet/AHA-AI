@@ -1,5 +1,5 @@
 // Web Audio track bus; effect parameters are validated by RC3 studio.
-export function createTrackBus(audio,track,effects,destination=audio.destination){
+export function createTrackBus(audio,track,effects,destination=audio.destination,{meter=false}={}){
  const nodes=[];
  const node=(n)=>{nodes.push(n);return n;};
  const input=node(audio.createGain());
@@ -25,10 +25,13 @@ export function createTrackBus(audio,track,effects,destination=audio.destination
   delay.delayTime.value=effects.delayMs/1000;wet.gain.value=wetD;pan.connect(delay);delay.connect(wet);wet.connect(output);
  }
  output.gain.value=1;output.connect(destination);
+ const analyser=meter&&typeof audio.createAnalyser==='function'?node(audio.createAnalyser()):null;
+ let meterSamples=null;if(analyser){analyser.fftSize=512;output.connect(analyser);meterSamples=new Float32Array(analyser.fftSize);}
+ function level(){if(!analyser)return 0;analyser.getFloatTimeDomainData(meterSamples);let peak=0;for(const x of meterSamples)peak=Math.max(peak,Math.abs(x));return peak;}
  function automate({gainStart,gainEnd,panStart,panEnd,time,duration}){
   if(![gainStart,gainEnd,panStart,panEnd,time,duration].every(Number.isFinite)||time<0||duration<=0||gainStart>0||gainEnd>0||gainStart< -60||gainEnd< -60||Math.abs(panStart)>100||Math.abs(panEnd)>100)throw Error('invalid automation interval');
   output.gain.setValueAtTime(10**(gainStart/20),time);output.gain.linearRampToValueAtTime(10**(gainEnd/20),time+duration);
   pan.pan.setValueAtTime(panStart/100,time);pan.pan.linearRampToValueAtTime(panEnd/100,time+duration);
  }
- return {input,automate,dispose(){for(const n of nodes)try{n.disconnect();}catch{}}};
+ return {input,automate,level,dispose(){for(const n of nodes)try{n.disconnect();}catch{}}};
 }
