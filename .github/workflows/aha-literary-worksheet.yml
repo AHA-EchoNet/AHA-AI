@@ -15,6 +15,9 @@ on:
       - 'knowledge/academy_event_learning.py'
       - 'knowledge/academy_integrated_learning.py'
       - 'knowledge/academy_synthesis.py'
+      - 'knowledge/academy_insight_evaluation.py'
+      - 'knowledge/academy_dialectical_exam.py'
+      - 'knowledge/test_academy_insight_evaluation.py'
       - 'knowledge/test_academy_synthesis.py'
       - 'knowledge/test_academy_integrated_learning.py'
       - 'knowledge/test_academy_event_learning.py'
@@ -50,6 +53,7 @@ jobs:
           python -m unittest discover -s knowledge -p test_academy_event_learning.py -v
           python -m unittest discover -s knowledge -p test_academy_integrated_learning.py -v
           python -m unittest discover -s knowledge -p test_academy_synthesis.py -v
+          python -m unittest discover -s knowledge -p test_academy_insight_evaluation.py -v
       - name: Replay authentic literary candidates without publishing texts
         run: |
           set -euo pipefail
