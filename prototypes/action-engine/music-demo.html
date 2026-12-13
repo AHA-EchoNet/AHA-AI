@@ -10,9 +10,9 @@
 </head>
 <body>
 <main>
-<header><h1>AHA Music AI · Studio 1.0 RC6</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
+<header><h1>AHA Music AI · Studio 1.0 RC7</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
 <section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span><button id="save">Lagre prosjektfil</button><label for="open">Åpne prosjektfil</label><input type="file" id="open" accept=".json,application/json"></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button></div><h2>Arrangement</h2><div class="tracks" id="sections"></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas som standard. Trommefills kan endre en bestemt takt. Seksjoner er strukturmarkører.</p><h2>Miksebord</h2><div id="mixer" class="tracks"></div><h2>Instrumentverksted</h2><div id="synths" class="tracks"></div><h2>Piano roll</h2><div id="piano" class="tracks"></div></section>
-<section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv en miksjustering eller flere adskilt med semikolon</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Lag basslinje i A moll · Bruk mørk lyd på bassen · Sett filter på bassen til 600 Hz · Sett release på bassen til 400 ms · Sett LFO-dybde på bassen til 100 Hz</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
+<section aria-label="Kreativ produsent"><h2>Kreativ produsent</h2><p>Velg et musikalsk uttrykk og få et forslag til et redigerbart prosjekt på åtte takter.</p><div class="row"><label for="creative-style">Uttrykk</label><select id="creative-style"></select><label for="creative-variant">Variant</label><select id="creative-variant"></select><button id="creative-propose" type="button">Foreslå prosjekt</button></div><p class="small">Forslaget erstatter det aktive prosjektet bare hvis du godkjenner. Du kan angre endringen. Lagre eksisterende prosjekt først hvis du vil beholde det som en egen fil.</p></section><section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv et kreativt prosjekt eller en konkret justering</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Lag melankolsk prosjekt · Lag drømmende prosjekt rolig · Lag energisk prosjekt drivende · Lag basslinje i A moll · Bruk mørk lyd på bassen · Sett filter på bassen til 600 Hz · Sett release på bassen til 400 ms · Sett LFO-dybde på bassen til 100 Hz</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
 <section aria-label="Musikkakademiet"><h2>Musikkakademiet</h2><p class="small">Øv i ditt aktive prosjekt. Kontrollen vurderer innstillinger og noter, ikke lydkvalitet eller musikalsk mestring.</p><div class="row"><label for="lesson">Verksted</label><select id="lesson"></select></div><div id="lesson-detail"></div><div class="row"><button id="lesson-propose" type="button">Foreslå øvelsens endring</button><button id="lesson-check" type="button">Kontroller prosjektet</button><button id="lesson-record" type="button">Registrer gjennomført øvelse</button></div><p id="lesson-result" role="status"></p><fieldset><legend>Frivillig læringsprofil (kun denne økten)</legend><label><input type="checkbox" id="learning-consent"> Bruk personlig læringsprofil</label><label for="learning-level">Forklaringsnivå</label><select id="learning-level" disabled><option value="beginner">Nybegynner</option><option value="intermediate">Viderekommen</option><option value="advanced">Avansert</option></select><p id="learning-progress" class="small"></p></fieldset></section></main>
 <script type="module">
 import {createEngine} from './engine.mjs';
@@ -22,6 +22,7 @@ import {createMusicStudioRC2} from './music-studio-rc2.mjs';
 import {createMusicStudioRC3} from './music-studio-rc3.mjs';
 import {createMusicStudioRC4} from './music-studio-rc4.mjs';
 import {createMusicStudioRC5} from './music-studio-rc5.mjs';
+import {createMusicStudioRC7} from './music-studio-rc7.mjs';
 import {createLearningProfiles} from './learning.mjs';
 import {createMusicAcademy} from './music-academy.mjs';
 import {createSynthVoice} from './music-synth-voice.mjs';
@@ -29,7 +30,7 @@ import {createTrackBus} from './music-audio-mixer.mjs';
 import {createAssistantGateway} from './assistant-gateway.mjs';
 
 const $=id=>document.getElementById(id);
-const studio=createMusicStudioRC5(createMusicStudioRC4(createMusicStudioRC3(createMusicStudioRC2(createMusicStudio())))),ctx={actor:'local-demo',project:'music-demo',world:'music'};
+const studio=createMusicStudioRC7(createMusicStudioRC5(createMusicStudioRC4(createMusicStudioRC3(createMusicStudioRC2(createMusicStudio()))))),ctx={actor:'local-demo',project:'music-demo',world:'music'};
 let revision=0,state=studio.createProject(),pending=null,receipt=null,api;
 let audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set(),buses=new Map(),master=null;
 const authorize=(actor,permission,c)=>actor===ctx.actor&&c.project===ctx.project&&c.world===ctx.world;
@@ -43,6 +44,12 @@ function newGateway(){
 }
 api=newGateway();
 const status=message=>{$('status').textContent=message;};
+const creativeOptions=studio.creativeOptions();
+for(const [id,values] of [['creative-style',creativeOptions.styles],['creative-variant',creativeOptions.variants]]){
+ for(const value of values){const option=document.createElement('option');option.value=value;option.textContent=value[0].toUpperCase()+value.slice(1);$(id).append(option);}
+}
+$('creative-propose').addEventListener('click',()=>{$('command').value='Lag '+$('creative-style').value+' prosjekt '+$('creative-variant').value;$('form').requestSubmit();$('preview').scrollIntoView({block:'nearest'});});
+
 const learningOwner={actor:ctx.actor,owner:ctx.actor,world:'music'};
 const profiles=createLearningProfiles({authorize:(actor,permission,c)=>actor===ctx.actor&&c.owner===ctx.actor&&permission==='learning:manage'});
 const academy=createMusicAcademy({studio,profiles,authorize:(actor,permission,c)=>actor===ctx.actor&&permission==='academy:read'&&c.world==='music'&&c.project===ctx.project});
