@@ -1,5 +1,5 @@
 // RC22: deterministic arrangement shaping, with explicitly previewed rhythm and velocity edits.
-export function createMusicStudioRC22(base){
+export function createMusicStudioRC22(base,{maxBars=16}={}){
  const profiles=[
   {id:'club',name:'Klubboppbygging',command:'Form arrangementet som klubboppbygging'},
   {id:'cinematic',name:'Filmisk utvikling',command:'Form arrangementet som filmisk utvikling'},
@@ -8,7 +8,7 @@ export function createMusicStudioRC22(base){
  const clone=x=>JSON.parse(JSON.stringify(x));
  const drums=['kick','snare','hat','perc'];
  function structure(bars){
-  if(!Number.isInteger(bars)||bars<8||bars>16)throw Error('Dramaturgi krever 8–16 takter.');
+  if(!Number.isInteger(bars)||bars<8||bars>maxBars)throw Error('Dramaturgi krever 8–'+maxBars+' takter.');
   const intro=Math.max(1,Math.floor(bars/4)),breakdown=Math.max(1,Math.floor(bars/8)),outro=1,build=1,drop=Math.max(2,Math.floor(bars/4)),verse=bars-intro-breakdown-outro-build-drop;
   return [...Array(intro).fill('intro'),...Array(verse).fill('vers'),...Array(breakdown).fill('breakdown'),...Array(build).fill('oppbygging'),...Array(drop).fill('refreng'),...Array(outro).fill('outro')];
  }
