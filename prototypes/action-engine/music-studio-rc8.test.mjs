@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMusicStudioRC8} from './music-studio-rc8.mjs';
+import {createMusicStudio as m0} from './music-studio.mjs';
+import {createMusicStudioRC2 as m1} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3 as m2} from './music-studio-rc3.mjs';
+import {createMusicStudioRC4 as m3} from './music-studio-rc4.mjs';
+import {createMusicStudioRC5 as m4} from './music-studio-rc5.mjs';
+import {createMusicStudioRC7 as m5} from './music-studio-rc7.mjs';
+function checks(factory,m){
+ const base=m["music-studio-rc7"](m["music-studio-rc5"](m["music-studio-rc4"](m["music-studio-rc3"](m["music-studio-rc2"](m["music-studio"]())))));
+ const s=factory(base),a=s.actions['music:studio'],init=s.createProject(),state=a(a(init,{type:'bars',bars:4}).state,{type:'add-instrument',instrument:'bass'}).state;
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error('different values')};
+ const p=(text,st=state)=>s.propose({text,snapshot:{state:st,revision:9}}),run=(text,st=state)=>a(st,p(text,st).args).state;
+ test('legacy command',()=>eq(p('Sett tempoet til 130 BPM').args.bpm,130));
+ test('legacy creative project',()=>eq(p('Lag melankolsk prosjekt').args.type,'creative-project'));
+ test('drum toggled on in one bar',()=>{const r=run('Veksle basstrommen i takt 2 trinn 3');eq(s.stepsFor(r.tracks[0],2)[2],1);eq(s.stepsFor(r.tracks[0],1)[2],0);});
+ test('drum toggled off',()=>eq(s.stepsFor(run('Veksle basstrommen i takt 2 trinn 1').tracks[0],2)[0],0));
+ test('drum toggle reversible',()=>{const r=run('Veksle basstrommen i takt 2 trinn 3');eq(s.stepsFor(run('Veksle basstrommen i takt 2 trinn 3',r).tracks[0],2),state.tracks[0].steps)});
+ test('invalid bar',()=>eq(p('Veksle basstrommen i takt 5 trinn 3').status,'clarify'));
+ test('invalid drum step',()=>eq(p('Veksle basstrommen i takt 2 trinn 17').status,'clarify'));
+ test('note added',()=>eq(run('Veksle tone 48 på bassen ved trinn 17 lengde 4').tracks[3].notes,[{pitch:48,step:16,length:4,velocity:.75}]));
+ test('note removed from inside duration',()=>{const r=run('Veksle tone 48 på bassen ved trinn 17 lengde 4');eq(run('Veksle tone 48 på bassen ved trinn 19 lengde 1',r).tracks[3].notes,[])});
+ test('different pitches coexist',()=>{const r=run('Veksle tone 48 på bassen ved trinn 17 lengde 4');eq(run('Veksle tone 52 på bassen ved trinn 17 lengde 4',r).tracks[3].notes.length,2)});
+ test('same pitch overlap rejected',()=>{const r=run('Veksle tone 48 på bassen ved trinn 17 lengde 4');eq(p('Veksle tone 48 på bassen ved trinn 15 lengde 4',r).status,'clarify')});
+ test('end boundary rejected',()=>eq(p('Veksle tone 48 på bassen ved trinn 64 lengde 4').status,'clarify'));
+ test('invalid pitch rejected',()=>eq(p('Veksle tone 97 på bassen ved trinn 1 lengde 1').status,'clarify'));
+ test('missing track rejected',()=>eq(p('Veksle tone 60 på paden ved trinn 1 lengde 1').status,'clarify'));
+ test('revision retained',()=>eq(p('Veksle tone 48 på bassen ved trinn 1 lengde 1').expectedRevision,9));
+ test('preview does not mutate',()=>{const old=JSON.stringify(state);p('Veksle tone 48 på bassen ved trinn 1 lengde 1');eq(JSON.stringify(state),old)});
+ test('save preserves manual edits',()=>{let r=run('Veksle tone 48 på bassen ved trinn 1 lengde 1');r=run('Veksle basstrommen i takt 2 trinn 3',r);const saved=s.deserialize(s.serialize(r));eq(saved.tracks,r.tracks)});
+ test('negation rejected',()=>eq(p('Ikke veksle tone 48 på bassen ved trinn 1 lengde 1').status,'clarify'));
+ return out;
+}
+const m={"music-studio":m0,"music-studio-rc2":m1,"music-studio-rc3":m2,"music-studio-rc4":m3,"music-studio-rc5":m4,"music-studio-rc7":m5};
+for(const c of checks(createMusicStudioRC8,m))test(c.name,()=>assert.ok(c.pass,c.error));
