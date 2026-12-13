@@ -202,6 +202,24 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.equal(await page.locator('#audio-analysis [data-audio-band]').count(),6);
     assert.equal(await page.locator('#audio-analysis [data-audio-bar]').count(),1);
     assert.equal(await page.locator('#apply').isDisabled(),true);
+    // RC18: compare two rendered versions without committing the proposal.
+    await propose('Sett mastervolum til -6 dB');
+    await page.locator('#compare-audio').click();
+    await waitText('#audio-comparison','Før–etter målt');
+    assert.equal(await page.locator('#audio-comparison audio').count(),2);
+    assert.equal(await page.locator('#audio-comparison [data-compare-band]').count(),6);
+    const measured=await page.locator('[data-compare-metric="rms"] strong').textContent();
+    const levels=measured.match(/-?\d+(?:\.\d+)?/g).map(Number);
+    assert.ok(Math.abs(levels[1]-levels[0]+6)<.2,'master proposal must reduce rendered RMS by 6 dB');
+    assert.equal(await page.locator('#master-gain').inputValue(),'0');
+    await apply();
+    assert.equal(await page.locator('#master-gain').inputValue(),'-6');
+    assert.equal(await page.locator('#audio-comparison audio').count(),0);
+    const reducedRms=await analyzeAudio();
+    assert.ok(Math.abs(reducedRms-initialRms+6)<.2);
+    await page.locator('#undo').click();
+    assert.equal(await page.locator('#master-gain').inputValue(),'0');
+    await analyzeAudio();
     // RC11: 16-bar arrangement and actual automation on the exported waveform.
     await propose('Sett arrangementet til 16 takter');
     await apply();
