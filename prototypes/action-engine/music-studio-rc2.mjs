@@ -1,5 +1,6 @@
 // RC2 extension; wraps the original studio contract.
-export function createMusicStudioRC2(base){
+export function createMusicStudioRC2(base,{maxBars=8}={}){
+ if(![8,16].includes(maxBars))throw Error('invalid arrangement limit');
  const clone=x=>JSON.parse(JSON.stringify(x));
  const pitched=['bass','pad','lead','keys'];
  const names={bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet'};
@@ -9,7 +10,7 @@ export function createMusicStudioRC2(base){
  const barsOf=s=>s.bars??1;
  function validate(s){
   const bars=barsOf(s);
-  if(!Number.isInteger(bars)||bars<1||bars>8||!Array.isArray(s.tracks))throw Error('invalid arrangement');
+  if(!Number.isInteger(bars)||bars<1||bars>maxBars||!Array.isArray(s.tracks))throw Error('invalid arrangement');
   base.actions['music:studio'](s,{type:'tempo',bpm:s.bpm});
   for(const t of s.tracks){const ns=t.notes??[];if(!Array.isArray(ns)||ns.length>256||ns.some(n=>!validNote(n,bars))||(!pitched.includes(t.instrument)&&ns.length))throw Error('invalid notes');}
  }
@@ -17,7 +18,7 @@ export function createMusicStudioRC2(base){
  function action(state,args){
   validate(state);const next=clone(state);let explanation;
   if(args?.type==='bars'){
-   if(!Number.isInteger(args.bars)||args.bars<1||args.bars>8)throw Error('invalid bars');
+   if(!Number.isInteger(args.bars)||args.bars<1||args.bars>maxBars)throw Error('invalid bars');
    if(next.tracks.some(t=>(t.notes??[]).some(n=>n.step+n.length>args.bars*16)))throw Error('notes outside shortened arrangement');
    next.bars=args.bars;explanation=`Arrangement: ${barsOf(state)} → ${next.bars} takter. Trommerytmen gjentas.`;
   }else if(args?.type==='add-instrument'){
