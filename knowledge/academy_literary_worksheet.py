@@ -19,6 +19,7 @@ from pilot_quality_audit import audit,normalized_words
 from pilot_rights_registry import fingerprint,load_pilot,archive_revisions
 from knowledge import split_for
 from academy_orthography_review import orthography, summarize as orthography_summary
+from academy_historical_language import prepare as historical_prepare, summary as historical_summary
 
 CHECKS=("work_identity","edition","body_text","language","privacy","rights","quality")
 
@@ -112,6 +113,7 @@ def main():
     p.add_argument("folder",type=Path)
     mode=p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--private-worksheet",type=Path)
+    mode.add_argument("--private-historical-study",type=Path)
     mode.add_argument("--public-literature-probe",action="store_true")
     a=p.parse_args()
     try:
@@ -129,11 +131,15 @@ def main():
             label="mixed_pilot_priority_literature"
         chosen,_=prioritize(items,paths,validation_reserve=True,training_reserve=True)
         sheet=worksheet(raw,chosen,crosswalk)
-        if a.private_worksheet:
+        historical=historical_prepare(sheet)
+        if a.private_worksheet or a.private_historical_study:
             if archive_revisions(a.folder)!=revisions:
                 raise ValueError("Archives changed during preparation")
-            write_private(a.private_worksheet,json.dumps(sheet,ensure_ascii=False,indent=2)+"\n")
-        print("AHA_LITERARY_WORKSHEET "+json.dumps(dict(summary(sheet),mode=label),sort_keys=True))
+            if a.private_worksheet:
+                write_private(a.private_worksheet,json.dumps(sheet,ensure_ascii=False,indent=2)+"\n")
+            else:
+                write_private(a.private_historical_study,json.dumps(historical,ensure_ascii=False,indent=2)+"\n")
+        print("AHA_LITERARY_WORKSHEET "+json.dumps(dict(summary(sheet),mode=label,historical_study=historical_summary(historical)),sort_keys=True))
     except Exception as exc:
         print("Literary review blocked: "+type(exc).__name__,file=sys.stderr)
         return 1
