@@ -45,8 +45,18 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
       await waitText('#status','Endringen er gjennomført');
     };
     if(process.env.AHA_PREVIEW_FILE){
-      await context.setOffline(true);
+      // Block remote HTTP(S) requests before opening the self-contained local file.
+      // WebKit can reject file navigation when offline emulation is enabled beforehand.
+      const remoteRequests=[];
+      await context.route(new RegExp('^https?:'), route=>{
+        remoteRequests.push(route.request().url());
+        return route.abort();
+      });
+      if(process.env.AHA_BROWSER!=='webkit')await context.setOffline(true);
       await page.goto(pathToFileURL(path.resolve(process.env.AHA_PREVIEW_FILE)).href);
+      await context.setOffline(true);
+      page.on('request',request=>{if(/^https?:/.test(request.url()))remoteRequests.push(request.url());});
+      context.__ahaRemoteRequests=remoteRequests;
     }else{
       await page.goto('http://127.0.0.1:'+server.address().port+'/music-demo.html');
     }
@@ -104,6 +114,7 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.ok(wavBytes.length>44);
     assert.ok(wavBytes.subarray(44).some(byte=>byte!==0),'WAV contains audible sample data');
     assert.deepEqual(errors,[]);
+    if(process.env.AHA_PREVIEW_FILE)assert.deepEqual(context.__ahaRemoteRequests,[],'standalone preview must not request remote HTTP resources');
     await context.close();
   } finally {
     if(browser)await browser.close();
