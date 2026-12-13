@@ -80,7 +80,7 @@ function render(result,target){
       panel.append(node("p",(part.speaker||"Uten navngitt kilde")+" · "+part.label),
         node("blockquote",part.quote));
     }
-    panel.append(node("p","Regelbasert tekstøvelse. Ingen åpningstider er slått opp."));
+    panel.append(node("p",result.paragraph.exercise==="årsak" ? "Regelbasert tekstøvelse. Kildene er ikke kontrollert." : "Regelbasert tekstøvelse. Ingen åpningstider er slått opp."));
     target.append(panel);
   }
   if(result.comparison && result.exercise_source){

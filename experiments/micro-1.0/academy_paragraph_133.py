@@ -60,6 +60,10 @@ def interpret(clause,venue,claim):
 
 
 def assess_text(text):
+    from academy_causality_135 import WHY, assess_why
+    why = WHY.match(text)
+    if why and len(text) <= 1600:
+        return assess_why(text, why)
     result=dict(status="uavklart",parts=[],verified=False)
     m=QUESTION.match(text)
     if not m or len(text)>1600:

@@ -461,3 +461,45 @@ class DialogueTests(unittest.TestCase):
         r=self.ask("Vurder tekst: Er hallen åpen? Liv tror at den er stengt, men Per sier at den er åpen.")
         self.assertEqual(r["paragraph"]["status"],"støtte")
         self.assertEqual(r["paragraph"]["parts"][1]["speaker"],"Per")
+
+    def test_why_contrasts(self):
+        from academy_teacher_13 import VENUES
+        from academy_causality_135 import EVENTS
+        from academy_paragraph_133 import assess_text
+        for place in VENUES:
+            for event,clause in EVENTS.items():
+                for body,status in (
+                    (f"{place} stengte etter {event}","rekkefølge"),
+                    (f"Etter {event} stengte {place}","rekkefølge"),
+                    (f"{place} stengte etter at {clause}","rekkefølge"),
+                    (f"{place} stengte fordi {clause}","påstand"),
+                    (f"Liv tror at {place} stengte fordi {clause}","hypotese"),
+                    (f"Stengingen av {place} kan skyldes {event}","hypotese"),
+                    (f"Driftsloggen oppgir at {place} stengte på grunn av {event}","dokumenthenvisning"),
+                    (f"Stengingen av {place} skyldtes ikke {event}","uavklart")):
+                    text=f"Hvorfor stengte {place}? {body}."
+                    r,_=assess_text(text)
+                    self.assertEqual(r["status"],status,text)
+                    self.assertFalse(r["verified"])
+                    self.assertEqual(r["parts"][0]["event"],event)
+
+    def test_why_http(self):
+        text=("Hvorfor stengte hallen? Rapporten oppgir at hallen stengte fordi strømmen gikk. "
+              "  Liv sier at stengingen av hallen ikke skyldtes strømbruddet.")
+        r=self.ask("Vurder tekst: "+text)
+        self.assertEqual(r["paragraph"]["status"],"konflikt")
+        self.assertEqual([p["speaker"] for p in r["paragraph"]["parts"]],["Rapporten","Liv"])
+        for part in r["paragraph"]["parts"]:
+            self.assertEqual(text[part["start"]:part["end"]],part["quote"])
+
+    def test_why_boundaries(self):
+        for body,status in (
+            ("Kafeen stengte på grunn av strømbruddet.","uavklart"),
+            ("Hallen stengte ikke fordi strømmen gikk.","uavklart"),
+            ("Ingen sier at hallen stengte fordi strømmen gikk.","uavklart"),
+            ("Hallen stengte etter strømbruddet. Rapporten oppgir at hallen kanskje stengte på grunn av strømbruddet.","hypotese"),
+            ("Hallen stengte etter strømbruddet. Liv sier at hallen stengte fordi brannalarmen gikk.","påstand"),
+            ("Hallen stengte etter strømbruddet. Det er uklart.","uavklart"),
+            ("Hallen stengte etter strømbruddet. "*13,"uavklart")):
+            r=self.ask("Vurder tekst: Hvorfor stengte hallen? "+body)
+            self.assertEqual(r["paragraph"]["status"],status,body)
