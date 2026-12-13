@@ -285,3 +285,23 @@ def contrast_dialogue(split):
         if novel and split == "train":
             continue
         yield (skill.replace("setning_", "setning_ny_") if novel else skill),q,v
+
+
+def review_batch(previous, dialogue_rows, policy):
+    """Input order: six general, two sentence, eight evidence exercises."""
+    if len(previous) != 16 or len(dialogue_rows) != 8:
+        raise ValueError("Unexpected batch size")
+    if policy == "standard":
+        return previous[3:11] + dialogue_rows
+    if policy == "evidence":
+        return previous[5:13] + dialogue_rows
+    raise ValueError("Unknown review policy")
+
+
+def retention(before, after):
+    """Compare per-question outcomes in the same fixed validation order."""
+    if len(before) != len(after):
+        raise ValueError("Mismatched validation sets")
+    kept = sum(a and b for a,b in zip(before,after))
+    return dict(kept=kept, lost=sum(before)-kept, gained=sum(after)-kept,
+                before=sum(before), after=sum(after), regression=sum(after)<sum(before))

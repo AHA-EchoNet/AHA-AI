@@ -224,3 +224,28 @@ class ConversationTests(unittest.TestCase):
         for skill,q,v in held:
             self.assertEqual(skill.startswith("setning_ny_"),v not in seen)
         self.assertFalse({q for _,q,_ in held} & {q for _,q,_ in train})
+
+
+class ReviewTests(unittest.TestCase):
+    def test_identical_dialogue(self):
+        old = list(range(16))
+        turns = list(range(16,24))
+        for policy, count in (("standard",3),("evidence",5)):
+            rows = a.review_batch(old,turns,policy)
+            self.assertEqual(rows[8:],turns)
+            self.assertEqual(sum(8 <= x < 16 for x in rows),count)
+            self.assertEqual(len(set(rows)),16)
+        self.assertEqual(a.review_batch(old,turns,"standard"),old[3:11]+turns)
+
+    def test_hidden_loss(self):
+        self.assertEqual(a.retention([True,True,False],[False,True,True]),
+                         dict(before=2,after=2,kept=1,lost=1,gained=1,regression=False))
+        self.assertTrue(a.retention([True],[False])["regression"])
+
+    def test_bad_inputs(self):
+        with self.assertRaises(ValueError):
+            a.retention([], [True])
+        with self.assertRaises(ValueError):
+            a.review_batch([], [], "standard")
+        with self.assertRaises(ValueError):
+            a.review_batch([0]*16,[0]*8,"other")

@@ -15,15 +15,12 @@ jobs:
     env:
       PYTHONHASHSEED: "0"
       MKL_CBWR: COMPATIBLE
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         seed: [42, 73]
-        variant: [dialog]
-        include:
-          - seed: 42
-            variant: replica
+        variant: [review]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,5 +30,5 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s experiments/micro-1.0 -p test_academy_norwegian_12.py -v
       - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-      - name: Measure dialogue with unseen answers and review retention
+      - name: Compare retention from identical model and optimizer states
         run: python experiments/micro-1.0/academy_micro_12.py --variant ${{ matrix.variant }} --study sentences --explicit --seed ${{ matrix.seed }}

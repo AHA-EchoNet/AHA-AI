@@ -3,6 +3,7 @@ from collections import defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
+import copy
 import argparse
 import json
 import random
@@ -15,6 +16,7 @@ from alpha_launch import prepare_demo
 from aha_tokenizer import fit, PAD
 from academy_norwegian_12 import contrast_dialogue, course, lesson_order, word_tokenizer, varied_training, contrast, conflicts, paraphrases, sentences
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
+from academy_norwegian_12 import review_batch, retention
 
 PROBES = (
     "Kilde:\nPlanter bruker lysenergi til å danne sukker fra vann og karbondioksid.\n"
@@ -99,15 +101,15 @@ def score(model, tok, validation):
     if paired:
         assert len(paired) == 160
         complete["pronoun_pairs"] = sum(paired[i] and paired[i+10] for i in range(160) if i%20 < 10)
-    return metrics, examples, complete
+    return metrics, examples, complete, successes
 
 
 def experiment(arm, seed, validation, explicit=False, variant="base"):
-    study = variant in ("mixed","staged","repeat","dialog","replica")
+    study = variant in ("mixed","staged","repeat","dialog","replica","review")
     tok = tokenizer() if study or variant == "base" else word_tokenizer()
     if study:
         validation = validation + list(course("validation"))
-    dialog = variant in ("dialog","replica")
+    dialog = variant in ("dialog","replica","review")
     if dialog:
         validation += list(contrast_dialogue("validation"))
         turns = defaultdict(list)
@@ -152,7 +154,22 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
 
     if dialog:
         fingerprint(0)
-    for step in range(1, checkpoints[-1]+1):
+    baseline = None
+    policy = "standard"
+    final = 4000 if variant == "review" else checkpoints[-1]
+    for iteration in range(1, final+1):
+        step = iteration
+        if iteration > 3000:
+            step -= 1000
+            if iteration == 3001:
+                policy = "evidence"
+                model.load_state_dict(saved_model)
+                optimizer.load_state_dict(saved_optimizer)
+                torch.set_rng_state(saved_rng)
+                trace = saved_trace.copy()
+                turn_trace = hashlib.sha256()
+                fingerprint(2000)
+
         model.train()
         if study:
             index = order[step-1]
@@ -167,7 +184,10 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
                 rows = draw(data, skills, 6) + draw(lessons, sorted(lessons), 2)
                 rows += draw(new, sorted(new), 8)
             if dialog and step > 2000:
-                rows = rows[3:11] + draw(turns, sorted(turns), 8)
+                dialogue_rows = draw(turns, sorted(turns), 8)
+                rows = review_batch(rows, dialogue_rows, policy)
+                if variant == "review":
+                    turn_trace.update(repr(dialogue_rows).encode())
             trace.update(repr(rows).encode())
         else:
             rows = [rng.choice(data[rng.choice(skills)]) for _ in range(16)]
@@ -185,10 +205,22 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
         if dialog and step in (1,2,3,4,5,10,50,100,500,1000):
             fingerprint(step)
         if step in checkpoints:
-            metrics, examples, complete = score(model,tok,validation)
+            metrics, examples, complete, outcomes = score(model,tok,validation)
+            if variant == "review":
+                if step == 2000:
+                    baseline = outcomes
+                    saved_model = copy.deepcopy(model.state_dict())
+                    saved_optimizer = copy.deepcopy(optimizer.state_dict())
+                    saved_rng = torch.get_rng_state()
+                    saved_trace = trace.copy()
+                    turn_trace = hashlib.sha256()
+                else:
+                    changes = {key:retention(baseline[key],outcomes[key]) for key in metrics}
+                    emit(arm="retention",seed=seed,policy=policy,changes=changes,
+                         dialogue_hash=turn_trace.hexdigest())
             if study:
                 fingerprint(step)
-            emit(arm=arm,seed=seed,steps=step,variant=variant,parameters=sum(p.numel() for p in model.parameters()),metrics=metrics,examples=examples,complete=complete,
+            emit(arm=arm,seed=seed,steps=step,variant=variant,policy=policy,parameters=sum(p.numel() for p in model.parameters()),metrics=metrics,examples=examples,complete=complete,
                  samples=probe(model,tok))
 
 
@@ -197,14 +229,14 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
     parser.add_argument("--study", choices=("original","transfer","paraphrase","sentences"), default="paraphrase")
     parser.add_argument("--explicit", action="store_true")
-    parser.add_argument("--variant", choices=("base","words","wide","mixed","staged","repeat","dialog","replica"), default="base")
+    parser.add_argument("--variant", choices=("base","words","wide","mixed","staged","repeat","dialog","replica","review"), default="base")
     args = parser.parse_args()
     seed = args.seed
-    if args.variant in ("dialog","replica"):
+    if args.variant in ("dialog","replica","review"):
         torch.backends.mkldnn.enabled = False
         torch.backends.mha.set_fastpath_enabled(False)
         print("CPU",torch.backends.cpu.get_cpu_capability(),torch.__version__)
-    if args.variant in ("mixed","staged","repeat","dialog","replica"):
+    if args.variant in ("mixed","staged","repeat","dialog","replica","review"):
         if args.study != "sentences" or not args.explicit:
             parser.error("Course requires --study sentences --explicit")
         torch.use_deterministic_algorithms(True)
