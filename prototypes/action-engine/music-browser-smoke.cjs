@@ -1,0 +1,106 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium, webkit } = require('playwright');
+
+test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 120000 }, async () => {
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      const name = url.pathname.slice(1);
+      if (!/^[a-z0-9-]+\.(html|mjs)$/.test(name)) {
+        res.writeHead(404); res.end(); return;
+      }
+      const content = await fs.readFile(path.join(__dirname, name));
+      res.writeHead(200, {'Content-Type':name.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/html; charset=utf-8'});
+      res.end(content);
+    } catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  let browser;
+  try {
+    const engine = process.env.AHA_BROWSER === 'webkit' ? webkit : chromium;
+    browser = await engine.launch({headless:true});
+    const context = await browser.newContext({
+      viewport:{width:1024,height:768},
+      hasTouch:process.env.AHA_BROWSER==='webkit',
+      isMobile:process.env.AHA_BROWSER==='webkit',
+      acceptDownloads:true
+    });
+    const page = await context.newPage();
+    const errors=[];
+    page.on('pageerror', error=>errors.push(error.message));
+    page.setDefaultTimeout(15000);
+    const waitText = (selector, expected) => page.waitForFunction(({selector,expected})=>document.querySelector(selector)?.textContent.includes(expected),{selector,expected});
+    const propose = async text => {
+      await page.locator('#command').fill(text);
+      await page.locator('#form button[type=submit]').click();
+      await page.waitForFunction(()=>!document.querySelector('#apply').disabled);
+    };
+    const apply = async () => {
+      await page.locator('#apply').click();
+      await waitText('#status','Endringen er gjennomført');
+    };
+    await page.goto('http://127.0.0.1:'+server.address().port+'/music-demo.html');
+    await waitText('#tempo','124 BPM');
+    await propose('Sett tempoet til 120 BPM');
+    assert.equal(await page.locator('#tempo').textContent(),'124 BPM');
+    await apply();
+    await waitText('#tempo','120 BPM');
+    await page.locator('#undo').click();
+    await waitText('#tempo','124 BPM');
+
+    const drum = page.locator('#tracks .steps button[data-step="2"]').first();
+    assert.equal(await drum.getAttribute('aria-pressed'),'false');
+    await drum.click();
+    await apply();
+    assert.equal(await drum.getAttribute('aria-pressed'),'true');
+
+    await propose('Lag basslinje i A moll');
+    await apply();
+    assert.ok(await page.locator('#piano button.piano-cell').count()>0);
+    await page.locator('#lesson').selectOption('bassline');
+    await page.locator('#lesson-check').click();
+    await waitText('#lesson-result','Kriteriet er oppfylt');
+
+    await page.locator('#creative-style').selectOption('melankolsk');
+    await page.locator('#creative-propose').click();
+    await page.waitForFunction(()=>!document.querySelector('#apply').disabled);
+    await apply();
+    await waitText('#bars','8 takter');
+    await page.locator('#undo').click();
+    await waitText('#bars','1 takter');
+
+    await page.locator('#play').click();
+    await waitText('#status','Avspilling startet');
+    await page.waitForFunction(()=>!!document.querySelector('#tracks .now'));
+    await page.locator('#stop').click();
+    await waitText('#status','Avspilling stoppet');
+
+    const midiPromise=page.waitForEvent('download');
+    await page.locator('#midi').click();
+    const midi=await midiPromise;
+    const midiBytes=await fs.readFile(await midi.path());
+    assert.equal(midiBytes.toString('ascii',0,4),'MThd');
+    assert.ok(midiBytes.length>22);
+
+    const wavPromise=page.waitForEvent('download',{timeout:60000});
+    await page.locator('#wav').click();
+    const wav=await wavPromise;
+    const wavBytes=await fs.readFile(await wav.path());
+    assert.equal(wavBytes.toString('ascii',0,4),'RIFF');
+    assert.equal(wavBytes.toString('ascii',8,12),'WAVE');
+    assert.equal(wavBytes.readUInt16LE(22),2);
+    assert.equal(wavBytes.readUInt32LE(24),44100);
+    assert.equal(wavBytes.readUInt16LE(34),16);
+    assert.ok(wavBytes.length>44);
+    assert.ok(wavBytes.subarray(44).some(byte=>byte!==0),'WAV contains audible sample data');
+    assert.deepEqual(errors,[]);
+    await context.close();
+  } finally {
+    if(browser)await browser.close();
+    await new Promise(resolve=>server.close(resolve));
+  }
+});
