@@ -113,6 +113,32 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.equal(wavBytes.readUInt16LE(34),16);
     assert.ok(wavBytes.length>44);
     assert.ok(wavBytes.subarray(44).some(byte=>byte!==0),'WAV contains audible sample data');
+    // RC11: 16-bar arrangement and actual automation on the exported waveform.
+    await propose('Sett arrangementet til 16 takter');
+    await apply();
+    await waitText('#bars','16 takter');
+    await page.locator('#auto-track').selectOption('basstrommen');
+    await page.locator('#auto-bar').selectOption('16');
+    await page.locator('#auto-value').fill('-12');
+    await page.locator('#auto-add').click();
+    await apply();
+    await waitText('#automation','Takt 16: -12 dB');
+    await page.locator('#undo').click();
+    await waitText('#automation','Ingen automatiseringspunkter');
+    await propose('Sett arrangementet til 1 takter');
+    await apply();
+
+    // Attenuate all audible instruments at the first bar. Compare PCM energy.
+    for(const alias of ['basstrommen','skarptrommen','hi-haten','bassen']){
+      await propose('Automatiser volum på '+alias+' i takt 1 til -60 dB');
+      await apply();
+    }
+    const quietPromise=page.waitForEvent('download',{timeout:60000});
+    await page.locator('#wav').click();
+    const quiet=await quietPromise;
+    const quietBytes=await fs.readFile(await quiet.path());
+    const energy=bytes=>{let sum=0;for(let i=44;i+1<bytes.length;i+=2){const x=bytes.readInt16LE(i);sum+=x*x;}return sum;};
+    assert.ok(energy(quietBytes)<energy(wavBytes)*.01,'automation must attenuate the actual rendered waveform');
     assert.deepEqual(errors,[]);
     if(process.env.AHA_PREVIEW_FILE)assert.deepEqual(context.__ahaRemoteRequests,[],'standalone preview must not request remote HTTP resources');
     await context.close();
