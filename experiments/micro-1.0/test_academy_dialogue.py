@@ -399,3 +399,34 @@ class DialogueTests(unittest.TestCase):
         r=self.ask("Vurder tekst: Er hallen åpen? Kafeen er stengt. Liv sier at den er åpen.")
         self.assertEqual(r["paragraph"]["status"],"uavklart")
         self.assertIn("flere steder",r["message"])
+
+    def test_now_against_prior_status(self):
+        for place in ("hallen","butikken","parken","klubben","kinoen","kafeen"):
+            for old,current in (("stengt","åpen"),("åpen","stengt")):
+                for time in ("nå","i dag","akkurat nå"):
+                    q=f"Er {place} {current}? I går var {place} {old}, men {time} er {place} {current}."
+                    result=self.ask("Vurder tekst: "+q)["paragraph"]
+                    self.assertEqual(result["status"],"støtte",q)
+                    self.assertEqual(result["parts"][0]["kind"],"tid")
+                    self.assertEqual(result["parts"][1]["kind"],current)
+
+    def test_coordinated_attribution(self):
+        for join in (" og ",", men "," og at "):
+            for verb in ("sier","tror"):
+                body=f"Liv {verb} at hallen er åpen{join}kafeen er stengt."
+                for place,expected in (("hallen","støtte"),("kafeen","motstand")):
+                    q=f"Er {place} åpen? "+body
+                    r=self.ask("Vurder tekst: "+q)["paragraph"]
+                    self.assertEqual(r["status"],expected if verb=="sier" else "uavklart",q)
+                    self.assertEqual([p["speaker"] for p in r["parts"]],["Liv","Liv"])
+                    for part in r["parts"]:
+                        self.assertEqual(part["quote"],q[part["start"]:part["end"]])
+
+    def test_uncertain_other_place_and_new_speaker(self):
+        for body in ("I går var kafeen åpen. Den er stengt.",
+                     "Liv tror at kafeen er åpen. Den er stengt."):
+            r=self.ask("Vurder tekst: Er hallen åpen? "+body)
+            self.assertEqual(r["paragraph"]["status"],"uavklart")
+        r=self.ask("Vurder tekst: Er hallen åpen? Liv tror at den er stengt, men Per sier at den er åpen.")
+        self.assertEqual(r["paragraph"]["status"],"støtte")
+        self.assertEqual(r["paragraph"]["parts"][1]["speaker"],"Per")

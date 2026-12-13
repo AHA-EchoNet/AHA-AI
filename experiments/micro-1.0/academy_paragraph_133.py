@@ -4,7 +4,8 @@ from academy_teacher_13 import VENUES, teach
 
 PLACE = "(?:"+"|".join(VENUES)+")"
 QUESTION = re.compile(rf"Er ({PLACE}) (åpen|stengt)(?: nå)?\?\s+",re.I)
-DELIMITER = re.compile(r"[.!;]\s+|,?\s+men\s+",re.I)
+DELIMITER = re.compile(
+    rf"[.!;]\s+|,?\s+men\s+|,?\s+og\s+(?=(?:at )?(?:{PLACE} (?:er|holder) |nå er ))",re.I)
 SPEECH = re.compile(r"([A-ZÆØÅ][a-zæøå-]{1,29}) (sier|skriver|forteller|bekrefter|tror|gjetter|antar|mener) (?:at )?(.+)")
 UNCERTAIN = {"tror","gjetter","antar","mener"}
 LABEL = {"åpen":"tyder på åpent","stengt":"tyder på stengt","usikker":"usikker opplysning",
@@ -23,6 +24,9 @@ def interpret(clause,venue,claim):
     text=clause.casefold()
     if re.search(r"\b(i går|i morgen|tidligere|i fjor|neste uke)\b",text):
         return speaker,"tid"
+    now = re.fullmatch(rf"(?:nå|i dag|akkurat nå) er ({PLACE}|den) ((?:ikke )?(?:åpen|stengt))",text)
+    if now:
+        text=f"{now[1]} er {now[2]}"
     places=set(re.findall(rf"\b{PLACE}\b",text))
     if places and venue not in places:
         if text.startswith(("den ", "han ", "hun ")):
@@ -62,6 +66,7 @@ def assess_text(text):
     venue,claim=(s.casefold() for s in m.groups())
     result.update(venue=venue,claim=claim)
     pos=m.end()
+    inherited=None
     for sep in list(DELIMITER.finditer(text,pos))+[None]:
         end=sep.start() if sep else len(text)
         raw=text[pos:end]
@@ -70,14 +75,23 @@ def assess_text(text):
             result["parts"]=[]
             return result,"Bruk mellom ett og tolv korte utsagn."
         start=pos+len(raw)-len(raw.lstrip())
-        speaker,kind=interpret(quote,venue,claim)
+        speech=SPEECH.fullmatch(quote)
+        if speech:
+            inherited=speech.groups()[:2]
+        effective=quote
+        if inherited and not speech:
+            effective=" ".join((*inherited,quote))
+        speaker,kind=interpret(effective,venue,claim)
         result["parts"].append(dict(start=start,end=start+len(quote),quote=quote,
                                     speaker=speaker,kind=kind,label=LABEL[kind]))
         if sep:
+            if sep.group()[0] in ".!;":
+                inherited=None
             pos=sep.end()
     kinds={p["kind"] for p in result["parts"]}
     states=sorted(kinds & {"åpen","stengt"})
-    if "annen" in kinds and any(re.search(r"\bden\b",p["quote"],re.I)
+    other_places=set(re.findall(rf"\b{PLACE}\b",text.casefold()))-{venue}
+    if other_places and any(re.search(r"\bden\b",p["quote"],re.I)
                                  for p in result["parts"]):
         return result,"Teksten nevner flere steder. Hvilket sted viser «den» til?"
     if "sprik" in kinds or len(states)==2:
