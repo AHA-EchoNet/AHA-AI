@@ -55,7 +55,7 @@ export function createMusicStudioRC23(base){
   if(typeof text!=='string'||text.length>500||!Number.isSafeInteger(snapshot?.revision)||snapshot.revision<0)return {status:'clarify'};
   const normalized=text.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]$/,'');
   const d=normalized.match(/^sett sidechain på ([\p{L}-]+) til (\d+(?:[,.]\d+)?) db med (\d+) ms release$/u),off=normalized.match(/^slå av sidechain på ([\p{L}-]+)$/u),f=normalized.match(/^automatiser filter på ([\p{L}-]+) i takt (\d+) til (\d+) hz$/u),remove=normalized.match(/^fjern automatisering av filter på ([\p{L}-]+) i takt (\d+)$/u);
-  const match=d??off??f??remove;if(!match)return base.propose({text,snapshot});
+  const match=d??off??f??remove;if(!match){const proposal=base.propose({text,snapshot});if(proposal.status==='proposal'){try{action(snapshot.state,proposal.args);}catch(e){return {status:'clarify',message:e.message};}}return proposal;}
   try{const matches=snapshot.state.tracks.filter(t=>t.instrument===aliases[match[1]]);if(matches.length!==1)throw Error('Velg et entydig spor.');
    const args=d||off?{type:'ducking',trackId:matches[0].id,depthDb:off?0:Number(d[2].replace(',','.')),releaseMs:off?100:Number(d[3])}:{type:'filter-point',trackId:matches[0].id,bar:Number(match[2]),hz:remove?null:Number(f[3])};
    const r=action(snapshot.state,args);return JSON.stringify(r.state)===JSON.stringify(snapshot.state)?{status:'no-change'}:{status:'proposal',action:'studio',args,expectedRevision:snapshot.revision,explanation:r.explanation};
