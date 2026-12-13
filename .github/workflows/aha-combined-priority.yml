@@ -13,6 +13,9 @@ on:
       - 'knowledge/pilot_holdout_review.py'
       - 'knowledge/test_pilot_holdout_review.py'
       - 'knowledge/test_pilot_priority.py'
+      - 'knowledge/academy_language_review_plan.py'
+      - 'knowledge/test_academy_language_review_plan.py'
+      - 'knowledge/academy_orthography_review.py'
 permissions:
   contents: read
 concurrency:
@@ -52,3 +55,4 @@ jobs:
           python knowledge/speech_priority.py "$folder/speech" --public-aggregate-probe
           python knowledge/pilot_priority.py "$folder" --public-aggregate-probe
           python knowledge/pilot_holdout.py "$folder" --public-aggregate-probe --literary-language-reserve
+          python knowledge/academy_language_review_plan.py "$folder" --public-aggregate-probe
