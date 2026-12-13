@@ -1,7 +1,7 @@
 // Bounded offline analysis of pre-PCM float samples.
 export function analyzeMusicAudio(buffer,{arrangementSeconds=buffer.length/buffer.sampleRate,bars=1}={}){
  const channels=buffer.numberOfChannels,rate=buffer.sampleRate,frames=buffer.length;
- if(![1,2].includes(channels)||!Number.isInteger(rate)||rate<16000||rate>192000||!Number.isInteger(frames)||frames<1||frames>6000000||!Number.isFinite(arrangementSeconds)||arrangementSeconds<=0||arrangementSeconds>frames/rate+1/rate||!Number.isInteger(bars)||bars<1||bars>16)throw Error('invalid audio analysis input');
+ if(![1,2].includes(channels)||!Number.isInteger(rate)||rate<16000||rate>192000||!Number.isInteger(frames)||frames<1||frames>6000000||!Number.isFinite(arrangementSeconds)||arrangementSeconds<=0||arrangementSeconds>frames/rate+1/rate||!Number.isInteger(bars)||bars<1||bars>64)throw Error('invalid audio analysis input');
  const data=Array.from({length:channels},(_,i)=>buffer.getChannelData(i));
  if(data.some(x=>x.length!==frames))throw Error('invalid channel length');
  const end=Math.min(frames,Math.max(1,Math.round(arrangementSeconds*rate))),db=x=>x>0?20*Math.log10(x):null;
