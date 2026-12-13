@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMusicStudio} from './music-studio.mjs';
+import {createMusicStudioRC2} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3} from './music-studio-rc3.mjs';
+function checks(factory,base){
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
+ const s=factory(base),a=s.actions['music:studio'],initial=s.createProject();let state=a(initial,{type:'add-instrument',instrument:'bass'}).state;state=a(state,{type:'add-instrument',instrument:'lead'}).state;state=a(state,{type:'notes',trackId:'lead',notes:[{pitch:60,step:0,length:4,velocity:.75}]}).state;
+ const p=(text,st=state)=>s.propose({text,snapshot:{state:st,revision:9}});const run=(text,st=state)=>a(st,p(text,st).args).state;
+ test('legacy tempo',()=>eq(p('Sett tempoet til 130 BPM').args.bpm,130));
+ test('legacy notes',()=>eq(p('Sett bassen til C2').args.notes[0].pitch,36));
+ test('EQ bass',()=>eq(run('Sett basseQ på bassen til -3 dB').tracks[3].effects.lowDb,-3));
+ test('EQ mid',()=>eq(run('Sett mellomtoneeq på bassen til 2 dB').tracks[3].effects.midDb,2));
+ test('EQ high',()=>eq(run('Sett diskanteq på bassen til 3 dB').tracks[3].effects.highDb,3));
+ test('threshold',()=>eq(run('Sett kompressorterskel på bassen til -18 dB').tracks[3].effects.thresholdDb,-18));
+ test('ratio',()=>eq(run('Sett kompresjonsforhold på bassen til 4:1').tracks[3].effects.ratio,4));
+ test('reverb',()=>eq(run('Sett romklang på lead-synthen til 25 %').tracks[4].effects.reverb,25));
+ test('delay',()=>eq(run('Sett delay på lead-synthen til 20 %').tracks[4].effects.delay,20));
+ test('delay time',()=>eq(run('Sett delaytid på lead-synthen til 300 ms').tracks[4].effects.delayMs,300));
+ test('pan',()=>eq(run('Panorer lead-synthen til -20 %').tracks[4].pan,-20));
+ test('compound',()=>{const r=run('Demp bassen med 3 dB; sett romklang på lead-synthen til 20 %');eq(r.tracks[3].gainDb,-21);eq(r.tracks[4].effects.reverb,20)});
+ test('natural phrase',()=>{const r=run('Bassen er for dominerende, og jeg vil ha mer rom rundt melodien');eq(r.tracks[3].gainDb,-21);eq(r.tracks[4].effects.reverb,20)});
+ test('preview unchanged',()=>{const before=JSON.stringify(state);p('Bassen er for dominerende, og jeg vil ha mer rom rundt melodien');eq(JSON.stringify(state),before)});
+ test('revision bound',()=>eq(p('Sett delay på lead-synthen til 20 %').expectedRevision,9));
+ test('invalid EQ',()=>eq(p('Sett basseQ på bassen til 20 dB').status,'clarify'));
+ test('invalid ratio',()=>eq(p('Sett kompresjonsforhold på bassen til 0:1').status,'clarify'));
+ test('wrong unit',()=>eq(p('Sett romklang på bassen til 20 dB').status,'clarify'));
+ test('unknown target',()=>eq(p('Sett romklang på pianoet til 20 %').status,'clarify'));
+ test('invalid part atomic',()=>eq(p('Demp bassen med 3 dB; slett alt').status,'clarify'));
+ test('duplicate field rejected',()=>eq(p('Sett romklang på bassen til 20 %; sett romklang på bassen til 25 %').status,'clarify'));
+ test('negation rejected',()=>eq(p('Ikke sett romklang på bassen til 20 %').status,'clarify'));
+ test('ambiguous melody',()=>{const r=a(state,{type:'add-instrument',instrument:'pad'}).state;const z=a(r,{type:'notes',trackId:'pad',notes:[{pitch:60,step:0,length:4,velocity:1}]}).state;eq(p('Bassen er for dominerende, og jeg vil ha mer rom rundt melodien',z).status,'clarify')});
+ test('no change default',()=>eq(p('Sett romklang på bassen til 0 %').status,'no-change'));
+ test('notes preserved',()=>eq(run('Sett romklang på lead-synthen til 25 %').tracks[4].notes,state.tracks[4].notes));
+ return out;
+}
+for(const c of checks(createMusicStudioRC3,createMusicStudioRC2(createMusicStudio())))test(c.name,()=>assert.ok(c.pass,c.error));
