@@ -1,6 +1,10 @@
 """Controlled-language text-to-proof bridge; not a general Norwegian parser."""
 import re
+import sys
+from pathlib import Path
 from copy import deepcopy
+# The proof parser can be imported before the Micro training module.
+sys.path.append(str(Path(__file__).resolve().parents[2] / "knowledge"))
 from academy_relation_curriculum import RULES, OPTIONS, proof
 from pilot_rights_registry import fingerprint
 
