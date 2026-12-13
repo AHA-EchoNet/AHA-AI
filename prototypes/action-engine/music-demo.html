@@ -6,25 +6,27 @@
 <title>AHA Music AI – utviklingsprototype</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui;background:#14151b;color:#f0eef5}*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:24px 14px}h1{font-size:1.45rem;margin:0}p{line-height:1.5;color:#bebdcc}section{background:#20212a;border:1px solid #353644;border-radius:12px;padding:16px;margin:16px 0}button,input,select{font:inherit;color:inherit;border:1px solid #505165;border-radius:8px;background:#292b38;padding:10px}button{cursor:pointer;min-height:44px}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b5a2ff;outline-offset:2px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:180px}.steps{display:grid;grid-template-columns:repeat(16,minmax(24px,1fr));gap:3px;min-width:465px}.steps span{height:30px;background:#383a49;border-radius:4px;border:2px solid transparent}.steps span.on{background:#9d86e8}.steps span.group{border-left-color:#77798b}.steps span.now{outline:2px solid #fff;outline-offset:-2px}.tracks{overflow-x:auto}.track{margin:10px 0}.track small{display:block;margin-bottom:5px}.primary{background:#8e76dc;color:#111}.small{font-size:.88rem;color:#aeb0c1}#preview{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;margin:6px 0}#command{width:100%}#status{min-height:1.5em}
-.piano-grid{display:grid;gap:1px;background:#30323e;padding:3px;min-width:460px}.piano-label{font-size:11px;padding:3px;color:#bfc1d1;white-space:nowrap}.piano-cell{height:16px;background:#242630;border-left:1px solid #353743}.piano-cell.bar{border-left:2px solid #79718f}.piano-cell.note{background:#7fbab6;border-radius:2px}.piano-cell.start{background:#b3e3d7}.piano-name{margin-top:12px;font-size:14px;color:#ded9ef}</style>
+.piano-grid{display:grid;gap:1px;background:#30323e;padding:3px;min-width:460px}.piano-label{font-size:11px;padding:3px;color:#bfc1d1;white-space:nowrap}.piano-cell{height:16px;background:#242630;border-left:1px solid #353743}.piano-cell.bar{border-left:2px solid #79718f}.piano-cell.note{background:#7fbab6;border-radius:2px}.piano-cell.start{background:#b3e3d7}.piano-name{margin-top:12px;font-size:14px;color:#ded9ef}.mixer-grid{display:flex;gap:10px;min-width:max-content}.channel{width:160px;padding:10px;background:#292b38;border:1px solid #444658;border-radius:8px}.channel strong{display:block;margin-bottom:12px}.parameter{display:flex;justify-content:space-between;gap:5px;font-size:12px;padding:5px 0;border-bottom:1px solid #3b3d4a}.parameter.changed{background:#4c4267;color:#fff}.meter{height:5px;background:#444654;border-radius:4px;overflow:hidden;margin:8px 0}.meter span{display:block;height:100%;background:#8abfb0}.channel label{font-size:12px}</style>
 </head>
 <body>
 <main>
-<header><h1>AHA Music AI · Studio 1.0 RC2</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
-<section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas i hver takt. Piano roll viser melodinoter gjennom hele arrangementet.</p><h2>Piano roll</h2><div id="piano" class="tracks"></div></section>
-<section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv én endring</label><div class="row"><input class="grow" id="command" maxlength="300" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Legg til synthbass · Sett arrangementet til 4 takter · Sett bassen til C2 E2 G2 C3 · Legg til pad · Sett paden til C4+E4+G4</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
+<header><h1>AHA Music AI · Studio 1.0 RC3</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
+<section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas i hver takt. Piano roll viser melodinoter gjennom hele arrangementet.</p><h2>Miksebord</h2><div id="mixer" class="tracks"></div><h2>Piano roll</h2><div id="piano" class="tracks"></div></section>
+<section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv en miksjustering eller flere adskilt med semikolon</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Sett basseQ på basstrommen til -3 dB; sett romklang på skarptrommen til 20 % · Panorer hi-haten til 30 % · Legg til synthbass · Sett bassen til C2 E2 G2 C3</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
 </main>
 <script type="module">
 import {createEngine} from './engine.mjs';
 import {interpretNorwegian} from './language.mjs';
 import {createMusicStudio} from './music-studio.mjs';
 import {createMusicStudioRC2} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3} from './music-studio-rc3.mjs';
+import {createTrackBus} from './music-audio-mixer.mjs';
 import {createAssistantGateway} from './assistant-gateway.mjs';
 
 const $=id=>document.getElementById(id);
-const studio=createMusicStudioRC2(createMusicStudio()),ctx={actor:'local-demo',project:'music-demo',world:'music'};
+const studio=createMusicStudioRC3(createMusicStudioRC2(createMusicStudio())),ctx={actor:'local-demo',project:'music-demo',world:'music'};
 let revision=0,state=studio.createProject(),pending=null,receipt=null,api;
-let audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set();
+let audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set(),buses=new Map(),master=null;
 const authorize=(actor,permission,c)=>actor===ctx.actor&&c.project===ctx.project&&c.world===ctx.world;
 const read=c=>({...c,revision,state:structuredClone(state)});
 function newGateway(){
@@ -45,6 +47,16 @@ function render(){
   const label=document.createElement('small');label.textContent=name+' · '+track.gainDb+' dB · pan '+track.pan+(track.muted?' · dempet':'');row.append(label);
   const grid=document.createElement('div');grid.className='steps';grid.setAttribute('aria-label',name+' rytme');
   track.steps.forEach((on,i)=>{const cell=document.createElement('span');cell.dataset.step=String(i);cell.className=(on?'on ':'')+(i%4===0?'group':'');cell.title='Trinn '+(i+1)+(on?' aktivt':' av');grid.append(cell);});row.append(grid);tracks.append(row);
+ }
+ const mixer=$('mixer');mixer.replaceChildren();
+ const strip=document.createElement('div');strip.className='mixer-grid';mixer.append(strip);
+ for(const track of state.tracks){
+  const after=pending?.after?.tracks.find(t=>t.id===track.id),oldFx=studio.effects(track),newFx=after?studio.effects(after):oldFx;
+  const box=document.createElement('div');box.className='channel';const title=document.createElement('strong');title.textContent=studio.catalog().instruments.find(i=>i.id===track.instrument)?.name||track.id;box.append(title);
+  const meter=document.createElement('div');meter.className='meter';const fill=document.createElement('span');fill.style.width=((track.gainDb+60)/60*100)+'%';meter.append(fill);box.append(meter);
+  const vals=[['Volum',track.gainDb,after?.gainDb??track.gainDb,' dB'],['Pan',track.pan,after?.pan??track.pan,' %'],['Bass-EQ',oldFx.lowDb,newFx.lowDb,' dB'],['Mid-EQ',oldFx.midDb,newFx.midDb,' dB'],['Diskant-EQ',oldFx.highDb,newFx.highDb,' dB'],['Terskel',oldFx.thresholdDb,newFx.thresholdDb,' dB'],['Ratio',oldFx.ratio,newFx.ratio,':1'],['Romklang',oldFx.reverb,newFx.reverb,' %'],['Delay',oldFx.delay,newFx.delay,' %'],['Delay-tid',oldFx.delayMs,newFx.delayMs,' ms']];
+  for(const [name,old,value,unit] of vals){const row=document.createElement('div');row.className='parameter'+(old!==value?' changed':'');const l=document.createElement('span'),v=document.createElement('span');l.textContent=name;v.textContent=(old!==value?old+' → ':'')+value+unit;row.append(l,v);box.append(row);}
+  strip.append(box);
  }
  const piano=$('piano');piano.replaceChildren();
  const length=(state.bars??1)*16;
@@ -85,22 +97,24 @@ $('undo').addEventListener('click',()=>{if(!receipt)return;try{if(playing)stop()
 function register(node,cleanup=[]){sources.add(node);node.addEventListener('ended',()=>{sources.delete(node);for(const n of cleanup)try{n.disconnect();}catch{}},{once:true});}
 function hit(track,time){
  if(track.muted||track.gainDb<=-60)return;
- const gain=audio.createGain(),pan=audio.createStereoPanner(),volume=Math.pow(10,track.gainDb/20)*0.35;
- gain.connect(pan);pan.pan.value=track.pan/100;pan.connect(audio.destination);
+ const bus=buses.get(track.id);if(!bus)return;
+ const gain=audio.createGain(),volume=Math.pow(10,track.gainDb/20)*0.35;
+ gain.connect(bus.input);
  if(track.instrument==='kick'){
   const osc=audio.createOscillator();osc.frequency.setValueAtTime(145,time);osc.frequency.exponentialRampToValueAtTime(43,time+.11);
   gain.gain.setValueAtTime(Math.max(.0001,volume),time);gain.gain.exponentialRampToValueAtTime(.0001,time+.18);
-  osc.connect(gain);register(osc,[osc,gain,pan]);osc.start(time);osc.stop(time+.19);
+  osc.connect(gain);register(osc,[osc,gain]);osc.start(time);osc.stop(time+.19);
  }else if(track.instrument==='snare'||track.instrument==='hat'){
   const duration=track.instrument==='hat'?.055:.15,buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*duration),audio.sampleRate),samples=buffer.getChannelData(0);
   for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(1-i/samples.length);
-  const src=audio.createBufferSource(),filter=audio.createBiquadFilter();src.buffer=buffer;filter.type='highpass';filter.frequency.value=track.instrument==='hat'?6500:1000;src.connect(filter);filter.connect(gain);gain.gain.setValueAtTime(volume,time);register(src,[src,filter,gain,pan]);src.start(time);
+  const src=audio.createBufferSource(),filter=audio.createBiquadFilter();src.buffer=buffer;filter.type='highpass';filter.frequency.value=track.instrument==='hat'?6500:1000;src.connect(filter);filter.connect(gain);gain.gain.setValueAtTime(volume,time);register(src,[src,filter,gain]);src.start(time);
  }
 }
 function stepDuration(index){return 60/state.bpm/4*(1+(index%2===0?1:-1)*state.swing/100);}
 function playNote(track,n,time){
  if(track.muted||track.gainDb<=-60)return;
- const osc=audio.createOscillator(),gain=audio.createGain(),pan=audio.createStereoPanner();
+ const bus=buses.get(track.id);if(!bus)return;
+ const osc=audio.createOscillator(),gain=audio.createGain();
  osc.type=({bass:'triangle',pad:'sine',lead:'sawtooth',keys:'triangle'})[track.instrument]||'sine';
  osc.frequency.value=440*Math.pow(2,(n.pitch-69)/12);
  const duration=Array.from({length:n.length},(_,i)=>stepDuration(n.step+i)).reduce((a,b)=>a+b,0);
@@ -108,8 +122,8 @@ function playNote(track,n,time){
  const attack=Math.min(duration/3,track.instrument==='pad'?.08:.012);
  gain.gain.setValueAtTime(0,time);gain.gain.linearRampToValueAtTime(volume,time+attack);
  gain.gain.setValueAtTime(volume,time+Math.max(attack,duration-.04));gain.gain.linearRampToValueAtTime(0,time+duration);
- pan.pan.value=track.pan/100;osc.connect(gain);gain.connect(pan);pan.connect(audio.destination);
- register(osc,[osc,gain,pan]);osc.start(time);osc.stop(time+duration+.01);
+ osc.connect(gain);gain.connect(bus.input);
+ register(osc,[osc,gain]);osc.start(time);osc.stop(time+duration+.01);
 }
 function highlight(index,time){const id=setTimeout(()=>{highlightTimers.delete(id);if(!playing)return;document.querySelectorAll('.steps span').forEach(el=>el.classList.toggle('now',Number(el.dataset.step)===index));},Math.max(0,(time-audio.currentTime)*1000));highlightTimers.add(id);}
 function tick(){
@@ -124,8 +138,8 @@ function tick(){
   nextTime+=stepDuration(step);step=(step+1)%((state.bars??1)*16);
  }
 }
-async function play(){if(playing)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing)return;playing=true;step=0;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){status('Lyd kunne ikke startes: '+e.message);}}
-function stop(){playing=false;clearInterval(timer);timer=null;for(const id of highlightTimers)clearTimeout(id);highlightTimers.clear();for(const src of sources){try{src.stop();}catch{}}sources.clear();document.querySelectorAll('.steps span').forEach(el=>el.classList.remove('now'));render();}
+async function play(){if(playing)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing)return;master=audio.createGain();master.gain.value=.45;master.connect(audio.destination);for(const t of state.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master));playing=true;step=0;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){stop();status('Lyd kunne ikke startes: '+e.message);}}
+function stop(){playing=false;clearInterval(timer);timer=null;for(const id of highlightTimers)clearTimeout(id);highlightTimers.clear();for(const src of sources){try{src.stop();}catch{}}sources.clear();for(const bus of buses.values())bus.dispose();buses.clear();if(master){master.disconnect();master=null;}document.querySelectorAll('.steps span').forEach(el=>el.classList.remove('now'));render();}
 $('play').addEventListener('click',play);$('stop').addEventListener('click',()=>{stop();status('Avspilling stoppet.');});window.addEventListener('pagehide',stop);render();
 </script>
 </body>
