@@ -1,7 +1,7 @@
 // RC8 manual editing through the same studio action.
 export function createMusicStudioRC8(base){
  const copy=x=>JSON.parse(JSON.stringify(x));
- const drums={basstrommen:'kick',skarptrommen:'snare','hi-haten':'hat'};
+ const drums={basstrommen:'kick',skarptrommen:'snare','hi-haten':'hat',perkusjonen:'perc'};
  const melodic={bassen:'bass',paden:'pad','lead-synthen':'lead',pianoet:'keys'};
  function action(state,args){
   if(!['toggle-drum','toggle-note'].includes(args?.type))return base.actions['music:studio'](state,args);
@@ -31,7 +31,7 @@ export function createMusicStudioRC8(base){
   if(typeof text!=='string'||text.length>500||!Number.isSafeInteger(snapshot?.revision)||snapshot.revision<0)return {status:'clarify'};
   const s=text.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!]$/,'');
   let m,args,alias;
-  if((m=s.match(/^veksle (basstrommen|skarptrommen|hi-haten) i takt (\d+) trinn (\d+)$/))){alias=drums[m[1]];args={type:'toggle-drum',bar:Number(m[2]),step:Number(m[3])};}
+  if((m=s.match(/^veksle (basstrommen|skarptrommen|hi-haten|perkusjonen) i takt (\d+) trinn (\d+)$/))){alias=drums[m[1]];args={type:'toggle-drum',bar:Number(m[2]),step:Number(m[3])};}
   else if((m=s.match(/^veksle tone (\d+) på (bassen|paden|lead-synthen|pianoet) ved trinn (\d+) lengde (\d+)$/))){alias=melodic[m[2]];args={type:'toggle-note',pitch:Number(m[1]),step:Number(m[3]),length:Number(m[4])};}
   else return base.propose({text,snapshot});
   try{
