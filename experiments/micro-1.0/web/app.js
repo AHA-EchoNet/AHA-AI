@@ -76,10 +76,14 @@ function render(result,target){
   const draft=result.experimental_generation;
   if(draft){
     const block=node("div",undefined,"draft");
+    const tooLong=draft.status==="context_too_long";
+    const invalid=draft.valid_utf8===false;
+    const blank=typeof draft.text!=="string"||!draft.text.trim();
+    block.dataset.outcome=tooLong?"context_limit":invalid?"invalid":blank?"empty":"unverified";
     block.append(node("strong","Eksperimentell modelltekst – ikke faktasjekket"));
-    block.append(node("p",draft.status==="context_too_long"?
-      "Kilden og spørsmålet får ikke plass i modellens kontekstvindu.":draft.text));
-    if(draft.valid_utf8===false) block.append(node("p","Modellen genererte ugyldige språktegn."));
+    block.append(node("p",tooLong?"Kilden og spørsmålet får ikke plass i modellens kontekstvindu.":
+      invalid?"Modellen genererte ugyldige språktegn.":
+      blank?"Micro ga ingen tekst til dette spørsmålet.":draft.text));
     target.append(block);
   }
 }
