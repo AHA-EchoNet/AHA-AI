@@ -367,6 +367,26 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.notEqual(await page.locator('#drama-energy').textContent(),originalEnergy);
     await page.locator('#undo').click();
     assert.equal(await page.locator('#drama-energy').textContent(),originalEnergy);
+    // RC24: verify transition placement, audible render difference, and removal.
+    await workspace('arrangement');
+    await page.locator('#transition-kind').selectOption('riser');
+    await page.locator('#transition-bar').selectOption('4');
+    await page.locator('#transition-gain').fill('-12');
+    await page.locator('#transition-add').click();
+    await waitText('#preview','riser i takt 4');
+    assert.equal(await page.locator('#transition-lane [data-transition]').count(),0);
+    await page.locator('#compare-audio').click();
+    await waitText('#audio-comparison','Før–etter målt');
+    assert.equal(await page.locator('#audio-comparison audio').count(),2);
+    const transitionDifference=await page.evaluate(async()=>{
+      const [a,b]=await Promise.all(Array.from(document.querySelectorAll('#audio-comparison audio'),async el=>new Uint8Array(await (await fetch(el.src)).arrayBuffer())));
+      return a.length===b.length&&a.some((v,i)=>v!==b[i]);
+    });
+    assert.ok(transitionDifference,'riser must affect real rendered PCM');
+    await apply();
+    assert.equal(await page.locator('#transition-lane [data-transition="riser:4"]').count(),1);
+    await page.locator('#undo').click();
+    assert.equal(await page.locator('#transition-lane [data-transition]').count(),0);
     await page.setViewportSize({width:390,height:844});
     await workspace('mix');
     assert.equal(await page.locator('#assistant-panel').isVisible(),false);
