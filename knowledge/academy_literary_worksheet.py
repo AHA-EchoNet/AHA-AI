@@ -22,6 +22,7 @@ from academy_orthography_review import orthography, summarize as orthography_sum
 from academy_historical_language import prepare as historical_prepare, summary as historical_summary
 from academy_context_language import prepare as context_prepare, summary as context_summary
 from academy_semantic_contrast import review_routes as semantic_prepare, summary as semantic_summary
+from academy_concept_network import prepare as concept_prepare, summary as concept_summary
 
 CHECKS=("work_identity","edition","body_text","language","privacy","rights","quality")
 
@@ -118,6 +119,7 @@ def main():
     mode.add_argument("--private-historical-study",type=Path)
     mode.add_argument("--private-context-study",type=Path)
     mode.add_argument("--private-semantic-review",type=Path)
+    mode.add_argument("--private-concept-review",type=Path)
     mode.add_argument("--public-literature-probe",action="store_true")
     a=p.parse_args()
     try:
@@ -138,7 +140,8 @@ def main():
         historical=historical_prepare(sheet)
         contextual=context_prepare(sheet)
         semantic=semantic_prepare(sheet)
-        if a.private_worksheet or a.private_historical_study or a.private_context_study or a.private_semantic_review:
+        concepts=concept_prepare(sheet)
+        if a.private_worksheet or a.private_historical_study or a.private_context_study or a.private_semantic_review or a.private_concept_review:
             if archive_revisions(a.folder)!=revisions:
                 raise ValueError("Archives changed during preparation")
             if a.private_worksheet:
@@ -147,9 +150,11 @@ def main():
                 write_private(a.private_historical_study,json.dumps(historical,ensure_ascii=False,indent=2)+"\n")
             elif a.private_context_study:
                 write_private(a.private_context_study,json.dumps(contextual,ensure_ascii=False,indent=2)+"\n")
-            else:
+            elif a.private_semantic_review:
                 write_private(a.private_semantic_review,json.dumps(semantic,ensure_ascii=False,indent=2)+"\n")
-        print("AHA_LITERARY_WORKSHEET "+json.dumps(dict(summary(sheet),mode=label,historical_study=historical_summary(historical),contextual_study=context_summary(contextual),semantic_study=semantic_summary(semantic)),sort_keys=True))
+            else:
+                write_private(a.private_concept_review,json.dumps(concepts,ensure_ascii=False,indent=2)+"\n")
+        print("AHA_LITERARY_WORKSHEET "+json.dumps(dict(summary(sheet),mode=label,historical_study=historical_summary(historical),contextual_study=context_summary(contextual),semantic_study=semantic_summary(semantic),concept_study=concept_summary(concepts)),sort_keys=True))
     except Exception as exc:
         print("Literary review blocked: "+type(exc).__name__,file=sys.stderr)
         return 1
