@@ -159,7 +159,34 @@ def _review(turns, draft, predict, budget, follow=""):
     return result
 
 
+def _start_exercise():
+    from academy_context_129 import HELP as exercise_help
+    result = _reply(exercise_help, [])
+    result["dialogue"] = {"exercise":[]}
+    return result
+
+
 def respond(question, context, topic, draft, predict, budget, search):
+    if isinstance(context,dict) and "exercise" in context:
+        from academy_context_129 import ask as exercise_ask
+        if set(context) != {"exercise"}:
+            raise DialogueError("Mixed dialogue state")
+        try:
+            lines, message, entry = exercise_ask(context["exercise"],question)
+        except ValueError as exc:
+            raise DialogueError("Invalid exercise") from exc
+        if _followup(question) == "start personøvelse" and not topic:
+            return _start_exercise()
+        if _followup(question) in {"avslutt øvelse", "nytt tema", "ny påstand"}:
+            return _reply("Øvelsen er avsluttet.", [])
+        if topic:
+            return _reply("Øvelsen er avsluttet. Still emnespørsmålet på nytt.", [])
+        result = _reply(message, [])
+        result["dialogue"] = {"exercise":lines}
+        if entry:
+            result["exercise_source"] = dict(number=entry.number,previous=entry.previous,
+                                             subject=entry.person,field=entry.field,quote=entry.source)
+        return result
     if not isinstance(context, dict) or set(context) - {"turns", "title"}:
         raise DialogueError("Invalid dialogue")
     turns, title = context.get("turns", []), context.get("title")
@@ -170,6 +197,8 @@ def respond(question, context, topic, draft, predict, budget, search):
     if len({p[3::2] for p in parsed}) > 1:
         raise DialogueError("Mixed observations")
     q = _followup(question)
+    if q == "start personøvelse" and not topic:
+        return _start_exercise()
     if q in {"ny påstand", "nytt tema"}:
         return _reply("Vi begynner på nytt. " + HELP, [])
     if q.startswith("kilde "):

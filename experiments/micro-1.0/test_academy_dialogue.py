@@ -202,3 +202,73 @@ class DialogueTests(unittest.TestCase):
         self.ask(B)
         for q in ("Hva foreslår du?", "Hva blir neste skritt?"):
             self.assertIn("Endre bare", self.ask(q)["message"])
+
+    def exercise(self):
+        self.ask("Start personøvelse")
+        self.assertEqual(self.state,{"exercise":[]})
+
+    def test_exercise_pair_benchmark(self):
+        from academy_norwegian_12 import context_pairs
+        rows = list(context_pairs("validation"))
+        self.assertEqual(len(rows),1280)
+        for i in range(0,len(rows),2):
+            self.exercise()
+            scene = rows[i][1].splitlines()[0].removeprefix("Bruker: ")
+            self.ask(scene)
+            initial = self.state
+            for skill,prompt,expected in rows[i:i+2]:
+                self.state = initial
+                query = prompt.splitlines()[2].removeprefix("Bruker: ")
+                result = self.ask(query)
+                self.assertEqual(result["message"].split(" (")[0],expected,(skill,prompt))
+                self.assertFalse(result["canonical_write"] or result["truth_verified"])
+                self.assertIn(expected,result["exercise_source"]["quote"])
+        self.assertFalse(self.prompts)
+
+    def test_three_turns_and_history(self):
+        self.exercise()
+        self.ask("Siv (hun) har en nøkkel. Per har et eple.")
+        self.ask("Rettelse: Siv har en sykkel i stedet.")
+        self.ask("Rettelse: Siv har en lue i stedet.")
+        self.assertEqual(self.ask("Hva har hun?")["exercise_source"]["previous"],3)
+        self.assertTrue(self.ask("Hva hadde Siv opprinnelig?")["message"].startswith("nøkkel "))
+        self.assertTrue(self.ask("Hva har Per?")["message"].startswith("eple "))
+        self.assertIn("ikke oppgitt",self.ask("Hva har Ola?")["message"])
+        self.ask("Avslutt øvelse")
+        self.assertNotIn("exercise",self.state)
+        self.exercise()
+        self.assertIn("ikke oppgitt",self.ask("Hva har Siv?")["message"])
+
+    def test_independent_fields(self):
+        self.exercise()
+        self.ask("Oda har en kopp. Oda gjør lekser. Oda mener at skolen er fin.")
+        self.ask("Rettelse: Oda mener at skolen er god.")
+        for question,expected in (("Hva gjør Oda?","lekser"),("Hva mener Oda?","skolen er god"),
+                                  ("Hva mente Oda?","skolen er fin"),("Hva har Oda?","kopp")):
+            self.assertTrue(self.ask(question)["message"].startswith(expected+" "))
+
+    def test_ambiguous_and_atomic(self):
+        self.exercise()
+        self.ask("Lea (hun) har en kopp. Ulla (hun) har en bok.")
+        self.assertIn("Hvem mener",self.ask("Hva har hun?")["message"])
+        self.assertIn("Hvilken",self.ask("Hvem har den?")["message"])
+        saved = self.state
+        for bad in ["Lea har et kart.","Rettelse: Pia har et hus.",
+                    "Tom har et kart. Lea har en penn.","Lea har ikke en bil.",
+                    "Rettelse: Lea (han) har en bok."]:
+            self.ask(bad)
+            self.assertEqual(self.state,saved)
+
+    def test_exercise_state_validation(self):
+        for lines in [None,[1],["A har en bil."],["Per har en penn."]*17]:
+            self.ask("Hva har Per?",400,dialogue={"exercise":lines})
+        self.ask("Hva har Per?",400,dialogue={"exercise":[],"turns":[]})
+
+    def test_capacity(self):
+        self.exercise()
+        self.ask("Per har en penn.")
+        for i in range(15):
+            self.ask("Rettelse: Per har en "+("bil" if i%2 else "katt")+".")
+        self.assertEqual(len(self.state["exercise"]),16)
+        self.assertIn("Ingen endring",self.ask("Rettelse: Per har en bok.")["message"])
+        self.assertTrue(self.ask("Hva har Per?")["message"].startswith("katt "))
