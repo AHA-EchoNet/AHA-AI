@@ -16,7 +16,7 @@ from alpha_launch import prepare_demo
 from aha_tokenizer import fit, PAD, BOS
 from academy_norwegian_12 import contrast_dialogue, course, lesson_order, word_tokenizer, varied_training, contrast, conflicts, paraphrases, sentences
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
-from academy_norwegian_12 import balance_review, review_batch, retention, review_queue, prioritize
+from academy_norwegian_12 import context_pairs, balance_review, review_batch, retention, review_queue, prioritize
 
 PROBES = (
     "Kilde:\nPlanter bruker lysenergi til å danne sukker fra vann og karbondioksid.\n"
@@ -63,13 +63,16 @@ def score(model, tok, validation):
     outcomes_all = []
     for skill, question, answer in validation:
         sentence = skill.startswith("setning_")
-        pred = sample(model, tok, question, 56 if sentence else 40)
+        context = skill.startswith("ctx_")
+        pred = sample(model, tok, question, 12 if context else (56 if sentence else 40))
         text = pred["continuation"]
         output = answer_line(text)
         valid = pred["valid_utf8"]
         m = metrics.setdefault(skill,dict(n=0, correct=0, blank=0, invalid=0))
         m["n"] += 1
         correct = valid and normalized(output) == normalized(answer)
+        if context:
+            correct = valid and pred["stop"] == "eos" and text.strip() == answer
         if sentence:
             output = text.strip()
             if skill in ("setning_observasjon", "setning_hypotese"):
@@ -101,6 +104,12 @@ def score(model, tok, validation):
     if paired:
         assert len(paired) == 160
         complete["pronoun_pairs"] = sum(paired[i] and paired[i+10] for i in range(160) if i%20 < 10)
+    pairs = [(row[0],ok) for row,ok in zip(validation,outcomes_all) if row[0].startswith("ctx_")]
+    if pairs:
+        assert len(pairs)==1280
+        for (tag,a),(_,b) in zip(pairs[::2],pairs[1::2]):
+            key = "ctx_revision" if tag in ("ctx_changed","ctx_unchanged") else tag
+            complete[key] = complete.get(key,0)+int(a and b)
     return metrics, examples, complete, successes
 
 
@@ -122,6 +131,9 @@ def mastered_training_rows(model, pool):
 
 
 def experiment(arm, seed, validation, explicit=False, variant="base"):
+    contextual = variant == "context"
+    if contextual:
+        variant = "balanced"
     study = variant in ("mixed","staged","repeat","dialog","replica","review","adaptive","balanced")
     tok = tokenizer() if study or variant == "base" else word_tokenizer()
     if study:
@@ -132,6 +144,11 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
         turns = defaultdict(list)
         for row in contrast_dialogue("train"):
             turns[row[0]].append(encode(tok,row))
+    if contextual:
+        validation += list(context_pairs("validation"))
+        contexts = defaultdict(list)
+        for row in context_pairs("train"):
+            contexts[row[0]].append(encode(tok,row))
     width = 128 if variant == "wide" else 96
     data = defaultdict(list)
     rows = list(varied_training()) if arm in ("varied", "paraphrase", "sentence_replay") else curriculum(arm=="expanded")
@@ -186,9 +203,13 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
         replaced = 0
         windows = []
     final = 4000 if variant in ("review","adaptive","balanced") else checkpoints[-1]
+    if contextual:
+        policy = "balanced"
+        checkpoints = (2000,3000,4000)
+        order.extend(range(3000,4000))
     for iteration in range(1, final+1):
         step = iteration
-        if iteration > 3000:
+        if iteration > 3000 and not contextual:
             step -= 1000
             if iteration == 3001:
                 policy = "adaptive" if variant == "adaptive" else "evidence"
@@ -234,6 +255,10 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
                     rows,selected = balance_review(rows,pools,queues,step)
                     for key in selected:
                         counts[key] += 1
+                if contextual and step > 3000:
+                    # Keep two prior dialogue rows, three evidence rows and three general rows.
+                    rows = rows[:3]+rows[5:10]+draw(contexts,sorted(contexts),8)
+                    dialogue_rows = rows[8:]
                 if variant in ("review","adaptive","balanced"):
                     turn_trace.update(repr(dialogue_rows).encode())
             trace.update(repr(rows).encode())
@@ -263,8 +288,8 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
                     if variant == "balanced":
                         initial_correct = mastered.copy()
                         history = {k:mastered_training_rows(model,v) for k,v in pools.items()}
-                    saved_model = copy.deepcopy(model.state_dict())
-                    saved_optimizer = copy.deepcopy(optimizer.state_dict())
+                    saved_model = None if contextual else copy.deepcopy(model.state_dict())
+                    saved_optimizer = None if contextual else copy.deepcopy(optimizer.state_dict())
                     saved_rng = torch.get_rng_state()
                     saved_trace = trace.copy()
                     turn_trace = hashlib.sha256()
@@ -272,12 +297,16 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
                     if policy in ("adaptive","balanced"):
                         emit(arm="queue",seed=seed,policy=policy,replaced=replaced,windows=windows,
                              additional=counts if policy=="balanced" else {})
+                    if contextual and step == 3000:
+                        context_before = outcomes
+                    if contextual and step == 4000:
+                        baseline = context_before
                     changes = {key:retention(baseline[key],outcomes[key]) for key in metrics}
-                    emit(arm="retention",seed=seed,policy=policy,changes=changes,
+                    emit(arm="retention",seed=seed,steps=step,policy=policy,changes=changes,
                          dialogue_hash=turn_trace.hexdigest())
             if study:
                 fingerprint(step)
-            emit(arm=arm,seed=seed,steps=step,variant=variant,policy=policy,parameters=sum(p.numel() for p in model.parameters()),metrics=metrics,examples=examples,complete=complete,
+            emit(arm=arm,seed=seed,steps=step,variant="context" if contextual else variant,policy=policy,parameters=sum(p.numel() for p in model.parameters()),metrics=metrics,examples=examples,complete=complete,
                  samples=probe(model,tok))
 
 
@@ -286,14 +315,14 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
     parser.add_argument("--study", choices=("original","transfer","paraphrase","sentences"), default="paraphrase")
     parser.add_argument("--explicit", action="store_true")
-    parser.add_argument("--variant", choices=("base","words","wide","mixed","staged","repeat","dialog","replica","review","adaptive","balanced"), default="base")
+    parser.add_argument("--variant", choices=("base","words","wide","mixed","staged","repeat","dialog","replica","review","adaptive","balanced","context"), default="base")
     args = parser.parse_args()
     seed = args.seed
-    if args.variant in ("dialog","replica","review","adaptive","balanced"):
+    if args.variant in ("dialog","replica","review","adaptive","balanced","context"):
         torch.backends.mkldnn.enabled = False
         torch.backends.mha.set_fastpath_enabled(False)
         print("CPU",torch.backends.cpu.get_cpu_capability(),torch.__version__)
-    if args.variant in ("mixed","staged","repeat","dialog","replica","review","adaptive","balanced"):
+    if args.variant in ("mixed","staged","repeat","dialog","replica","review","adaptive","balanced","context"):
         if args.study != "sentences" or not args.explicit:
             parser.error("Course requires --study sentences --explicit")
         torch.use_deterministic_algorithms(True)

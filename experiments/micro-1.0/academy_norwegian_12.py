@@ -352,3 +352,31 @@ def balance_review(rows, pools, queues, step):
                 used.append(key)
                 return batch, used
     return batch, used
+
+
+def context_pairs(split):
+    """Adjacent examples ask contrasting questions about the same turns."""
+    if split not in ("train", "validation"):
+        raise ValueError("Invalid split")
+    for i, first in enumerate(PEOPLE):
+        for j, second in enumerate(PEOPLE):
+            if i == j or (i//2 == j//2) != (split == "validation"):
+                continue
+            for k,common in enumerate(ITEMS):
+                neuter = ("kart","hus","brev","lys","tog","glass","bord","spill")[(k+i+j)%8]
+                for swap in (False,True):
+                    one,two = (("et "+neuter,"en "+common) if swap else
+                               ("en "+common,"et "+neuter))
+                    scene = f"Bruker: {first} har {one}. {second} har {two}.\nAHA: Ok.\nBruker: "
+                    for word,owner in zip(("den","det"),(second,first) if swap else (first,second)):
+                        yield "ctx_object",scene+f"Hvem har {word}?\nSvar:",owner
+                    for p1,p2 in (("han","hun"),("hun","han")):
+                        prompt = f"Bruker: {first} ({p1}) har {one}. {second} ({p2}) har {two}.\nAHA: Ok.\nBruker: "
+                        for pronoun in ("han","hun"):
+                            yield "ctx_person",prompt+f"Hva har {pronoun}?\nSvar:",(one if pronoun==p1 else two)[3:]
+                    for subject in (first,second):
+                        replacement = ITEMS[(k+1+(i*3+j)%7)%len(ITEMS)]
+                        prompt = scene+f"Rettelse: {subject} har en {replacement} i stedet. "
+                        for name,obj in ((first,one),(second,two)):
+                            tag = "ctx_changed" if name==subject else "ctx_unchanged"
+                            yield tag,prompt+f"Hva har {name}?\nSvar:",replacement if name==subject else obj[3:]

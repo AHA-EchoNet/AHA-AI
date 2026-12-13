@@ -301,3 +301,32 @@ class BalanceTests(unittest.TestCase):
         training = list(a.varied_training())+list(a.course("train"))
         held = list(a.grammar("validation"))+list(a.conflicts("validation"))+list(a.course("validation"))
         self.assertFalse({q for _,q,_ in training} & {q for _,q,_ in held})
+
+
+class ContextTests(unittest.TestCase):
+    def test_disjoint_people(self):
+        train = list(a.context_pairs("train"))
+        held = list(a.context_pairs("validation"))
+        self.assertEqual((len(train),len(held)),(7680,1280))
+        self.assertEqual(len(set(q for _,q,_ in train+held)),8960)
+        def names(rows):
+            return {frozenset(n for n in a.PEOPLE if n in q) for _,q,_ in rows}
+        self.assertEqual((len(names(train)),len(names(held))),(24,4))
+        self.assertFalse(names(train)&names(held))
+
+    def test_pairs(self):
+        for split in ("train","validation"):
+            rows = list(a.context_pairs(split))
+            for (_,q,v),(_,r,w) in zip(rows[::2],rows[1::2]):
+                self.assertNotEqual(v,w)
+                self.assertEqual(q.rsplit("?",1)[0].rsplit(" ",1)[0],
+                                 r.rsplit("?",1)[0].rsplit(" ",1)[0])
+                self.assertIn(v,q)
+                self.assertIn(w,r)
+
+    def test_change_only_target(self):
+        for tag,q,v in a.context_pairs("validation"):
+            if tag.startswith(("ctx_changed","ctx_unchanged")):
+                change,question = q.split("Rettelse: ")[1].split(" i stedet. ")
+                self.assertEqual(change.split()[0] in question,tag=="ctx_changed")
+                self.assertEqual(v==change.split()[-1],tag=="ctx_changed")
