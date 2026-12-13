@@ -220,6 +220,21 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     await page.locator('#undo').click();
     assert.equal(await page.locator('#master-gain').inputValue(),'0');
     await analyzeAudio();
+    // RC20: choose a whole-mix direction, compare measured audio, then undo.
+    assert.equal(await page.locator('#mix-styles [data-mix-style]').count(),5);
+    await workspace('mix');
+    const clubKick=page.locator('[data-channel="kick"] [data-mix="gain"]');
+    const originalKick=Number(await clubKick.inputValue());
+    await page.locator('[data-mix-style="club"] button').click();
+    await waitText('#preview','Energisk klubbmiks');
+    assert.equal(Number(await clubKick.inputValue()),originalKick);
+    await page.locator('#compare-audio').click();
+    await waitText('#audio-comparison','Før–etter målt');
+    assert.equal(await page.locator('#audio-comparison audio').count(),2);
+    await apply();
+    assert.equal(Number(await clubKick.inputValue()),originalKick+2);
+    await page.locator('#undo').click();
+    assert.equal(Number(await clubKick.inputValue()),originalKick);
     // RC19: real isolated audio rendering, without changing the project.
     await page.locator('#review-mix').click();
     await waitText('#mix-review','Mikserevisjon ferdig');
