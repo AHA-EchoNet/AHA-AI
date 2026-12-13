@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMusicStudio} from './music-studio.mjs';
+import {createMusicStudioRC2} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3} from './music-studio-rc3.mjs';
+import {createMusicStudioRC4} from './music-studio-rc4.mjs';
+import {createMusicStudioRC5} from './music-studio-rc5.mjs';
+function checks(factory,base){
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
+ const s=factory(base),a=s.actions['music:studio'],initial=s.createProject();const state=a(initial,{type:'add-instrument',instrument:'bass'}).state;
+ const p=(text,st=state)=>s.propose({text,snapshot:{state:st,revision:9}});const run=(text,st=state)=>a(st,p(text,st).args).state;const track=st=>st.tracks.find(t=>t.id==='bass');
+ test('legacy tempo',()=>eq(p('Sett tempoet til 130 BPM').args.bpm,130));
+ test('legacy composition',()=>eq(p('Lag basslinje i A moll').args.kind,'bassline'));
+ test('default bass',()=>eq(s.synth(track(state)).wave,'triangle'));
+ test('dark preset',()=>eq(s.synth(track(run('Bruk mørk lyd på bassen'))).cutoff,450));
+ test('soft preset',()=>eq(s.synth(track(run('Bruk myk lyd på bassen'))).release,500));
+ test('sharp preset',()=>eq(s.synth(track(run('Bruk skarp lyd på bassen'))).wave,'sawtooth'));
+ test('pulse preset',()=>eq(s.synth(track(run('Bruk pulserende lyd på bassen'))).lfoDepth,350));
+ test('natural language preset',()=>eq(s.synth(track(run('Jeg vil ha en mørkere og dypere bass, med litt bevegelse i lyden og en mykere avslutning'))).lfoDepth,60));
+ test('waveform',()=>eq(s.synth(track(run('Sett bølgeform på bassen til firkant'))).wave,'square'));
+ for(const [label,value,unit,key] of [['filter',600,' Hz','cutoff'],['resonans',2,'','resonance'],['attack',25,' ms','attack'],['decay',200,' ms','decay'],['sustain',60,' %','sustain'],['release',400,' ms','release'],['lfo-hastighet',2.5,' Hz','lfoRate'],['lfo-dybde',100,' Hz','lfoDepth']])test(label,()=>eq(s.synth(track(run('Sett '+label+' på bassen til '+value+unit)))[key],value));
+ test('wrong unit rejected',()=>eq(p('Sett filter på bassen til 600 ms').status,'clarify'));
+ test('invalid range rejected',()=>eq(p('Sett filter på bassen til 20000 Hz').status,'clarify'));
+ test('missing track rejected',()=>eq(p('Bruk mørk lyd på bassen',initial).status,'clarify'));
+ test('negation rejected',()=>eq(p('Ikke bruk mørk lyd på bassen').status,'clarify'));
+ test('preview nonmutating',()=>{const old=JSON.stringify(state);p('Bruk mørk lyd på bassen');eq(JSON.stringify(state),old)});
+ test('revision preserved',()=>eq(p('Bruk mørk lyd på bassen').expectedRevision,9));
+ test('no change',()=>eq(p('Sett bølgeform på bassen til triangel').status,'no-change'));
+ test('invalid arbitrary patch',()=>{let caught=false;try{a(state,{type:'synth',trackId:'bass',patch:{unknown:1}})}catch{caught=true}eq(caught,true)});
+ test('drum patch rejected',()=>{let caught=false;try{a(state,{type:'synth',trackId:'kick',patch:{cutoff:600}})}catch{caught=true}eq(caught,true)});
+ test('save version 2',()=>eq(JSON.parse(s.serialize(run('Bruk myk lyd på bassen'))).version,2));
+ test('save roundtrip synth',()=>{const r=run('Bruk myk lyd på bassen');eq(s.synth(track(s.deserialize(s.serialize(r)))),s.synth(track(r)))});
+ test('legacy file opened',()=>eq(s.deserialize(base.serialize(state)).tracks.length,4));
+ test('generation preserves synth',()=>{const r=run('Bruk mørk lyd på bassen');eq(s.synth(track(run('Lag basslinje i A moll',r))),s.synth(track(r)))});
+ return out;
+}
+for(const c of checks(createMusicStudioRC5,createMusicStudioRC4(createMusicStudioRC3(createMusicStudioRC2(createMusicStudio())))))test(c.name,()=>assert.ok(c.pass,c.error));
