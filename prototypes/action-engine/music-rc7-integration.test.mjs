@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEngine as m0} from './engine.mjs';
+import {interpretNorwegian as m1} from './language.mjs';
+import {createMusicStudio as m2} from './music-studio.mjs';
+import {createMusicStudioRC2 as m3} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3 as m4} from './music-studio-rc3.mjs';
+import {createMusicStudioRC4 as m5} from './music-studio-rc4.mjs';
+import {createMusicStudioRC5 as m6} from './music-studio-rc5.mjs';
+import {createMusicStudioRC7 as m7} from './music-studio-rc7.mjs';
+import {createAssistantGateway as m8} from './assistant-gateway.mjs';
+function checks(m,clone){
+ const studio=m["music-studio-rc7"](m["music-studio-rc5"](m["music-studio-rc4"](m["music-studio-rc3"](m["music-studio-rc2"](m["music-studio"]()))))),ctx={actor:'alice',world:'music',project:'demo'};
+ let state=studio.createProject(),rev=0;const original=clone(state);
+ const authorize=(actor,p,c)=>actor===ctx.actor&&c.world===ctx.world&&c.project===ctx.project;
+ const read=c=>({...c,revision:rev,state:clone(state)});
+ const engine=m.engine({read,authorize,actions:studio.actions,write:(c,r,s)=>{if(r!==rev)return false;state=clone(s);rev++;return true;}});
+ const api=m["assistant-gateway"]({authorize,read,engine,language:m.language,music:studio});
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error('different values')};
+ const propose=text=>api.propose({...ctx,text}),apply=p=>api.apply({...ctx,id:p.id,confirmed:true});
+ const p=propose('Lag melankolsk prosjekt');
+ test('preview shows eight bars without write',()=>{eq(p.after.bars,8);eq(state,original)});
+ test('confirmation needed',()=>{let denied=false;try{api.apply({...ctx,id:p.id})}catch(e){denied=e.message==='confirmation required'}eq(denied,true);eq(state,original)});
+ test('apply complete arrangement',()=>{apply(p);eq(state.tracks.length,5);eq(state.bars,8)});
+ test('undo restores prior project',()=>{api.undo({...ctx,id:p.id});eq(state,original)});
+ test('stale project cannot replace newer state',()=>{const old=propose('Lag energisk prosjekt');apply(propose('Sett tempoet til 130 BPM'));let rejected=false;try{apply(old)}catch(e){rejected=e.message==='stale proposal'}eq(rejected,true);eq(state.bpm,130)});
+ test('created project remains editable',()=>{apply(propose('Lag drømmende prosjekt rolig'));apply(propose('Sett filter på bassen til 600 Hz'));eq(state.tracks.find(t=>t.id==='bass').synth.cutoff,600)});
+ return out;
+}
+const m={"engine":m0,"language":m1,"music-studio":m2,"music-studio-rc2":m3,"music-studio-rc3":m4,"music-studio-rc4":m5,"music-studio-rc5":m6,"music-studio-rc7":m7,"assistant-gateway":m8};
+for(const c of checks(m,structuredClone))test(c.name,()=>assert.ok(c.pass,c.error));
