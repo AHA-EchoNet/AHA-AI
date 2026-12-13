@@ -6,7 +6,7 @@ export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapt
  for(const [k,key] of Object.entries(kinds)){if(typeof adapters?.[k]?.actions?.[key]!=='function'||typeof adapters[k].propose!=='function')throw Error('missing specialist '+k);actions[key]=adapters[k].actions[key];}
  if(typeof adapters?.mentor?.advise!=='function')throw Error('missing mentor');
  const live=new Set(['director','camera','lighting','sound']);
- const team=teamFactory({read,write,authorize,copy,actions,now,ttlMs});
+ const team=teamFactory({read,write,authorize:(actor,key,context)=>authorize(actor,'film:workspace',context)===true&&authorize(actor,key,context)===true,copy,actions,now,ttlMs});
  const pending=new Map(),receipts=new Map();let sequence=0;
  const eq=(a,b)=>{if(Object.is(a,b))return true;if(a===null||b===null||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;const x=Object.keys(a),y=Object.keys(b);return x.length===y.length&&x.every(k=>Object.hasOwn(b,k)&&eq(a[k],b[k]));};
  function guard(actor,project,key){if(typeof actor!=='string'||!actor||typeof project!=='string'||!project)throw Error('invalid identity');const c={world:'film',project};if(authorize(actor,'film:workspace',c)!==true||authorize(actor,key,c)!==true)throw Error('forbidden');return c;}
