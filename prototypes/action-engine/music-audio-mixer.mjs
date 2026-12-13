@@ -24,6 +24,11 @@ export function createTrackBus(audio,track,effects,destination=audio.destination
   const delay=node(audio.createDelay(1)),wet=node(audio.createGain());
   delay.delayTime.value=effects.delayMs/1000;wet.gain.value=wetD;pan.connect(delay);delay.connect(wet);wet.connect(output);
  }
- output.connect(destination);
- return {input,dispose(){for(const n of nodes)try{n.disconnect();}catch{}}};
+ output.gain.value=1;output.connect(destination);
+ function automate({gainStart,gainEnd,panStart,panEnd,time,duration}){
+  if(![gainStart,gainEnd,panStart,panEnd,time,duration].every(Number.isFinite)||time<0||duration<=0||gainStart>0||gainEnd>0||gainStart< -60||gainEnd< -60||Math.abs(panStart)>100||Math.abs(panEnd)>100)throw Error('invalid automation interval');
+  output.gain.setValueAtTime(10**(gainStart/20),time);output.gain.linearRampToValueAtTime(10**(gainEnd/20),time+duration);
+  pan.pan.setValueAtTime(panStart/100,time);pan.pan.linearRampToValueAtTime(panEnd/100,time+duration);
+ }
+ return {input,automate,dispose(){for(const n of nodes)try{n.disconnect();}catch{}}};
 }
