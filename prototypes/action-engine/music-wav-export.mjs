@@ -19,7 +19,7 @@ export function createRenderPlan(studio,state,{sampleRate=44100,tailSeconds=4}={
  if(![44100,48000].includes(sampleRate)||!Number.isFinite(tailSeconds)||tailSeconds<0||tailSeconds>5)throw Error('invalid render options');
  const bars=state.bars??1,base=60/state.bpm/4;
  const at=step=>base*(step+(step%2?state.swing/100:0));
- const events=[],length=bars*16,tracks=state.tracks.filter(t=>!t.muted&&t.gainDb>-60);
+ const events=[],length=bars*16,tracks=typeof studio.audibleTracks==='function'?studio.audibleTracks(state):state.tracks.filter(t=>!t.muted&&t.gainDb>-60);
  for(const track of tracks){
   if(['kick','snare','hat'].includes(track.instrument)){
    for(let i=0;i<length;i++)if(studio.stepsFor(track,Math.floor(i/16)+1)[i%16])events.push({type:'drum',trackId:track.id,time:at(i)});
