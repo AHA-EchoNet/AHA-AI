@@ -6,13 +6,13 @@
 <title>AHA Music AI – utviklingsprototype</title>
 <style>
 :root{color-scheme:dark;font:16px system-ui;background:#14151b;color:#f0eef5}*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:24px 14px}h1{font-size:1.45rem;margin:0}p{line-height:1.5;color:#bebdcc}section{background:#20212a;border:1px solid #353644;border-radius:12px;padding:16px;margin:16px 0}button,input,select{font:inherit;color:inherit;border:1px solid #505165;border-radius:8px;background:#292b38;padding:10px}button{cursor:pointer;min-height:44px}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b5a2ff;outline-offset:2px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:180px}.steps{display:grid;grid-template-columns:repeat(16,minmax(24px,1fr));gap:3px;min-width:465px}.steps span{height:30px;background:#383a49;border-radius:4px;border:2px solid transparent}.steps span.on{background:#9d86e8}.steps span.group{border-left-color:#77798b}.steps span.now{outline:2px solid #fff;outline-offset:-2px}.tracks{overflow-x:auto}.track{margin:10px 0}.track small{display:block;margin-bottom:5px}.primary{background:#8e76dc;color:#111}.small{font-size:.88rem;color:#aeb0c1}#preview{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;margin:6px 0}#command{width:100%}#status{min-height:1.5em}
-.piano-grid{display:grid;gap:1px;background:#30323e;padding:3px;min-width:460px}.piano-label{font-size:11px;padding:3px;color:#bfc1d1;white-space:nowrap}.piano-cell{height:16px;background:#242630;border-left:1px solid #353743}.piano-cell.bar{border-left:2px solid #79718f}.piano-cell.note{background:#7fbab6;border-radius:2px}.piano-cell.start{background:#b3e3d7}.piano-name{margin-top:12px;font-size:14px;color:#ded9ef}.mixer-grid{display:flex;gap:10px;min-width:max-content}.channel{width:160px;padding:10px;background:#292b38;border:1px solid #444658;border-radius:8px}.channel strong{display:block;margin-bottom:12px}.parameter{display:flex;justify-content:space-between;gap:5px;font-size:12px;padding:5px 0;border-bottom:1px solid #3b3d4a}.parameter.changed{background:#4c4267;color:#fff}.meter{height:5px;background:#444654;border-radius:4px;overflow:hidden;margin:8px 0}.meter span{display:block;height:100%;background:#8abfb0}.channel label{font-size:12px}</style>
+.piano-grid{display:grid;gap:1px;background:#30323e;padding:3px;min-width:460px}.piano-label{font-size:11px;padding:3px;color:#bfc1d1;white-space:nowrap}.piano-cell{height:16px;background:#242630;border-left:1px solid #353743}.piano-cell.bar{border-left:2px solid #79718f}.piano-cell.note{background:#7fbab6;border-radius:2px}.piano-cell.start{background:#b3e3d7}.piano-name{margin-top:12px;font-size:14px;color:#ded9ef}.mixer-grid{display:flex;gap:10px;min-width:max-content}.channel{width:160px;padding:10px;background:#292b38;border:1px solid #444658;border-radius:8px}.channel strong{display:block;margin-bottom:12px}.parameter{display:flex;justify-content:space-between;gap:5px;font-size:12px;padding:5px 0;border-bottom:1px solid #3b3d4a}.parameter.changed{background:#4c4267;color:#fff}.meter{height:5px;background:#444654;border-radius:4px;overflow:hidden;margin:8px 0}.meter span{display:block;height:100%;background:#8abfb0}.channel label{font-size:12px}.section-strip{display:flex;gap:4px;min-width:max-content;margin:8px 0}.section-item{background:#3b364c;border-radius:5px;padding:8px;color:#e6deff;font-size:12px;min-width:92px}.steps span.fill{border-bottom-color:#f2ad7a}.section-item.changed{outline:2px solid #e3b1ff}</style>
 </head>
 <body>
 <main>
-<header><h1>AHA Music AI · Studio 1.0 RC3</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
-<section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas i hver takt. Piano roll viser melodinoter gjennom hele arrangementet.</p><h2>Miksebord</h2><div id="mixer" class="tracks"></div><h2>Piano roll</h2><div id="piano" class="tracks"></div></section>
-<section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv en miksjustering eller flere adskilt med semikolon</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Sett basseQ på basstrommen til -3 dB; sett romklang på skarptrommen til 20 % · Panorer hi-haten til 30 % · Legg til synthbass · Sett bassen til C2 E2 G2 C3</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
+<header><h1>AHA Music AI · Studio 1.0 RC4</h1><p>Utviklingsdemo. Original, syntetisk tromme- og melodilyd. Ingen skylagring eller språkmodell.</p></header>
+<section aria-label="Prosjekt"><div class="row"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span><button id="save">Lagre prosjektfil</button><label for="open">Åpne prosjektfil</label><input type="file" id="open" accept=".json,application/json"></div><div class="row"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button></div><h2>Arrangement</h2><div class="tracks" id="sections"></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas som standard. Trommefills kan endre en bestemt takt. Seksjoner er strukturmarkører.</p><h2>Miksebord</h2><div id="mixer" class="tracks"></div><h2>Piano roll</h2><div id="piano" class="tracks"></div></section>
+<section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv en miksjustering eller flere adskilt med semikolon</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Sett arrangementet til 4 takter · Lag basslinje i A moll · Lag akkordprogresjon i A moll · Lag trommefill på skarptrommen i takt 4 · Merk takt 2-3 som refreng</p><div id="preview" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button></div><p id="status" role="status"></p></section>
 </main>
 <script type="module">
 import {createEngine} from './engine.mjs';
@@ -20,11 +20,12 @@ import {interpretNorwegian} from './language.mjs';
 import {createMusicStudio} from './music-studio.mjs';
 import {createMusicStudioRC2} from './music-studio-rc2.mjs';
 import {createMusicStudioRC3} from './music-studio-rc3.mjs';
+import {createMusicStudioRC4} from './music-studio-rc4.mjs';
 import {createTrackBus} from './music-audio-mixer.mjs';
 import {createAssistantGateway} from './assistant-gateway.mjs';
 
 const $=id=>document.getElementById(id);
-const studio=createMusicStudioRC3(createMusicStudioRC2(createMusicStudio())),ctx={actor:'local-demo',project:'music-demo',world:'music'};
+const studio=createMusicStudioRC4(createMusicStudioRC3(createMusicStudioRC2(createMusicStudio()))),ctx={actor:'local-demo',project:'music-demo',world:'music'};
 let revision=0,state=studio.createProject(),pending=null,receipt=null,api;
 let audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set(),buses=new Map(),master=null;
 const authorize=(actor,permission,c)=>actor===ctx.actor&&c.project===ctx.project&&c.world===ctx.world;
@@ -40,13 +41,18 @@ api=newGateway();
 const status=message=>{$('status').textContent=message;};
 function render(){
  $('tempo').textContent=state.bpm+' BPM';$('swing').textContent='Swing '+state.swing+' %';$('bars').textContent=(state.bars??1)+' takter';
+ const arrangement=$('sections');arrangement.replaceChildren();
+ const stripSections=document.createElement('div');stripSections.className='section-strip';
+ for(let bar=1;bar<=(state.bars??1);bar++){const cell=document.createElement('div');cell.className='section-item';const section=state.sections?.[bar-1]??'vers';const proposed=pending?.after?.sections?.[bar-1];cell.textContent='Takt '+bar+' · '+section+(proposed&&proposed!==section?' → '+proposed:'');if(proposed&&proposed!==section)cell.classList.add('changed');stripSections.append(cell);}
+ arrangement.append(stripSections);
  const tracks=$('tracks');tracks.replaceChildren();
  for(const track of state.tracks.filter(t=>['kick','snare','hat','perc'].includes(t.instrument))){
   const row=document.createElement('div');row.className='track';
   const name=studio.catalog().instruments.find(i=>i.id===track.instrument)?.name||track.instrument;
   const label=document.createElement('small');label.textContent=name+' · '+track.gainDb+' dB · pan '+track.pan+(track.muted?' · dempet':'');row.append(label);
   const grid=document.createElement('div');grid.className='steps';grid.setAttribute('aria-label',name+' rytme');
-  track.steps.forEach((on,i)=>{const cell=document.createElement('span');cell.dataset.step=String(i);cell.className=(on?'on ':'')+(i%4===0?'group':'');cell.title='Trinn '+(i+1)+(on?' aktivt':' av');grid.append(cell);});row.append(grid);tracks.append(row);
+  const total=(state.bars??1)*16;grid.style.gridTemplateColumns='repeat('+total+', minmax(24px,1fr))';grid.style.minWidth=(total*27)+'px';
+  for(let bar=1;bar<=(state.bars??1);bar++){studio.stepsFor(track,bar).forEach((on,i)=>{const cell=document.createElement('span');cell.dataset.step=String((bar-1)*16+i);cell.className=(on?'on ':'')+(i%4===0?'group ':'')+(track.variations?.[bar]?'fill':'');cell.title='Takt '+bar+' · trinn '+(i+1)+(on?' aktivt':' av');grid.append(cell);});}row.append(grid);tracks.append(row);
  }
  const mixer=$('mixer');mixer.replaceChildren();
  const strip=document.createElement('div');strip.className='mixer-grid';mixer.append(strip);
@@ -82,13 +88,17 @@ function describe(p){
  if(old.bpm!==after.bpm)lines.push('Tempo: '+old.bpm+' → '+after.bpm+' BPM');
  if(old.swing!==after.swing)lines.push('Swing: '+old.swing+' → '+after.swing+' %');
  if(old.bars!==after.bars)lines.push('Takter: '+old.bars+' → '+after.bars);
+ if(JSON.stringify(old.sections)!==JSON.stringify(after.sections))lines.push('Struktur: '+(after.sections??[]).join(' · '));
  for(const t of after.tracks){const b=old.tracks.find(x=>x.id===t.id);if(!b){lines.push('Nytt spor: '+t.instrument);continue;}
  if(JSON.stringify(b.notes??[])!==JSON.stringify(t.notes??[]))lines.push(t.instrument+': '+(t.notes??[]).length+' noter i arrangementet');
  if(b.gainDb!==t.gainDb)lines.push(t.id+': '+b.gainDb+' → '+t.gainDb+' dB');
+ if(JSON.stringify(b.variations??{})!==JSON.stringify(t.variations??{}))lines.push(t.instrument+': variasjon i takt '+Object.keys(t.variations??{}).join(', '));
  if(JSON.stringify(b.steps)!==JSON.stringify(t.steps))lines.push(t.id+': aktive trinn '+t.steps.flatMap((v,i)=>v?[i+1]:[]).join(', '));
  }return [...new Set(lines)].join('\n');
 }
 for(const name of studio.catalog().templates){const option=document.createElement('option');option.value=name;option.textContent=name;$('genre').append(option);}
+$('save').addEventListener('click',()=>{try{const raw=studio.serialize(state);const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='aha-music-project.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Prosjektfil klargjort for lagring.');}catch(e){status('Kunne ikke lagre: '+e.message);}});
+$('open').addEventListener('change',async()=>{const file=$('open').files?.[0];$('open').value='';if(!file)return;try{if(file.size>1000000)throw Error('Prosjektfilen er for stor');const loaded=studio.deserialize(await file.text());if(!confirm('Erstatte det aktive prosjektet med den valgte prosjektfilen?'))return;stop();state=loaded;revision++;receipt=null;api=newGateway();clearPreview();status('Prosjektfil åpnet.');}catch(e){status('Prosjektfilen ble avvist: '+e.message);}});
 $('load').addEventListener('click',()=>{if(!confirm('Erstatte dette midlertidige prosjektet med sjangermalen?'))return;stop();state=studio.createProject($('genre').value);revision++;receipt=null;api=newGateway();clearPreview();status('Mal lastet. Tidligere prosjekt er erstattet.');});
 $('form').addEventListener('submit',event=>{event.preventDefault();clearPreview();try{const p=api.propose({...ctx,text:$('command').value});if(p.status==='preview'){pending=p;$('preview').textContent=describe(p);status('Forslaget er ikke gjennomført.');}else status(p.message|| (p.status==='no-change'?'Ingen endring nødvendig.':'Kommandoen kunne ikke tolkes.'));}catch(e){status('Forslaget ble avvist: '+e.message);}render();});
 $('apply').addEventListener('click',()=>{if(!pending)return;try{if(playing)stop();api.apply({...ctx,id:pending.id,confirmed:true});receipt=pending.id;status('Endringen er gjennomført i prosjektet.');}catch(e){status('Endringen ble avvist: '+e.message);}clearPreview();});
@@ -131,10 +141,10 @@ function tick(){
  if(nextTime<audio.currentTime-.1)nextTime=audio.currentTime+.02;
  while(nextTime<audio.currentTime+.1){
   for(const t of state.tracks){
-   if(['kick','snare','hat'].includes(t.instrument)&&t.steps[step%16])hit(t,nextTime);
+   if(['kick','snare','hat'].includes(t.instrument)&&studio.stepsFor(t,Math.floor(step/16)+1)[step%16])hit(t,nextTime);
    for(const n of t.notes??[])if(n.step===step)playNote(t,n,nextTime);
   }
-  highlight(step%16,nextTime);
+  highlight(step,nextTime);
   nextTime+=stepDuration(step);step=(step+1)%((state.bars??1)*16);
  }
 }
