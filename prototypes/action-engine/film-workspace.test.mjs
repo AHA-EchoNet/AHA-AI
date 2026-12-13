@@ -50,6 +50,8 @@ function checks(factory,m){
  test('preview tampering does not alter state',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'post',text:'behold lange tagninger'});p.changes.after.editDecisionIds.push('fake');f.api.apply({actor:'alice',id:p.id});eq(f.get().state.plan.editDecisionIds,[decision.id]);});
  test('unknown specialist rejected',()=>throws(()=>fixture().api.propose({...base,specialist:'unknown'}),'unknown specialist'));
  test('mentor cannot write',()=>throws(()=>fixture().api.preview({...base,steps:[{specialist:'mentor',args:{}}]}),'invalid specialists'));
+ test('workspace access revoked before live apply',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'camera',text:'kjør inn',index:0});f.deny('film:workspace');throws(()=>f.api.apply({actor:'alice',id:p.id}),'forbidden team');eq(f.get().writes,0);});
+ test('workspace access revoked before live undo',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'camera',text:'kjør inn',index:0});f.api.apply({actor:'alice',id:p.id});f.deny('film:workspace');throws(()=>f.api.undo({actor:'alice',id:p.id}),'forbidden team');eq(f.get().writes,1);});
  return out;
 }
 for(const c of checks(createFilmWorkspace,{team,director,camera,lighting,sound,script,editing,post,mentor}))test(c.name,()=>assert.ok(c.pass,c.error));
