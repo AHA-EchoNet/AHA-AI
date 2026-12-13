@@ -23,7 +23,7 @@ function checks(plan,encode,drum){
  test('clipping counted',()=>eq([wav().clippedSamples,wav().peak],[1,1.2]));
  test('nonfinite samples rejected',()=>{let caught=false;try{encode({...audio,getChannelData:()=>[0,NaN,0]})}catch{caught=true}eq(caught,true)});
  test('muted drum not scheduled',()=>eq(drum({}, {...state.tracks[0],muted:true},0,{}),null));
- test('unsupported drum not scheduled',()=>eq(drum({}, {...state.tracks[0],instrument:'perc'},0,{}),null));
+ test('unsupported drum not scheduled',()=>eq(drum({}, {...state.tracks[0],instrument:'unknown'},0,{}),null));
  return out;
 }
 for(const c of checks(createRenderPlan,encodePcmWav,createDrumVoice))test(c.name,()=>assert.ok(c.pass,c.error));
