@@ -1,5 +1,6 @@
 // RC4 composition and project-file extension.
-export function createMusicStudioRC4(base){
+export function createMusicStudioRC4(base,{maxBars=8}={}){
+ if(![8,16].includes(maxBars))throw Error('invalid arrangement limit');
  const clone=x=>JSON.parse(JSON.stringify(x));
  const roots={c:0,'c#':1,d:2,'d#':3,e:4,f:5,'f#':6,g:7,'g#':8,a:9,'a#':10,b:11};
  const sections=['intro','vers','refreng','breakdown','outro'];
@@ -10,7 +11,7 @@ export function createMusicStudioRC4(base){
   const bars=state.bars??1;
   if(state.sections!==undefined&&(!Array.isArray(state.sections)||state.sections.length!==bars||state.sections.some(x=>!sections.includes(x))))throw Error('invalid sections');
   for(const t of state.tracks){
-   if(t.variations!==undefined&&(!['kick','snare','hat'].includes(t.instrument)||!t.variations||typeof t.variations!=='object'||Array.isArray(t.variations)||Object.entries(t.variations).some(([k,v])=>!/^[1-8]$/.test(k)||Number(k)>bars||!Array.isArray(v)||v.length!==16||v.some(n=>n!==0&&n!==1))))throw Error('invalid variations');
+   if(t.variations!==undefined&&(!['kick','snare','hat'].includes(t.instrument)||!t.variations||typeof t.variations!=='object'||Array.isArray(t.variations)||Object.entries(t.variations).some(([k,v])=>!/^[1-9][0-9]?$/.test(k)||Number(k)>maxBars||Number(k)>bars||!Array.isArray(v)||v.length!==16||v.some(n=>n!==0&&n!==1))))throw Error('invalid variations');
   }
  }
  function createProject(genre='house'){return {...base.createProject(genre),sections:['intro']};}
