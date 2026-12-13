@@ -165,7 +165,7 @@ def paraphrases(split):
                         yield ("fersk_" if split=="validation" else "")+skill, prefix+quiz_prompt(q), answer
 
 
-def sentences(split):
+def sentences(split, explicit=False):
     """Matched evidence cases. Hold back diagonal pairs and one question."""
     if split not in ("train", "validation"):
         raise ValueError("Invalid split")
@@ -193,4 +193,4 @@ def sentences(split):
                                   "Kilden oppgir ingen farge."))
                 for skill, source, answer in cases:
                     for q in (questions[:2] if split == "train" else questions[2:]):
-                        yield "setning_"+skill, "Kilde:\n"+source+"\n"+quiz_prompt(q), answer
+                        yield "setning_"+skill, "Kilde:\n"+source+"\n"+quiz_prompt(q + " Svar med en hel setning." if explicit else q), answer

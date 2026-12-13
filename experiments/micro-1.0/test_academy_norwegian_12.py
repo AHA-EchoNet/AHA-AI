@@ -127,3 +127,13 @@ class ParaphraseTests(unittest.TestCase):
             else:
                 self.assertIn(colors[0],answer)
                 self.assertEqual("Kanskje" in q, "usikkert" in answer)
+
+    def test_explicit_instruction(self):
+        tok = a.tokenizer()
+        for split in ("train","validation"):
+            rows = list(a.sentences(split, True))
+            self.assertEqual([(s,q.replace(" Svar med en hel setning.",""),v)
+                              for s,q,v in rows], list(a.sentences(split)))
+            for row in rows:
+                self.assertIn("Svar med en hel setning.", row[1])
+                a.encode(tok,row)

@@ -87,7 +87,7 @@ def score(model, tok, validation):
     return metrics, examples, complete
 
 
-def experiment(arm, seed, validation):
+def experiment(arm, seed, validation, explicit=False):
     tok = tokenizer()
     data = defaultdict(list)
     rows = list(varied_training()) if arm in ("varied", "paraphrase", "sentence_replay") else curriculum(arm=="expanded")
@@ -95,7 +95,7 @@ def experiment(arm, seed, validation):
         rows.extend(paraphrases("train"))
     if arm == "sentence_replay":
         new = defaultdict(list)
-        for row in sentences("train"):
+        for row in sentences("train", explicit):
             new[row[0]].append(encode(tok,row))
     for row in rows:
         data[row[0]].append(encode(tok,row))
@@ -104,7 +104,10 @@ def experiment(arm, seed, validation):
     rng = random.Random(seed)
     model = Micro(tok.vocab_size, block=128, width=96, heads=4, layers=3)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
-    for step in range(1, 2001 if arm == "sentence_replay" else 1001):
+    checkpoints = (300, 1000)
+    if arm == "sentence_replay":
+        checkpoints = (1000, 2000, 3000) if explicit else (1000, 2000)
+    for step in range(1, checkpoints[-1]+1):
         model.train()
         rows = [rng.choice(data[rng.choice(skills)]) for _ in range(16)]
         if step > 1000:
@@ -119,7 +122,7 @@ def experiment(arm, seed, validation):
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
-        if step in ((1000,2000) if arm == "sentence_replay" else (300,1000)):
+        if step in checkpoints:
             metrics, examples, complete = score(model,tok,validation)
             emit(arm=arm,seed=seed,steps=step,metrics=metrics,examples=examples,complete=complete,
                  samples=probe(model,tok))
@@ -129,6 +132,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, choices=(42,73), required=True)
     parser.add_argument("--study", choices=("original","transfer","paraphrase","sentences"), default="paraphrase")
+    parser.add_argument("--explicit", action="store_true")
     args = parser.parse_args()
     seed = args.seed
     torch.set_num_threads(2)
@@ -140,7 +144,7 @@ if __name__ == "__main__":
     parser_mode = args.study
     if parser_mode == "original":
         for arm in ("control","expanded"):
-            experiment(arm, seed, validation)
+            experiment(arm, seed, validation, args.explicit)
     else:
         # Known color is repeated for matched triples. Never sum both copies.
         validation += list(contrast("validation")) + list(conflicts("validation"))
@@ -149,7 +153,7 @@ if __name__ == "__main__":
             validation += list(paraphrases("validation"))
             arms = ("varied","paraphrase")
         if parser_mode == "sentences":
-            validation += list(sentences("validation"))
+            validation += list(sentences("validation", args.explicit))
             arms = ("sentence_replay",)
         for arm in arms:
-            experiment(arm, seed, validation)
+            experiment(arm, seed, validation, args.explicit)
