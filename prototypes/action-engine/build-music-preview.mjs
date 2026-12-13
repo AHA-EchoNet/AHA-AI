@@ -1,0 +1,40 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import vm from 'node:vm';
+
+const root=path.dirname(fileURLToPath(import.meta.url));
+const out=path.resolve(process.argv[2]||'dist/aha-music-preview');
+const html=await fs.readFile(path.join(root,'music-demo.html'),'utf8');
+const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);
+if(!match)throw Error('Missing studio module');
+const imports=[...match[1].matchAll(/^import \{([\w, ]+)\} from '\.\/([a-z0-9-]+\.mjs)';\s*$/gm)];
+const names=new Set(),modules=[];
+for(const [,bindings,file] of imports){
+ const exports=bindings.split(',').map(s=>s.trim());
+ if(exports.some(n=>!/^\w+$/.test(n)||names.has(n)))throw Error('Invalid or repeated import');
+ exports.forEach(n=>names.add(n));
+ const source=await fs.readFile(path.join(root,file),'utf8');
+ if(/^import\s/m.test(source))throw Error('Nested module imports require explicit bundling: '+file);
+ const body=source.replace(/^export (?=(?:async )?function )/gm,'');
+ if(/^export\s/m.test(body)||/<\/script/i.test(body))throw Error('Unsupported module syntax: '+file);
+ for(const n of exports)if(!new RegExp('(?:async )?function '+n+'\\(').test(body))throw Error('Missing export '+n);
+ modules.push('const {'+exports.join(',')+'}=(()=>{\n'+body+'\nreturn {'+exports.join(',')+'};\n})();');
+}
+const entry=match[1].replace(/^import \{[\w, ]+\} from '\.\/[a-z0-9-]+\.mjs';\s*$/gm,'');
+if(/^import\s/m.test(entry))throw Error('Unresolved imports');
+const script="'use strict';\n(()=>{\n"+modules.join('\n')+'\n'+entry+'\n})();';
+if(/<\/script/i.test(script))throw Error('Unexpected script terminator');
+new vm.Script(script,{filename:'aha-studios-preview.js'});
+const bundled=html.replace(match[0],()=>'<script>\n'+script+'\n</script>');
+await fs.mkdir(out,{recursive:true});
+await fs.writeFile(path.join(out,'aha-studios.html'),bundled);
+await fs.writeFile(path.join(out,'README.txt'),[
+ 'AHA Studios — standalone development preview RC10.2',
+ 'Open aha-studios.html in a full desktop browser. No server, installation, login or API key is required.',
+ 'Projects are stored only when explicitly exported. Reloading clears the active session.',
+ 'Use the project file button to save editable work. MIDI and WAV can also be exported.',
+ 'iPad local file opening and physical-device audio remain unverified. A file preview is not equivalent to Safari.',
+ 'This is a development artifact, not an authenticated private deployment. Repository/artifact access follows GitHub permissions.'
+].join('\n')+'\n');
+console.log('Bundled '+modules.length+' modules into '+path.join(out,'aha-studios.html'));
