@@ -220,10 +220,17 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     await page.locator('#undo').click();
     assert.equal(await page.locator('#master-gain').inputValue(),'0');
     await analyzeAudio();
+    // RC19: real isolated audio rendering, without changing the project.
+    await page.locator('#review-mix').click();
+    await waitText('#mix-review','Mikserevisjon ferdig');
+    assert.equal(await page.locator('#mix-review [data-review-track]').count(),4);
+    assert.equal(await page.locator('#apply').isDisabled(),true);
+    assert.equal(await page.locator('#master-gain').inputValue(),'0');
     // RC11: 16-bar arrangement and actual automation on the exported waveform.
     await propose('Sett arrangementet til 16 takter');
     await apply();
     await waitText('#bars','16 takter');
+    await waitText('#mix-review','Gjennomfør ny mikserevisjon');
     await workspace('automation');
     await page.locator('#auto-track').selectOption('basstrommen');
     await page.locator('#auto-bar').selectOption('16');
