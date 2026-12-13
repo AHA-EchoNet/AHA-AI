@@ -61,6 +61,17 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
       await page.goto('http://127.0.0.1:'+server.address().port+'/music-demo.html');
     }
     await waitText('#tempo','124 BPM');
+    const workspace=async name=>{
+      await page.locator('[data-view="'+name+'"]').click();
+      assert.equal(await page.locator('[data-workspace="'+name+'"]').isVisible(),true);
+      assert.equal(await page.locator('[data-workspace]:not([hidden])').count(),1);
+      assert.equal(await page.locator('#play').isVisible(),true);
+    };
+    for(const view of ['mix','synth','automation','piano','academy','arrangement'])await workspace(view);
+    await page.locator('#assistant-toggle').click();
+    assert.equal(await page.locator('#assistant-panel').isVisible(),false);
+    await page.locator('#assistant-toggle').click();
+    assert.equal(await page.locator('#assistant-panel').isVisible(),true);
     await propose('Sett tempoet til 120 BPM');
     assert.equal(await page.locator('#tempo').textContent(),'124 BPM');
     await apply();
@@ -76,7 +87,9 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
 
     await propose('Lag basslinje i A moll');
     await apply();
+    await workspace('piano');
     assert.ok(await page.locator('#piano button.piano-cell').count()>0);
+    await workspace('academy');
     await page.locator('#lesson').selectOption('bassline');
     await page.locator('#lesson-check').click();
     await waitText('#lesson-result','Kriteriet er oppfylt');
@@ -89,6 +102,7 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     await page.locator('#undo').click();
     await waitText('#bars','1 takter');
 
+    await workspace('arrangement');
     await page.locator('#play').click();
     await waitText('#status','Avspilling startet');
     await page.waitForFunction(()=>!!document.querySelector('#tracks .now'));
@@ -117,6 +131,7 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     await propose('Sett arrangementet til 16 takter');
     await apply();
     await waitText('#bars','16 takter');
+    await workspace('automation');
     await page.locator('#auto-track').selectOption('basstrommen');
     await page.locator('#auto-bar').selectOption('16');
     await page.locator('#auto-value').fill('-12');
@@ -139,6 +154,12 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     const quietBytes=await fs.readFile(await quiet.path());
     const energy=bytes=>{let sum=0;for(let i=44;i+1<bytes.length;i+=2){const x=bytes.readInt16LE(i);sum+=x*x;}return sum;};
     assert.ok(energy(quietBytes)<energy(wavBytes)*.01,'automation must attenuate the actual rendered waveform');
+    await page.setViewportSize({width:390,height:844});
+    await workspace('mix');
+    assert.equal(await page.locator('#assistant-panel').isVisible(),false);
+    await page.locator('#assistant-toggle').click();
+    assert.equal(await page.locator('#assistant-panel').isVisible(),true);
+    assert.equal(await page.locator('#play').isVisible(),true);
     assert.deepEqual(errors,[]);
     if(process.env.AHA_PREVIEW_FILE)assert.deepEqual(context.__ahaRemoteRequests,[],'standalone preview must not request remote HTTP resources');
     await context.close();
