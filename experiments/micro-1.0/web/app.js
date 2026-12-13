@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const conversation=$("conversation"), question=$("question"), topic=$("topic"), send=$("send");
-let ready=false,busy=false;
+let ready=false,busy=false,dialogueEnabled=false,dialogue={};
 const workspaceButtons=[...document.querySelectorAll("[data-workspace]")];
 function showWorkspace(name){
   const active=workspaceButtons.find(b=>b.dataset.workspace===name&&!b.hidden);
@@ -65,6 +65,14 @@ function render(result,target){
     }
     target.append(section);
   }
+  if(result.review){
+    const panel=node("details",undefined,"answer-audit");
+    panel.append(node("summary","Dine observasjoner · "+result.review.sources.length));
+    for(const text of result.review.sources)panel.append(node("p",text));
+    for(const rule of result.review.hypotheses)panel.append(node("p","Mulig regel · "+rule.hypothesis+" "+rule.falsifier));
+    panel.append(node("p","Opplysningene er ikke verifisert. Skriv «Ny påstand» for å bytte tema."));
+    target.append(panel);
+  }
   const draft=result.experimental_generation;
   if(draft){
     const block=node("div",undefined,"draft");
@@ -86,6 +94,8 @@ async function init(){
       document.querySelector(".header-right .version").textContent="Privat beta · testdata";
       $("mode").textContent="Privat beta · syntetiske testkilder · ingen permanent lagring.";
     }
+    dialogueEnabled=info.dialogue_enabled===true;
+    $("dialogue-help").hidden=!dialogueEnabled;
     $("logout").hidden=info.browser_session!==true;
     $("draft-option").hidden=!info.draft_available;
     $("insight-panel").hidden=!info.insight_demo_available;
@@ -101,7 +111,7 @@ $("clear").addEventListener("click",async()=>{
   busy=true;send.disabled=true;$("clear").disabled=true;
   try{
     if(!(await closeMemory()))return;
-    conversation.replaceChildren();updateWelcome();showWorkspace("chat");$("insight-result").replaceChildren();resetDialectical();
+    dialogue={};conversation.replaceChildren();updateWelcome();showWorkspace("chat");$("insight-result").replaceChildren();resetDialectical();
     $("reading-result").replaceChildren();$("reading-source").value="";$("reading-question").value="";$("reading-mode").value="reference";
     question.value="";topic.value="";$("draft").checked=false;question.focus();
   }finally{busy=false;send.disabled=!ready;$("clear").disabled=false;}
@@ -120,9 +130,10 @@ $("ask").addEventListener("submit",async event=>{
   try{
     const response=await fetch("/api/ask",{method:"POST",headers:{
       "Content-Type":"application/json","X-AHA-Request":"1"},
-      body:JSON.stringify({question:text,topic:scope,draft:!$("draft-option").hidden&&$("draft").checked})});
+      body:JSON.stringify({question:text,topic:scope,...(dialogueEnabled?{dialogue}:{}),draft:!$("draft-option").hidden&&$("draft").checked})});
     const result=await response.json();
     if(!response.ok){reply.replaceChildren(node("p",result.error||"Forespørselen mislyktes.","error"));return;}
+    dialogue=result.dialogue||{};
     render(result,reply);
   }catch{reply.replaceChildren(node("p","Kunne ikke koble til lokal kunnskapsmotor.","error"));}
   finally{busy=false;send.disabled=false;$("clear").disabled=false;question.focus();}
@@ -133,7 +144,7 @@ $("logout").addEventListener("click",async()=>{
   try{
     const response=await fetch("/api/logout",{method:"POST",headers:{"X-AHA-Request":"1"},cache:"no-store"});
     if(!response.ok)throw new Error();
-    conversation.replaceChildren();question.value="";topic.value="";
+    dialogue={};conversation.replaceChildren();question.value="";topic.value="";
     memorySession=null;
     location.replace("/login");
   }catch{$("mode").textContent="Utlogging kunne ikke bekreftes. Prøv igjen.";}

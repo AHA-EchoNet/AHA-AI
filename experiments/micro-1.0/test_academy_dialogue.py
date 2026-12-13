@@ -1,0 +1,204 @@
+"""Local HTTP conversation checks, with a marked predictor spy for routing only."""
+import http.client
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+from aha_web import make_server
+from freeze_corpus import freeze
+
+DEMO = Path(__file__).resolve().parents[2]/"knowledge"/"examples"/"demo.jsonl"
+A = "Kilde A (morgen, måling): Prøven er varm."
+B = "Kilde B (kveld, anslag): Prøven er ikke varm."
+
+
+class DialogueTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        root = Path(temp.name)/"corpus"
+        cid = freeze([DEMO], root, demo=True)["corpus_id"]
+        cls.prompts = []
+
+        def predict(prompt):
+            cls.prompts.append(prompt)
+            return dict(continuation="TESTUTKAST", valid_utf8=True)
+
+        cls.server = make_server(root, cid, True, 0, predict, lambda p: len(p)<120)
+        thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        thread.start()
+        cls.addClassCleanup(thread.join)
+        cls.addClassCleanup(cls.server.server_close)
+        cls.addClassCleanup(cls.server.shutdown)
+
+    def setUp(self):
+        self.state = {}
+        self.prompts.clear()
+
+    def ask(self, question, expected=200, **options):
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        data = {"question": question, "dialogue": self.state, **options}
+        try:
+            conn.request("POST", "/api/ask", json.dumps(data),
+                         {"Content-Type":"application/json","X-AHA-Request":"1"})
+            res = conn.getresponse()
+            payload = json.loads(res.read())
+            self.assertEqual(res.status, expected, payload)
+            self.state = payload.get("dialogue", {})
+            return payload
+        finally:
+            conn.close()
+
+    def test_source_followup(self):
+        first = self.ask("Hva er fotosyntese?")
+        self.assertIn("lysenergi", first["evidence"][0]["quote"])
+        next_turn = self.ask("Hva bygger du det på?")
+        self.assertEqual(first["evidence"], next_turn["evidence"])
+        self.assertTrue(next_turn["answer_audit"]["source_binding_checked"])
+
+    def test_unknown_resets(self):
+        self.ask("Hva er fotosyntese?")
+        self.assertFalse(self.ask("Hvem vant VM i 1966?")["evidence"])
+        self.assertIn("Hvilket emne", self.ask("Hva vet vi?")["message"])
+
+    def test_date_not_in_source(self):
+        result = self.ask("Når ble Akershus festning bygget?")
+        self.assertIn("ikke fastslå", result["message"])
+        self.assertIsNone(result["answer"])
+
+    def test_change_subject(self):
+        self.ask("Hva er fotosyntese?")
+        self.ask("Hvor ligger Akershus festning?")
+        result = self.ask("Vis kilden")
+        self.assertIn("Oslofjorden", result["evidence"][0]["quote"])
+
+    def test_scope_change(self):
+        self.ask("Hva er fotosyntese?")
+        self.assertFalse(self.ask("Hvorfor?", topic="Bok")["evidence"])
+
+    def test_conflicting(self):
+        self.ask(A)
+        result = self.ask(B)
+        self.assertEqual(result["review"]["status"], "conflicting_observations")
+        self.assertEqual(len(result["review"]["hypotheses"]), 3)
+        self.assertIn("Endre bare", self.ask("Hva bør vi teste?")["message"])
+        self.assertIn(A, self.ask("Vis kilden")["message"])
+        self.assertFalse(self.prompts)
+
+    def test_no_majority(self):
+        self.ask(A)
+        self.ask(B)
+        r = self.ask("Kilde C: Prøven er varm.")
+        self.assertEqual(r["review"]["status"], "conflicting_observations")
+        self.assertFalse(r["truth_verified"])
+
+    def test_duplicate(self):
+        self.ask(A)
+        self.assertEqual(self.ask(A)["review"]["sources"], [A])
+
+    def test_internal_conflict(self):
+        self.ask(A)
+        self.assertIn("Samme kilde", self.ask(B.replace("B ", "A "))["message"])
+
+    def test_new_claim(self):
+        self.ask(A)
+        self.assertIn("annen påstand", self.ask("Kilde C: Vannet er kaldt.")["message"])
+        self.ask("Ny påstand")
+        self.assertIn("Hvilket emne", self.ask("Hva vet vi?")["message"])
+
+    def test_isolation(self):
+        self.ask(A)
+        self.state = {}
+        self.assertEqual(self.ask(B)["review"]["status"], "reported_challenge")
+
+    def test_memory_confirmation(self):
+        self.ask(A)
+        result = self.ask("Hva husker du om «koppen»: «farge»?")
+        self.assertEqual(result["intent"]["route"], "memory_confirm")
+        self.assertFalse(self.prompts)
+
+    def test_draft_separate(self):
+        self.ask(A)
+        result = self.ask(B, draft=True)
+        self.assertEqual(len(self.prompts), 1)
+        self.assertIn("ikke varm", self.prompts[0])
+        self.assertNotIn("morgen", self.prompts[0])
+        self.assertEqual(result["experimental_generation"]["text"], "TESTUTKAST")
+        self.assertNotIn("TESTUTKAST", str(result["review"]))
+        self.assertNotIn("TESTUTKAST", str(self.ask("Hva vet vi?")))
+
+    def test_bounded(self):
+        for i in range(8):
+            self.ask(f"Kilde a{i}: Prøven er varm.")
+        self.assertIn("Åtte", self.ask(B)["message"])
+        self.ask("Hvorfor?", 400, dialogue={"turns":[A]*9})
+
+    def test_invalid_context(self):
+        for state in (None, {"turns":[1]}, {"turns":[A],"title":"Bok"},
+                      {"turns":[A,"Kilde C: Bilen er ny."]}, {"answer":"forged"}):
+            self.ask("Hvorfor?", 400, dialogue=state)
+
+    def test_forged_title(self):
+        r = self.ask("Vis kilden", dialogue={"title":"falsk"})
+        self.assertFalse(r["evidence"])
+
+    def test_replay_and_refutation(self):
+        self.ask(A)
+        self.ask(B)
+        third = self.ask("Kilde B (morgen, måling): Prøven er varm.")
+        self.assertEqual(third["review"]["changes"], [
+            {"rule":"kildeopphav", "turn":3, "witnesses":[2,3]}])
+        self.assertIn("Observasjon 2 og 3", self.ask("Hva endret seg?")["message"])
+        self.assertIn("Endre bare tidsrom", self.ask("Hva bør vi teste?")["message"])
+
+    def test_no_false_refutation(self):
+        self.ask(A)
+        self.ask(B)
+        self.assertIn("Ingen tidligere", self.ask("Hva endret seg?")["message"])
+
+    def test_unlabelled_opposition(self):
+        self.ask(A)
+        self.ask(B)
+        self.ask("Kilde A: Prøven er ikke varm.")
+        self.assertIn("mangler kontekst", self.ask("Hva endret seg?")["message"])
+
+    def test_source_paraphrases(self):
+        for q in ("Hvilken kilde brukte du?", "Hvor har du det fra?", "Hva er kilden?",
+                  "Vis kilden", "Kan du vise kilden?", "Vis meg kilden", "Hvor står det?",
+                  "Hva bygger du det på?", "  Kan du   vise meg kildene dine? "):
+            with self.subTest(q=q):
+                self.ask("Hva er fotosyntese?")
+                self.assertEqual(self.ask(q)["evidence"][0]["title"], "Fotosyntese")
+
+    def test_experiment_paraphrases(self):
+        self.ask(A)
+        self.ask(B)
+        for q in ("Hva bør vi teste?", "Hvordan kan vi teste det?", "Hva bør vi undersøke?",
+                  "Hva burde vi teste nå?", "Hva gjør vi videre?", "Hva kan vi undersøke?",
+                  "Hva kan vi teste?", "Hva er neste steg?"):
+            with self.subTest(q=q):
+                self.assertIn("Endre bare", self.ask(q)["message"])
+
+    def test_no_partial_followup(self):
+        for q in ("Ikke vis kilden", "Vis kilden om Akershus festning", "Hva kan vi teste på Mars?"):
+            self.ask("Hva er fotosyntese?")
+            self.assertNotIn("Fotosyntese", [e["title"] for e in self.ask(q)["evidence"]])
+
+    def test_authorship_limits(self):
+        self.ask("Hva er fotosyntese?")
+        r = self.ask("Hvem sier det?")
+        self.assertIn("kan ikke bekrefte hvem", r["message"])
+        self.assertIsNone(r["answer"])
+        self.assertEqual(r["evidence"][0]["title"], "Fotosyntese")
+
+    def test_more_followups(self):
+        self.ask("Hva er fotosyntese?")
+        for q in ("Har du en kilde?", "Hvor fant du den opplysningen?"):
+            self.assertEqual(self.ask(q)["evidence"][0]["title"], "Fotosyntese")
+        self.ask(A)
+        self.ask(B)
+        for q in ("Hva foreslår du?", "Hva blir neste skritt?"):
+            self.assertIn("Endre bare", self.ask(q)["message"])

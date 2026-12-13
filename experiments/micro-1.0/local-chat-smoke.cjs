@@ -128,7 +128,29 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await $("#draft").check();
       await ask("Hva er fotosyntese?");
       assert.ok(await $(".draft").count()>0);
+      const sourceDraft=await $(".turn").last().locator(".draft p").first().textContent();
       await $("#draft").uncheck();
+      await ask("Hva bygger du det på?");
+      assert.match(await $(".turn").last().innerText(), /lysenergi/);
+      await ask("Kilde A (morgen, måling): Prøven er varm.");
+      await $("#draft").check();
+      await ask("Kilde B (kveld, anslag): Prøven er ikke varm.");
+      assert.match(await $(".turn").last().innerText(), /Kildene er uenige/);
+      assert.equal(await $(".turn").last().locator(".draft").count(),1);
+      assert.doesNotMatch(await $(".turn").last().locator(".draft").innerText(), /får ikke plass/);
+      const conflictDraft=await $(".turn").last().locator(".draft p").first().textContent();
+      // Only these two fixed synthetic prompts are sampled. No chat history is logged.
+      if(width===390) console.log(JSON.stringify({syntheticMicroSamples:{
+        source:sourceDraft.slice(0,160),conflict:conflictDraft.slice(0,160)}}));
+      await $("#draft").uncheck();
+      await ask("Hva bør vi teste?");
+      assert.match(await $(".turn").last().innerText(), /Endre bare/);
+      await ask("Kilde B (morgen, måling): Prøven er varm.");
+      await ask("Hva endret seg?");
+      assert.match(await $(".turn").last().innerText(), /Observasjon 2 og 3/);
+      await ask("Ny påstand");
+      await ask("Hva vet vi?");
+      assert.match(await $(".turn").last().innerText(), /Hvilket emne/);
       await workspace("memory");
       await click("#memory-open");
       await waitText("#memory-result","hukommelsesøkt startet");

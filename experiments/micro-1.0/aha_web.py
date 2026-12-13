@@ -42,6 +42,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
     insight_preview=load_preview(insight_demo_root) if insight_demo_root is not None else None
     if reading_demo and (mode!="demo" or not allow_demo):
         raise ValueError("Reading lab is synthetic-demo-only")
+    dialogue_enabled=beta_access is None and allow_demo and mode=="demo"
     sessions=MemorySessions()
     def clear_memory():
         for _,memory in sessions.sessions.values():
@@ -114,7 +115,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             if not self.authorize():
                 return
             if self.path=="/api/info":
-                return self.reply(200,{"mode":mode,"draft_available":predict is not None,
+                return self.reply(200,{"mode":mode,"dialogue_enabled":dialogue_enabled,"draft_available":predict is not None,
                                        "corpus_id":corpus_id,"insight_demo_available":insight_preview is not None,
                                        "reading_demo_available":reading_demo,
                                        "access_mode":"private_beta" if beta_access is not None else "local_alpha",
@@ -216,6 +217,11 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                     if set(data)!={"memory_query"}:
                         raise ValueError("Memory and knowledge requests must be separate")
                     return self.reply(200,sessions.answer(data["memory_query"]))
+                dialogue=None
+                if dialogue_enabled and isinstance(data,dict) and "dialogue" in data:
+                    dialogue=data.pop("dialogue")
+                    if not isinstance(dialogue,dict):
+                        raise ValueError()
                 if not isinstance(data,dict) or set(data)-{"question","draft","topic"}:
                     raise ValueError()
                 question=data.get("question")
@@ -231,9 +237,18 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             except (ValueError,UnicodeError):
                 return self.reply(400,{"error":"Ugyldig forespørsel eller manglende bekreftelse."})
             try:
-                result=ask(root,corpus_id,question,allow_demo,
-                           predict=predict if draft else None,token_budget=budget,topic=topic,
-                           index_cache=index_cache)
+                def search(query,scope):
+                    return ask(root,corpus_id,query,allow_demo,
+                               predict=predict if draft else None,token_budget=budget,topic=scope,
+                               index_cache=index_cache)
+                if dialogue is None:
+                    result=search(question,topic)
+                else:
+                    from academy_dialogue import respond, DialogueError
+                    try:
+                        result=respond(question,dialogue,topic,draft,predict,budget,search)
+                    except DialogueError:
+                        return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:
                 # Do not expose filesystem paths, raw source data or stack traces.
                 return self.reply(503,{"error":"Kunnskapsmotoren kunne ikke behandle spørsmålet."})
