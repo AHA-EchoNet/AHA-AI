@@ -212,3 +212,15 @@ class ConversationTests(unittest.TestCase):
                     self.assertEqual(pairs[q.replace("(han)","(hun)")].lower(),
                                      v.lower().replace("han","hun"))
                 self.assertEqual("skal" in v,tag=="setning_fremtid")
+
+    def test_unseen_answers(self):
+        train = (list(a.varied_training())+list(a.paraphrases("train"))+
+                 list(a.sentences("train",True))+list(a.course("train"))+
+                 list(a.contrast_dialogue("train")))
+        seen = {v for _,_,v in train}
+        held = list(a.contrast_dialogue("validation"))
+        self.assertEqual((len(train),len(held)),(11746,160))
+        self.assertEqual(sum(v not in seen for _,_,v in held),48)
+        for skill,q,v in held:
+            self.assertEqual(skill.startswith("setning_ny_"),v not in seen)
+        self.assertFalse({q for _,q,_ in held} & {q for _,q,_ in train})

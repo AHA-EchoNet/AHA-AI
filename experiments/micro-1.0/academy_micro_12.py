@@ -13,7 +13,7 @@ from generate import generate, open_model
 from evaluate import normalized, answer_line
 from alpha_launch import prepare_demo
 from aha_tokenizer import fit, PAD
-from academy_norwegian_12 import conversation, course, lesson_order, word_tokenizer, varied_training, contrast, conflicts, paraphrases, sentences
+from academy_norwegian_12 import contrast_dialogue, course, lesson_order, word_tokenizer, varied_training, contrast, conflicts, paraphrases, sentences
 from academy_norwegian_12 import curriculum, grammar, dialogue, tokenizer, encode
 
 PROBES = (
@@ -95,7 +95,7 @@ def score(model, tok, validation):
     if agreement:
         assert len(agreement)==32
         complete["alle_fire"] = sum(all(agreement[i:i+4]) for i in range(0,32,4))
-    paired = [ok for (skill,_,_),ok in zip(validation, outcomes_all) if skill.startswith("setning_dialog_") or skill in ("setning_nåtid","setning_fortid","setning_fremtid")]
+    paired = [ok for (skill,_,_),ok in zip(validation, outcomes_all) if skill.startswith(("setning_dialog_","setning_ny_")) or skill in ("setning_nåtid","setning_fortid","setning_fremtid")]
     if paired:
         assert len(paired) == 160
         complete["pronoun_pairs"] = sum(paired[i] and paired[i+10] for i in range(160) if i%20 < 10)
@@ -109,9 +109,9 @@ def experiment(arm, seed, validation, explicit=False, variant="base"):
         validation = validation + list(course("validation"))
     dialog = variant in ("dialog","replica")
     if dialog:
-        validation += list(conversation("validation"))
+        validation += list(contrast_dialogue("validation"))
         turns = defaultdict(list)
-        for row in conversation("train"):
+        for row in contrast_dialogue("train"):
             turns[row[0]].append(encode(tok,row))
     width = 128 if variant == "wide" else 96
     data = defaultdict(list)

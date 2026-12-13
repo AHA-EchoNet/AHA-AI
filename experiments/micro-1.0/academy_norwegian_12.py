@@ -274,3 +274,14 @@ def conversation(split):
                     else:
                         answer = f"{pronoun.capitalize()} {action} den {link} {a.lower()}."
                     yield "setning_dialog_"+link.replace(" ","_"), q, answer
+
+
+def contrast_dialogue(split):
+    """Withhold one tense per verb and one connector per item, for both pronouns."""
+    for index,(skill,q,v) in enumerate(conversation(split)):
+        item = next(i for i,n in enumerate(ITEMS) if n in q.lower())
+        slot = index % 10
+        novel = slot in (item % 3, 3+(item+1)%3, 6+item%4)
+        if novel and split == "train":
+            continue
+        yield (skill.replace("setning_", "setning_ny_") if novel else skill),q,v
