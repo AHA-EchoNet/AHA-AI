@@ -83,3 +83,68 @@ def tokenizer():
     words = sorted({word for row in cases("train") for field in row[1:]
                     for word in re.findall(r"\w+",field)})
     return learn(words*2,512)
+
+
+# 13.2: paired claims about public access at one stated time.
+VENUES = ("butikken","kafeen","parken","hallen","kinoen","klubben")
+FORMS = (
+    ("{n} er åpen", "{n} er stengt", "{n} kan være åpen", "{n} kan være stengt"),
+    ("{n} tar imot besøkende", "{n} tar ikke imot besøkende",
+     "jeg tror {n} er åpen", "jeg tror {n} er stengt"),
+    ("alle får komme inn i {n}", "ingen får komme inn i {n}",
+     "kanskje er {n} åpen", "kanskje er {n} stengt"),
+    ("{n} er ikke stengt", "{n} er ikke åpen",
+     "det er mulig at {n} er åpen", "det er mulig at {n} er stengt"),
+    ("publikum får komme inn i {n}", "publikum får ikke komme inn i {n}",
+     "jeg tror {n} tar imot besøkende", "jeg tror ikke {n} tar imot besøkende"),
+)
+TASK_NAMES = ("Vurder","Forklar","Undersøk")
+ADVICE = {"støtte":"Sjekk åpningstiden hos en annen kilde.",
+          "motstand":"Sjekk åpningstiden hos en annen kilde.",
+          "konflikt":"Sjekk om kildene gjelder samme inngang.",
+          "uavklart":"Be om en direkte observasjon."}
+
+
+def paragraphs(split):
+    if split not in ("train","mix","new"):
+        raise ValueError("Unknown split")
+    labels = {}
+    for a,b,invert in product(range(4),range(4),range(2)):
+        votes = [("ja","nei","tror ja","tror nei")[x ^ invert] for x in (a,b)]
+        labels[a,b,invert] = teach(list(zip("AB",votes)))[0]
+    for n in VENUES:
+        for left,right in product(range(len(FORMS)),repeat=2):
+            group = "new" if 4 in (left,right) else "mix" if left==right else "train"
+            if group!=split:
+                continue
+            for a,b in product(range(4),repeat=2):
+                x,y = FORMS[left][a].format(n=n),FORMS[right][b].format(n=n)
+                if x==y:
+                    continue
+                for invert,prop in enumerate(("åpen","stengt")):
+                    label = labels[a,b,invert]
+                    prefix = (f"Påstand: {n} er {prop} klokka tolv. "
+                              f"Ada skriver om tidspunktet: «{x.capitalize()}.» Emil skriver: «{y.capitalize()}.» ")
+                    for task,answer in zip(TASK_NAMES,(label,REASONS[label],ADVICE[label])):
+                        yield task,prefix+task+":",answer
+
+
+def paragraph_tokenizer(rows):
+    from aha_tokenizer import learn
+    import re
+    words = sorted({word for row in rows for field in row[1:] for word in re.findall(r"\w+",field)})
+    return learn(words*2,640)
+
+
+def free_probes():
+    for text,label in [
+        ("Er kinoen åpen nå? Liv forteller at hun nettopp fikk kjøpe billett og gå inn.", "støtte"),
+        ("Er hallen stengt? Alle som møter opp nå, blir avvist ved døra.", "støtte"),
+        ("Er kafeen åpen? Eieren bekrefter at den holder stengt i hele dag.", "motstand"),
+        ("Er parken stengt? Vakten slipper alle som vil inn akkurat nå.", "motstand"),
+        ("Er butikken åpen? Eva sier ja, men Jon sier at den er stengt.", "konflikt"),
+        ("Er klubben stengt? To vakter gir motsatt beskjed om det.", "konflikt"),
+        ("Er kinoen åpen? Ingen har sjekket det ennå.", "uavklart"),
+        ("Er hallen stengt? Per gjetter at den er åpen. Liv er usikker.", "uavklart"),
+    ]:
+        yield "Vurder", text+" Vurder:", label

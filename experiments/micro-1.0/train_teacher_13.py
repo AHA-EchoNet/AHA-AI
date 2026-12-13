@@ -15,7 +15,7 @@ from academy_dialogue import _model_check
 
 
 @torch.no_grad()
-def evaluate(model,tok,held):
+def evaluate(model,tok,held,raw=False):
     model.eval()
     groups = defaultdict(list)
     for task,q,answer in held:
@@ -38,6 +38,8 @@ def evaluate(model,tok,held):
                     predictions[q]=raw.decode("utf8",errors="replace").strip()
                 else:
                     predictions[q]="<unfinished>"
+    if raw:
+        return predictions
     stats=defaultdict(lambda:[0,0])
     for task,q,answer in held:
         keys=[task,"sources_"+str(q.count(":")-1)+"_"+task]
@@ -65,9 +67,9 @@ def evaluate(model,tok,held):
     return dict(stats=stats,demo=demo)
 
 
-def export(model,tok,directory,seed):
+def export(model,tok,directory,seed,rows=None):
     directory.mkdir(parents=True,exist_ok=True)
-    corpus_id=hashlib.sha256(json.dumps(list(cases("train"))+list(cases("extension"))).encode()).hexdigest()
+    corpus_id=hashlib.sha256(json.dumps(rows if rows is not None else list(cases("train"))+list(cases("extension"))).encode()).hexdigest()
     metadata=dict(mode="demo",corpus_id=corpus_id)
     path=directory/"tokenizer.json"
     path.write_text(json.dumps(dict(**metadata,format="aha-byte-bpe-v1",merges=tok.merges,
@@ -124,9 +126,63 @@ def run(seed,directory):
     print("RELOAD13 "+json.dumps(dict(seed=seed,gate=gate,stress=stress),ensure_ascii=False),flush=True)
 
 
+def assess_paragraphs(model,tok,rows):
+    predictions=evaluate(model,tok,rows,raw=True)
+    scores={}
+    for task,q,expected in rows:
+        for key in ([task,expected] if task=="Vurder" else [task]):
+            tally=scores.setdefault(key,[0,0])
+            tally[0]+=int(predictions[q]==expected)
+            tally[1]+=1
+    claims=[(q,v) for task,q,v in rows if task=="Vurder"]
+    for key,changing in [("reversal",True),("stable",False)]:
+        matches=[predictions[q]==v and predictions[p]==w
+                 for (q,v),(p,w) in zip(claims[::2],claims[1::2]) if (v!=w)==changing]
+        scores[key]=[sum(matches),len(matches)]
+    return scores
+
+
+def run_paragraphs(seed,directory):
+    from academy_teacher_13 import paragraphs, paragraph_tokenizer, free_probes
+    torch.set_num_threads(2)
+    torch.manual_seed(seed)
+    rng=random.Random(seed)
+    train=list(paragraphs("train"))
+    tok=paragraph_tokenizer(train)
+    data=[encode(tok,row,160) for row in train]
+    model=Micro(tok.vocab_size,block=160,width=64,heads=4,layers=2)
+    optimizer=torch.optim.AdamW(model.parameters(),lr=0.001)
+    for step in range(1,2001):
+        model.train()
+        rows=rng.choices(data,k=24)
+        size=max(len(x) for x,y in rows)
+        x,y=batch([(a+[PAD]*(size-len(a)),b+[PAD]*(size-len(b))) for a,b in rows])
+        optimizer.zero_grad(set_to_none=True)
+        loss=total_loss(model,x,y)/(y!=PAD).sum()
+        if not torch.isfinite(loss):
+            raise ValueError("Nonfinite loss")
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
+        optimizer.step()
+    model,tok=export(model,tok,directory,seed,train)
+    report={"seed":seed,"training":len(data),"steps":step}
+    for split in ("mix","new"):
+        report[split]=assess_paragraphs(model,tok,list(paragraphs(split)))
+    probes=[]
+    for _,q,v in free_probes():
+        output=generate(model,tok,q,count=24,temperature=0)
+        prediction=output["continuation"].strip()
+        probes.append(dict(prompt=q,expected=v,actual=prediction,
+                          correct=output["stop"]=="eos" and prediction==v))
+    report["probes"]=probes
+    (directory/"evaluation.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+    print("PARAGRAPH13 "+json.dumps(report,ensure_ascii=False),flush=True)
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--seed",type=int,choices=(42,73),required=True)
     parser.add_argument("--out",type=Path,required=True)
+    parser.add_argument("--paragraphs",action="store_true")
     args=parser.parse_args()
-    run(args.seed,args.out)
+    (run_paragraphs if args.paragraphs else run)(args.seed,args.out)

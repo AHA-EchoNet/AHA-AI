@@ -52,3 +52,32 @@ class TeacherTests(unittest.TestCase):
         self.assertEqual(len(a|b),1296)
         self.assertTrue(all(len(p)==4 for p in a|b))
         self.assertTrue(all(not q.startswith("X ") and "D:" not in q for _,q,_ in cases("extension")))
+
+
+class ParagraphTests(unittest.TestCase):
+    def test_prompt_isolation(self):
+        from academy_teacher_13 import paragraphs,free_probes
+        prompts=[q for s in ("train","mix","new") for _,q,v in paragraphs(s)]
+        self.assertEqual(len(prompts),13680)
+        self.assertEqual(len(set(prompts)),len(prompts))
+        self.assertFalse({q for _,q,v in free_probes()} & set(prompts))
+        self.assertTrue(all("Publikum" not in q for _,q,v in paragraphs("train")))
+
+    def test_reversed_claim(self):
+        from academy_teacher_13 import paragraphs
+        opposite={"støtte":"motstand","motstand":"støtte","konflikt":"konflikt","uavklart":"uavklart"}
+        for split in ("train","mix","new"):
+            r=[(q,v) for task,q,v in paragraphs(split) if task=="Vurder"]
+            for (q,v),(p,w) in zip(r[::2],r[1::2]):
+                self.assertEqual(q.replace("åpen klokka","stengt klokka"),p)
+                self.assertEqual(opposite[v],w)
+
+    def test_context_budget(self):
+        from academy_teacher_13 import paragraphs,paragraph_tokenizer,free_probes
+        tok=paragraph_tokenizer(list(paragraphs("train")))
+        for split in ("train","mix","new"):
+            for _,q,v in paragraphs(split):
+                self.assertLessEqual(len(tok.encode(q))+25,160)
+                self.assertLess(len(tok.encode(" "+v)),24)
+        for _,q,v in free_probes():
+            self.assertLessEqual(len(tok.encode(q))+25,160)
