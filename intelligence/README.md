@@ -169,3 +169,27 @@ På reserven økte summen fra 367 til 386 av 720 svar (+2,64 prosentpoeng). Stok
 |1.4|Kontrollert finjustering og overføringsmåling|19 kodetester, tre startpunkter, seks treningsløp|Kun CI i PR #5|Nei|
 
 Neste pakke bør balansere antall øvelser per tema og variere ordstilling, navn og setningslengde hver for seg. Mål både korrekt og omvendt svarbytte. Bruk en ny holdt-av familie til sluttkontroll. Fasene 3 og 5 er fortsatt åpne.
+
+## 1.5 · Overføring til nye formuleringer
+
+[Trening og sammenligning](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49218449086) bruker de tre startpunktene fra 1.1 og tilsvarende ferdigtrente vekter fra 1.4. Variert trening starter på nytt fra 1.1. Begge treningsopplegg bruker 180 steg à 12 med samme læringsrate og tapsfunksjon. I 1.5 får hvert tema fire plasser per steg, fordelt på to motsatte premisser og to spørsmålsretninger. Det gir 720 visninger per tema. Banken har 384 oppføringer og 368 unike spørsmål. Gjentakelser har samme fasit. Vi varierer tidsuttrykk, ordstilling og tekstlengde. Forsøket endrer også sammensetningen av minibatcher og kan ikke isolere effekten av hvert grep.
+
+Ny syntetisk prøve med 160 spørsmål per tema, til sammen 240 par. Nye navn, verb og formuleringer. Malene er synlige i koden. Første prøve på disse formuleringene for alle tre varianter. Dette er ikke en uavhengig ekstern språkprøve. Sammenlign variantene innen denne prøven, ikke direkte med prosentene på reserven i 1.4.
+
+|Variant|Frø 42|Frø 43|Frø 44|Tre kjøringer|Begge riktig / begge feil av 720 par|
+|---|---:|---:|---:|---:|---:|
+|Start|243|240|240|723/1440|6 / 3|
+|1.4|242|230|230|702/1440|37 / 55|
+|1.5|303|296|293|892/1440|255 / 83|
+
+|Tema|1.4 av 480|1.5 av 480|
+|---|---:|---:|
+|Tid|238|234|
+|Negasjon|238|382|
+|Mengde|226|276|
+
+Samme spørsmål gjentas for tre frø. Negasjon står for 144 av 190 ekstra treff. Andelen hele par øker, men også antallet par med to feil. For tid gir 1.5 bare 22 helt riktige mot 28 helt feil. Ingen generell godkjenning av resonnering. Neste forsøk bør isolere tidsrekkefølge med bytte av aktør, før/etter og omvendt spørsmål som separate kontroller. Behold de andre temaene som regresjonsprøver.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.5|Balansert trening og felles overføringsprøve|22 kodetester og tre vellykkede jobber|Kun CI i PR #5|Nei|
