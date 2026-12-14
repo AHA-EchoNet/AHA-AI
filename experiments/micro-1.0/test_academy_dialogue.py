@@ -631,3 +631,41 @@ class DialogueTests(unittest.TestCase):
         for forged in (None,{"status":"konflikt"},"Er hallen åpen? Liv sier ja.","x"*1601):
             self.state={"cause_text":forged}
             self.ask("Ny opplysning: Hallen stengte etter strømbruddet.",expected=400)
+
+    def test_six_cases(self):
+        from academy_teacher_13 import VENUES
+        for place in VENUES:
+            self.ask(f"Vurder tekst: Hvorfor stengte {place}? Liv tror at {place} stengte fordi strømmen gikk.")
+        self.assertEqual(len(self.state["parked"]),5)
+        for place in VENUES:
+            self.assertIn(place.capitalize(),self.ask("Vis saker")["message"])
+            r=self.ask("Bytt sak: "+place)
+            self.assertEqual(r["paragraph"]["status"],"hypotese")
+            saved=self.state["parked"]
+            r=self.ask(f"Ny opplysning: Stengingen av {place} skyldtes ikke strømbruddet.")
+            self.assertEqual(self.state["parked"],saved)
+            self.assertEqual(r["paragraph"]["explanations"][0]["status"],"omstridt hypotese")
+        for place in reversed(VENUES):
+            r=self.ask("Bytt sak: "+place)
+            self.assertEqual(r["paragraph"]["venue"],place)
+            self.assertEqual(len(r["paragraph"]["parts"]),2)
+            self.ask("Avslutt årsakssak")
+        self.assertEqual(self.ask("Vis saker")["message"],"Ingen åpne saker.")
+
+    def test_case_guards(self):
+        for place in ("hallen","parken"):
+            self.ask(f"Vurder tekst: Hvorfor stengte {place}? {place} stengte etter brannalarmen.")
+        saved=self.state
+        for cmd in ("Bytt sak: kinoen","Ny opplysning: Hallen stengte fordi strømmen gikk.",
+                    "Vurder tekst: Hvorfor stengte hallen? Hallen stengte fordi strømmen gikk."):
+            self.ask(cmd)
+            self.assertEqual(self.state,saved)
+        self.ask("Nytt tema")
+        self.assertNotIn("parked",self.state)
+        self.assertNotIn("cause_text",self.state)
+
+    def test_case_validation(self):
+        hall="Hvorfor stengte hallen? Hallen stengte etter strømbruddet."
+        for cases in ([],{"parken":hall},{"hallen":hall},{"parken":None}):
+            self.state={"cause_text":hall,"parked":cases}
+            self.ask("Vis saker",expected=400)

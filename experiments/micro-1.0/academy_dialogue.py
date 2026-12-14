@@ -278,7 +278,7 @@ def respond(question, context, topic, draft, predict, budget, search):
                 result["message"] = f"{entry.person} {verb} at {entry.value} (utsagn {entry.number})."
                 _compare_opinion(result,entry,sources,draft,predict,budget)
         return result
-    if not isinstance(context, dict) or set(context) - {"turns", "title", "cause_text"}:
+    if not isinstance(context, dict) or set(context) - {"turns", "title", "cause_text", "parked"}:
         raise DialogueError("Invalid dialogue")
     turns, title = context.get("turns", []), context.get("title")
     if (not isinstance(turns, list) or len(turns) > 8 or (title is not None and
@@ -296,6 +296,29 @@ def respond(question, context, topic, draft, predict, budget, search):
         if old.get("exercise") != "årsak" or not old["parts"]:
             raise DialogueError("Invalid cause history")
 
+    parked = context.get("parked", {})
+    if not isinstance(parked, dict) or len(parked) + int(bool(prior)) > 6:
+        raise DialogueError("Invalid cause cases")
+    statuses = {old["venue"]:old["status"]} if prior else {}
+    for venue, saved in parked.items():
+        if not isinstance(saved, str) or len(saved) > 1600 or venue in statuses:
+            raise DialogueError("Invalid parked case")
+        case, _ = assess_text(saved)
+        if (case.get("exercise") != "årsak" or case["venue"] != venue or not case["parts"]):
+            raise DialogueError("Mismatched parked case")
+        statuses[venue] = case["status"]
+
+    def activate(venue, text):
+        others = dict(parked)
+        others.pop(venue, None)
+        if prior and old["venue"] != venue:
+            others[old["venue"]] = prior
+        state = dict(context, cause_text=text)
+        state.pop("parked", None)
+        if others:
+            state["parked"] = others
+        return state
+
     def notice(message):
         reply = _reply(message, turns)
         reply["dialogue"] = context
@@ -303,8 +326,23 @@ def respond(question, context, topic, draft, predict, budget, search):
 
     command, sep, body = question.strip().partition(":")
     command = command.casefold()
+    if command == "vis saker" and not sep:
+        lines = [f"{v.capitalize()} ({status})" + (" – aktiv" if prior and v == old["venue"] else "")
+                 for v,status in sorted(statuses.items())]
+        return notice(". ".join(lines) + ". Velg med «Bytt sak: hallen»." if lines else "Ingen åpne saker.")
+    if command == "bytt sak" and sep:
+        venue = body.strip().casefold()
+        if venue not in statuses:
+            return notice("Fant ingen slik sak. Skriv «Vis saker».")
+        saved = parked.get(venue, prior)
+        case,message = assess_text(saved)
+        reply = notice(f"Aktiv sak er {venue}. " + message)
+        reply.update(dialogue=activate(venue, saved), paragraph=case)
+        return reply
     if command == "avslutt årsakssak" and not sep:
-        reply = notice("Årsakssaken er avsluttet.")
+        if not prior:
+            return notice("Ingen aktiv sak. Skriv «Vis saker».")
+        reply = notice("Årsakssaken er avsluttet." + (" Skriv «Vis saker» for å velge en annen." if parked else ""))
         reply["dialogue"] = {k:v for k,v in context.items() if k != "cause_text"}
         return reply
     if sep and command in {"vurder tekst", "ny opplysning"} and not topic:
@@ -330,11 +368,15 @@ def respond(question, context, topic, draft, predict, budget, search):
         result = notice(message)
         result["paragraph"] = assessment
         if assessment.get("exercise") == "årsak" and assessment["parts"]:
-            result["dialogue"] = dict(context, cause_text=text)
+            venue = assessment["venue"]
+            if not adding and venue in parked:
+                return notice(f"Saken om {venue} finnes allerede. Velg «Bytt sak: {venue}» og bruk «Ny opplysning» eller avslutt saken først.")
+            result["dialogue"] = activate(venue, text)
+            if result["dialogue"].get("parked"):
+                result["message"] += f" Aktiv sak er {venue}. Skriv «Vis saker» for oversikt."
             result["message"] += " Fortsett med «Ny opplysning:» eller skriv «Avslutt årsakssak»."
         elif prior:
-            result["dialogue"] = {k:v for k,v in context.items() if k != "cause_text"}
-            result["message"] += " Den forrige årsakssaken er avsluttet."
+            result["message"] += f" Saken om {old['venue']} er fortsatt aktiv."
         return result
     q = _followup(question)
     if q == "start personøvelse" and not topic:
