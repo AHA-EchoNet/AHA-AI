@@ -1387,3 +1387,18 @@ Ett gjennomløp i minnet. Rapporten gir riktige enkeltsvar og antall par
 med begge riktige før og etter. Ingen vekter overskrives. Kontrollen av
 12-ordssekvenser fanger ikke opp all omskriving. Resultatene gjelder lesing
 med synlig avsnitt og dokumenterer ikke generell forståelse eller lagret kunnskap.
+
+## Micro 6.5 – innholdskartlegging
+
+Kjør fra intelligence med Python 3.10+ og uendrede Git-utsjekker.
+`python micro6/catalog.py /sti/History-Go /sti/AHA-EchoNet` skriver kun aggregater.
+Revisjonene står i micro6/catalog.json. Kjør testene fra micro6 i Git-utsjekken.
+
+Personkort omfatter desc og popupDesc. Quiz følger manifestets filer, sett,
+fagpakker, mål og tre emnekart. Teller question med options, uten svar,
+forklaringer og separate quizkort. distinct teller normalisert tekst (NFC,
+mellomrom og bokstavstørrelse). distinct_words_sum summerer ord i disse
+tekstene. Like spørsmål kan ha ulik kontekst. Språkstatus følger registeret.
+Akademiet omfatter Markdown i fagmapper uten kildebevaring. Råtall inkluderer
+Markdown-tegn og eventuelle gjentakelser. Ingen kontroll på tvers av banker,
+ingen ny samlet ordsum eller treningsgodkjenning.
