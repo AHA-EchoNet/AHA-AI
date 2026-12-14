@@ -22,7 +22,7 @@ def read_weights(path, expected):
         return [np.frombuffer(z.read(f"micro-best/data/{i}"),dtype="<f4") for i in range(52)]
 
 
-def forward(w, pos, ids, *, features=False):
+def forward(w, pos, ids, *, features=False, residual=False):
     if not 0 < len(ids) <= len(pos):
         raise ValueError("context")
     tok = w[0].reshape(512,128)
@@ -39,6 +39,8 @@ def forward(w, pos, ids, *, features=False):
         x = x + linear((a @ v).transpose(1,0,2).reshape(-1,128),i+2)
         b = linear(norm(x,i+10),i+4)
         x = x + linear(b*ndtr(b),i+6)
+    if residual:
+        return x
     hidden = norm(x,50)
     return hidden if features else hidden @ tok.T
 
