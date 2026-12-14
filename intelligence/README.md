@@ -1186,3 +1186,39 @@ Tallene er også beregnet direkte fra de lagrede måleseriene og kontrollert mot
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |5.3|Fire spørsmålsformer og to kombinasjoner|Seks hele treningsløp, 48 overganger og to resultatprøver|Kun diagnose i PR #5|Nei|
+
+## 5.4 – Gjenoppretting ved bekreftet tap
+
+[Kode](micro54/run.py)
+
+Vi bruker mix fra 5.1 og begge læringsrater fra 5.2 med alle lag åpne. Tre valideringsbanker fra 5.3 har 128 spørsmål hver. Den tidligere kontrastprøven er nå en del av valideringen. Vi sammenligner mot start ved hvert 24. steg. Tap av minst sju riktige i samme bank ved to påfølgende målinger utløser retur til siste målepunkt der alle bankene lå innenfor grensen. Steg null er tillatt. Uten bekreftelse brukes sluttvektene.
+
+Ved hvert trygt målepunkt byttes lagringsfilen atomisk. Den inneholder modell, AdamW-tilstand, PyTorch-generator, frø, steg og valideringsresultat. Treningsrekkefølgen kan gjenskapes med frøet. Vi laster filen tilbake og kontrollerer generator, stegtall i lagrede optimeringstilstander og gjentatt valideringsskår. Videre trening etter gjenoppretting er ikke testet. En uavbrutt kontroll fortsetter til steg 192 med samme forløp frem til beslutningen.
+
+Først etter begge beslutningene måles 256 spørsmål på nye norske maler for negasjon, gruppe, tid og fotografens rolle. Hver kategori har 32 kontrastpar. Vi sammenligner med 1.5 og uavbrutt trening på både den nye prøven og de gamle kontrollene. Behold kravene fra 5.1 og krev i tillegg flere treff og hele par enn 1.5 på den nye prøven for hvert frø. Det er en avgrenset ja/nei-prøve.
+
+[Kjøring og lagrede tilstander](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49265396874)
+
+Tabellen viser bekreftelsessteg og valgt steg. Strek betyr ingen bekreftelse.
+
+|Frø|Høy rate|Lav rate|
+|---|---|---|
+|42|48 → 0|192 → 144|
+|43|72 → 0|144 → 96|
+|44|– → 192|48 → 0|
+
+Samlet over tre frø. De samme oppgavene gjentas.
+
+|Variant|Tid /480|Negasjon /480|Gruppe /480|Roller /3072|5.0 /1536|Korttekst /144|Ny /768|Hele par /384|
+|---|---|---|---|---|---|---|---|---|
+|base|234|382|276|1551|744|81|372|87|
+|highend|231|300|240|1532|797|66|402|107|
+|high|235|340|258|1538|760|80|394|102|
+|lowend|232|325|256|1535|796|77|400|99|
+|low|232|343|261|1569|745|80|378|86|
+
+Endelsen end betyr uavbrutt trening. Fem av seks løp gikk tilbake, tre helt til 1.5. Mot uavbrutt trening fikk høy rate 40 flere treff på gammel negasjon og åtte færre på ny prøve. Lav rate fikk 18 flere på negasjon og 22 færre på ny prøve. Begge mistet fortsatt mer enn fem prosentpoeng på negasjon mot 1.5. Ingen godkjennes. Neste steg er å verifisere gjenopptak med samme neste treningssteg som kontrollen og teste om redusert læringsrate etter retur kan bevare mer av fremgangen.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|5.4|Automatisk lagring og retur ved bekreftet tap|Seks løp med kontroll, tre vellykkede jobber|Kun forsøk i PR #5|Nei|
