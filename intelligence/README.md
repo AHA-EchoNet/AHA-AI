@@ -639,3 +639,26 @@ Micro valgte passiv 11809 av 12288 ganger. Den feiler også på aktive setninger
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |3.2|Åtte mønstre, kildeperson og markørregel|60 kodetester og tre vellykkede modelljobber etter korrigert arbeidsflyt|Kun CI i PR #5|Nei|
+
+## 3.3 · Balansert trening av formavleseren
+
+[Modellkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49244496790) sammenligner tre avlesere på samme prøve. Grunnvektene i Micro 1.5 og i den tilfeldig initialiserte kontrollen holdes faste. Hver avleser får 512 setninger, halvparten aktive. Opprinnelig opplegg følger 3.1 med tre mot fem ord. Neste opplegg bruker sju ord i begge former. Det tredje bruker også sju ord og varierer markørene i fire mønstre per form. Lik ordlengde innebærer også endret ordvalg og utelukker ikke ulik tokenlengde.
+
+Prøven bruker fire andre verb, separate navn og åtte andre formuleringer, med og uten kildeperson. Seks eller åtte ord før eventuell kilde, samme fordeling per form. Flere grammatiske konstruksjoner er kjent fra treningen. Vi måler klassifisering av aktiv og passiv direkte. Det tilsvarer aktørvalg med oppgitte kandidater og korrekt plassering i disse malene. Samme 4096 tekster gjentas for tre frø. Foreslått terskel fastsatt før forsøket er minst 75 % per form for hvert frø. Dette kvalifiserer bare til videre prøving. Alle passive eksempler har fortsatt av.
+
+|Grunnvekter og trening|Aktiv /6144|Passiv /6144|Totalt /12288|Frø over begge grenser|
+|---|---:|---:|---:|---:|
+|Micro opprinnelig|467|5670|6137|0/3|
+|Micro lik lengde|1831|4951|6782|0/3|
+|Micro variert|4109|3048|7157|0/3|
+|Tilfeldig opprinnelig|365|5688|6053|0/3|
+|Tilfeldig lik lengde|2547|3363|5910|0/3|
+|Tilfeldig variert|3800|3912|7712|0/3|
+
+Micro med variert trening ga 1167 av 1536 på aktive setninger med ble alene, men 669 av 1536 på s-passiv. Svakeste form steg fra 7,6 % til 49,6 %. Den tilfeldige kontrollen med variert trening traff oftere samlet. Forsøket dokumenterer endring i avleseren, ikke bedre grunnvekter. Ingen kandidat godkjennes. Behold 1.5 som referanse.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.3|Tre like store treningssett og separate formkrav|63 kodetester, tre modelljobber og 18 avlesertilpasninger|Kun CI i PR #5|Nei|
+
+Neste forsøk bør sammenligne gjennomsnitt over setningen med lokal avlesning rundt målverbet. Bruk aktive og passive setninger med samme markørord, en kontroll uten ordstilling og en egen prøve uten oppgitt aktør der korrekt respons kan være ukjent.
