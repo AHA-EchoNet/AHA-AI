@@ -1,0 +1,110 @@
+"""Reviewed paragraph pairs for the existing Micro yes/no scorer."""
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from editorial import freeze, scan
+from places import fields, normalize, pieces, windows
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def prepare(root, revision, approvals, pairs):
+    # Read the same bytes that were reviewed, even if the worktree changes.
+    freeze([], revision, {})
+    def committed(path):
+        return subprocess.check_output(["git", "-C", str(root), "show", revision + ":" + path])
+
+    manifest = committed("data/places/manifest.json")
+    if manifest != (Path(root)/"data/places/manifest.json").read_bytes():
+        raise ValueError("manifest changed")
+    rows = {r["id"]: r for r in scan(root)}
+    banks = {"train": [], "test": []}
+    seen = set()
+    report = []
+    for key, pair in sorted(pairs.items()):
+        row = rows[key]
+        approval = approvals[key]
+        split = approval["split"]
+        if split not in banks or not str(approval.get("reviewer") or "").strip():
+            raise ValueError("invalid review")
+        raw = committed(row["path"])
+        fingerprint = digest(json.dumps(pair, sort_keys=True).encode())
+        if digest(raw) != row["sha256"] or approval.get("pair_sha256") != fingerprint:
+            raise ValueError("review outdated")
+        if not freeze([row], revision, {key: approval}, split=split)["items"]:
+            raise ValueError("unapproved item")
+        doc = json.loads(raw)
+        paragraphs = list(pieces(fields(doc)[pair["field"]]))
+        index = pair["index"]
+        if doc["id"] != key or type(index) is not int or not 0 <= index < len(paragraphs):
+            raise ValueError("invalid paragraph")
+        passage = paragraphs[index]
+        signatures = {passage.casefold(), *windows(passage)}
+        for label, name in enumerate(("yes", "no")):
+            q = normalize(pair[name])
+            if not q.endswith("?") or q.casefold() in signatures:
+                raise ValueError("invalid question pair")
+            signatures.add(q.casefold())
+            banks[split].append((passage + " " + q, label))
+        if seen & signatures:
+            raise ValueError("duplicate or overlapping material")
+        seen.update(signatures)
+        report.append(dict(id=key, split=split, sha256=row["sha256"],
+                           pair_sha256=fingerprint, reviewer=approval["reviewer"]))
+    if not all(banks.values()):
+        raise ValueError("both splits required")
+    return banks, dict(revision=revision, items=report)
+
+
+def compare(banks, predict, update):
+    def measure():
+        hits = [predict(t) == y for t, y in banks["test"]]
+        return dict(correct=sum(hits), total=len(hits),
+                    pairs=sum(a and b for a,b in zip(hits[::2], hits[1::2])))
+    before = measure()
+    for i in range(0, len(banks["train"]), 8):
+        update(banks["train"][i:i+8])
+    return dict(before=before, after=measure())
+
+
+def run(root, review, seed):
+    banks, report = prepare(root, **review)
+    import torch
+    from semantic import study
+    torch.manual_seed(seed)
+    model, tok = study.load(seed)
+    encoded = {t: study.encode(tok,t) for bank in banks.values() for t,_ in bank}
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-5)
+
+    def scores(texts):
+        out = study.scores(model, [encoded[t] for t in texts])
+        if not torch.isfinite(out).all():
+            raise ValueError("invalid scores")
+        return out
+
+    @torch.no_grad()
+    def predict(t):
+        model.eval()
+        a,b = scores([t])[0].tolist()
+        return None if a == b else int(b > a)
+
+    def update(batch):
+        model.train()
+        opt.zero_grad()
+        loss = torch.nn.functional.cross_entropy(scores([t for t,_ in batch]),
+                                                 torch.tensor([y for _,y in batch]))
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1., error_if_nonfinite=True)
+        opt.step()
+
+    report.update(seed=seed, **compare(banks, predict, update))
+    return report
+
+
+if __name__ == "__main__":
+    print(json.dumps(run(sys.argv[1], json.loads(Path(sys.argv[2]).read_text()), int(sys.argv[3])), indent=2))

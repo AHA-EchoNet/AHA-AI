@@ -1358,9 +1358,32 @@ Ingen hele stedstekstblokker var identiske med fagavsnitt. Én delte minst tolv 
 ### To samtidige arbeidsløp
 
 1. Rediger i kilderepositoriet. Bruk scan på en fersk utsjekk. Fem steder mangler tekst i feltene og 86 har under 60 ord før deduplisering. Grensen er en prioriteringshjelp, ingen lengdenorm. Undersøk hva som mangler av forklaring, konkrete eksempler, motforestillinger og kildegrunnlag. Behold korte presise tekster der de dekker emnet.
-2. Rett før trening leses den valgte revisjonen på nytt. Bruk freeze med vurdering per steds-ID og kontrollsum av originalfilen. Krev redaksjonell gjennomgang, kilde- og rettighetskontroll, personvern, kontroll av overlapp og riktig delsett. Vurderinger fra eldre filinnhold faller bort ved endring. Oppbevar revisjon og manifest sammen med modellen. Senere endringer kan vurderes til neste runde. Prøvetekster holdes utenfor. Dette er et separat verktøy som ennå ikke er koblet til treningskoden.
+2. Rett før trening leses den valgte revisjonen på nytt. Bruk freeze med vurdering per steds-ID og kontrollsum av originalfilen. Krev redaksjonell gjennomgang, kilde- og rettighetskontroll, personvern, kontroll av overlapp og riktig delsett. Vurderinger fra eldre filinnhold faller bort ved endring. Oppbevar revisjon og manifest sammen med modellen. Senere endringer kan vurderes til neste runde. Prøvetekster holdes utenfor. Se forsøket i 6.4 nedenfor.
 
 
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |6.2|Stedsinventar, redaksjonell kø og versjonskontroll|1552 filer, gjentatt opptelling og seks tester|Kun PR #5|Nei|
+
+## Micro 6.4 – avgrenset leseforsøk
+
+Fra intelligence med prosjektets modellmoduler på PYTHONPATH, PyTorch og
+frozen/ som i semantic/study.py, kjør
+`PYTHONPATH=.:${PYTHONPATH} python micro6/train_places.py /sti/History-Go review.json 42`.
+Kjør testene fra micro6 med `python -m unittest`.
+
+Lokal review.json inneholder revision (full Git-SHA), pairs og approvals.
+De to siste er objekter med steds-ID som nøkkel. Ta med bare utvalgte steder i pairs.
+Hvert par har field (f.eks. popupDesc), index (fra 0 etter pieces), yes og no
+(to ulike spørsmål med henholdsvis ja og nei som fasit). Vurder begge faglig
+mot avsnittet og unngå ledetråder. Bruk separate steder med nye formuleringer i test.
+Hver vurdering har reviewer, split (train eller test), sha256 fra scan,
+editorial, sources, rights, privacy og overlap satt til true etter kontroll,
+samt pair_sha256 beregnet ved godkjenning med
+`hashlib.sha256(json.dumps(pair, sort_keys=True).encode()).hexdigest()`.
+Ikke regenerer godkjenninger automatisk ved endring.
+
+Ett gjennomløp i minnet. Rapporten gir riktige enkeltsvar og antall par
+med begge riktige før og etter. Ingen vekter overskrives. Kontrollen av
+12-ordssekvenser fanger ikke opp all omskriving. Resultatene gjelder lesing
+med synlig avsnitt og dokumenterer ikke generell forståelse eller lagret kunnskap.

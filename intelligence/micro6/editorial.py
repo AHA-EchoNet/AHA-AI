@@ -13,7 +13,8 @@ def scan(root):
         if not path.is_relative_to(root/"places"):
             raise ValueError(p)
         d=json.loads(path.read_text())
-        assert d["id"] not in seen
+        if d["id"] in seen:
+            raise ValueError("duplicate place")
         seen.add(d["id"])
         text={k:list(pieces(v)) for k,v in fields(d).items()}
         count=sum(len(t.split()) for bank in text.values() for t in bank)
@@ -22,7 +23,9 @@ def scan(root):
                    sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 
-def freeze(rows,revision,approvals):
+def freeze(rows,revision,approvals,*,split="train"):
+    if split not in ("train","test"):
+        raise ValueError("split")
     if not re.fullmatch("[0-9a-f]{40}",revision):
         raise ValueError("revision")
     result=[]
@@ -30,7 +33,7 @@ def freeze(rows,revision,approvals):
         a=approvals.get(row["id"],{})
         if (row["words"] and a.get("sha256")==row["sha256"] and
             all(a.get(k) is True for k in ("editorial","sources","rights","privacy","overlap")) and
-            a.get("split")=="train" and a.get("reviewer")):
+            a.get("split")==split and a.get("reviewer")):
             result.append(dict(row,reviewer=a["reviewer"]))
     return {"revision":revision,"items":result}
 
