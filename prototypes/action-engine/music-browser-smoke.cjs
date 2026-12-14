@@ -514,6 +514,8 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 2
       await workspace('projects');
     }
     const priorBars=await page.locator('#bars').textContent();
+    const {inspectBetaWav}=await import('./music-beta-audio-qa.mjs');
+    const betaReport=[];
     for(const [id,bars,bpm] of [['house',32,118],['techno',32,144],['ambient',24,80]]){
       page.once('dialog',d=>d.accept());
       await page.locator('[data-beta-project="'+id+'"] button').click();
@@ -527,10 +529,16 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 2
       assert.equal(song.toString('ascii',0,4),'RIFF');
       assert.equal(song.readUInt32LE(24),44100);
       assert.ok(Math.abs(song.length-(44+4*Math.ceil((bars*240/bpm+4)*44100)))<=4);
-      assert.ok(energy(song)>0,id+' must render actual sound');
+      const metrics=inspectBetaWav(song,{bars,bpm});
+      betaReport.push({id,bars,bpm,...metrics});
+      console.log('BETA_AUDIO '+JSON.stringify({id,peakDbfs:metrics.peakDbfs,rmsDbfs:metrics.rmsDbfs,saturatedSamples:metrics.saturatedSamples,durationSeconds:metrics.durationSeconds}));
+      assert.ok(metrics.nonzeroFrames>0,id+' must render actual sound');
+      assert.equal(metrics.saturatedSamples,0,id+' must not saturate PCM');
+      assert.ok(metrics.barRmsDbfs.every(v=>v!==null),id+' must not have completely silent arrangement bars');
       await page.locator('#history-undo').click();
       await waitText('#bars',priorBars);
     }
+    if(process.env.AHA_BETA_REPORT){await fs.mkdir(path.dirname(process.env.AHA_BETA_REPORT),{recursive:true});await fs.writeFile(process.env.AHA_BETA_REPORT,JSON.stringify({browser:process.env.AHA_BROWSER,offline:Boolean(process.env.AHA_PREVIEW_FILE),songs:betaReport},null,2));}
     await page.setViewportSize({width:390,height:844});
     await workspace('mix');
     assert.equal(await page.locator('#assistant-panel').isVisible(),false);
