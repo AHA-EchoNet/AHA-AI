@@ -1437,3 +1437,20 @@ etter vanlig kontroll mot valgt revisjon. Kontroller fasit på nytt ved endringe
 train_places avviser disse steds-ID-ene og normaliserte spørsmål i trening.
 Omskrivinger og tidligere trening kontrolleres ikke av sperren. Seks par
 gir en liten pilot. Motoren måler også uten avsnitt for å avdekke språklige ledetråder.
+
+## Micro 7.0 – opptelling og pilot
+
+Fra intelligence, med kildeversjonene i micro6/overlap70.json, kjør
+`python micro6/overlap.py /sti/History-Go /sti/AHA-EchoNet`.
+Samme metode som 6.6 gir 898 297 ord etter overlappskontroll, opp 8 071.
+Opptelling på mellomrom i stedsfeltene ga 8 081 flere ord. Metodene
+behandler blant annet bindestrek og frittstående tegn ulikt.
+
+Kjør `python micro6/pilot70.py /sti/History-Go > review.json` lokalt.
+Bruk en ny fil og behold tidligere vurderinger separat. Utkastet har
+åtte treningspar og seks testpar. Alle godkjenninger er avslått som standard.
+Gjennomgå hvert avsnitt med spørsmål, fasit, kilder og rettigheter som i 6.4.
+Behold kontrollsummene. Bruk kontrollen uten avsnitt fra 6.7.
+Teststedene er historiske, mens treningsstedene dekker flere fag.
+Resultater på seks par kan ikke brukes til å anslå generell forståelse.
+Ingen vekter er oppdatert. Kjør lokale tester fra micro6 med python -m unittest.
