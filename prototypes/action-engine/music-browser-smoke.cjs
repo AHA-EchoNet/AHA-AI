@@ -383,6 +383,23 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.equal(await page.locator('#transition-lane [data-transition="riser:4"]').count(),1);
     await page.locator('#undo').click();
     assert.equal(await page.locator('#transition-lane [data-transition]').count(),0);
+    // RC26: real 48 kHz stereo stem export, matching the full mix duration.
+    await page.locator('#wav-rate').selectOption('48000');
+    await page.locator('#wav-source').selectOption('mix');
+    const mix48Promise=page.waitForEvent('download',{timeout:60000});
+    await page.locator('#wav').click();
+    const mix48=await fs.readFile(await (await mix48Promise).path());
+    assert.equal(mix48.readUInt32LE(24),48000);
+    await page.locator('#wav-source').selectOption('track:kick');
+    const kick48Promise=page.waitForEvent('download',{timeout:60000});
+    await page.locator('#wav').click();
+    const kick48=await fs.readFile(await (await kick48Promise).path());
+    assert.equal(kick48.length,mix48.length);
+    assert.equal(kick48.readUInt32LE(24),48000);
+    assert.ok(energy(kick48)>0);
+    assert.notDeepEqual(kick48,mix48);
+    await page.locator('#wav-source').selectOption('mix');
+    await page.locator('#wav-rate').selectOption('44100');
     // RC25: extend to 64 bars and edit/copy distant material without rendering all note cells.
     await workspace('arrangement');
     await page.locator('#arr-length').selectOption('64');
