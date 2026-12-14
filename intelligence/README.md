@@ -466,3 +466,35 @@ Ingen av de 20 aggregerte kontrollene uten setning løste et helt par. Micro had
 |2.6|Fire lag, sluttnormalisering og tre tekstbetingelser|48 kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
 
 Behold 1.5. Neste forsøk bør sammenligne siste token med avlesning fra alle tekstposisjoner på separate verbsett. Kontroller mot en enkel ordliste uten kontekst og hold svarvektorene faste.
+
+## 2.7 · Hele setningen og endret ordstilling
+
+[Kontrollkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49230013341) sammenligner siste token, gjennomsnitt av alle setningstokens og tre sammenkoblede gjennomsnitt fra påfølgende tredeler av tokenrekken. Tredelene følger ikke ordgrenser og gir tre ganger så mange egenskaper. Vi bruker sluttnormaliserte tilstander fra frosne modeller. Prefikset kodes separat og utelates fra gjennomsnittene. Siste posisjon beregnes på nytt i denne sammenligningen. Avleseren får oppgavetypen, uten å måtte forstå spørsmålet. Svarvektorer, regularisering og adskilte navnegrupper følger 2.6.
+
+Vi varierer verb og setningsmønster hver for seg og sammen. Fra «Eva hjalp Per» til «I går hjalp Eva Per» endres både lengde og plassering. Verboppgaven ber om verbet også når det ikke står mellom navnene. Hver prøve har 768 spørsmål gjentatt over tre frø. En ordliste velger det eneste alternativet i teksten og ellers første alternativ. Den løser alltid gjenkjenning av navn og verb, men bare halvparten av første/siste navn, uten hele posisjonspar. Dette gir 75 % enkelttreff og 50 % hele par.
+
+|Treff av 2304|Kjent mønster og verb|Nytt verb|Ny ordstilling|Begge nye|
+|---|---:|---:|---:|---:|
+|Micro siste|1572|1306|1390|1219|
+|Micro snitt|1678|1436|1408|1202|
+|Micro tredeler|1798|1527|1474|1253|
+|Tilfeldig siste|1899|1619|1583|1323|
+|Tilfeldig snitt|1897|1668|1561|1304|
+|Tilfeldig tredeler|1976|1731|1585|1358|
+|Ordliste|1728|1728|1728|1728|
+
+|Hele par av 1152|Kjent mønster og verb|Nytt verb|Ny ordstilling|Begge nye|
+|---|---:|---:|---:|---:|
+|Micro siste|465|251|270|138|
+|Micro snitt|569|329|265|93|
+|Micro tredeler|681|419|357|175|
+|Tilfeldig tredeler|835|612|437|226|
+|Ordliste|576|576|576|576|
+
+Tredeling gir flest enkelttreff blant Micro-metodene. Gevinsten mot siste token faller fra 226 til 34 treff når begge forhold endres. Med begge nye får Micro med tredeling 315/576 på hver navneposisjon, 340/576 på gjenkjenning og 283/576 på verb. Første og siste navn har motsatte fasiter og identiske inndata til hver sin avleser. De er derfor ikke uavhengige målinger. Kontrollmodellen med tilfeldig initialisering har fortsatt høyere treff med samme metode. Ingen dokumentert generell forbedring i Micro.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.7|Helsetningsmåling og ordlistekontroll|50 kodetester og tre fullførte jobber|Kun CI i PR #5|Nei|
+
+Behold Micro 1.5. Neste forsøk bør bruke faktiske ordgrenser, kontrollere antall egenskaper og teste mot setninger der ordene flyttes uten at lengden øker. Hold ordgjenkjenning og rekkefølge adskilt.
