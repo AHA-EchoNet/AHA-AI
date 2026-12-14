@@ -1256,3 +1256,36 @@ Highslow vant 22 treff mot high på ny prøve og tapte 23 på negasjon. Lowslow 
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |5.5|Gjenopptak med kvart rate|Fem lokale kontroller bestått, to rekonstruksjonsavvik|Kun forsøk i PR #5|Nei|
+
+## 5.6 – Reproduserbarhet og konsekvenser for svar
+
+[Kode](micro56/run.py) · [Kjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49268593834)
+
+Vi gjenskaper lav rate fra 5.4 med samme 1.5-vekter, frø og treningsrekkefølge. For 42 og 43 bruker vi de to omstridte lagringspunktene. For 44 ble starttilstanden valgt, så vi sammenligner i stedet med kontrollen etter 192 steg. Hvert frø kjøres to ganger i separate prosesser med én CPU-tråd og deterministiske PyTorch-algoritmer på samme maskin. En tredje prosess bruker to tråder og standardalgoritmer. Vi varierer dermed to innstillinger samtidig. Vi tester ikke reproduksjon av det nye oppsettet på tvers av maskiner.
+
+Eksakt repetisjon krever like modellverdier, AdamW-tilstand og PyTorch-generator. Alle svar beregnes på én tråd. Vi teller endrede parametere, største absoluttavvik og kvadratisk middelavvik (RMS) i vektene, største avvik i skår for Ja eller Nei og antall endrede svar på tidligere prøver fra 5.0. Dette er gjentatte tester på kjent materiale. Ingen nye vekter velges.
+
+|Frø|Steg|Sammenligning|Endrede vekter|Maks vekt|RMS|Maks svarskåravvik|Endrede svar|
+|---|---|---|---|---|---|---|---|
+|42|144|repeat|0|0|0|0|0|
+|42|144|threads|424320|7.200e-5|2.254e-7|4.768e-6|0|
+|42|144|historical|499645|1.670e-4|4.186e-7|1.144e-5|0|
+|42|144|single|486434|1.179e-4|3.458e-7|1.049e-5|0|
+|43|96|repeat|0|0|0|0|0|
+|43|96|threads|433782|6.783e-5|2.658e-7|7.629e-6|0|
+|43|96|historical|0|0|0|0|0|
+|43|96|single|433782|6.783e-5|2.658e-7|7.629e-6|0|
+|44|192|repeat|0|0|0|0|0|
+|44|192|threads|449583|9.404e-5|3.186e-7|3.815e-6|0|
+|44|192|historical|0|0|0|0|0|
+|44|192|single|449583|9.404e-5|3.186e-7|3.815e-6|0|
+
+Repeat sammenligner de to enkelttrådede kjøringene, threads sammenligner de to nye oppsettene, historical sammenligner 5.4 med to tråder og single sammenligner 5.4 med én tråd. Hver sammenligning omfatter 875264 parameterverdier og 2040 svar. Alle tre repeat-kontrollene var eksakte også for AdamW og generator. Med to tråder var avviket mot 5.4 målbart ved steg 144, men ikke ved 96 eller 192. Ingen forskjell endret svar i denne prøven. Årsaken til avvikene i 5.5 er fortsatt uavklart.
+
+På negasjonsprøven fikk 1.5 samlet 382 av 480. Både 5.4 ved de valgte stegene og de to nye oppsettene fikk 316. For direkte spørsmål med positivt og negativt utsagn gikk treff fra 92 og 108 til 84 og 92. For omvendte spørsmål gikk treff fra 75 og 107 til 74 og 66. Hele 41 av 66 tapte nettotreff gjelder dermed omvendte spørsmål med «ikke». Vi har lokalisert mye av tilbakegangen, men ikke vist hva som forårsaker den.
+
+Behold 1.5 og bruk én tråd med deterministiske algoritmer som kontroll. Neste pakke bør sammenligne balansert trening på alle fire kombinasjoner av spørsmål og utsagn mot ellers identisk trening. Bruk samme antall steg per frø og nye spørsmålsformer i sluttprøven.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|5.6|Prosesskontroll og måling av vekt- og svaravvik|Ni treningsløp, tre eksakte repetisjoner|Kun diagnose i PR #5|Nei|
