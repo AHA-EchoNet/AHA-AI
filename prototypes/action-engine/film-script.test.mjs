@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createScriptAssistant} from './film-script.mjs';
+function checks(factory){
+ const results=[];const test=(name,fn)=>{try{fn();results.push({name,pass:true});}catch(e){results.push({name,pass:false,error:String(e)});}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(`Expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
+ const throws=(fn,msg)=>{try{fn();}catch(e){if(e.message===msg)return;throw e;}throw Error('Expected '+msg);};
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const functions=[{id:'scene_function_opening',purpose:'Introduce the story',typicalRisk:'Too much exposition'},{id:'scene_function_intimacy',purpose:'Reveal relationships',typicalRisk:'Stasis'}];
+ const scene={id:'s1',title:'Arrival',functionId:functions[0].id,characterIds:['c1'],locationId:null,mood:'quiet',pacing:35,conflictLevel:30,emotionalWeight:45,techniqueIdsUsed:[]};
+ const state={script:{id:'script1',title:'Demo',sceneIds:['s1','s2'],characterIds:['c1'],draftNumber:1},scenes:[scene,{...scene,id:'s2',title:'Doorway'}]};
+ const a=factory({sceneFunctions:functions,clone}),apply=a.actions['film:script-scene'],req={state,sceneId:'s1',revision:7};
+ for(const [text,field,value] of [['senk tempoet','pacing',25],['gjør scenen langsommere','pacing',25],['øk tempoet','pacing',45],['øk konfliktnivået','conflictLevel',40],['demp konfliktnivået','conflictLevel',20],['øk den emosjonelle vekten','emotionalWeight',55]])test(text,()=>{const p=a.propose({...req,text});eq(p.args,{sceneId:'s1',field,value});eq(p.expectedRevision,7);});
+ test('read only review',()=>{const old=clone(state);eq(a.review(state).readOnly,true);eq(state,old);});
+ test('catalog purpose retained',()=>eq(a.review(state).questions[0].purpose,functions[0].purpose));
+ test('repeated functions prompt comparison not verdict',()=>eq(a.review(state).questions[1].questions.length,2));
+ test('no screenplay grade exposed',()=>eq(Object.hasOwn(a.review(state),'score'),false));
+ test('script order retained',()=>eq(a.review({...state,scenes:[...state.scenes].reverse()}).questions.map(q=>q.sceneId),['s1','s2']));
+ test('missing scene rejected',()=>throws(()=>a.review({...state,scenes:[scene]}),'scene mismatch'));
+ test('unknown command clarified',()=>eq(a.propose({...req,text:'skriv dialog'}).status,'clarify'));
+ test('negative command clarified',()=>eq(a.propose({...req,text:'ikke øk tempoet'}).status,'clarify'));
+ test('combined command clarified',()=>eq(a.propose({...req,text:'øk tempoet og slett scenen'}).status,'clarify'));
+ test('unknown scene clarified',()=>eq(a.propose({...req,sceneId:'fake',text:'øk tempoet'}).status,'clarify'));
+ test('no revision clarified',()=>eq(a.propose({...req,revision:null,text:'øk tempoet'}).status,'clarify'));
+ test('targeted edit only',()=>{const r=apply(state,{sceneId:'s1',field:'pacing',value:25});eq(r.state.scenes[0],{...scene,pacing:25});eq(r.state.scenes[1],state.scenes[1]);eq(state.scenes[0].pacing,35);});
+ test('draft revision incremented',()=>eq(apply(state,{sceneId:'s1',field:'mood',value:'tense'}).state.script.draftNumber,2));
+ test('unknown field rejected',()=>throws(()=>apply(state,{sceneId:'s1',field:'characterIds',value:[]}), 'unsupported field'));
+ test('out of range rejected',()=>throws(()=>apply(state,{sceneId:'s1',field:'pacing',value:101}), 'invalid scene dial'));
+ test('unknown function rejected',()=>throws(()=>apply(state,{sceneId:'s1',field:'functionId',value:'fake'}), 'unknown scene function'));
+ test('catalog function supported',()=>eq(apply(state,{sceneId:'s1',field:'functionId',value:functions[1].id}).state.scenes[0].functionId,functions[1].id));
+ test('blank mood rejected',()=>throws(()=>apply(state,{sceneId:'s1',field:'mood',value:' '}),'invalid text'));
+ test('no change rejected',()=>throws(()=>apply(state,{sceneId:'s1',field:'pacing',value:35}),'no change'));
+ test('boundary proposal avoids write',()=>eq(a.propose({...req,state:{...state,scenes:[{...scene,pacing:0},state.scenes[1]]},text:'senk tempoet'}).status,'no-change'));
+ test('preserve scene references',()=>eq(apply(state,{sceneId:'s1',field:'pacing',value:25}).state.script.sceneIds,state.script.sceneIds));
+ return results;
+}
+for(const c of checks(createScriptAssistant))test(c.name,()=>assert.ok(c.pass,c.error));

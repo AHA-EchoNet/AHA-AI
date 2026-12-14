@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createFilmWorkspace} from './film-workspace.mjs';
+import {createFilmTeam as team} from './film-team.mjs';
+import {createDirectorAssistant as director} from './film-director.mjs';
+import {createCameraAssistant as camera} from './film-camera.mjs';
+import {createLightingAssistant as lighting} from './film-lighting.mjs';
+import {createSoundAssistant as sound} from './film-sound.mjs';
+import {createScriptAssistant as script} from './film-script.mjs';
+import {createEditingAssistant as editing} from './film-editing.mjs';
+import {createFilmPostAdapter as post} from './film-post.mjs';
+import {createFilmMentor as mentor} from './film-mentor.mjs';
+function checks(factory,m){
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true});}catch(e){out.push({name,pass:false,error:String(e)});}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
+ const throws=(f,msg)=>{try{f();}catch(e){if(e.message===msg)return;throw e;}throw Error('expected '+msg);};
+ const copy=x=>JSON.parse(JSON.stringify(x)),ids=a=>a.map(id=>({id}));
+ const decision={id:'edit_preserve_long_takes',type:'edit',description:'Preserve time',title:'Long take',cost:0,statChanges:{}};
+ const data={editDecisions:[decision],soundDecisions:[],musicDecisions:[],colorDecisions:[]};
+ const postApply={edit:(p,d)=>({plan:{...p,status:'editing',editDecisionIds:[...p.editDecisionIds,d.id],notes:[...p.notes,'Edit decision applied: '+d.title]},decisionId:d.id,alreadyApplied:false}),sound:()=>{},music:()=>{},color:()=>{}};
+ const line={role:'A',text:'Hei',duration:4,camera:'wide',direction:'inherit',motion:'hold',gestureA:'none',gestureB:'listen',cameraSetup:{mode:'follow',lens:28,angle:0,height:0,distance:3.9,amount:.6,x:0,y:1.5,z:3,look:'original',exposure:0,keyPower:.75,fillPower:.55,bounce:0,softness:1}};
+ const original={scene:{title:'Møtet',blocking:'dialogue',lines:[line]},script:{id:'script1',sceneIds:['s1'],characterIds:['c1'],draftNumber:1},scenes:[{id:'s1',title:'Møtet',functionId:'opening',characterIds:['c1'],pacing:35,conflictLevel:30,emotionalWeight:45}],clips:[{id:'a',source:'wide',start:0,end:3},{id:'b',source:'reaction',start:1,end:4}],takes:[],sources:[{id:'wide',duration:6,dialogueStatus:'verified',dialogueIntervals:[]},{id:'reaction',duration:6,dialogueStatus:'verified',dialogueIntervals:[]}],timing:{status:'verified-clear',recordedDialogue:false,externalAudio:false,absoluteCues:false},duration:6,mix:{room:{level:.55,mute:false},pulse:{level:.3,mute:true},effect:{level:.65,mute:true},master:.65,cue:2},plan:{id:'p1',projectId:'film1',status:'planned',editDecisionIds:[],soundDecisionIds:[],musicDecisionIds:[],colorDecisionIds:[],notes:[],trailerStrategyId:null,lockedCutQuality:0},asset:{id:'keep'}};
+ const base={actor:'alice',project:'film1',revision:5};
+ function fixture(overrides={}){
+  let state=copy(original),revision=5,writes=0,reads=0,t=0;const denied=new Set();const authorize=(a,k)=>a==='alice'&&!denied.has(k);
+  const adapters={director:m.director({directions:ids(['neutral','guarded','curious','uneasy','resolved']),gestures:ids(['none','nervous','anger','listen']),motions:ids(['hold','walk','run','wave']),blocking:ids(['dialogue','distance','confrontation']),copy}),camera:m.camera({modes:ids(['follow','locked','pan','push','pull','truck','arc','manual']),lenses:[24,28,35,50,70,85],copy}),lighting:m.lighting({looks:ids(['original','warm','cool','noir','soft']),copy}),sound:m.sound({tracks:['room','pulse','effect'],gains:()=>({}),copy}),script:m.script({sceneFunctions:ids(['opening']),clone:copy}),editing:m.editing({validate:copy,copy}),post:m.post({data,apply:postApply}),mentor:m.mentor({catalog:{lessons:[{id:'lesson1',problemTags:['scene_lacks_tension'],title:'Tension',focusArea:'directing'}],mentors:[],knowledge:[],techniques:[],films:[]},authorize,copy})};
+  const api=factory({read:()=>{reads++;return {state,revision};},write:(c,r,next)=>{if(r!==revision)return false;state=next;revision++;writes++;return true;},authorize,copy,teamFactory:m.team,adapters,now:()=>t,ttlMs:100,...overrides});
+  return {api,get:()=>({state,revision,writes,reads}),deny:k=>denied.add(k),advance:()=>{t+=100;},external:()=>{revision++;},alter:fn=>fn(state)};
+ }
+ const commands=[['director','spill mer tilbakeholdent',{index:0,role:'A'}],['camera','kjør inn',{index:0}],['lighting','gjør bildet mørkere',{index:0}],['sound','demp romlyden',{}],['script','senk tempoet',{sceneId:'s1'}],['editing','gjør klippet kortere',{clipId:'a'}],['post','behold lange tagninger',{}]];
+ for(const [specialist,text,extra] of commands)test('actual '+specialist+' route preview apply undo',()=>{const f=fixture(),p=f.api.propose({...base,specialist,text,...extra});eq(p.status,'preview');eq(f.get().writes,0);f.api.apply({actor:'alice',id:p.id});eq(f.get().writes,1);f.api.undo({actor:'alice',id:p.id});eq(f.get().state,original);});
+ test('eighth assistant read only',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'mentor',text:'scenen mangler spenning'});eq(p.status,'ok');eq(p.readOnly,true);eq(f.get().writes,0);eq(f.get().reads,0);});
+ test('all four live specialists together',()=>{const f=fixture(),p=f.api.preview({...base,steps:[{specialist:'director',args:{index:0,role:'A',field:'direction',value:'guarded'}},{specialist:'camera',args:{edits:[{index:0,patch:{mode:'push'}}]}},{specialist:'lighting',args:{edits:[{index:0,patch:{fillPower:.3}}]}},{specialist:'sound',args:{edits:[{target:'room',field:'level',value:.3}]}}]});eq(p.notes.length,4);f.api.apply({actor:'alice',id:p.id});eq(f.get().writes,1);});
+ test('mixed stages blocked',()=>{const f=fixture();throws(()=>f.api.preview({...base,steps:[{specialist:'script',args:{}},{specialist:'camera',args:{}}]}),'stage separation required');eq(f.get().writes,0);});
+ test('script does not change shot',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'script',text:'senk tempoet',sceneId:'s1'});f.api.apply({actor:'alice',id:p.id});eq(f.get().state.scene,original.scene);eq(f.get().state.scenes[0].pacing,25);});
+ test('editing recomputes duration',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'editing',text:'gjør klippet kortere',clipId:'a'});eq(p.changes.durationAfter,5.5);f.api.apply({actor:'alice',id:p.id});eq(f.get().state.duration,5.5);eq(f.get().state.takes,original.takes);});
+ test('active effect prevents timing change',()=>{const f=fixture();f.alter(s=>s.mix.effect.mute=false);throws(()=>f.api.propose({...base,specialist:'editing',text:'gjør klippet kortere',clipId:'a'}),'review effect cue before editing');});
+ test('stale duration blocked',()=>{const f=fixture();f.alter(s=>s.duration=9);throws(()=>f.api.propose({...base,specialist:'editing',text:'gjør klippet kortere',clipId:'a'}),'stale timeline duration');});
+ test('recorded dialogue blocks edit',()=>{const f=fixture();f.alter(s=>s.timing.recordedDialogue=true);eq(f.api.propose({...base,specialist:'editing',text:'gjør klippet kortere',clipId:'a'}).status,'clarify');});
+ test('post only changes plan',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'post',text:'behold lange tagninger'});f.api.apply({actor:'alice',id:p.id});eq(f.get().state.clips,original.clips);eq(f.get().state.plan.editDecisionIds,[decision.id]);});
+ test('wrong plan project rejected',()=>{const f=fixture();f.alter(s=>s.plan.projectId='other');throws(()=>f.api.propose({...base,specialist:'post',text:'behold lange tagninger'}),'wrong post project');});
+ test('locked plan clarified',()=>{const f=fixture();f.alter(s=>s.plan.status='locked');eq(f.api.propose({...base,specialist:'post',text:'behold lange tagninger'}).status,'clarify');});
+ test('shared revision invalidates parallel proposals',()=>{const f=fixture(),a=f.api.propose({...base,specialist:'script',text:'senk tempoet',sceneId:'s1'}),b=f.api.propose({...base,specialist:'camera',text:'kjør inn',index:0});f.api.apply({actor:'alice',id:a.id});throws(()=>f.api.apply({actor:'alice',id:b.id}),'stale proposal');});
+ test('authorization before read',()=>{const f=fixture();f.deny('film:script-scene');throws(()=>f.api.propose({...base,specialist:'script',text:'senk tempoet',sceneId:'s1'}),'forbidden');eq(f.get().reads,0);});
+ test('revocation before stage apply',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'script',text:'senk tempoet',sceneId:'s1'});f.deny('film:script-scene');throws(()=>f.api.apply({actor:'alice',id:p.id}),'forbidden');});
+ test('stage owner checked',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'script',text:'senk tempoet',sceneId:'s1'});throws(()=>f.api.apply({actor:'bob',id:p.id}),'invalid proposal');});
+ test('stage expires',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'script',text:'senk tempoet',sceneId:'s1'});f.advance();throws(()=>f.api.apply({actor:'alice',id:p.id}),'invalid proposal');});
+ test('discard stage',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'script',text:'senk tempoet',sceneId:'s1'});f.api.discard({actor:'alice',id:p.id});throws(()=>f.api.apply({actor:'alice',id:p.id}),'invalid proposal');});
+ test('stale undo stage',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'script',text:'senk tempoet',sceneId:'s1'});f.api.apply({actor:'alice',id:p.id});f.external();throws(()=>f.api.undo({actor:'alice',id:p.id}),'stale receipt');});
+ test('preview tampering does not alter state',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'post',text:'behold lange tagninger'});p.changes.after.editDecisionIds.push('fake');f.api.apply({actor:'alice',id:p.id});eq(f.get().state.plan.editDecisionIds,[decision.id]);});
+ test('unknown specialist rejected',()=>throws(()=>fixture().api.propose({...base,specialist:'unknown'}),'unknown specialist'));
+ test('mentor cannot write',()=>throws(()=>fixture().api.preview({...base,steps:[{specialist:'mentor',args:{}}]}),'invalid specialists'));
+ test('workspace access revoked before live apply',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'camera',text:'kjør inn',index:0});f.deny('film:workspace');throws(()=>f.api.apply({actor:'alice',id:p.id}),'forbidden team');eq(f.get().writes,0);});
+ test('workspace access revoked before live undo',()=>{const f=fixture(),p=f.api.propose({...base,specialist:'camera',text:'kjør inn',index:0});f.api.apply({actor:'alice',id:p.id});f.deny('film:workspace');throws(()=>f.api.undo({actor:'alice',id:p.id}),'forbidden team');eq(f.get().writes,1);});
+ return out;
+}
+for(const c of checks(createFilmWorkspace,{team,director,camera,lighting,sound,script,editing,post,mentor}))test(c.name,()=>assert.ok(c.pass,c.error));

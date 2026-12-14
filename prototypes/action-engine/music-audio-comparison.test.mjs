@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {compareMusicAudio,suggestHeadroomReduction} from './music-audio-comparison.mjs';
+import {createMusicStudioRC18} from './music-studio-rc18.mjs';
+function checks(compare,suggest,factory){
+ const out=[],test=(name,fn)=>{try{fn();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
+ const ok=x=>{if(!x)throw Error('assertion failed')};
+ const report=(peak=-1,extra={})=>({basis:'rendered-float-audio',sampleRate:44100,channels:2,frames:44100,arrangementFrames:40000,peakDbfs:peak,rmsDbfs:peak===null?null:peak-10,headroomDb:peak===null?null:-peak,clippedSamples:0,stereo:{balanceDb:0,correlation:.5},bands:Array.from({length:6},(_,i)=>({fromHz:i*100,toHz:(i+1)*100,percent:i===0?100:0})),warnings:[],...extra});
+ test('peak and RMS deltas',()=>{const r=compare(report(-1),report(-5));eq(r.metrics.find(m=>m.id==='peak').delta,-4);eq(r.metrics.find(m=>m.id==='headroom').delta,4);});
+ test('same duration',()=>ok(compare(report(),report()).sameDuration));
+ test('different duration warning',()=>ok(compare(report(),report(-2,{arrangementFrames:20000})).warnings.some(w=>w.includes('ulik lengde'))));
+ test('silence warning',()=>{const r=compare(report(),report(null));ok(r.warnings.some(w=>w.includes('stille')));eq(r.metrics[0].delta,null)});
+ test('clipping proportion warning',()=>ok(compare(report(),report(1,{clippedSamples:100})).warnings.some(w=>w.includes('full skala'))));
+ test('phase warning',()=>ok(compare(report(),report(-1,{warnings:[{code:'phase'}]})).warnings.some(w=>w.includes('stereokorrelasjon'))));
+ test('balance warning',()=>ok(compare(report(),report(-1,{warnings:[{code:'balance'}]})).warnings.some(w=>w.includes('kanalenergi'))));
+ test('incompatible sample rate',()=>{let denied=false;try{compare(report(),report(-1,{sampleRate:48000}))}catch{denied=true}ok(denied)});
+ test('invalid frame count rejected',()=>{let denied=false;try{compare(report(),report(-1,{frames:0}))}catch{denied=true}ok(denied)});
+ test('band difference measured',()=>{const a=report(),b=report();b.bands[0].percent=80;b.bands[1].percent=20;eq(compare(a,b).bands[0].delta,-20)});
+ test('already enough margin',()=>eq(suggest(report(-3),0).status,'no-change'));
+ test('headroom correction rounded upward',()=>{const r=suggest(report(-.8),-2);eq(r.reductionDb,2.5);eq(r.targetDb,-4.5);eq(r.predictedPeakDbfs,-3.3);});
+ test('no signal no change',()=>eq(suggest(report(null)).status,'no-signal'));
+ test('master minimum protected',()=>{const r=suggest(report(3),-59);eq(r.targetDb,-60);ok(r.limited)});
+ test('master exhausted',()=>eq(suggest(report(3),-60).status,'limit'));
+ const base={actions:{'music:studio':(state,args)=>({state:JSON.parse(JSON.stringify(state)),explanation:args.type})},propose:()=>({status:'clarify'}),serialize:state=>JSON.stringify({schema:'aha-music-project',version:5,state:{bpm:state.bpm,tracks:state.tracks}}),deserialize:raw=>JSON.parse(raw).state};
+ const s=factory(base),state={bpm:120,tracks:[]},propose=text=>s.propose({text,snapshot:{state,revision:9}});
+ test('master proposal preserves revision and state',()=>{const r=propose('Sett mastervolum til -6 dB');eq(r.expectedRevision,9);eq(state.masterDb,undefined);eq(r.args.masterDb,-6)});
+ test('master change persists',()=>{const r=s.actions['music:studio'](state,propose('Sett mastervolum til -6 dB').args);eq(s.deserialize(s.serialize(r.state)).masterDb,-6)});
+ test('master limit',()=>eq(propose('Sett mastervolum til 2 dB').status,'clarify'));
+ test('master no-change',()=>eq(propose('Sett mastervolum til 0 dB').status,'no-change'));
+ test('legacy version readable',()=>eq(s.deserialize(base.serialize(state)),state));
+ return out;
+}
+for(const r of checks(compareMusicAudio,suggestHeadroomReduction,createMusicStudioRC18))test(r.name,()=>assert.ok(r.pass,r.error));

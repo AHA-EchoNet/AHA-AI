@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMusicStudioRC7} from './music-studio-rc7.mjs';
+import {createMusicStudio as m0} from './music-studio.mjs';
+import {createMusicStudioRC2 as m1} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3 as m2} from './music-studio-rc3.mjs';
+import {createMusicStudioRC4 as m3} from './music-studio-rc4.mjs';
+import {createMusicStudioRC5 as m4} from './music-studio-rc5.mjs';
+function checks(factory,m){
+ const base=m["music-studio-rc5"](m["music-studio-rc4"](m["music-studio-rc3"](m["music-studio-rc2"](m["music-studio"]()))));
+ const s=factory(base),a=s.actions['music:studio'],state=s.createProject();
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify([a,b]))};
+ const p=text=>s.propose({text,snapshot:{state,revision:9}}),run=text=>a(state,p(text).args).state;
+ test('legacy command',()=>eq(p('Sett tempoet til 130 BPM').args.bpm,130));
+ test('creative options',()=>eq(s.creativeOptions().styles.length*s.creativeOptions().variants.length,9));
+ test('original long request',()=>eq(p('Jeg vil lage mørk, melankolsk elektronisk musikk med en varm bass, hypnotisk rytme og en langsom oppbygging').args.style,'melankolsk'));
+ test('preview leaves original intact',()=>{const before=JSON.stringify(state);p('Lag melankolsk prosjekt');eq(JSON.stringify(state),before)});
+ test('replacement explicitly disclosed',()=>eq(p('Lag melankolsk prosjekt').explanation.includes('Erstatter aktivt prosjekt'),true));
+ test('revision preserved',()=>eq(p('Lag melankolsk prosjekt').expectedRevision,9));
+ test('negation rejected',()=>eq(p('Ikke lag melankolsk prosjekt').status,'clarify'));
+ test('mixed command rejected',()=>eq(p('Lag melankolsk prosjekt og slett alt').status,'clarify'));
+ test('unknown style rejected',()=>eq(p('Lag jazz prosjekt').status,'clarify'));
+ test('deterministic output',()=>eq(run('Lag melankolsk prosjekt'),run('Lag melankolsk prosjekt')));
+ test('all sections assigned',()=>eq(run('Lag melankolsk prosjekt').sections,['intro','intro','vers','vers','breakdown','refreng','refreng','outro']));
+ test('rhythmic intro and breakdown',()=>{const t=run('Lag melankolsk prosjekt').tracks[0];eq(s.stepsFor(t,1).every(x=>x===0),true);eq(s.stepsFor(t,5).every(x=>x===0),true);eq(s.stepsFor(t,6).reduce((a,b)=>a+b),4)});
+ test('bass absent in intro and breakdown',()=>eq(run('Lag melankolsk prosjekt').tracks.find(t=>t.id==='bass').notes.some(n=>n.step<16||(n.step>=64&&n.step<80)),false));
+ test('bass patch',()=>eq(s.synth(run('Lag melankolsk prosjekt').tracks.find(t=>t.id==='bass')).cutoff,450));
+ test('pad reverb',()=>eq(s.effects(run('Lag melankolsk prosjekt').tracks.find(t=>t.id==='pad')).reverb,32));
+ test('variants alter tempo',()=>eq([run('Lag melankolsk prosjekt rolig').bpm,run('Lag melankolsk prosjekt drivende').bpm],[110,126]));
+ test('styles differ',()=>eq([run('Lag energisk prosjekt').bpm,run('Lag drømmende prosjekt').bpm],[136,80]));
+ for(const style of s.creativeOptions().styles)for(const variant of s.creativeOptions().variants)test(style+' '+variant,()=>{const r=run('Lag '+style+' prosjekt '+variant);eq(r.bars,8);eq(r.tracks.length,5);eq(r.tracks.filter(t=>['kick','snare','hat'].includes(t.id)).every(t=>Object.keys(t.variations).length===8),true);eq(s.deserialize(s.serialize(r)),r)});
+ return out;
+}
+const m={"music-studio":m0,"music-studio-rc2":m1,"music-studio-rc3":m2,"music-studio-rc4":m3,"music-studio-rc5":m4};
+for(const c of checks(createMusicStudioRC7,m))test(c.name,()=>assert.ok(c.pass,c.error));

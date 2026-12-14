@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AHA Music AI – utviklingsprototype</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#14151b;color:#f0eef5}*{box-sizing:border-box}body{margin:0}main{max-width:960px;margin:auto;padding:24px 14px}h1{font-size:1.45rem;margin:0}p{line-height:1.5;color:#bebdcc}section{background:#20212a;border:1px solid #353644;border-radius:12px;padding:16px;margin:16px 0}button,input,select{font:inherit;color:inherit;border:1px solid #505165;border-radius:8px;background:#292b38;padding:10px}button{cursor:pointer;min-height:44px}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b5a2ff;outline-offset:2px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:180px}.steps{display:grid;grid-template-columns:repeat(16,minmax(24px,1fr));gap:3px;min-width:465px}.steps span{height:30px;background:#383a49;border-radius:4px;border:2px solid transparent}.steps span.on{background:#9d86e8}.steps span.group{border-left-color:#77798b}.steps span.now{outline:2px solid #fff;outline-offset:-2px}.tracks{overflow-x:auto}.track{margin:10px 0}.track small{display:block;margin-bottom:5px}.primary{background:#8e76dc;color:#111}.small{font-size:.88rem;color:#aeb0c1}#preview{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block;margin:6px 0}#command{width:100%}#status{min-height:1.5em}
+.piano-grid{display:grid;gap:1px;background:#30323e;padding:3px;min-width:460px}.piano-label{font-size:11px;padding:3px;color:#bfc1d1;white-space:nowrap}.piano-cell{height:16px;background:#242630;border-left:1px solid #353743}.piano-cell.bar{border-left:2px solid #79718f}.piano-cell.note{background:#7fbab6;border-radius:2px}.piano-cell.start{background:#b3e3d7}.piano-name{margin-top:12px;font-size:14px;color:#ded9ef}.mixer-grid{display:flex;gap:10px;min-width:max-content}.channel{width:160px;padding:10px;background:#292b38;border:1px solid #444658;border-radius:8px}.channel strong{display:block;margin-bottom:12px}.parameter{display:flex;justify-content:space-between;gap:5px;font-size:12px;padding:5px 0;border-bottom:1px solid #3b3d4a}.parameter.changed{background:#4c4267;color:#fff}.meter{height:5px;background:#444654;border-radius:4px;overflow:hidden;margin:8px 0}.meter span{display:block;height:100%;background:#8abfb0}.channel label{font-size:12px}.section-strip{display:flex;gap:4px;min-width:max-content;margin:8px 0}.section-item{background:#3b364c;border-radius:5px;padding:8px;color:#e6deff;font-size:12px;min-width:92px}.steps span.fill{border-bottom-color:#f2ad7a}.section-item.changed{outline:2px solid #e3b1ff}.steps button.cell{height:30px;min-height:30px;padding:0;border:2px solid transparent;border-radius:4px;background:#383a49}.steps button.cell.on{background:#9d86e8}.steps button.cell.group{border-left-color:#77798b}.steps button.cell.fill{border-bottom-color:#f2ad7a}.steps button.cell.now{outline:2px solid white;outline-offset:-2px}.piano-grid button.piano-cell{min-height:27px;height:27px;padding:0;border-radius:2px;border:1px solid #353743}.piano-grid button.note{background:#7fbab6}.piano-grid button.start{background:#b3e3d7}.piano-grid button.bar{border-left:2px solid #79718f}
+/* RC12: single-screen workspaces, transport and persistent assistant. */
+:root{background:#101218;color:#e8eaf1;--surface:#1b1e28;--edge:#303544;--accent:#a99bf7;--mint:#80d1bd}
+body{overflow:hidden}main{max-width:none;margin:0;padding:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.studio-brand{display:flex;align-items:center;justify-content:space-between;background:#151822;padding:10px 16px;border-bottom:1px solid var(--edge);flex-shrink:0}
+.studio-brand>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.brand-mark{background:var(--accent);color:#171627;font-weight:900;padding:6px 8px;border-radius:6px;letter-spacing:-1px}.studio-brand h1{font-size:1.1rem;letter-spacing:.12em}.studio-brand small{color:#9ba2b5;font-size:.72rem}
+.transport{background:#191d27;border-bottom:1px solid var(--edge);padding:8px 14px;flex-shrink:0}.transport .row{gap:7px}.project-tools{margin-bottom:7px}.transport span{background:#10131c;border:1px solid var(--edge);padding:8px;border-radius:5px;font-variant-numeric:tabular-nums;font-size:.85rem}.transport button,.transport select,.transport input{padding:6px 9px;font-size:.84rem;min-height:36px}.transport label{font-size:.8rem;margin:0}.transport #open{max-width:170px}.transport #play{background:var(--mint);color:#122720;font-weight:700}.transport #stop{background:#3c2d38}
+.work-tabs{display:flex;gap:4px;padding:7px 12px;background:#141720;border-bottom:1px solid var(--edge);overflow-x:auto;flex-shrink:0}.work-tabs button{white-space:nowrap;background:transparent;border:1px solid transparent;min-height:44px;color:#b6bdcb;font-size:.88rem}.work-tabs button[aria-pressed=true]{background:#30314b;border-color:#70679f;color:#efeaff}
+.studio-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,340px);flex:1;min-height:0;overflow:hidden}.studio-layout.assistant-closed{grid-template-columns:minmax(0,1fr)}.work-area,.assistant-panel{overflow:auto;min-width:0;min-height:0;overscroll-behavior:contain}.work-area{padding:14px}.work-area section{background:none;border:none;margin:0;padding:0;min-width:0}.work-area h2,.assistant-panel h2{font-size:1.05rem;margin:0 0 12px}.assistant-panel{background:#181b25;border-left:1px solid var(--edge);padding:12px}.assistant-panel section{background:var(--surface);margin:0 0 10px;border-radius:8px;padding:12px}.assistant-panel p{font-size:.83rem}.assistant-panel .row{gap:6px}.assistant-panel button,.assistant-panel input,.assistant-panel select{font-size:.86rem}.assistant-panel .grow{min-width:0;flex-basis:100%}.assistant-panel #preview{max-height:36vh;overflow:auto;background:#11141c;padding:8px;border-radius:5px;font-size:.82rem}.assistant-panel #preview:empty{display:none}
+.tracks{max-width:100%;padding-bottom:8px}.channel{background:#222633;border-color:var(--edge);border-radius:6px}.section-item{background:#34354d}.instrument-add{margin:0 0 16px}.instrument-add button{background:#292c3b}.work-area [hidden],.assistant-panel[hidden]{display:none!important}
+@media(max-width:760px){.studio-layout{display:block;position:relative}.work-area{height:100%;padding:10px}.assistant-panel{position:absolute;top:0;right:0;bottom:0;width:min(100%,360px);z-index:5;box-shadow:-10px 0 25px #0008}.studio-brand{padding:6px 10px}.studio-brand small{display:none}.transport{padding:6px 8px}.transport .project-tools{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.transport .project-tools>*{flex-shrink:0}.transport-controls{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.work-tabs{padding:4px 6px}.work-tabs button{padding:8px 10px}}
+.mix-controls input[type=range]{width:100%;accent-color:var(--mint);padding:0;min-height:32px}.mix-controls label{display:block;font-size:.78rem}.mix-controls output{float:right;font-variant-numeric:tabular-nums;color:#a7e0cf}.mix-controls button{font-size:.72rem;flex:1;padding:6px}.mix-controls button[data-mix=mute][aria-pressed=true]{background:#855060}.mix-controls button[data-mix=solo][aria-pressed=true]{background:#b2a0f0;color:#151421}.channel.inaudible{opacity:.65}.signal-meter{height:9px}.meter-label{font-size:.7rem;color:#a4b9b0}.channel{width:180px}.master-strip{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#202532;padding:10px 14px;margin:0 0 12px;border-radius:6px}.master-strip .meter{width:100px}.master-strip small{font-variant-numeric:tabular-nums}.master-strip canvas{width:min(256px,100%);height:48px;background:#131720;border-radius:4px}.library-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}.sound-card{padding:10px;background:#222633;border-radius:6px;border:1px solid var(--edge)}.sound-card strong{display:block;margin-bottom:8px}.sound-row{flex-wrap:nowrap;margin:4px 0}.sound-row button{font-size:.78rem;padding:6px;min-height:36px}.sound-row .preset-choice{flex:1;text-align:left}.sound-card small{font-size:.74rem;color:#acb2c2}.preset-choice[aria-pressed=true]{background:#504b70}.analysis-summary{color:#a5decb!important;font-variant-numeric:tabular-nums}.advice-item{padding:10px 0;border-top:1px solid var(--edge)}.advice-item strong{font-size:.85rem}.advice-item button{min-height:36px;background:#30314b}.advice-item p{margin:6px 0}.audio-band{display:grid;grid-template-columns:82px minmax(35px,1fr) 46px;gap:5px;align-items:center;padding:4px 0}.audio-band small{font-size:.72rem;font-variant-numeric:tabular-nums}.audio-band .meter{margin:0}.audio-warnings{font-size:.8rem;color:#d6c8a7;margin-top:10px}.audio-warnings p{color:#e3bd93!important}#audio-analysis h3{font-size:.85rem;margin:12px 0 5px}#audio-comparison audio{width:100%;height:38px;margin:5px 0 10px}#compare-audio{width:100%;margin:6px 0}#audio-comparison .parameter{font-size:.72rem}.master-strip #master-gain{width:92px;accent-color:var(--mint)}#master-gain-value{font-size:.78rem;font-variant-numeric:tabular-nums}.compose-panel{border:1px solid var(--edge);border-radius:8px;background:#212531;margin:0 0 16px;padding:10px}.compose-panel .row{gap:8px}.compose-panel select,.compose-panel button{font-size:.8rem;min-height:36px}.compose-panel legend{font-weight:600;color:#b9abd9}.energy-timeline{display:flex;gap:5px;overflow:auto;margin-top:8px}.energy-cell{flex:1 0 90px;padding:7px;background:#181c25;border-radius:4px;font-size:.72rem}.energy-cell span,.energy-cell small{display:block}.energy-meter{height:7px;background:#363b48;border-radius:4px;margin:5px 0}.energy-meter span{height:7px;background:#a9c7a5;border-radius:4px}#production-lanes{margin-top:8px}#production-lanes .advice-item{padding:6px 0}.compose-panel input[type=number]{width:85px}/* RC30: preserve the editing area on tablet and enlarge touch targets. */
+@media(max-width:1100px){.transport .project-tools{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.transport .project-tools>*{flex-shrink:0}.transport-controls{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.transport-controls>*{flex-shrink:0}}
+@media(pointer:coarse){:root{--step-cell:44px;--piano-cell:44px}.transport button,.transport select,.transport input,.assistant-panel button,.assistant-panel select,.compose-panel button,.compose-panel select,.sound-row button,.advice-item button{min-height:44px}.steps button.cell{height:44px;min-height:44px}.piano-grid button.piano-cell{height:44px;min-height:44px}.mix-controls input[type=range]{min-height:44px}.steps,.piano-grid{width:max-content}.tracks,.work-tabs,.transport .row{touch-action:pan-x pan-y}.work-area,.assistant-panel{-webkit-overflow-scrolling:touch}.piano-label{display:flex;align-items:center}}
+</style>
+</head>
+<body>
+<main>
+<header class="studio-brand"><div><span class="brand-mark">AHA</span><h1>STUDIOS</h1><small>RC30 · lokal betakandidat</small></div><button id="assistant-toggle" type="button" aria-expanded="true" aria-controls="assistant-panel">AI-produsent</button></header>
+<div class="transport"><div class="row project-tools"><label for="genre">Sjangermal</label><select id="genre"></select><button id="load">Last mal</button><span id="tempo"></span><span id="swing"></span><span id="bars"></span><label for="edit-page">Rediger takter</label><select id="edit-page"></select><button id="save">Lagre prosjektfil</button><button id="history-undo" disabled>Angre</button><button id="history-redo" disabled>Gjenta</button><small id="recovery-status" role="status"></small><button id="recovery-clear" type="button">Fjern lokal kopi</button><button id="midi">Eksporter MIDI</button><label for="wav-source">WAV-kilde</label><select id="wav-source"><option value="mix">Hele miksen</option></select><label for="wav-rate">Sample rate</label><select id="wav-rate"><option value="44100">44,1 kHz</option><option value="48000">48 kHz</option></select><button id="wav">Eksporter WAV</button><button id="stem-zip" type="button">Eksporter lydpakke (ZIP)</button><button id="stem-cancel" type="button" hidden>Avbryt lydpakke</button><small id="stem-progress" role="status"></small><label for="open">Åpne prosjektfil</label><input type="file" id="open" accept=".json,application/json"></div><div class="row transport-controls"><button id="play">Spill arrangement</button><button id="stop" disabled>Stopp</button><label for="start-bar">Start i takt</label><select id="start-bar"></select><label><input id="loop" type="checkbox" checked> Gjenta arrangementet</label></div></div><nav class="work-tabs" aria-label="Studioarbeidsflater"><button type="button" data-view="arrangement" aria-pressed="true">Arrangement</button><button type="button" data-view="piano" aria-pressed="false">Piano roll</button><button type="button" data-view="mix" aria-pressed="false">Miksebord</button><button type="button" data-view="synth" aria-pressed="false">Instrumenter</button><button type="button" data-view="automation" aria-pressed="false">Automatisering</button><button type="button" data-view="projects" aria-pressed="false">Prosjekter</button><button type="button" data-view="academy" aria-pressed="false">Akademiet</button></nav><div class="studio-layout"><div class="work-area"><section data-workspace="arrangement" aria-label="Arrangement"><h2>Arrangement</h2><fieldset class="compose-panel"><legend>Utvid og kopier arrangement</legend><div class="row"><label for="arr-length">Takter</label><select id="arr-length"><option>8</option><option>16</option><option>32</option><option>64</option></select><button id="arr-resize" type="button">Foreslå lengde</button></div><div class="row"><label for="copy-from">Fra</label><select id="copy-from"></select><label for="copy-to">Til</label><select id="copy-to"></select><label for="copy-dest">Kopier til takt</label><select id="copy-dest"></select><button id="copy-section" type="button">Foreslå kopiering</button></div><p class="small">Kopierer noter til tomt målområde og erstatter målområdets trommer og seksjonsmarkører. Automatisering og overgangseffekter blir stående. WAV-eksport støtter opptil 19 millioner samples per kanal. Lange filer bruker mer minne. Lydanalyse og før–etter-forhåndsvisning har fortsatt en lavere grense.</p></fieldset><fieldset class="compose-panel"><legend>Musikalsk dramaturgi</legend><div class="row"><select id="drama-profile" aria-label="Dramaturgisk profil"></select><button id="drama-propose" type="button">Foreslå utvikling</button></div><p class="small">Former trommer og anslagsstyrke over 8–64 takter. Meloditoner og notelengder beholdes. Eksisterende trommemønstre og seksjonsmarkører kan endres ved godkjenning.</p><div id="drama-energy" class="energy-timeline"></div></fieldset><fieldset class="compose-panel"><legend>Overgangseffekter</legend><div class="row"><label for="transition-kind">Effekt</label><select id="transition-kind"><option value="riser">Riser</option><option value="sweep">Sweep</option><option value="impact">Impact</option></select><label for="transition-bar">Takt</label><select id="transition-bar"></select><label for="transition-gain">Nivå (dB)</label><input type="number" id="transition-gain" min="-48" max="-6" value="-20"><button id="transition-add" type="button">Foreslå effekt</button><button id="transition-remove" type="button">Fjern effekt</button></div><div class="row"><button id="transition-plan" type="button">Foreslå diskrete overganger</button><button id="transition-driven" type="button">Foreslå drivende overganger</button></div><p class="small">Syntetiske effekter på egen masterbuss, uten å endre instrumentene. Risers og sweeps varer én takt; impacts opptil 0,8 s. Effektene er skjult fra isolert sporlytting og solo.</p><div id="transition-lane"></div></fieldset><div class="tracks" id="sections"></div><div class="tracks" id="tracks"></div><p class="small">Trommerytmen gjentas som standard. Trommefills kan endre en bestemt takt. Seksjoner er strukturmarkører.</p></section><section data-workspace="mix" aria-label="Miksebord" hidden><h2>Miksebord</h2><div class="master-strip"><strong>MASTER</strong><label for="master-gain">Nivå (relativt)</label><input type="range" id="master-gain" min="-60" max="0" step="0.5" value="0"><output id="master-gain-value">0 dB</output><div class="meter" id="master-meter" role="meter" aria-label="Master signal" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span style="width:0%"></span></div><small id="master-level">−∞ dBFS</small><canvas id="spectrum" width="256" height="48" aria-label="Master frekvensspektrum"></canvas></div><div id="mixer" class="tracks"></div></section><section data-workspace="automation" aria-label="Automatisering" hidden><h2>Automatisering</h2><fieldset class="compose-panel"><legend>Produksjonseffekter</legend><div class="row"><label for="production-track">Spor</label><select id="production-track"></select><label for="duck-depth">Demping ved kick (dB)</label><input id="duck-depth" type="number" min="0" max="24" step="1" value="6"><label for="duck-release">Release (ms)</label><input id="duck-release" type="number" min="20" max="500" step="10" value="100"><button id="duck-propose" type="button">Foreslå sidechain</button><button id="duck-off" type="button">Slå av</button></div><div class="row"><label for="filter-bar">Takt</label><select id="filter-bar"></select><label for="filter-hz">Lavpass (Hz)</label><input id="filter-hz" type="number" min="80" max="16000" step="10" value="800"><button id="filter-propose" type="button">Foreslå filterpunkt</button><button id="filter-remove" type="button">Fjern filterpunkt</button></div><p class="small">Sidechain følger hørbare basstrommeslag, med release avkortet før neste trinn. Filteret beveger seg eksponentielt mellom taktpunktene.</p><div id="production-lanes"></div></fieldset><p class="small">Volum er relativ demping i dB; panorering er absolutt posisjon fra -100 til 100. Punktene knyttes til starten av en takt, med gradvise overganger.</p><div class="row"><label for="auto-track">Spor</label><select id="auto-track"></select><label for="auto-field">Parameter</label><select id="auto-field"><option value="volum">Volum</option><option value="panorering">Panorering</option></select><label for="auto-bar">Takt</label><select id="auto-bar"></select><label for="auto-value">Verdi</label><input id="auto-value" type="number" min="-100" max="100" step="1" value="-12"><button id="auto-add" type="button">Foreslå punkt</button><button id="auto-remove" type="button">Fjern punkt</button></div><div id="automation" class="tracks"></div></section><section data-workspace="synth" aria-label="Instrumentverksted" hidden><h2>Instrumentverksted</h2><div class="row instrument-add"><button type="button" data-add-instrument="perkusjon">+ Perkusjon</button><button type="button" data-add-instrument="synthbass">+ Synthbass</button><button type="button" data-add-instrument="pad">+ Pad</button><button type="button" data-add-instrument="lead-synth">+ Lead</button><button type="button" data-add-instrument="elektrisk piano">+ El-piano</button></div><div id="sound-library" class="tracks"></div><div id="synths" class="tracks"></div></section><section data-workspace="piano" aria-label="Piano roll" hidden><h2>Piano roll</h2><fieldset class="compose-panel"><legend>Komposisjonsverksted</legend><div class="row"><label for="compose-kind">Frase</label><select id="compose-kind"><option value="melodi">Melodi</option><option value="arpeggio">Arpeggio</option><option value="motmelodi">Motmelodi</option><option value="akkorder">Akkorder</option></select><label for="compose-key">Toneart</label><select id="compose-key"></select><select id="compose-mode" aria-label="Dur eller moll"><option value="dur">Dur</option><option value="moll">Moll</option></select><label for="compose-from">Fra takt</label><select id="compose-from"></select><label for="compose-to">Til takt</label><select id="compose-to"></select><label for="compose-progression">Progresjon</label><select id="compose-progression"><option value="klassisk">Klassisk</option><option value="filmisk">Filmisk</option><option value="svevende">Svevende</option></select><button id="compose-propose" type="button">Foreslå frase</button></div><p class="small">Nye noter i tomme områder. Melodi og arpeggio følger akkordsporet; motmelodi tar også hensyn til lead. Lytt før godkjenning.</p></fieldset><label for="note-length">Notelengde for nye noter</label><select id="note-length"><option value="1">1/16</option><option value="2">1/8</option><option value="4" selected>1/4</option><option value="8">1/2</option><option value="16">Helnote</option></select><p class="small">Trykk en rute for å legge til eller fjerne en note. Godkjenn forslaget i assistenten.</p><div id="piano" class="tracks"></div></section>
+<section data-workspace="projects" aria-label="Prosjektbibliotek" hidden><h2>Prosjektbibliotek</h2><p>Lagre opptil fem navngitte versjoner lokalt i denne nettleseren. Prosjektfil anbefales for sikkerhetskopi og flytting mellom enheter.</p><div class="row"><label for="version-name">Versjonsnavn</label><input id="version-name" maxlength="60" placeholder="Min låt – første miks"><button id="version-save" type="button">Lagre versjon</button></div><p id="version-status" role="status"></p><div id="version-list"></div><h2>Prøveproduksjoner</h2><p>Originale, regelbaserte testlåter. Åpning erstatter det aktive prosjektet etter bekreftelse; du kan angre prosjektbyttet.</p><div id="beta-projects"></div></section><section data-workspace="academy" aria-label="Musikkakademiet" hidden><h2>Musikkakademiet</h2><p class="small">Øv i ditt aktive prosjekt. Kontrollen vurderer innstillinger og noter, ikke lydkvalitet eller musikalsk mestring.</p><div class="row"><label for="lesson">Verksted</label><select id="lesson"></select></div><div id="lesson-detail"></div><div class="row"><button id="lesson-propose" type="button">Foreslå øvelsens endring</button><button id="lesson-check" type="button">Kontroller prosjektet</button><button id="lesson-record" type="button">Registrer gjennomført øvelse</button></div><p id="lesson-result" role="status"></p><fieldset><legend>Frivillig læringsprofil (kun denne økten)</legend><label><input type="checkbox" id="learning-consent"> Bruk personlig læringsprofil</label><label for="learning-level">Forklaringsnivå</label><select id="learning-level" disabled><option value="beginner">Nybegynner</option><option value="intermediate">Viderekommen</option><option value="advanced">Avansert</option></select><p id="learning-progress" class="small"></p></fieldset></section></div><aside id="assistant-panel" class="assistant-panel" aria-label="AI-produsent"><section aria-label="Produksjonsveileder"><h2>Din produksjonsveileder</h2><label for="mentor-goal">Hva vil du oppnå?</label><select id="mentor-goal"></select><button id="mentor-check" type="button">Vis neste trinn</button><div id="mentor-result" aria-live="polite"></div></section><section aria-label="Kreativ produsent"><h2>Kreativ produsent</h2><p>Velg et musikalsk uttrykk og få et forslag til et redigerbart prosjekt på åtte takter.</p><div class="row"><label for="creative-style">Uttrykk</label><select id="creative-style"></select><label for="creative-variant">Variant</label><select id="creative-variant"></select><button id="creative-propose" type="button">Foreslå prosjekt</button></div><p class="small">Forslaget erstatter det aktive prosjektet bare hvis du godkjenner. Du kan angre endringen. Lagre eksisterende prosjekt først hvis du vil beholde det som en egen fil.</p></section><section aria-label="Musikkfaglig rådgiver"><h2>Produsentens analyse</h2><p class="small">Vurder noter, rytmer og innstillinger. Bruk lydanalyse separat for å måle den faktiske gjengitte miksen.</p><button type="button" id="analyze-project">Analyser prosjektet</button><div id="production-analysis" aria-live="polite"></div></section><section aria-label="Lydanalyse"><h2>Lydanalyse</h2><p class="small">Mål prosjektets gjengitte lyd lokalt, før WAV-konvertering. Ingen lyd sendes ut av studioet.</p><button type="button" id="analyze-audio">Analyser lydsignalet</button><div id="audio-analysis" aria-live="polite"></div></section><section aria-label="Alternative mikser"><h2>Alternative mikser</h2><p class="small">Fem produksjonsuttrykk for samme komposisjon. Foreslå, mål og lytt før du godkjenner. Forslagene tar utgangspunkt i den aktive miksen, ikke en universell fasit.</p><div id="mix-styles"></div></section><section aria-label="Mikserevisjon"><h2>Mikserevisjon</h2><p class="small">Måler hørbare spor separat og undersøker mulig frekvensoverlapp.</p><button id="review-mix" type="button">Undersøk alle spor</button><div id="mix-review" aria-live="polite"></div></section><section><h2>AI-assistent</h2><form id="form"><label for="command">Beskriv et kreativt prosjekt eller en konkret justering</label><div class="row"><input class="grow" id="command" maxlength="500" placeholder="Demp basstrommen med 3 dB" required><button class="primary" type="submit">Foreslå</button></div></form><p class="small">Eksempler: Lag melankolsk prosjekt · Lag drømmende prosjekt rolig · Lag energisk prosjekt drivende · Lag basslinje i A moll · Bruk mørk lyd på bassen · Sett filter på bassen til 600 Hz · Sett release på bassen til 400 ms · Sett LFO-dybde på bassen til 100 Hz</p><div id="preview" aria-live="polite"></div><button type="button" id="compare-audio" disabled>Mål og lytt: før / etter</button><div id="audio-comparison" aria-live="polite"></div><div class="row"><button id="apply" disabled>Godkjenn endring</button><button id="cancel" disabled>Avvis</button><button id="undo" disabled>Angre siste endring</button><button id="redo" disabled>Gjenta endring</button></div><p id="status" role="status"></p></section></aside></div></main>
+<script type="module">
+import {createEngine} from './engine.mjs';
+import {interpretNorwegian} from './language.mjs';
+import {createMusicStudio} from './music-studio.mjs';
+import {createMusicStudioRC2} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3} from './music-studio-rc3.mjs';
+import {createMusicStudioRC4} from './music-studio-rc4.mjs';
+import {createMusicStudioRC5} from './music-studio-rc5.mjs';
+import {createMusicStudioRC7} from './music-studio-rc7.mjs';
+import {createMusicStudioRC8} from './music-studio-rc8.mjs';
+import {createMusicStudioRC11} from './music-studio-rc11.mjs';
+import {createMusicStudioRC13} from './music-studio-rc13.mjs';
+import {createMusicStudioRC15} from './music-studio-rc15.mjs';
+import {createMusicStudioRC16} from './music-studio-rc16.mjs';
+import {exportMusicMidi} from './music-midi-export.mjs';
+import {createDrumVoice,renderMusicWav,createRenderPlan} from './music-wav-export.mjs';
+import {createStemPackage,createStoredZip} from './music-stem-package.mjs';
+import {analyzeMusicAudio} from './music-signal-analysis.mjs';
+import {createMixReview} from './music-mix-review.mjs';
+import {compareMusicAudio,suggestHeadroomReduction} from './music-audio-comparison.mjs';
+import {createMusicStudioRC18} from './music-studio-rc18.mjs';
+import {createMusicStudioRC20} from './music-studio-rc20.mjs';
+import {createMusicStudioRC21} from './music-studio-rc21.mjs';
+import {createMusicStudioRC22} from './music-studio-rc22.mjs';
+import {createMusicStudioRC23} from './music-studio-rc23.mjs';
+import {createMusicStudioRC24} from './music-studio-rc24.mjs';
+import {createMusicStudioRC25} from './music-studio-rc25.mjs';
+import {createMusicBetaProjects} from './music-beta-projects.mjs';
+import {createProjectHistory,createLocalProjectStore,createNamedProjectLibrary} from './music-project-history.mjs';
+import {createTransitionVoice} from './music-transition-voice.mjs';
+import {createLearningProfiles} from './learning.mjs';
+import {createMusicAcademy} from './music-academy.mjs';
+import {createMusicMentor} from './music-mentor.mjs';
+import {createSynthVoice} from './music-synth-voice.mjs';
+import {createTrackBus} from './music-audio-mixer.mjs';
+import {createAssistantGateway} from './assistant-gateway.mjs';
+
+const $=id=>document.getElementById(id);
+let studio=createMusicStudio();
+for(const extend of [createMusicStudioRC2,createMusicStudioRC3,createMusicStudioRC4,createMusicStudioRC5,createMusicStudioRC7,createMusicStudioRC8,createMusicStudioRC11,createMusicStudioRC13,createMusicStudioRC15,createMusicStudioRC16,createMusicStudioRC18,createMusicStudioRC20,createMusicStudioRC21,createMusicStudioRC22,createMusicStudioRC23,createMusicStudioRC24,createMusicStudioRC25])studio=extend(studio,{maxBars:64});
+const ctx={actor:'local-demo',project:'music-demo',world:'music'};
+let revision=0,state=studio.createProject(),pending=null,api;
+const history=createProjectHistory({serialize:studio.serialize,deserialize:studio.deserialize});
+const recovery=createLocalProjectStore({storage:{getItem:k=>window.localStorage.getItem(k),setItem:(k,v)=>window.localStorage.setItem(k,v),removeItem:k=>window.localStorage.removeItem(k)},serialize:studio.serialize,deserialize:studio.deserialize});
+const library=createNamedProjectLibrary({storage:{getItem:k=>window.localStorage.getItem(k),setItem:(k,v)=>window.localStorage.setItem(k,v),removeItem:k=>window.localStorage.removeItem(k)},serialize:studio.serialize,deserialize:studio.deserialize});
+const restored=recovery.read();if(restored.status==='saved')state=restored.state;
+function showRecovery(r,restoring=false){$('recovery-status').textContent=r.status==='saved'?(restoring?'Gjenopprettet lokalt':'Automatisk lagret lokalt')+(r.savedAt?' · '+new Date(r.savedAt).toLocaleTimeString('nb-NO'):''):r.status==='empty'?'Ingen lokal kopi':'Lokal lagring utilgjengelig – bruk prosjektfil';}
+showRecovery(restored,true);
+const persist=()=>showRecovery(recovery.save(state));
+let playGeneration=0,audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set(),buses=new Map(),master=null,masterAnalyser=null,masterSamples=null,masterSpectrum=null;
+const authorize=(actor,permission,c)=>actor===ctx.actor&&c.project===ctx.project&&c.world===ctx.world;
+const read=c=>({...c,revision,state:structuredClone(state)});
+function newGateway(){
+ const engine=createEngine({read,authorize,actions:studio.actions,write:(c,rev,next)=>{
+  if(!authorize(ctx.actor,'write',c)||revision!==rev)return false;
+  history.record(state,next);state=structuredClone(next);revision++;persist();return true;
+ }});
+ return createAssistantGateway({authorize,read,engine,language:interpretNorwegian,music:studio,musicAdvisor:studio.analyze,musicMentor:req=>mentor.advise(req)});
+}
+api=newGateway();
+const status=message=>{$('status').textContent=message;};
+function selectWorkspace(view){
+ if(view==='projects')renderLibrary();
+ for(const panel of document.querySelectorAll('[data-workspace]'))panel.hidden=panel.dataset.workspace!==view;
+ for(const tab of document.querySelectorAll('[data-view]'))tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
+}
+function showAssistant(open){
+ $('assistant-panel').hidden=!open;document.querySelector('.studio-layout').classList.toggle('assistant-closed',!open);
+ $('assistant-toggle').setAttribute('aria-expanded',String(open));
+}
+for(const tab of document.querySelectorAll('[data-view]'))tab.addEventListener('click',()=>{selectWorkspace(tab.dataset.view);if(matchMedia('(max-width:760px)').matches)showAssistant(false);});
+$('assistant-toggle').addEventListener('click',()=>showAssistant($('assistant-panel').hidden));
+for(const button of document.querySelectorAll('[data-add-instrument]'))button.addEventListener('click',()=>proposeCell('Legg til '+button.dataset.addInstrument));
+showAssistant(!matchMedia('(max-width:760px)').matches);
+
+const creativeOptions=studio.creativeOptions();
+for(const [id,values] of [['creative-style',creativeOptions.styles],['creative-variant',creativeOptions.variants]]){
+ for(const value of values){const option=document.createElement('option');option.value=value;option.textContent=value[0].toUpperCase()+value.slice(1);$(id).append(option);}
+}
+$('creative-propose').addEventListener('click',()=>{$('command').value='Lag '+$('creative-style').value+' prosjekt '+$('creative-variant').value;$('form').requestSubmit();showAssistant(true);$('preview').scrollIntoView({block:'nearest'});});
+
+const learningOwner={actor:ctx.actor,owner:ctx.actor,world:'music'};
+const profiles=createLearningProfiles({authorize:(actor,permission,c)=>actor===ctx.actor&&c.owner===ctx.actor&&permission==='learning:manage'});
+const academy=createMusicAcademy({studio,profiles,authorize:(actor,permission,c)=>actor===ctx.actor&&permission==='academy:read'&&c.world==='music'&&c.project===ctx.project});
+const mentor=createMusicMentor({studio,profiles,authorize});
+let mentorRevision=null;
+for(const goal of mentor.goals()){const o=document.createElement('option');o.value=goal.id;o.textContent=goal.label;$('mentor-goal').append(o);}
+function clearMentor(){mentorRevision=null;$('mentor-result').replaceChildren();}
+$('mentor-goal').addEventListener('change',clearMentor);
+$('mentor-check').addEventListener('click',()=>{
+ const root=$('mentor-result');clearMentor();
+ try{
+  const r=api.advise({...ctx,topic:'mentor',goal:$('mentor-goal').value,guideMode:'on-demand',requested:true});
+  if(r.status!=='advice')throw Error('Veiledning er ikke tilgjengelig.');
+  const a=r.advice;mentorRevision=r.revision;
+  const caption=document.createElement('p');caption.className='small';caption.textContent=a.project.bars+' takter · '+a.project.audibleTracks+' hørbare spor · '+(a.personalized?'Personlig forklaringsnivå':'Standard veiledning');root.append(caption);
+  for(const stage of a.stages){const row=document.createElement('div');row.className='parameter';row.dataset.mentorStage=stage.id;const label=document.createElement('span'),v=document.createElement('strong');label.textContent=stage.label;v.textContent=stage.present?'På plass':'Ikke registrert';row.append(label,v);root.append(row);}
+  const next=a.next,card=document.createElement('div');card.className='advice-item';card.dataset.mentorNext=next.id;
+  const title=document.createElement('strong');title.textContent=next.title;card.append(title);
+  for(const value of [next.evidence,next.detail,next.note].filter(Boolean)){const p=document.createElement('p');p.textContent=value;card.append(p);}
+  if(next.command){const button=document.createElement('button');button.type='button';button.textContent='Forhåndsvis forslag';button.addEventListener('click',()=>{if(mentorRevision===revision)proposeCell(next.command);});card.append(button);}
+  if(next.lesson){const button=document.createElement('button');button.type='button';button.textContent='Åpne relevant øvelse';button.addEventListener('click',()=>{selectWorkspace('academy');$('lesson').value=next.lesson;$('lesson').dispatchEvent(new Event('change'));});card.append(button);}
+  if(next.id==='measure'||next.id==='finish'){const button=document.createElement('button');button.type='button';button.textContent='Mål lydsignalet';button.addEventListener('click',()=>$('analyze-audio').click());card.append(button);}
+  root.append(card);const limit=document.createElement('p');limit.className='small';limit.textContent=a.limitation;root.append(limit);
+ }catch(e){root.textContent='Veiledning feilet: '+e.message;}
+});
+const lessons=academy.catalog();
+for(const l of lessons){const option=document.createElement('option');option.value=l.id;option.textContent=l.area+' · '+l.title;$('lesson').append(option);}
+const selectedLesson=()=>lessons.find(l=>l.id===$('lesson').value);
+const lessonRequest=()=>({actor:ctx.actor,project:ctx.project,lessonId:selectedLesson().id,state});
+let lastLessonCheck=null;
+function refreshLearning(){
+ const p=profiles.get(learningOwner);$('learning-level').disabled=!p.enabled;$('lesson-record').disabled=!p.enabled||lastLessonCheck?.criterionMet!==true;
+ $('learning-progress').textContent=p.enabled?'Registrerte øvingsøkter: '+p.practiceCount:'Læringsprofil er av. Ingen øvingsøkter registreres.';
+}
+function resetLessonCheck(){lastLessonCheck=null;$('lesson-result').textContent='';refreshLearning();}
+function renderLesson(){
+ const l=selectedLesson(),box=$('lesson-detail');box.replaceChildren();
+ for(const value of [l.explanation,l.task]){const p=document.createElement('p');p.textContent=value;box.append(p);}
+ $('lesson-propose').disabled=!l.command;resetLessonCheck();
+}
+$('lesson').addEventListener('change',renderLesson);
+$('lesson-propose').addEventListener('click',()=>{const l=selectedLesson();if(!l.command)return;$('command').value=l.command;$('form').requestSubmit();showAssistant(true);$('preview').scrollIntoView({block:'nearest'});});
+$('lesson-check').addEventListener('click',()=>{try{lastLessonCheck=academy.evaluate(lessonRequest());$('lesson-result').textContent=(lastLessonCheck.criterionMet?'Kriteriet er oppfylt. ':'Prøv videre. ')+lastLessonCheck.evidence+' '+lastLessonCheck.guidance;refreshLearning();}catch(e){$('lesson-result').textContent='Kontrollen ble avvist: '+e.message;}});
+$('lesson-record').addEventListener('click',()=>{try{if(!lastLessonCheck?.criterionMet)return;const r=academy.recordPractice(lessonRequest());lastLessonCheck=null;$('lesson-result').textContent=r.recorded?'Øvingsøkten er registrert.':'Ingen øvingsøkt registrert.';refreshLearning();}catch(e){$('lesson-result').textContent='Kunne ikke registrere: '+e.message;}});
+$('learning-consent').addEventListener('change',()=>{profiles.consent({...learningOwner,enabled:$('learning-consent').checked});clearMentor();$('learning-level').value='beginner';resetLessonCheck();});
+$('learning-level').addEventListener('change',()=>{profiles.configure({...learningOwner,level:$('learning-level').value,style:'balanced'});clearMentor();resetLessonCheck();});
+renderLesson();
+
+function proposeCell(command){
+ if(pending&&!confirm('Erstatte det eksisterende, ikke godkjente forslaget?'))return;
+ $('command').value=command;$('form').requestSubmit();showAssistant(true);$('preview').scrollIntoView({block:'nearest'});
+}
+let exportingWav=false,exportingStems=false,cancelStems=false;
+const autoAliases={kick:'basstrommen',snare:'skarptrommen',hat:'hi-haten',perc:'perkusjonen',bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet'};
+function autoCommand(remove){
+ const alias=$('auto-track').value,field=$('auto-field').value,bar=$('auto-bar').value;
+ if(!alias||!bar)return;
+ const value=$('auto-value').value;if(!remove&&value==='')return;
+ proposeCell(remove?'Fjern automatisering av '+field+' på '+alias+' i takt '+bar:'Automatiser '+field+' på '+alias+' i takt '+bar+' til '+value+' '+(field==='volum'?'dB':'%'));
+}
+$('auto-add').addEventListener('click',()=>autoCommand(false));$('auto-remove').addEventListener('click',()=>autoCommand(true));
+function renderProductionLanes(){
+ const fill=(id,items)=>{const el=$(id),old=el.value;el.replaceChildren();for(const [value,label] of items){const opt=document.createElement('option');opt.value=value;opt.textContent=label;el.append(opt);}if(items.some(([v])=>v===old))el.value=old;};
+ fill('production-track',state.tracks.filter(t=>autoAliases[t.instrument]).map(t=>[autoAliases[t.instrument],t.id]));
+ fill('filter-bar',Array.from({length:state.bars??1},(_,i)=>[String(i+1),String(i+1)]));
+ const selected=$('production-track').value;$('duck-propose').disabled=!selected||selected==='basstrommen';$('duck-off').disabled=!selected||selected==='basstrommen';
+ const root=$('production-lanes');root.replaceChildren();
+ for(const t of state.tracks){if(!t.production)continue;const row=document.createElement('div');row.className='advice-item';row.dataset.productionTrack=t.id;const title=document.createElement('strong');title.textContent=t.id;row.append(title);
+ const detail=document.createElement('p');detail.className='small';const d=t.production.duck,points=t.production.filter??[];detail.textContent=[d?'Sidechain: '+d.depthDb+' dB · '+d.releaseMs+' ms':'',points.length?'Lavpass: '+points.map(p=>'Takt '+p.bar+' = '+p.hz+' Hz').join(' · '):''].filter(Boolean).join(' | ');row.append(detail);root.append(row);}
+ if(!root.childElementCount)root.textContent='Ingen produksjonseffekter aktivert.';
+}
+$('production-track').addEventListener('change',renderProductionLanes);
+$('duck-propose').addEventListener('click',()=>proposeCell('Sett sidechain på '+$('production-track').value+' til '+$('duck-depth').value+' dB med '+$('duck-release').value+' ms release'));
+$('duck-off').addEventListener('click',()=>proposeCell('Slå av sidechain på '+$('production-track').value));
+$('filter-propose').addEventListener('click',()=>proposeCell('Automatiser filter på '+$('production-track').value+' i takt '+$('filter-bar').value+' til '+$('filter-hz').value+' Hz'));
+$('filter-remove').addEventListener('click',()=>proposeCell('Fjern automatisering av filter på '+$('production-track').value+' i takt '+$('filter-bar').value));
+function renderAutomation(){
+ renderProductionLanes();
+ const fill=(el,items)=>{const old=el.value;el.replaceChildren();for(const [value,label] of items){const opt=document.createElement('option');opt.value=value;opt.textContent=label;el.append(opt);}if(items.some(([v])=>v===old))el.value=old;};
+ fill($('auto-track'),state.tracks.filter(t=>autoAliases[t.instrument]).map(t=>[autoAliases[t.instrument],t.id]));
+ fill($('auto-bar'),Array.from({length:state.bars??1},(_,i)=>[String(i+1),String(i+1)]));
+ const root=$('automation');root.replaceChildren();
+ for(const t of state.tracks)for(const field of ['gain','pan']){
+  const pts=t.automation?.[field]??[];if(!pts.length)continue;
+  const row=document.createElement('div');row.className='channel';
+  const caption=document.createElement('strong');caption.textContent=t.id+' · '+(field==='gain'?'Volum':'Panorering');row.append(caption);
+  const graph=document.createElementNS('http://www.w3.org/2000/svg','svg');graph.setAttribute('viewBox','0 0 320 62');graph.setAttribute('width','320');graph.setAttribute('role','img');graph.setAttribute('aria-label',caption.textContent);
+  const curve=document.createElementNS('http://www.w3.org/2000/svg','polyline');const count=(state.bars??1)*16;const y=v=>field==='gain'?5-v*50/60:30-v*25/100;
+  curve.setAttribute('points',Array.from({length:count+1},(_,i)=>(5+i*310/count)+','+y(studio.valueAt(t,field,i))).join(' '));curve.setAttribute('fill','none');curve.setAttribute('stroke','#a0d8ca');curve.setAttribute('stroke-width','2');graph.append(curve);row.append(graph);
+  const text=document.createElement('p');text.className='small';text.textContent=pts.map(p=>'Takt '+p.bar+': '+p.value+(field==='gain'?' dB':' %')).join(' · ');row.append(text);root.append(row);
+ }
+ if(!root.childElementCount)root.textContent='Ingen automatiseringspunkter ennå.';
+}
+function refreshLiveMix(){
+ if(master){master.gain.cancelScheduledValues(audio.currentTime);master.gain.setTargetAtTime(.45*10**((state.masterDb??0)/20),audio.currentTime,.012);}
+ const audible=new Set(studio.audibleTracks(state).map(t=>t.id));
+ for(const t of state.tracks)buses.get(t.id)?.updateMix(t,studio.effects(t),audible.has(t.id),audio.currentTime);
+}
+function manualMix(command){
+ if(pending&&!confirm('Forkaste det eksisterende AI-forslaget?')){render();return;}
+ clearPreview();
+ try{
+  const p=api.propose({...ctx,text:command});
+  if(p.status==='preview'){api.apply({...ctx,id:p.id,confirmed:true});if(playing)refreshLiveMix();api=newGateway();status('Endringen er gjennomført. '+p.explanation);}
+  else status(p.message||(p.status==='no-change'?'Ingen endring nødvendig.':'Endringen kunne ikke gjennomføres.'));
+ }catch(e){status('Miksendringen ble avvist: '+e.message);}
+ render();
+}
+let analyzedRevision=null,audioAnalysisRevision=null,analyzingAudio=false,comparingAudio=false,comparisonUrls=[],comparisonKey=null,reviewingMix=false,reviewRevision=null;
+function showAudioAnalysis(a){
+ const root=$('audio-analysis');root.replaceChildren();
+ const heading=document.createElement('p');heading.className='analysis-summary';heading.textContent='Lydanalyse ferdig · '+a.sampleRate+' Hz · '+a.channels+' kanaler';root.append(heading);
+ const fmt=x=>x===null?'–':x.toFixed(1);
+ for(const [name,value,key] of [['Sample peak',fmt(a.peakDbfs)+' dBFS','peak'],['RMS',fmt(a.rmsDbfs)+' dBFS','rms'],['Crest factor',fmt(a.crestDb)+' dB','crest'],['Nivåmargin',fmt(a.headroomDb)+' dB','headroom'],['Samples ved/over full skala',String(a.clippedSamples),'clipping'],['Venstre RMS',fmt(a.stereo.leftRmsDbfs)+' dBFS','left'],['Høyre RMS',fmt(a.stereo.rightRmsDbfs)+' dBFS','right'],['Stereokorrelasjon',a.stereo.correlation===null?'–':a.stereo.correlation.toFixed(2),'correlation']]){
+  const row=document.createElement('div');row.className='parameter';const label=document.createElement('span'),v=document.createElement('strong');label.textContent=name;v.textContent=value;v.dataset.audioMetric=key;row.append(label,v);root.append(row);
+ }
+ const bandTitle=document.createElement('h3');bandTitle.textContent='Frekvensfordeling';root.append(bandTitle);
+ for(const [i,b] of a.bands.entries()){
+  const row=document.createElement('div');row.className='audio-band';row.dataset.audioBand=String(i);const label=document.createElement('small');label.textContent=b.fromHz+'–'+b.toHz+' Hz';const meter=document.createElement('div');meter.className='meter';const fill=document.createElement('span');fill.style.width=b.percent+'%';meter.append(fill);const amount=document.createElement('small');amount.textContent=b.percent.toFixed(1)+' %';row.append(label,meter,amount);root.append(row);
+ }
+ const barTitle=document.createElement('h3');barTitle.textContent='Dynamikk per takt';root.append(barTitle);
+ for(const bar of a.bars){const row=document.createElement('div');row.className='parameter';row.dataset.audioBar=String(bar.bar);const l=document.createElement('span'),v=document.createElement('span');l.textContent='Takt '+bar.bar;v.textContent=fmt(bar.rmsDbfs)+' dBFS RMS';row.append(l,v);root.append(row);}
+ const warnings=document.createElement('div');warnings.className='audio-warnings';for(const w of a.warnings){const p=document.createElement('p');p.dataset.warning=w.code;p.textContent=w.text;warnings.append(p);}if(!a.warnings.length)warnings.textContent='Ingen av de definerte signalvarslene er utløst.';root.append(warnings);
+ const correction=suggestHeadroomReduction(a,state.masterDb??0);
+ if(correction.status==='proposal'){const button=document.createElement('button');button.type='button';button.id='headroom-proposal';button.textContent='Foreslå '+correction.reductionDb+' dB mindre masternivå';button.addEventListener('click',()=>{if(audioAnalysisRevision===revision)proposeCell(correction.command);});root.append(button);}
+ const note=document.createElement('p');note.className='small';note.textContent=a.limitation;root.append(note);
+}
+function refreshAudioAnalysis(){
+ $('analyze-audio').disabled=analyzingAudio||exportingWav||comparingAudio||reviewingMix||exportingStems;
+ if(audioAnalysisRevision!==null&&audioAnalysisRevision!==revision){$('audio-analysis').textContent='Prosjektet er endret. Mål lydsignalet på nytt.';audioAnalysisRevision=null;}
+}
+$('analyze-audio').addEventListener('click',async()=>{
+ if(analyzingAudio||exportingWav||comparingAudio||reviewingMix||exportingStems)return;
+ const rev=revision,snapshot=structuredClone(state);analyzingAudio=true;audioAnalysisRevision=null;$('audio-analysis').textContent='Gjengir og analyserer prosjektets lyd…';refreshAudioAnalysis();$('wav').disabled=true;
+ try{
+  const result=await renderMusicWav({studio,state:snapshot,OfflineContext:window.OfflineAudioContext||window.webkitOfflineAudioContext,createTrackBus,createSynthVoice,createDrumVoice,createTransitionVoice,analyzeBuffer:analyzeMusicAudio});
+  if(revision!==rev){$('audio-analysis').textContent='Prosjektet ble endret under analysen. Mål på nytt.';return;}
+  audioAnalysisRevision=rev;showAudioAnalysis(result.analysis);
+ }catch(e){$('audio-analysis').textContent='Lydanalyse feilet: '+e.message;}finally{analyzingAudio=false;refreshAudioAnalysis();$('wav').disabled=exportingWav||analyzingAudio||comparingAudio||reviewingMix||exportingStems;}
+});
+function renderProductionAnalysis(){
+ const root=$('production-analysis');
+ if(analyzedRevision===null)return;
+ if(analyzedRevision!==revision){root.replaceChildren();const p=document.createElement('p');p.className='small';p.textContent='Prosjektet er endret. Analyser på nytt for oppdaterte råd.';root.append(p);analyzedRevision=null;return;}
+}
+$('analyze-project').addEventListener('click',()=>{
+ const root=$('production-analysis');root.replaceChildren();
+ try{
+  const r=api.advise({...ctx,guideMode:'on-demand',requested:true});
+  if(r.status!=='advice')throw Error('Ingen prosjektanalyse tilgjengelig');
+  analyzedRevision=r.revision;const a=r.advice;
+  const summary=document.createElement('p');summary.className='analysis-summary';summary.textContent=a.bars+' takter · '+a.bpm+' BPM · '+a.soundingTracks.length+' spor med noter eller slag';root.append(summary);
+  for(const item of a.suggestions){
+   const card=document.createElement('div');card.className='advice-item';card.dataset.goal=item.id;
+   const heading=document.createElement('strong');heading.textContent=item.label;card.append(heading);
+   const details=document.createElement('p');details.className='small';details.textContent=[...item.evidence,...item.notes].join(' ');card.append(details);
+   const button=document.createElement('button');button.type='button';button.textContent=item.available?'Foreslå '+item.changes+' endringer':'Ikke klart';button.disabled=!item.available;
+   button.addEventListener('click',()=>{if(analyzedRevision!==revision){renderProductionAnalysis();return;}proposeCell(item.command);});card.append(button);root.append(card);
+  }
+ }catch(e){analyzedRevision=null;root.textContent='Analyse feilet: '+e.message;}
+});
+function clearComparison(){
+ delete $('audio-comparison').dataset.pcmChanged;
+ for(const player of $('audio-comparison').querySelectorAll('audio')){player.pause();player.removeAttribute('src');player.load();}
+ for(const url of comparisonUrls)URL.revokeObjectURL(url);
+ comparisonUrls=[];comparisonKey=null;$('audio-comparison').replaceChildren();
+}
+function refreshComparison(){
+ $('compare-audio').disabled=!pending||comparingAudio||analyzingAudio||exportingWav||reviewingMix||exportingStems;
+ if(comparisonKey!==null&&(!pending||pending.id!==comparisonKey||comparisonRevision!==revision))clearComparison();
+}
+let comparisonRevision=null;
+function displayComparison(comparison,rendered){
+ const root=$('audio-comparison');root.replaceChildren();
+ const [a,b]=rendered.map(r=>r.bytes);root.dataset.pcmChanged=String(a.length!==b.length||a.some((v,i)=>v!==b[i]));
+ const title=document.createElement('p');title.className='analysis-summary';title.textContent='Før–etter målt. Prosjektet er uendret.';root.append(title);
+ for(const [i,label] of ['Før','Etter'].entries()){
+  const wrap=document.createElement('div');const name=document.createElement('strong');name.textContent=label;wrap.append(name);
+  const player=document.createElement('audio');player.controls=true;player.preload='metadata';player.dataset.comparisonAudio=label;
+  const url=URL.createObjectURL(new Blob([rendered[i].bytes],{type:'audio/wav'}));comparisonUrls.push(url);player.src=url;
+  player.addEventListener('play',()=>{for(const other of root.querySelectorAll('audio'))if(other!==player)other.pause();});wrap.append(player);root.append(wrap);
+ }
+ const fmt=(v,unit)=>v===null?'–':v.toFixed(unit==='samples'?0:1);
+ for(const m of comparison.metrics){const row=document.createElement('div');row.className='parameter';row.dataset.compareMetric=m.id;
+  const l=document.createElement('span'),v=document.createElement('strong');l.textContent=m.label;v.textContent=fmt(m.before,m.unit)+' → '+fmt(m.after,m.unit)+' '+m.unit;row.append(l,v);root.append(row);}
+ for(const [i,b] of comparison.bands.entries()){const row=document.createElement('div');row.className='parameter';row.dataset.compareBand=String(i);const l=document.createElement('span'),v=document.createElement('span');l.textContent=b.fromHz+'–'+b.toHz+' Hz';v.textContent=b.before.toFixed(1)+' → '+b.after.toFixed(1)+' %';row.append(l,v);root.append(row);}
+ for(const warning of comparison.warnings){const p=document.createElement('p');p.className='audio-warnings';p.textContent=warning;root.append(p);}
+ const note=document.createElement('p');note.className='small';note.textContent=comparison.limitation;root.append(note);
+}
+$('compare-audio').addEventListener('click',async()=>{
+ if(!pending||comparingAudio||analyzingAudio||exportingWav||reviewingMix||exportingStems)return;
+ const proposal=pending,id=pending.id,rev=revision,before=structuredClone(pending.before),after=structuredClone(pending.after);
+ clearComparison();comparingAudio=true;comparisonKey=id;comparisonRevision=rev;
+ $('audio-comparison').textContent='Gjengir før og etter…';refreshComparison();refreshAudioAnalysis();$('wav').disabled=true;
+ const current=()=>pending===proposal&&revision===rev;
+ const renderVersion=state=>renderMusicWav({studio,state,OfflineContext:window.OfflineAudioContext||window.webkitOfflineAudioContext,createTrackBus,createSynthVoice,createDrumVoice,createTransitionVoice,analyzeBuffer:analyzeMusicAudio,includeAudio:true});
+ try{
+  const a=await renderVersion(before);if(!current())return;
+  const b=await renderVersion(after);if(!current())return;
+  displayComparison(compareMusicAudio(a.analysis,b.analysis),[a,b]);
+ }catch(e){if(current())$('audio-comparison').textContent='Sammenligning feilet: '+e.message;}
+ finally{comparingAudio=false;if(!current())clearComparison();refreshComparison();refreshAudioAnalysis();$('wav').disabled=exportingWav||analyzingAudio||comparingAudio||reviewingMix||exportingStems;}
+});
+$('master-gain').addEventListener('input',()=>{$('master-gain-value').textContent=$('master-gain').value+' dB';});
+$('master-gain').addEventListener('change',()=>manualMix('Sett mastervolum til '+$('master-gain').value+' dB'));
+window.addEventListener('pagehide',clearComparison);
+function refreshMixReview(){
+ $('review-mix').disabled=reviewingMix||analyzingAudio||exportingWav||comparingAudio||exportingStems;
+ if(reviewRevision!==null&&reviewRevision!==revision){$('mix-review').textContent='Prosjektet er endret. Gjennomfør ny mikserevisjon.';reviewRevision=null;}
+}
+$('review-mix').addEventListener('click',async()=>{
+ if(reviewingMix||analyzingAudio||exportingWav||comparingAudio||exportingStems)return;
+ const rev=revision,snapshot=structuredClone(state),root=$('mix-review');reviewingMix=true;reviewRevision=null;root.textContent='Gjengir sporene separat…';refreshMixReview();refreshAudioAnalysis();refreshComparison();$('wav').disabled=true;
+ const reviewer=createMixReview({studio,renderTrack:(state,trackId)=>renderMusicWav({studio,state,trackId,OfflineContext:window.OfflineAudioContext||window.webkitOfflineAudioContext,createTrackBus,createSynthVoice,createDrumVoice,createTransitionVoice,analyzeBuffer:analyzeMusicAudio})});
+ try{
+  const r=await reviewer.analyze(snapshot,{isCurrent:()=>rev===revision,onProgress:(n,total)=>{root.textContent='Analyserer spor '+n+' av '+total+'…';}});
+  if(r.status!=='review'||rev!==revision){root.textContent='Prosjektet er endret. Gjennomfør ny mikserevisjon.';return;}
+  reviewRevision=rev;root.replaceChildren();const title=document.createElement('p');title.className='analysis-summary';title.textContent='Mikserevisjon ferdig · '+r.tracks.length+' spor';root.append(title);
+  const fmt=x=>x===null?'–':x.toFixed(1);
+  for(const t of r.tracks){const row=document.createElement('div');row.className='parameter';row.dataset.reviewTrack=t.id;const a=document.createElement('span'),b=document.createElement('strong');a.textContent=t.id;b.textContent=fmt(t.rmsDbfs)+' dBFS RMS';row.append(a,b);root.append(row);}
+  const ranges=['0–60 Hz','60–250 Hz','250–500 Hz','500–2000 Hz','2–6 kHz','6 kHz+'];
+  for(const pair of r.pairs){const card=document.createElement('div');card.className='advice-item';card.dataset.reviewPair=pair.a+':'+pair.b;const name=document.createElement('strong');name.textContent=pair.a+' / '+pair.b+' · '+ranges[pair.bandIndex];card.append(name);const note=document.createElement('p');note.className='small';note.textContent='Overlapp '+pair.bandOverlapPercent.toFixed(1)+' % · '+pair.activeTogether+' felles aktive takter · nivåforskjell '+pair.differenceDb.toFixed(1)+' dB.';card.append(note);
+   if(pair.suggestion){const detail=document.createElement('p');detail.className='small';detail.textContent=pair.suggestion.reason;card.append(detail);const button=document.createElement('button');button.type='button';button.textContent='Foreslå EQ-endring';button.addEventListener('click',()=>{if(reviewRevision===revision)proposeCell(pair.suggestion.command);});card.append(button);}root.append(card);}
+  if(!r.pairs.length){const note=document.createElement('p');note.textContent='Ingen sporpar oppfyller de valgte overlappskriteriene.';root.append(note);}
+  const limit=document.createElement('p');limit.className='small';limit.textContent=r.limitation;root.append(limit);
+ }catch(e){root.textContent='Mikserevisjon feilet: '+e.message;}finally{reviewingMix=false;refreshMixReview();refreshAudioAnalysis();refreshComparison();$('wav').disabled=exportingWav||analyzingAudio||comparingAudio;}
+});
+function renderMixStyles(){
+ const root=$('mix-styles');root.replaceChildren();
+ for(const profile of studio.mixStyles()){
+  const item=document.createElement('div');item.className='advice-item';item.dataset.mixStyle=profile.id;
+  const name=document.createElement('strong');name.textContent=profile.name;item.append(name);
+  const p=document.createElement('p');p.className='small';p.textContent=profile.description;item.append(p);
+  const button=document.createElement('button');button.type='button';button.textContent='Foreslå miks';button.disabled=state.tracks.some(t=>t.solo===true);button.addEventListener('click',()=>proposeCell(profile.command));item.append(button);root.append(item);
+ }
+}
+for(const key of ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']){const option=document.createElement('option');option.value=key;option.textContent=key;$('compose-key').append(option);}
+function updateComposeRange(){
+ const bars=state.bars??1;
+ for(const id of ['compose-from','compose-to']){const el=$(id),old=el.value;el.replaceChildren();for(let i=1;i<=bars;i++){const option=document.createElement('option');option.value=String(i);option.textContent=String(i);el.append(option);}el.value=String(Math.min(bars,Number(old)||(id==='compose-to'?bars:1)));}
+ $('compose-progression').disabled=$('compose-kind').value!=='akkorder';
+}
+$('compose-kind').addEventListener('change',updateComposeRange);
+$('compose-propose').addEventListener('click',()=>{
+ const kind=$('compose-kind').value,from=$('compose-from').value,to=$('compose-to').value;
+ proposeCell('Lag '+kind+' i '+$('compose-key').value+' '+$('compose-mode').value+' i takt '+from+'-'+to+(kind==='akkorder'?' med '+$('compose-progression').value+' progresjon':''));
+});
+for(const profile of studio.dramaturgyProfiles()){const option=document.createElement('option');option.value=profile.id;option.textContent=profile.name;$('drama-profile').append(option);}
+$('drama-propose').addEventListener('click',()=>{const profile=studio.dramaturgyProfiles().find(p=>p.id===$('drama-profile').value);if(profile)proposeCell(profile.command);});
+function renderTransitions(){
+ const el=$('transition-bar'),old=el.value;el.replaceChildren();
+ for(let i=1;i<=(state.bars??1);i++){const opt=document.createElement('option');opt.value=String(i);opt.textContent=String(i);el.append(opt);}el.value=String(Math.min(state.bars??1,Number(old)||1));
+ const root=$('transition-lane');root.replaceChildren();
+ for(const e of state.transitions??[]){const row=document.createElement('div');row.className='advice-item';row.dataset.transition=e.kind+':'+e.bar;const label=document.createElement('strong');label.textContent='Takt '+e.bar+' · '+e.kind+' · '+e.gainDb+' dB';row.append(label);root.append(row);}
+ if(!root.childElementCount)root.textContent='Ingen overgangseffekter.';
+}
+$('transition-add').addEventListener('click',()=>proposeCell('Legg til '+$('transition-kind').value+' i takt '+$('transition-bar').value+' på '+$('transition-gain').value+' dB'));
+$('transition-remove').addEventListener('click',()=>proposeCell('Fjern '+$('transition-kind').value+' i takt '+$('transition-bar').value));
+$('transition-plan').addEventListener('click',()=>proposeCell('Lag diskret overgangsplan'));
+$('transition-driven').addEventListener('click',()=>proposeCell('Lag drivende overgangsplan'));
+function renderDrama(){
+ renderTransitions();
+ const root=$('drama-energy');root.replaceChildren();
+ const bars=studio.arrangementEnergy(state);$('drama-propose').disabled=bars.length<8||state.tracks.some(t=>t.solo===true);
+ const max=Math.max(1,...bars.map(b=>b.hits+b.notes));
+ for(const b of bars){const cell=document.createElement('div');cell.className='energy-cell';cell.dataset.energyBar=String(b.bar);
+ const label=document.createElement('span');label.textContent='T'+b.bar+' · '+b.section;cell.append(label);
+ const meter=document.createElement('div');meter.className='energy-meter';const fill=document.createElement('span');fill.style.width=(100*(b.hits+b.notes)/max)+'%';meter.append(fill);cell.append(meter);
+ const info=document.createElement('small');info.textContent=b.hits+' slag · '+b.notes+' noter';cell.append(info);root.append(cell);}
+}
+let editorPage=0;
+$('edit-page').addEventListener('change',()=>{editorPage=Number($('edit-page').value);render();});
+$('arr-resize').addEventListener('click',()=>proposeCell('Sett arrangementet til '+$('arr-length').value+' takter'));
+$('copy-section').addEventListener('click',()=>proposeCell('Kopier takt '+$('copy-from').value+'-'+$('copy-to').value+' til takt '+$('copy-dest').value));
+function updateEditorWindow(){const bars=state.bars??1;editorPage=Math.min(editorPage,Math.ceil(bars/8)-1);const el=$('edit-page');el.replaceChildren();for(let i=0;i<Math.ceil(bars/8);i++){const o=document.createElement('option');o.value=String(i);o.textContent=(i*8+1)+'–'+Math.min(bars,(i+1)*8);el.append(o);}el.value=String(editorPage);
+ for(const id of ['copy-from','copy-to','copy-dest']){const x=$(id),old=Number(x.value)||1;x.replaceChildren();for(let i=1;i<=bars;i++){const o=document.createElement('option');o.value=String(i);o.textContent=String(i);x.append(o);}x.value=String(Math.min(bars,old));}return {first:editorPage*8+1,last:Math.min(bars,(editorPage+1)*8)};}
+const betaProjects=createMusicBetaProjects(studio);
+function renderBetaProjects(){
+ const root=$('beta-projects');root.replaceChildren();
+ for(const p of betaProjects.catalog()){const row=document.createElement('div');row.className='advice-item';row.dataset.betaProject=p.id;const title=document.createElement('strong');title.textContent=p.name;row.append(title);const info=document.createElement('p');info.className='small';info.textContent=p.id+' · '+p.key+' · '+p.bars+' takter';row.append(info);const button=document.createElement('button');button.type='button';button.textContent='Åpne prøveprosjekt';button.addEventListener('click',()=>{if(!confirm('Åpne prøveprosjekt? Du kan angre prosjektbyttet.'))return;try{const x=betaProjects.build(p.id);stop();history.record(state,x.state);state=x.state;revision++;persist();clearPreview();$('version-status').textContent='Prøveprosjekt åpnet: '+x.name;}catch(e){$('version-status').textContent='Prøveprosjekt feilet: '+e.message;}});row.append(button);root.append(row);}
+}
+function renderLibrary(){
+ renderBetaProjects();
+ const root=$('version-list');root.replaceChildren();const r=library.list();
+ if(r.status!=='ok'){root.textContent='Lokalt bibliotek utilgjengelig.';return;}
+ for(const entry of r.entries){const row=document.createElement('div');row.className='advice-item';row.dataset.versionName=entry.name;const title=document.createElement('strong');title.textContent=entry.name;row.append(title);
+ const date=document.createElement('small');date.textContent=new Date(entry.savedAt).toLocaleString('nb-NO');row.append(date);
+ const buttons=document.createElement('div');buttons.className='row';
+ for(const [label,handler] of [['Åpne',()=>{if(!confirm('Åpne denne versjonen? Du kan angre prosjektbyttet.'))return;const result=library.open(entry.name);if(result.status!=='opened'){$('version-status').textContent='Kunne ikke åpne versjonen.';return;}stop();history.record(state,result.state);state=result.state;revision++;persist();clearPreview();$('version-status').textContent='Versjon åpnet.';}],['Fjern',()=>{if(!confirm('Fjerne denne lagrede versjonen?'))return;const result=library.remove(entry.name);$('version-status').textContent=result.status==='removed'?'Versjon fjernet.':'Kunne ikke fjerne versjonen.';renderLibrary();}]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',handler);buttons.append(button);}row.append(buttons);root.append(row);}
+ if(!root.childElementCount)root.textContent='Ingen navngitte prosjektversjoner.';
+}
+$('version-save').addEventListener('click',()=>{const r=library.save($('version-name').value,state);$('version-status').textContent=r.status==='saved'?'Versjon lagret.':r.status==='exists'?'Navnet finnes allerede. Velg et nytt navn.':r.message||'Lagring utilgjengelig.';renderLibrary();});
+function render(){
+ if(mentorRevision!==null&&mentorRevision!==revision){clearMentor();$('mentor-result').textContent='Prosjektet er endret. Vis neste trinn på nytt.';}
+ if(!document.querySelector('[data-workspace="projects"]').hidden)renderLibrary();
+ const windowBars=updateEditorWindow();renderDrama();updateComposeRange();renderMixStyles();
+ renderProductionAnalysis();refreshAudioAnalysis();refreshComparison();refreshMixReview();$('master-gain').value=String(state.masterDb??0);$('master-gain-value').textContent=(state.masterDb??0)+' dB';
+ renderAutomation();
+ const start=$('start-bar'),selected=Math.max(1,Math.min(state.bars??1,Number(start.value)||1));
+ start.replaceChildren();for(let i=1;i<=(state.bars??1);i++){const opt=document.createElement('option');opt.value=String(i);opt.textContent=String(i);start.append(opt);}start.value=String(selected);start.disabled=playing;
+ const wavSource=$('wav-source'),previousSource=wavSource.value;wavSource.replaceChildren();for(const [value,label] of [['mix','Hele miksen'],...studio.audibleTracks(state).map(t=>['track:'+t.id,'Spor: '+t.id]),...((state.transitions??[]).length&&!state.tracks.some(t=>t.solo===true)?[['fx','Overgangseffekter']]:[])]){const option=document.createElement('option');option.value=value;option.textContent=label;wavSource.append(option);}if([...wavSource.options].some(o=>o.value===previousSource))wavSource.value=previousSource;
+ $('wav').disabled=exportingWav||analyzingAudio||comparingAudio||reviewingMix||exportingStems;
+ $('stem-zip').disabled=$('wav').disabled;$('stem-cancel').hidden=!exportingStems;
+ $('tempo').textContent=state.bpm+' BPM';$('swing').textContent='Swing '+state.swing+' %';$('bars').textContent=(state.bars??1)+' takter';
+ const arrangement=$('sections');arrangement.replaceChildren();
+ const stripSections=document.createElement('div');stripSections.className='section-strip';
+ for(let bar=1;bar<=(state.bars??1);bar++){const cell=document.createElement('div');cell.className='section-item';const section=state.sections?.[bar-1]??'vers';const proposed=pending?.after?.sections?.[bar-1];cell.textContent='Takt '+bar+' · '+section+(proposed&&proposed!==section?' → '+proposed:'');if(proposed&&proposed!==section)cell.classList.add('changed');stripSections.append(cell);}
+ arrangement.append(stripSections);
+ const tracks=$('tracks');tracks.replaceChildren();
+ for(const track of state.tracks.filter(t=>['kick','snare','hat','perc'].includes(t.instrument))){
+  const row=document.createElement('div');row.className='track';
+  const name=studio.catalog().instruments.find(i=>i.id===track.instrument)?.name||track.instrument;
+  const label=document.createElement('small');label.textContent=name+' · '+track.gainDb+' dB · pan '+track.pan+(track.muted?' · dempet':'');row.append(label);
+  const grid=document.createElement('div');grid.className='steps';grid.setAttribute('aria-label',name+' rytme');
+  const total=(windowBars.last-windowBars.first+1)*16;grid.style.gridTemplateColumns='repeat('+total+', minmax(var(--step-cell,32px),1fr))';grid.style.minWidth=(total*35)+'px';
+  for(let bar=windowBars.first;bar<=windowBars.last;bar++){studio.stepsFor(track,bar).forEach((on,i)=>{const cell=document.createElement('button');cell.type='button';cell.dataset.step=String((bar-1)*16+i);cell.className='cell '+(on?'on ':'')+(i%4===0?'group ':'')+(track.variations?.[bar]?'fill':'');cell.title=name+' · takt '+bar+' · trinn '+(i+1)+(on?' aktivt':' av');cell.setAttribute('aria-label',cell.title);cell.setAttribute('aria-pressed',String(Boolean(on)));const alias=({kick:'basstrommen',snare:'skarptrommen',hat:'hi-haten',perc:'perkusjonen'})[track.instrument];cell.disabled=!alias;cell.addEventListener('click',()=>proposeCell('Veksle '+alias+' i takt '+bar+' trinn '+(i+1)));grid.append(cell);});}row.append(grid);tracks.append(row);
+ }
+ const mixer=$('mixer');mixer.replaceChildren();
+ const strip=document.createElement('div');strip.className='mixer-grid';mixer.append(strip);
+ for(const track of state.tracks){
+  const after=pending?.after?.tracks.find(t=>t.id===track.id),oldFx=studio.effects(track),newFx=after?studio.effects(after):oldFx;
+  const box=document.createElement('div');box.className='channel';const title=document.createElement('strong');title.textContent=studio.catalog().instruments.find(i=>i.id===track.instrument)?.name||track.id;box.append(title);
+  const alias=({kick:'basstrommen',snare:'skarptrommen',hat:'hi-haten',perc:'perkusjonen',bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet',perc:'perkusjonen'})[track.instrument];
+  box.dataset.channel=track.id;
+  const meter=document.createElement('div');meter.className='meter signal-meter';meter.setAttribute('role','meter');meter.setAttribute('aria-label','Signalnivå '+track.id);meter.setAttribute('aria-valuemin','-60');meter.setAttribute('aria-valuemax','0');meter.setAttribute('aria-valuenow','-60');meter.dataset.meter=track.id;const fill=document.createElement('span');fill.style.width='0%';meter.append(fill);box.append(meter);
+  const meterLabel=document.createElement('small');meterLabel.className='meter-label';meterLabel.textContent='Signal · -∞ dBFS';box.append(meterLabel);
+  const controls=document.createElement('div');controls.className='mix-controls';
+  for(const [field,label,min,max,value,command] of [['gain','Volum',-60,0,track.gainDb,v=>'Sett volum på '+alias+' til '+v+' dB'],['pan','Panorering',-100,100,track.pan,v=>'Panorer '+alias+' til '+v+' %']]){
+   const wrap=document.createElement('label');wrap.textContent=label+' ';const out=document.createElement('output');out.textContent=value+(field==='gain'?' dB':' %');wrap.append(out);
+   const slider=document.createElement('input');slider.type='range';slider.min=String(min);slider.max=String(max);slider.step=field==='gain'?'0.5':'1';slider.value=String(value);slider.dataset.mix=field;slider.setAttribute('aria-label',label+' '+track.id);
+   slider.addEventListener('input',()=>out.textContent=slider.value+(field==='gain'?' dB':' %'));slider.addEventListener('change',()=>manualMix(command(slider.value)));wrap.append(slider);controls.append(wrap);
+  }
+  const toggles=document.createElement('div');toggles.className='row';for(const field of ['mute','solo']){const active=field==='mute'?track.muted:track.solo===true,button=document.createElement('button');button.type='button';button.dataset.mix=field;button.textContent=field==='mute'?'MUTE':'SOLO';button.setAttribute('aria-pressed',String(active));button.addEventListener('click',()=>manualMix('Sett '+field+' på '+alias+' '+(active?'av':'på')));toggles.append(button);}
+  controls.append(toggles);
+  for(const [key,label,command] of [['lowDb','Bass-EQ','basseq'],['midDb','Mid-EQ','mellomtoneeq'],['highDb','Diskant-EQ','diskanteq']]){
+   const wrap=document.createElement('label');wrap.textContent=label+' ';const out=document.createElement('output');out.textContent=oldFx[key]+' dB';wrap.append(out);
+   const slider=document.createElement('input');slider.type='range';slider.min='-12';slider.max='12';slider.step='0.5';slider.value=String(oldFx[key]);slider.dataset.mix=key;slider.setAttribute('aria-label',label+' '+track.id);
+   slider.addEventListener('input',()=>out.textContent=slider.value+' dB');slider.addEventListener('change',()=>manualMix('Sett '+command+' på '+alias+' til '+slider.value+' dB'));wrap.append(slider);controls.append(wrap);
+  }
+  box.append(controls);
+  if(!studio.audibleTracks(state).some(t=>t.id===track.id))box.classList.add('inaudible');
+  const vals=[['Volum',track.gainDb,after?.gainDb??track.gainDb,' dB'],['Pan',track.pan,after?.pan??track.pan,' %'],['Bass-EQ',oldFx.lowDb,newFx.lowDb,' dB'],['Mid-EQ',oldFx.midDb,newFx.midDb,' dB'],['Diskant-EQ',oldFx.highDb,newFx.highDb,' dB'],['Terskel',oldFx.thresholdDb,newFx.thresholdDb,' dB'],['Ratio',oldFx.ratio,newFx.ratio,':1'],['Romklang',oldFx.reverb,newFx.reverb,' %'],['Delay',oldFx.delay,newFx.delay,' %'],['Delay-tid',oldFx.delayMs,newFx.delayMs,' ms']];
+  for(const [name,old,value,unit] of vals){const row=document.createElement('div');row.className='parameter'+(old!==value?' changed':'');const l=document.createElement('span'),v=document.createElement('span');l.textContent=name;v.textContent=(old!==value?old+' → ':'')+value+unit;row.append(l,v);box.append(row);}
+  strip.append(box);
+ }
+ const library=$('sound-library');library.replaceChildren();
+ const soundStrip=document.createElement('div');soundStrip.className='library-grid';library.append(soundStrip);
+ const aliasFor={kick:'basstrommen',snare:'skarptrommen',hat:'hi-haten',perc:'perkusjonen',bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet'};
+ for(const entry of studio.library()){
+  const card=document.createElement('div');card.className='sound-card';card.dataset.library=entry.instrument;
+  const title=document.createElement('strong');title.textContent=studio.catalog().instruments.find(i=>i.id===entry.instrument)?.name??entry.instrument;card.append(title);
+  const track=state.tracks.find(t=>t.instrument===entry.instrument);
+  for(const preset of entry.presets){
+   const row=document.createElement('div');row.className='row sound-row';
+   const playButton=document.createElement('button');playButton.type='button';playButton.textContent='▶';playButton.setAttribute('aria-label','Lytt til '+preset);playButton.addEventListener('click',()=>auditionPreset(entry.instrument,preset));row.append(playButton);
+   const button=document.createElement('button');button.type='button';button.className='preset-choice';button.textContent=preset;button.dataset.preset=preset;button.disabled=!track;button.setAttribute('aria-pressed',String(track?.drumPreset===preset));button.addEventListener('click',()=>proposeCell('Bruk preset '+preset+' på '+aliasFor[entry.instrument]));row.append(button);card.append(row);
+  }
+  if(!track){const hint=document.createElement('small');hint.textContent='Legg til instrumentet for å bruke lyden.';card.append(hint);}soundStrip.append(card);
+ }
+ const synths=$('synths');synths.replaceChildren();
+ const synthStrip=document.createElement('div');synthStrip.className='mixer-grid';synths.append(synthStrip);
+ const instruments=state.tracks.filter(t=>['bass','pad','lead','keys'].includes(t.instrument));
+ if(!instruments.length){const hint=document.createElement('p');hint.textContent='Lag en basslinje eller legg til et melodisk instrument for å åpne instrumentverkstedet.';synths.append(hint);}
+ for(const track of instruments){
+  const box=document.createElement('div');box.className='channel';const title=document.createElement('strong');title.textContent=studio.catalog().instruments.find(i=>i.id===track.instrument)?.name||track.id;box.append(title);
+  const before=studio.synth(track),proposed=pending?.after?.tracks.find(t=>t.id===track.id),after=proposed?studio.synth(proposed):before;
+  const values=[['Bølgeform','wave',''],['Filter','cutoff',' Hz'],['Resonans','resonance',''],['Attack','attack',' ms'],['Decay','decay',' ms'],['Sustain','sustain',' %'],['Release','release',' ms'],['LFO','lfoRate',' Hz'],['LFO-dybde','lfoDepth',' Hz']];
+  for(const [name,key,unit] of values){const row=document.createElement('div');row.className='parameter'+(before[key]!==after[key]?' changed':'');const l=document.createElement('span'),v=document.createElement('span');l.textContent=name;v.textContent=(before[key]!==after[key]?before[key]+' → ':'')+after[key]+unit;row.append(l,v);box.append(row);}
+  const alias=({bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet'})[track.instrument];
+  for(const preset of ['mørk','myk','skarp','pulserende']){const button=document.createElement('button');button.type='button';button.textContent=preset;button.addEventListener('click',()=>{$('command').value='Bruk '+preset+' lyd på '+alias;$('form').requestSubmit();});box.append(button);}
+  synthStrip.append(box);
+ }
+ const piano=$('piano');piano.replaceChildren();
+ const firstStep=(windowBars.first-1)*16,lastStep=windowBars.last*16,length=lastStep-firstStep;
+ const melodic=state.tracks.filter(t=>['bass','pad','lead','keys'].includes(t.instrument));
+ if(!melodic.length){const hint=document.createElement('p');hint.textContent='Legg til synthbass, pad, lead-synth eller elektrisk piano med en språkkommando.';piano.append(hint);}
+ for(const track of melodic){
+  const title=document.createElement('div');title.className='piano-name';title.textContent=studio.catalog().instruments.find(i=>i.id===track.instrument)?.name+' · '+track.gainDb+' dB';piano.append(title);
+  const notes=track.notes??[],grid=document.createElement('div');grid.className='piano-grid';grid.style.gridTemplateColumns='48px repeat('+length+', minmax(var(--piano-cell,28px),1fr))';grid.style.minWidth=(48+length*29)+'px';
+  const lower=track.instrument==='bass'?36:60;const pitches=[...new Set([...Array.from({length:13},(_,i)=>lower+i),...notes.map(n=>n.pitch)])].sort((a,b)=>b-a);
+  for(const pitch of pitches){
+   const label=document.createElement('span');label.className='piano-label';label.textContent=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][pitch%12]+(Math.floor(pitch/12)-1);grid.append(label);
+   for(let i=firstStep;i<lastStep;i++){const cell=document.createElement('button');cell.type='button';const note=notes.find(n=>n.pitch===pitch&&i>=n.step&&i<n.step+n.length);cell.className='piano-cell'+(i%16===0?' bar':'')+(note?' note':'')+(note?.step===i?' start':'');cell.title=label.textContent+' · trinn '+(i+1)+(note?' · aktiv':'');cell.setAttribute('aria-label',cell.title);cell.setAttribute('aria-pressed',String(Boolean(note)));const alias=({bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet'})[track.instrument];cell.addEventListener('click',()=>proposeCell('Veksle tone '+pitch+' på '+alias+' ved trinn '+(i+1)+' lengde '+$('note-length').value));grid.append(cell);}
+  }
+  piano.append(grid);
+ }
+ const counts=history.counts();$('apply').disabled=!pending;$('cancel').disabled=!pending;$('undo').disabled=$('history-undo').disabled=!counts.undo;$('redo').disabled=$('history-redo').disabled=!counts.redo;$('history-undo').textContent='Angre ('+counts.undo+')';$('history-redo').textContent='Gjenta ('+counts.redo+')';
+ $('play').disabled=playing;$('stop').disabled=!playing;
+}
+function clearPreview(){pending=null;api=newGateway();$('preview').textContent='';resetLessonCheck();render();}
+function describe(p){
+ const old=p.before,after=p.after,lines=[p.explanation||'Foreslått endring'];
+ if(old.bpm!==after.bpm)lines.push('Tempo: '+old.bpm+' → '+after.bpm+' BPM');
+ if(old.swing!==after.swing)lines.push('Swing: '+old.swing+' → '+after.swing+' %');
+ if(old.bars!==after.bars)lines.push('Takter: '+old.bars+' → '+after.bars);
+ if(JSON.stringify(old.sections)!==JSON.stringify(after.sections))lines.push('Struktur: '+(after.sections??[]).join(' · '));
+ for(const t of after.tracks){const b=old.tracks.find(x=>x.id===t.id);if(!b){lines.push('Nytt spor: '+t.instrument);continue;}
+ if(JSON.stringify(b.notes??[])!==JSON.stringify(t.notes??[]))lines.push(t.instrument+': '+(t.notes??[]).length+' noter i arrangementet');
+ if(b.gainDb!==t.gainDb)lines.push(t.id+': '+b.gainDb+' → '+t.gainDb+' dB');
+ if(JSON.stringify(b.variations??{})!==JSON.stringify(t.variations??{}))lines.push(t.instrument+': variasjon i takt '+Object.keys(t.variations??{}).join(', '));
+ if(JSON.stringify(b.steps)!==JSON.stringify(t.steps))lines.push(t.id+': aktive trinn '+t.steps.flatMap((v,i)=>v?[i+1]:[]).join(', '));
+ }return [...new Set(lines)].join('\n');
+}
+for(const name of studio.catalog().templates){const option=document.createElement('option');option.value=name;option.textContent=name;$('genre').append(option);}
+const stemPackage=createStemPackage({studio,createRenderPlan,serialize:studio.serialize,makeArchive:createStoredZip,render:(state,options)=>renderMusicWav({studio,state,OfflineContext:window.OfflineAudioContext||window.webkitOfflineAudioContext,createTrackBus,createSynthVoice,createDrumVoice,createTransitionVoice,...options})});
+$('stem-cancel').addEventListener('click',()=>{cancelStems=true;$('stem-progress').textContent='Avbryter etter pågående lydspor…';});
+$('stem-zip').addEventListener('click',async()=>{
+ if(exportingStems||exportingWav||analyzingAudio||comparingAudio||reviewingMix)return;
+ const snapshot=structuredClone(state),sampleRate=Number($('wav-rate').value);
+ try{const p=stemPackage.plan(snapshot,sampleRate);if(!p.allowed)throw Error('Lydpakken blir for stor for minnebudsjettet. Eksporter enkeltspor.');}catch(e){$('stem-progress').textContent=e.message;return;}
+ exportingStems=true;cancelStems=false;render();refreshAudioAnalysis();refreshComparison();refreshMixReview();
+ $('stem-progress').textContent='Forbereder lydpakke…';
+ try{
+  const result=await stemPackage.build(snapshot,{sampleRate,isCancelled:()=>cancelStems,onProgress:(done,total,name)=>{$('stem-progress').textContent=done+' av '+total+' · '+name;}});
+  if(result.status==='cancelled'){$('stem-progress').textContent='Lydpakke avbrutt.';return;}
+  const url=URL.createObjectURL(new Blob(result.archive.parts,{type:'application/zip'})),a=document.createElement('a');a.href=url;a.download='aha-studios-stems.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  $('stem-progress').textContent='Lydpakke klargjort · '+result.manifest.files.length+' WAV-filer.';
+ }catch(e){$('stem-progress').textContent='Lydpakke feilet: '+e.message;}finally{exportingStems=false;render();refreshAudioAnalysis();refreshComparison();refreshMixReview();}
+});
+$('wav').addEventListener('click',async()=>{
+ if(exportingWav||analyzingAudio||comparingAudio||reviewingMix||exportingStems)return;
+ const snapshot=structuredClone(state),source=$('wav-source').value,sampleRate=Number($('wav-rate').value);exportingWav=true;render();status('Gjengir WAV fra prosjektets nåværende tilstand…');
+ try{
+  const result=await renderMusicWav({studio,state:snapshot,OfflineContext:window.OfflineAudioContext||window.webkitOfflineAudioContext,createTrackBus,createSynthVoice,createDrumVoice,createTransitionVoice,sampleRate,longExport:true,trackId:source.startsWith('track:')?source.slice(6):undefined,fxOnly:source==='fx'});
+  const url=URL.createObjectURL(new Blob([result.bytes],{type:'audio/wav'}));const a=document.createElement('a');a.href=url;a.download='aha-music-'+source.replace(/[^a-zA-Z0-9_-]/g,'-')+'.wav';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  status('WAV klargjort · stereo '+(sampleRate/1000).toLocaleString('nb-NO')+' kHz / 16 bit · '+result.duration.toFixed(1)+' sekunder'+(result.clippedSamples?' · Advarsel: '+result.clippedSamples+' samples klippet.':' · Ingen samples klippet.'));
+ }catch(e){status('WAV-eksport feilet: '+e.message);}finally{exportingWav=false;render();}
+});
+$('midi').addEventListener('click',()=>{try{const bytes=exportMusicMidi(studio,state);const url=URL.createObjectURL(new Blob([bytes],{type:'audio/midi'}));const a=document.createElement('a');a.href=url;a.download='aha-music-project.mid';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('MIDI-fil klargjort. Synthlyder og lydeffekter følger ikke med.');}catch(e){status('MIDI-eksport feilet: '+e.message);}});
+$('save').addEventListener('click',()=>{try{const raw=studio.serialize(state);const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='aha-music-project.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Prosjektfil klargjort for lagring.');}catch(e){status('Kunne ikke lagre: '+e.message);}});
+$('open').addEventListener('change',async()=>{const file=$('open').files?.[0];$('open').value='';if(!file)return;try{if(file.size>1000000)throw Error('Prosjektfilen er for stor');const loaded=studio.deserialize(await file.text());if(!confirm('Erstatte det aktive prosjektet med den valgte prosjektfilen?'))return;stop();history.record(state,loaded);state=loaded;revision++;persist();clearPreview();status('Prosjektfil åpnet.');}catch(e){status('Prosjektfilen ble avvist: '+e.message);}});
+$('load').addEventListener('click',()=>{if(!confirm('Erstatte dette midlertidige prosjektet med sjangermalen?'))return;stop();const next=studio.createProject($('genre').value);history.record(state,next);state=next;revision++;persist();clearPreview();status('Mal lastet. Tidligere prosjekt er erstattet.');});
+$('form').addEventListener('submit',event=>{event.preventDefault();clearPreview();try{const p=api.propose({...ctx,text:$('command').value});if(p.status==='preview'){pending=p;$('preview').textContent=describe(p);status('Forslaget er ikke gjennomført.');}else status(p.message|| (p.status==='no-change'?'Ingen endring nødvendig.':'Kommandoen kunne ikke tolkes.'));}catch(e){status('Forslaget ble avvist: '+e.message);}render();});
+$('apply').addEventListener('click',()=>{if(!pending)return;try{if(playing)stop();api.apply({...ctx,id:pending.id,confirmed:true});status('Endringen er gjennomført i prosjektet.');}catch(e){status('Endringen ble avvist: '+e.message);}clearPreview();});
+$('cancel').addEventListener('click',()=>{clearPreview();status('Forslag avvist. Prosjektet er uendret.');});
+function moveHistory(direction){
+ try{if(playing)stop();const next=history[direction](state);if(next===null)return;state=next;revision++;persist();clearPreview();status(direction==='undo'?'Siste endring angret.':'Endringen gjentatt.');}catch(e){status('Historikkfeil: '+e.message);}render();
+}
+for(const id of ['undo','history-undo'])$(id).addEventListener('click',()=>moveHistory('undo'));
+for(const id of ['redo','history-redo'])$(id).addEventListener('click',()=>moveHistory('redo'));
+$('recovery-clear').addEventListener('click',()=>{if(confirm('Fjerne den lokale gjenopprettingskopien? Aktivt prosjekt beholdes.'))showRecovery(recovery.clear());});
+function register(node,cleanup=[]){sources.add(node);node.addEventListener('ended',()=>{sources.delete(node);for(const n of cleanup)try{n.disconnect();}catch{}},{once:true});}
+let auditionAudio=null,auditionVoices=[];
+async function auditionPreset(instrument,preset){
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');
+  auditionAudio??=new Audio();await auditionAudio.resume();
+  for(const v of auditionVoices){try{v.source.stop();v.lfo?.stop();}catch{}}auditionVoices=[];
+  const aliases={kick:'basstrommen',snare:'skarptrommen',hat:'hi-haten',perc:'perkusjonen',bass:'bassen',pad:'paden',lead:'lead-synthen',keys:'pianoet'};
+  let demo=studio.createProject();if(!demo.tracks.some(t=>t.instrument===instrument))demo=studio.actions['music:studio'](demo,instrument==='perc'?{type:'add-percussion'}:{type:'add-instrument',instrument}).state;
+  const target=demo.tracks.find(t=>t.instrument===instrument);demo=studio.actions['music:studio'](demo,{type:'library-preset',trackId:target.id,preset}).state;
+  const track=demo.tracks.find(t=>t.id===target.id),time=auditionAudio.currentTime+.03,output=auditionAudio.createGain();output.gain.value=.28;output.connect(auditionAudio.destination);
+  const voice=['kick','snare','hat','perc'].includes(instrument)?createDrumVoice(auditionAudio,{...track,drumPatch:studio.drumPatch(track)},time,output):createSynthVoice(auditionAudio,studio.synth(track),{pitch:instrument==='bass'?43:60},{time,duration:.55,volume:.18,destination:output});
+  if(voice){auditionVoices.push(voice);voice.source.addEventListener('ended',()=>{auditionVoices=auditionVoices.filter(v=>v!==voice);for(const n of voice.nodes)try{n.disconnect();}catch{}output.disconnect();},{once:true});voice.start();}
+  status('Lydprøve: '+preset+'. Prosjektet er uendret.');
+ }catch(e){status('Lydprøve feilet: '+e.message);}
+}
+function hit(track,time){
+ const bus=buses.get(track.id);if(!bus)return;
+ const voice=createDrumVoice(audio,{...track,gainDb:0,muted:false,drumPatch:studio.drumPatch(track)},time,bus.input);
+ if(!voice)return;register(voice.source,voice.nodes);voice.start();
+}
+function stepDuration(index){return 60/state.bpm/4*(1+(index%2===0?1:-1)*state.swing/100);}
+function playNote(track,n,time){
+ const bus=buses.get(track.id);if(!bus)return;
+ const duration=Array.from({length:n.length},(_,i)=>stepDuration(n.step+i)).reduce((a,b)=>a+b,0);
+ const volume=n.velocity*.12;
+ const voice=createSynthVoice(audio,studio.synth(track),n,{time,duration,volume,destination:bus.input});
+ register(voice.source,voice.nodes);if(voice.lfo)register(voice.lfo);voice.start();
+}
+function highlight(index,time){const id=setTimeout(()=>{highlightTimers.delete(id);if(!playing)return;document.querySelectorAll('.steps [data-step]').forEach(el=>el.classList.toggle('now',Number(el.dataset.step)===index));},Math.max(0,(time-audio.currentTime)*1000));highlightTimers.add(id);}
+function updateMeters(){
+ let peak=0;if(masterAnalyser){masterAnalyser.getFloatTimeDomainData(masterSamples);for(const x of masterSamples)peak=Math.max(peak,Math.abs(x));}
+ const level=peak>0?20*Math.log10(peak):-60,el=$('master-meter');
+ el.firstElementChild.style.width=Math.max(0,Math.min(100,(level+60)/60*100))+'%';el.setAttribute('aria-valuenow',String(Math.max(-60,Math.min(0,Math.round(level)))));$('master-level').textContent=(peak>0?level.toFixed(1):'−∞')+' dBFS'+(peak>1?' · OVER':'');
+ const canvas=$('spectrum'),c=canvas.getContext('2d');if(c){c.clearRect(0,0,canvas.width,canvas.height);if(masterAnalyser){masterAnalyser.getByteFrequencyData(masterSpectrum);c.fillStyle='#80d1bd';for(let i=0;i<32;i++){const lo=Math.floor((masterSpectrum.length-1)*Math.pow(i/32,2)),hi=Math.max(lo+1,Math.floor((masterSpectrum.length-1)*Math.pow((i+1)/32,2)));let v=0;for(let j=lo;j<hi;j++)v=Math.max(v,masterSpectrum[j]);const height=v/255*canvas.height;c.fillRect(i*8,canvas.height-height,6,height);}}}
+
+ for(const el of document.querySelectorAll('[data-meter]')){
+  const peak=buses.get(el.dataset.meter)?.level?.()??0,db=peak>0?20*Math.log10(peak):-60;
+  el.firstElementChild.style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';el.setAttribute('aria-valuenow',String(Math.max(-60,Math.min(0,Math.round(db)))));
+  el.nextElementSibling.textContent='Signal · '+(peak>0?db.toFixed(1):'-∞')+' dBFS';
+ }
+}
+function tick(){
+ if(!playing)return;
+ updateMeters();
+ if(nextTime<audio.currentTime-.1)nextTime=audio.currentTime+.02;
+ while(nextTime<audio.currentTime+.1){
+  for(const t of state.tracks){
+   if(Object.values(t.automation??{}).some(points=>points.length))buses.get(t.id)?.automate({gainStart:studio.valueAt(t,'gain',step),gainEnd:studio.valueAt(t,'gain',step+1),panStart:studio.valueAt(t,'pan',step),panEnd:studio.valueAt(t,'pan',step+1),time:nextTime,duration:stepDuration(step)});
+   studio.scheduleProduction(state,t,step,nextTime,stepDuration(step),buses.get(t.id));
+   if(['kick','snare','hat','perc'].includes(t.instrument)&&studio.stepsFor(t,Math.floor(step/16)+1)[step%16])hit(t,nextTime);
+   for(const n of t.notes??[])if(n.step===step)playNote(t,n,nextTime);
+  }
+  for(const e of studio.transitionsAt(state,step)){const voice=createTransitionVoice(audio,e,nextTime,master);register(voice.source,voice.nodes);voice.start();}
+  highlight(step,nextTime);
+  nextTime+=stepDuration(step);step++;if(step>=(state.bars??1)*16){if($('loop').checked){step=0;}else{clearInterval(timer);timer=setTimeout(()=>{stop();status('Arrangementet er ferdigspilt.');},Math.max(0,(nextTime-audio.currentTime+4)*1000));return;}}
+ }
+}
+async function play(){if(playing)return;const generation=++playGeneration,startRevision=revision;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing||generation!==playGeneration||startRevision!==revision)return;master=audio.createGain();master.gain.value=.45*10**((state.masterDb??0)/20);master.connect(audio.destination);masterAnalyser=audio.createAnalyser();masterAnalyser.fftSize=1024;master.connect(masterAnalyser);masterSamples=new Float32Array(masterAnalyser.fftSize);masterSpectrum=new Uint8Array(masterAnalyser.frequencyBinCount);const audible=new Set(studio.audibleTracks(state).map(t=>t.id));for(const t of state.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master,{meter:true,live:true,audible:audible.has(t.id)}));playing=true;step=(Number($('start-bar').value)-1)*16;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){stop();status('Lyd kunne ikke startes: '+e.message);}}
+function stop(){playGeneration++;playing=false;clearInterval(timer);timer=null;for(const id of highlightTimers)clearTimeout(id);highlightTimers.clear();for(const src of sources){try{src.stop();}catch{}}sources.clear();for(const bus of buses.values())bus.dispose();buses.clear();if(master){master.disconnect();master=null;}if(masterAnalyser){masterAnalyser.disconnect();masterAnalyser=null;}masterSamples=null;masterSpectrum=null;updateMeters();document.querySelectorAll('.steps [data-step]').forEach(el=>el.classList.remove('now'));render();}
+$('play').addEventListener('click',play);$('stop').addEventListener('click',()=>{stop();status('Avspilling stoppet.');});window.addEventListener('pagehide',stop);render();
+</script>
+</body>
+</html>

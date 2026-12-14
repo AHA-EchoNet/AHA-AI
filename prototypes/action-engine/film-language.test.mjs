@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createFilmLanguage} from './film-language.mjs';
+import {createFilmWorkspace as workspace} from './film-workspace.mjs';
+import {createFilmTeam as team} from './film-team.mjs';
+import {createDirectorAssistant as director} from './film-director.mjs';
+import {createCameraAssistant as camera} from './film-camera.mjs';
+import {createLightingAssistant as lighting} from './film-lighting.mjs';
+import {createSoundAssistant as sound} from './film-sound.mjs';
+import {createScriptAssistant as script} from './film-script.mjs';
+import {createEditingAssistant as editing} from './film-editing.mjs';
+import {createFilmPostAdapter as post} from './film-post.mjs';
+import {createFilmMentor as mentor} from './film-mentor.mjs';
+function checks(factory,m){
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true});}catch(e){out.push({name,pass:false,error:String(e)});}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
+ const throws=(f,msg)=>{try{f();}catch(e){if(e.message===msg)return;throw e;}throw Error('expected '+msg);};
+ const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x)),ids=a=>a.map(id=>({id}));
+ const line={role:'A',text:'Hei',duration:4,camera:'A',direction:'inherit',gestureA:'none',gestureB:'none',motion:'wave',cameraSetup:{mode:'follow',lens:50,distance:1.4,angle:0,height:0,amount:.6,x:0,y:1.5,z:3,look:'original',exposure:0,keyPower:.75,fillPower:.55,bounce:0,softness:.5}};
+ const original={scene:{title:'Møtet',blocking:'dialogue',lines:[line]},script:{id:'s',sceneIds:['s1'],characterIds:['c1'],draftNumber:1},scenes:[{id:'s1',title:'Møtet',functionId:'opening',characterIds:['c1'],pacing:35}],clips:[{id:'a',source:'wide',start:0,end:3}],takes:[],sources:[{id:'wide',duration:6,dialogueStatus:'verified',dialogueIntervals:[]}],timing:{status:'verified-clear',recordedDialogue:false,externalAudio:false,absoluteCues:false},duration:3,mix:{room:{level:.55,mute:false},pulse:{level:.3,mute:true},effect:{level:.65,mute:true},master:.65,cue:2},plan:{id:'p',projectId:'film1',status:'planned',editDecisionIds:[],soundDecisionIds:[],musicDecisionIds:[],colorDecisionIds:[],notes:[],trailerStrategyId:null,lockedCutQuality:0}};
+ const base={actor:'alice',project:'film1',revision:5,index:0,role:'A',sceneId:'s1',clipId:'a'};
+ function fixture(){
+  let state=copy(original),rev=5,reads=0,writes=0;const denied=new Set(),authorize=(a,k)=>a==='alice'&&!denied.has(k),read=()=>{reads++;return {state,revision:rev};},write=(c,r,n)=>{if(r!==rev)return false;state=n;rev++;writes++;return true;};
+  const decision={id:'edit_preserve_long_takes',type:'edit',description:'Preserve time',title:'Long take',cost:0,statChanges:{}};
+  const adapters={director:m.director({directions:ids(['neutral','guarded','curious','uneasy','resolved']),gestures:ids(['none','nervous','anger','listen','calm']),motions:ids(['hold','walk','run','wave']),blocking:ids(['dialogue','distance','confrontation']),copy}),camera:m.camera({modes:ids(['follow','locked','pan','push','pull','truck','arc','manual']),lenses:[24,28,35,50,70,85],copy}),lighting:m.lighting({looks:ids(['original','warm','cool','noir','soft']),copy}),sound:m.sound({tracks:['room','pulse','effect'],gains:()=>({}),copy}),script:m.script({sceneFunctions:ids(['opening']),clone:copy}),editing:m.editing({validate:copy,copy}),post:m.post({data:{editDecisions:[decision],soundDecisions:[],musicDecisions:[],colorDecisions:[]},apply:{edit:(p,d)=>({plan:{...p,status:'editing',editDecisionIds:[...p.editDecisionIds,d.id],notes:[...p.notes,'Applied']},decisionId:d.id,alreadyApplied:false}),sound:()=>{},music:()=>{},color:()=>{}}}),mentor:m.mentor({catalog:{lessons:[{id:'lesson',title:'Tension',problemTags:['scene_lacks_tension']}],mentors:[],knowledge:[],techniques:[],films:[]},authorize,copy})};
+  const workspace=m.workspace({read,write,authorize,copy,teamFactory:m.team,adapters}),api=factory({read,authorize,workspace,adapters,copy});
+  return {run:(text,extra={})=>api.interpret({...base,text,...extra}),workspace,get:()=>({state,rev,reads,writes}),deny:k=>denied.add(k)};
+ }
+ const text='Jeg synes scenen virker kunstig. Skuespilleren beveger seg for mye, lyset er for sterkt og kameraet kommer for tett på. Jeg ønsker et mer realistisk uttrykk.';
+ test('compound authentic adapters preview only',()=>{const f=fixture(),p=f.run(text);eq(p.status,'preview');eq(p.interpretations.map(x=>x.specialist),['director','lighting','camera']);eq(p.intent.length,2);eq(f.get().writes,0);});
+ test('compound apply and undo',()=>{const f=fixture(),p=f.run(text);f.workspace.apply({actor:'alice',id:p.id});const s=f.get().state;eq(s.scene.lines[0].motion,'hold');eq(s.scene.lines[0].cameraSetup.exposure,-.25);eq(s.scene.lines[0].cameraSetup.distance,1.8);eq(s.scene.lines[0].text,'Hei');eq(f.get().writes,1);f.workspace.undo({actor:'alice',id:p.id});eq(f.get().state,original);});
+ test('four specialties in one sentence',()=>{const f=fixture(),p=f.run('Spill mer tilbakeholdent; kjør forsiktig inn; gjør lyset mykere; demp atmosfæren');eq(p.notes.length,4);});
+ for(const [text,stage] of [['manus: senk tempoet','script'],['klippet varer for lenge','editing'],['behold lange tagninger','post'],['kamera: bruk 85 mm objektiv','shooting-mix'],['vær rolig og åpen','shooting-mix'],['sett kameraavstanden til 1,5 meter','shooting-mix'],['sett eksponeringen til -0,5','shooting-mix']])test(text,()=>eq(fixture().run(text).stage,stage));
+ test('mentor read only',()=>{const f=fixture(),p=f.run('mentor: scenen mangler spenning');eq(p.status,'ok');eq(p.readOnly,true);eq(f.get().writes,0);});
+ test('unknown tail prevents all proposals',()=>{const f=fixture(),p=f.run('kjør inn og slett alt');eq(p.status,'clarify');eq(f.get().reads,0);eq(f.get().writes,0);});
+ test('negation rejected',()=>eq(fixture().run('ikke kjør inn').status,'clarify'));
+ test('conflicting requests same specialist rejected',()=>eq(fixture().run('kjør inn og kjør ut').status,'clarify'));
+ test('constraint conflict rejected',()=>eq(fixture().run('behold kameraet og kjør inn').status,'clarify'));
+ test('constraint preserved with compatible request',()=>{const f=fixture(),p=f.run('behold dialogen; gjør bildet mørkere');eq(p.constraints,['dialogue']);f.workspace.apply({actor:'alice',id:p.id});eq(f.get().state.scene.lines[0].text,'Hei');});
+ test('cross-stage clarification before read',()=>{const f=fixture();eq(f.run('senk tempoet og kjør inn').status,'clarify');eq(f.get().reads,0);});
+ test('mentor and edit separate',()=>eq(fixture().run('mentor: scenen mangler spenning; kjør inn').status,'clarify'));
+ test('workspace forbidden before read',()=>{const f=fixture();f.deny('film:workspace');throws(()=>f.run(text),'forbidden');eq(f.get().reads,0);});
+ test('specialist forbidden before read',()=>{const f=fixture();f.deny('film:lighting-shots');throws(()=>f.run(text),'forbidden specialist');eq(f.get().reads,0);});
+ test('stale revision fails',()=>throws(()=>fixture().run(text,{revision:4}),'stale context'));
+ test('plural actor instruction not overinterpreted',()=>eq(fixture().run('skuespillerne beveger seg for mye').status,'clarify'));
+ test('invalid lens blocks whole instruction',()=>{const f=fixture();eq(f.run('bruk 999 mm objektiv; gjør bildet mørkere').status,'clarify');eq(f.get().writes,0);});
+ test('no-op command returns no-change',()=>eq(fixture().run('følg motivet').status,'no-change'));
+ test('no-op plus change only one step',()=>{const p=fixture().run('følg motivet; gjør bildet mørkere');eq(p.notes.length,1);eq(p.interpretations[0].status,'no-change');});
+ test('goal alone does not imply changes',()=>eq(fixture().run('jeg ønsker et mer realistisk uttrykk').status,'clarify'));
+ test('unknown stage prefix no execution',()=>eq(fixture().run('kamera: slett filmen').status,'clarify'));
+ test('explicit bad actor target clarified',()=>eq(fixture().run('spill mer tilbakeholdent',{role:'B'}).status,'clarify'));
+ test('empty instruction',()=>eq(fixture().run('').status,'clarify'));
+ return out;
+}
+for(const c of checks(createFilmLanguage,{workspace,team,director,camera,lighting,sound,script,editing,post,mentor}))test(c.name,()=>assert.ok(c.pass,c.error));

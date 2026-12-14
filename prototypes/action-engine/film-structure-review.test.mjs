@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import {filmStructureCommand,reviewFilmStructure} from "./film-structure-review.mjs";
+import {createDirectorAssistant} from "./film-director.mjs";
+import {createFilmTeam} from "./film-team.mjs";
+import {createFilmWorkspace} from "./film-workspace.mjs";
+import {createFilmLanguage} from "./film-language.mjs";
+function checks({filmStructureCommand,reviewFilmStructure,createDirectorAssistant,createFilmTeam,createFilmWorkspace,createFilmLanguage}){
+ const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x)),eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error("mismatch "+JSON.stringify(a)+" != "+JSON.stringify(b));},ok=x=>{if(!x)throw Error("assertion failed");},throws=(fn,part)=>{try{fn();}catch(e){if(!String(e).includes(part))throw e;return;}throw Error("expected "+part);};
+ const results=[],test=(name,fn)=>{try{fn();results.push({name,pass:true});}catch(e){results.push({name,pass:false,error:String(e)});}};
+ const cmd="Analyser filmens dramaturgi";
+ const scene=(id,functionId,pacing,conflictLevel,emotionalWeight,characterIds=["maria","jon"])=>({id,title:id,functionId,pacing,conflictLevel,emotionalWeight,characterIds});
+ const line=(role,text,direction="inherit")=>({role,text,direction,duration:3,camera:role,cameraSetup:{lens:50},gestureA:"none",gestureB:"none",motion:"hold"});
+ const snapshot=(sceneId,lines)=>({sceneId,roleCharacterIds:{A:"maria",B:"jon"},scene:{A:{direction:"neutral"},B:{direction:"neutral"},lines}});
+ const ids=["s1","s2","s3","s4"],state={script:{sceneIds:ids,characterIds:["maria","jon"],draftNumber:2},scenes:[scene("s4","resolution",30,20,80),scene("s2","conflict",50,60,60),scene("s1","setup",20,20,20),scene("s3","conflict",90,95,90)],filmContinuity:{projectId:"film-1",revision:3,draftNumber:2,scenes:[snapshot("s1",[line("A","Jeg vil bli her."),line("B","Hei.")]),snapshot("s2",[line("A","Jeg vil ikke bli her."),line("B","Hei.")])]},narrativeThreads:{projectId:"film-1",revision:3,draftNumber:2,threads:[{id:"key",status:"resolved",setupSceneIds:["s1"],payoffSceneIds:["s4"]},{id:"secret",status:"open",setupSceneIds:["s2"],payoffSceneIds:[]},{id:"ambiguity",status:"intentionally-open",setupSceneIds:["s3"],payoffSceneIds:[]}]},scene:{lines:[line("A","Jeg vil bli her.")]},takes:[{id:"old"}],mix:{master:.65}};
+ const review=(s=state,project="film-1",revision=3)=>reviewFilmStructure({state:s,project,revision});
+ const kinds=r=>r.findings.map(f=>f.kind);
+ function fixture(){
+  let data=copy(state),revision=3,denied=new Set(),reads=0,writes=0;
+  const authorize=(actor,key,c)=>actor==="director"&&c.world==="film"&&c.project==="film-1"&&!denied.has(key);
+  const read=()=>{reads++;return {state:copy(data),revision};},write=(c,expected,next)=>{if(expected!==revision)return false;data=copy(next);revision++;writes++;return true;};
+  const catalog=ids=>ids.map(id=>({id}));
+  const director=createDirectorAssistant({directions:catalog(["neutral","guarded","curious","uneasy","resolved"]),gestures:catalog(["none","listen"]),motions:catalog(["hold","wave"]),blocking:catalog(["dialogue","distance"]),copy});
+  const forbidden=()=>{throw Error("unrelated adapter invoked");},adapters={director,mentor:{advise:forbidden}};
+  for(const [kind,key] of Object.entries({camera:"camera-shots",lighting:"lighting-shots",sound:"sound-mix",script:"script-scene",editing:"editing-timeline",post:"post-decision"}))adapters[kind]={propose:forbidden,actions:{["film:"+key]:forbidden}};
+  const workspace=createFilmWorkspace({read,write,authorize,copy,teamFactory:createFilmTeam,adapters}),language=createFilmLanguage({read,authorize,workspace,adapters,copy});
+  return {request:(text=cmd,extra={})=>language.interpret({actor:"director",project:"film-1",revision,text,...extra}),workspace,state:()=>copy(data),reads:()=>reads,writes:()=>writes,deny:k=>denied.add(k),edit:()=>{data.scene.lines[0].text+="!";revision++;}};
+ }
+ test("exact supported commands only",()=>{ok(filmStructureCommand(cmd));ok(filmStructureCommand("Analyser filmens fortellingsstruktur."));ok(!filmStructureCommand("Ikke "+cmd));ok(!filmStructureCommand(cmd+"; endre manuset"));});
+ test("uses script order",()=>eq(review().timeline.map(e=>e.sceneId),ids));
+ test("complete scene coverage",()=>eq(review().summary,{scenes:4,reviewed:4,missing:0,registeredThreads:3}));
+ test("original registered values without quality score",()=>{const r=review();eq(r.timeline.map(e=>e.pacing),[20,50,90,30]);ok(!Object.hasOwn(r,"score"));});
+ test("repeated function evidence",()=>{const f=review().findings.filter(x=>x.kind==="repeated-registered-function");eq(f.length,1);eq(f[0].evidence.map(e=>e.sceneId),["s2","s3"]);});
+ test("contrast flagged as observation",()=>{const f=review().findings.filter(x=>x.kind==="registered-contrast");ok(f.length>0);ok(f.every(x=>x.certainty==="observation"));});
+ test("missing value is data gap not zero",()=>{const s=copy(state);delete s.scenes[0].pacing;const r=review(s);eq(r.timeline.at(-1).pacing,null);ok(r.findings.some(x=>x.kind==="missing-scene-setting"&&x.evidence[0].field==="pacing"));});
+ test("registered setup and payoff linked",()=>{const t=review().threads.find(t=>t.id==="key");eq(t.setups,[{sceneId:"s1",index:0}]);eq(t.payoffs,[{sceneId:"s4",index:3}]);eq(t.coverage,"linked");});
+ test("open thread is observation, intentionally open is not flagged",()=>{const f=review().findings.filter(x=>x.kind==="registered-open-thread");eq(f.map(x=>x.threadId),["secret"]);eq(f[0].certainty,"observation");});
+ test("reversed order raises question, not plot error",()=>{const s=copy(state);s.narrativeThreads.threads[0].setupSceneIds=["s4"];s.narrativeThreads.threads[0].payoffSceneIds=["s1"];const f=review(s).findings.find(x=>x.kind==="payoff-before-first-setup");eq(f.certainty,"observation");ok(f.question.includes("tilbakeblikk"));});
+ test("resolved label without payoff flagged as missing data",()=>{const s=copy(state);s.narrativeThreads.threads[0].payoffSceneIds=[];ok(kinds(review(s)).includes("resolved-thread-missing-link"));});
+ test("no thread metadata means no inferred plot threads",()=>{const s=copy(state);delete s.narrativeThreads;const r=review(s);eq(r.threadCoverage.status,"missing");eq(r.threads,[]);});
+ test("incomplete linked scene prevents thread conclusions",()=>{const s=copy(state);s.scenes=s.scenes.filter(e=>e.id!=="s4");const r=review(s);eq(r.threads[0].coverage,"incomplete");eq(r.summary.missing,1);});
+ test("gap prevents adjacent scene comparisons",()=>{const s=copy(state);s.scenes=s.scenes.filter(e=>e.id!=="s2");const r=review(s);ok(!r.findings.some(f=>f.kind==="registered-contrast"&&f.evidence.some(e=>e.sceneId==="s1")&&f.evidence.some(e=>e.sceneId==="s3")));});
+ test("character appearance register independent of dialogue history",()=>{const r=review();eq(r.characterAppearances[0].sceneIds,ids);eq(r.characterContinuity.summary.reviewed,2);eq(r.characterContinuity.summary.missing,2);});
+ test("character reversal retained with evidence",()=>{const f=review().characterContinuity.findings.find(e=>e.kind==="changed-declaration-between-scenes");eq(f.characterId,"maria");eq(f.evidence.map(e=>e.sceneId),["s1","s2"]);});
+ test("missing continuity history does not block structure review",()=>{const s=copy(state);delete s.filmContinuity;const r=review(s);eq(r.status,"review");eq(r.characterContinuity.status,"missing");});
+ test("wrong thread revision, project and draft rejected",()=>{for(const [k,v] of [["revision",4],["projectId","other"],["draftNumber",3]]){const s=copy(state);s.narrativeThreads[k]=v;eq(review(s).status,"clarify");}});
+ test("unknown and duplicate scene refs rejected",()=>{const s=copy(state);s.narrativeThreads.threads[0].payoffSceneIds=["unknown"];eq(review(s).status,"clarify");s.narrativeThreads.threads[0].payoffSceneIds=["s4","s4"];eq(review(s).status,"clarify");});
+ test("duplicate scene metadata rejected",()=>{const s=copy(state);s.scenes[0]=s.scenes[1];eq(review(s).status,"clarify");});
+ test("invalid character references mark missing",()=>{const s=copy(state);s.scenes[0].characterIds=["unknown"];eq(review(s).coverage.at(-1).status,"missing");});
+ test("missing script returns missing",()=>eq(review({scene:state.scene}).status,"missing"));
+ test("deterministic immutable analysis",()=>{const before=copy(state);eq(review(),review());eq(state,before);});
+ test("authorized whole-film review no writes",()=>{const f=fixture(),before=f.state(),r=f.request();eq(r.scope,"film-structure-review");eq(r.readOnly,true);eq(r.summary.reviewed,4);eq(f.state(),before);eq(f.writes(),0);});
+ test("authorization before reading script",()=>{const f=fixture();f.deny("film:analysis:script");throws(()=>f.request(),"forbidden");eq(f.reads(),0);});
+ test("authorization before reading direction history",()=>{const f=fixture();f.deny("film:analysis:director");throws(()=>f.request(),"forbidden");eq(f.reads(),0);});
+ test("read-only requires no director write permission",()=>{const f=fixture();f.deny("film:director-cue");eq(f.request().status,"review");eq(f.writes(),0);});
+ test("stale revision rejected",()=>{const f=fixture();f.edit();throws(()=>f.request(cmd,{revision:3}),"stale context");eq(f.request().status,"clarify");});
+ test("older character continuity command still routes",()=>{const f=fixture();eq(f.request("Analyser karakterkontinuiteten i filmen").scope,"film-character-continuity");});
+ test("ordinary director proposal still routes",()=>{const f=fixture(),p=f.request("Spill mer urolig",{index:0,role:"A"});eq(p.status,"preview");eq(p.changes[0].after,"uneasy");});
+ return results;
+}
+for(const t of checks({filmStructureCommand,reviewFilmStructure,createDirectorAssistant,createFilmTeam,createFilmWorkspace,createFilmLanguage})){assert.ok(t.pass,t.name+": "+t.error);console.log("PASS "+t.name);}

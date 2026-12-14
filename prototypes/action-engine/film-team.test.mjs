@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createFilmTeam,creativePlan} from './film-team.mjs';
+import {createDirectorAssistant as director} from './film-director.mjs';
+import {createCameraAssistant as camera} from './film-camera.mjs';
+import {createLightingAssistant as lighting} from './film-lighting.mjs';
+import {createSoundAssistant as sound} from './film-sound.mjs';
+function checks(team,plan,modules){
+ const out=[];const test=(name,fn)=>{try{fn();out.push({name,pass:true});}catch(e){out.push({name,pass:false,error:String(e)});}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
+ const throws=(f,msg)=>{try{f();}catch(e){if(e.message===msg)return;throw e;}throw Error('expected '+msg);};
+ const copy=x=>JSON.parse(JSON.stringify(x)), ids=a=>a.map(id=>({id}));
+ const actions={...modules.director({directions:ids(['neutral','guarded','curious','uneasy','resolved']),gestures:ids(['none','nervous','anger','listen']),motions:ids(['hold','walk','run','wave']),blocking:ids(['dialogue','distance','confrontation']),copy}).actions,...modules.camera({modes:ids(['follow','locked','pan','push','pull','truck','arc','manual']),lenses:[24,28,35,50,70,85],copy}).actions,...modules.lighting({looks:ids(['original','warm','cool','noir','soft']),copy}).actions,...modules.sound({tracks:['room','pulse','effect'],gains:m=>({room:m.room.level*m.master*.28}),copy}).actions};
+ const line={role:'A',text:'Jeg trodde ikke du kom.',duration:4,camera:'wide',direction:'inherit',motion:'hold',gestureA:'none',gestureB:'listen',cameraSetup:{mode:'follow',lens:28,angle:0,height:0,distance:3.9,amount:.6,x:0,y:1.5,z:3,look:'original',exposure:0,keyPower:.75,fillPower:.55,bounce:0,softness:1,aperture:0,focusOffset:0}};
+ const original={scene:{title:'Møtet',blocking:'dialogue',lines:[line,{...copy(line),role:'B'}]},mix:{room:{level:.55,mute:false},pulse:{level:.3,mute:true},effect:{level:.65,mute:false},master:.65,cue:2},duration:8,clips:[{id:'a'}],recordings:{A:{available:true,level:.8,mute:false,offset:0}},other:{preserved:true}};
+ const base={actor:'alice',project:'film1',expectedRevision:5};
+ const steps=[{key:'film:director-cue',args:{index:0,role:'A',field:'direction',value:'guarded'}},{key:'film:camera-shots',args:{edits:[{index:0,patch:{camera:'A',mode:'push',lens:50,amount:.25}}]}},{key:'film:lighting-shots',args:{edits:[{index:0,patch:{fillPower:.35}}]}},{key:'film:sound-mix',args:{edits:[{target:'room',field:'level',value:.4}]}}];
+ function fixture(overrides={}){
+  let state=copy(original),revision=5,writes=0,reads=0,t=1000;const denied=new Set();
+  const e=team({copy,now:()=>t,ttlMs:100,actions,authorize:(a,k)=>a==='alice'&&!denied.has(k),read:()=>{reads++;return {revision,state};},write:(c,r,next)=>{if(r!==revision)return false;state=next;revision++;writes++;return true;},...overrides});
+  return {e,get:()=>({state,revision,writes,reads}),deny:k=>denied.add(k),advance:()=>{t+=100;},external:()=>{revision++;}};
+ }
+ test('actual four adapters compose',()=>{const f=fixture(),p=f.e.preview({...base,steps});eq(p.notes.length,4);eq(p.changes.length,7);eq(f.get().writes,0);eq(f.get().state,original);});
+ test('one commit all four',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.e.apply({actor:'alice',id:p.id});const s=f.get();eq(s.writes,1);eq(s.revision,6);eq(s.state.scene.lines[0].direction,'guarded');eq(s.state.scene.lines[0].cameraSetup.mode,'push');eq(s.state.scene.lines[0].cameraSetup.fillPower,.35);eq(s.state.mix.room.level,.4);});
+ test('other shot dialogue and assets preserved',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.e.apply({actor:'alice',id:p.id});const s=f.get().state;eq(s.scene.lines[1],original.scene.lines[1]);eq(s.scene.lines[0].text,line.text);eq(s.clips,original.clips);eq(s.recordings,original.recordings);eq(s.other,original.other);});
+ test('undo all in one write',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.e.apply({actor:'alice',id:p.id});f.e.undo({actor:'alice',id:p.id});eq(f.get().state,original);eq(f.get().writes,2);});
+ test('denied specialist before read',()=>{const f=fixture();f.deny('film:sound-mix');throws(()=>f.e.preview({...base,steps}),'forbidden specialist');eq(f.get().reads,0);});
+ test('denied team before read',()=>{const f=fixture();f.deny('film:team');throws(()=>f.e.preview({...base,steps}),'forbidden team');eq(f.get().reads,0);});
+ test('revoked specialist before apply',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.deny('film:camera-shots');throws(()=>f.e.apply({actor:'alice',id:p.id}),'forbidden specialist');eq(f.get().writes,0);});
+ test('revoked specialist before undo',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.e.apply({actor:'alice',id:p.id});f.deny('film:lighting-shots');throws(()=>f.e.undo({actor:'alice',id:p.id}),'forbidden specialist');eq(f.get().writes,1);});
+ test('stale context rejected',()=>{const f=fixture();throws(()=>f.e.preview({...base,expectedRevision:4,steps}),'stale context');});
+ test('stale proposal rejected',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.external();throws(()=>f.e.apply({actor:'alice',id:p.id}),'stale proposal');eq(f.get().writes,0);});
+ test('stale undo rejected',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.e.apply({actor:'alice',id:p.id});f.external();throws(()=>f.e.undo({actor:'alice',id:p.id}),'stale receipt');});
+ test('foreign actor blocked',()=>{const f=fixture(),p=f.e.preview({...base,steps});throws(()=>f.e.apply({actor:'bob',id:p.id}),'invalid proposal');});
+ test('double apply blocked',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.e.apply({actor:'alice',id:p.id});throws(()=>f.e.apply({actor:'alice',id:p.id}),'invalid proposal');});
+ test('discard prevents apply',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.e.discard({actor:'alice',id:p.id});throws(()=>f.e.apply({actor:'alice',id:p.id}),'invalid proposal');});
+ test('expired preview blocked',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.advance();throws(()=>f.e.apply({actor:'alice',id:p.id}),'invalid proposal');});
+ test('expired receipt blocked',()=>{const f=fixture(),p=f.e.preview({...base,steps});f.e.apply({actor:'alice',id:p.id});f.advance();throws(()=>f.e.undo({actor:'alice',id:p.id}),'invalid receipt');});
+ test('invalid final step no partial write',()=>{const f=fixture();throws(()=>f.e.preview({...base,steps:[...steps.slice(0,3),{key:'film:sound-mix',args:{edits:[{target:'room',field:'level',value:2}]}}]}),'invalid track adjustment');eq(f.get().state,original);eq(f.get().writes,0);});
+ test('conflicting leaf edits rejected',()=>{const f=fixture();throws(()=>f.e.preview({...base,steps:[steps[0],{key:'film:director-cue',args:{index:0,role:'A',field:'direction',value:'uneasy'}}]}),'conflicting edits');});
+ test('out-of-scope specialist mutation blocked',()=>{const f=fixture({actions:{...actions,'film:camera-shots':s=>({state:{...s,scene:{...s.scene,title:'changed'}},explanation:'bad'})}});throws(()=>f.e.preview({...base,steps:[steps[1]]}),'specialist exceeded scope');});
+ test('structural change blocked',()=>{const f=fixture({actions:{...actions,'film:camera-shots':s=>({state:{...s,unknown:1},explanation:'bad'})}});throws(()=>f.e.preview({...base,steps:[steps[1]]}),'structural change not allowed');});
+ test('unapproved editing action blocked',()=>{const f=fixture();throws(()=>f.e.preview({...base,steps:[{key:'film:editing-timeline',args:{}}]}),'unsupported specialist');eq(f.get().reads,0);});
+ test('returned preview tampering cannot change commit',()=>{const f=fixture(),p=f.e.preview({...base,steps});p.changes[0].after='anger';f.e.apply({actor:'alice',id:p.id});eq(f.get().state.scene.lines[0].direction,'guarded');});
+ for(const text of ['gjør scenen mer intens, men ikke overdriv','gjør scenen roligere','skap en kjølig og distansert stemning'])test('creative plan: '+text,()=>{const f=fixture(),p=plan({state:original,index:0,role:'A',text});eq(p.status,'plan');const preview=f.e.preview({...base,steps:p.steps});eq(preview.status,'preview');eq(f.get().writes,0);});
+ test('creative plan does not claim free interpretation',()=>eq(plan({state:original,index:0,role:'A',text:'lag en scene som i en helt annen film'}).status,'clarify'));
+ test('negative creative command rejected',()=>eq(plan({state:original,index:0,role:'A',text:'ikke gjør scenen roligere'}).status,'clarify'));
+ test('wrong active role clarified',()=>eq(plan({state:original,index:0,role:'B',text:'gjør scenen roligere'}).status,'clarify'));
+ test('already applied recipe produces no change',()=>{const f=fixture(),p=plan({state:original,index:0,role:'A',text:'gjør scenen roligere'});const x=f.e.preview({...base,steps:p.steps});f.e.apply({actor:'alice',id:x.id});eq(plan({state:f.get().state,index:0,role:'A',text:'gjør scenen roligere'}).status,'no-change');});
+ return out;
+}
+for(const c of checks(createFilmTeam,creativePlan,{director,camera,lighting,sound}))test(c.name,()=>assert.ok(c.pass,c.error));

@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeMusicAudio} from './music-signal-analysis.mjs';
+function checks(analyze){
+ const out=[],test=(name,fn)=>{try{fn();out.push({name,pass:true})}catch(e){out.push({name,pass:false,error:String(e)})}};
+ const ok=(v)=>{if(!v)throw Error('assertion failed')},near=(a,b,t=.03)=>{if(Math.abs(a-b)>t||a===null)throw Error(`${a} != ${b}`)};
+ const make=(fnL,fnR,seconds=1,rate=44100)=>{const n=Math.round(seconds*rate),data=[Float32Array.from({length:n},(_,i)=>fnL(i/rate)),...(fnR?[Float32Array.from({length:n},(_,i)=>fnR(i/rate))]:[])];return {sampleRate:rate,length:n,numberOfChannels:data.length,getChannelData:i=>data[i]}};
+ const sine=(hz,a)=>t=>a*Math.sin(2*Math.PI*hz*t);
+ test('silence reported with null levels',()=>{const r=analyze(make(()=>0,()=>0));ok(r.peakDbfs===null&&r.rmsDbfs===null&&r.warnings[0].code==='silence')});
+ test('sample peak half amplitude',()=>near(analyze(make(sine(1000,.5))).peakDbfs,-6.0206));
+ test('RMS half amplitude sine',()=>near(analyze(make(sine(1000,.5))).rmsDbfs,-9.0309));
+ test('crest factor sine',()=>near(analyze(make(sine(1000,.5))).crestDb,3.0103));
+ test('positive stereo correlation',()=>near(analyze(make(sine(1000,.5),sine(1000,.5))).stereo.correlation,1));
+ test('anti phase warning',()=>{const r=analyze(make(sine(1000,.5),sine(1000,-.5)));near(r.stereo.correlation,-1);ok(r.warnings.some(w=>w.code==='phase'))});
+ test('stereo balance direction',()=>{const r=analyze(make(sine(1000,.5),sine(1000,.125)));near(r.stereo.balanceDb,12.0412);ok(r.warnings.some(w=>w.code==='balance'))});
+ test('one silent channel',()=>{const r=analyze(make(sine(1000,.5),()=>0));ok(r.stereo.balanceDb===null&&r.warnings.some(w=>w.code==='balance'))});
+ test('mono lacks stereo measurement',()=>ok(analyze(make(sine(1000,.5))).stereo.correlation===null));
+ test('pre-PCM clipping',()=>{const r=analyze(make(()=>1.2,()=>-1.2,.1));ok(r.clippedSamples===8820&&r.peakDbfs>0&&r.warnings.some(w=>w.code==='clipping'))});
+ test('headroom warning',()=>ok(analyze(make(()=>.99)).warnings.some(w=>w.code==='headroom')));
+ test('bass band 100Hz',()=>ok(analyze(make(sine(100,.5))).bands[1].percent>99));
+ test('mid band 1kHz',()=>ok(analyze(make(sine(1000,.5))).bands[3].percent>99));
+ test('high band 8kHz',()=>ok(analyze(make(sine(8000,.5))).bands[5].percent>99));
+ test('spectral shares sum to 100',()=>near(analyze(make(t=>.2*Math.sin(200*Math.PI*t)+.2*Math.sin(16000*Math.PI*t))).bands.reduce((s,b)=>s+b.percent,0),100));
+ test('tail excluded from arrangement RMS but peak includes tail',()=>{const r=analyze(make(t=>t<1?.1:.8,null,2),{arrangementSeconds:1});near(r.rmsDbfs,-20);near(r.peakDbfs,20*Math.log10(.8));});
+ test('bar dynamics',()=>{const r=analyze(make(t=>t<.5?.1:.4),{bars:2});near(r.bars[0].rmsDbfs,-20);near(r.bars[1].rmsDbfs,20*Math.log10(.4))});
+ test('short render bounded',()=>ok(analyze(make(sine(1000,.5),null,.01)).windows===1));
+ test('long render bounded FFT count',()=>ok(analyze(make(sine(1000,.1),null,10)).windows===96));
+ test('nonfinite sample rejected',()=>{let denied=false;try{analyze(make(()=>NaN,null,.01))}catch{denied=true}ok(denied)});
+ test('invalid arrangement length rejected',()=>{let denied=false;try{analyze(make(()=>0,null,.01),{arrangementSeconds:1})}catch{denied=true}ok(denied)});
+ test('does not modify audio',()=>{const b=make(sine(1000,.5),null,.01),before=Array.from(b.getChannelData(0));analyze(b);ok(before.every((x,i)=>x===b.getChannelData(0)[i]))});
+ return out;
+}
+for(const c of checks(analyzeMusicAudio))test(c.name,()=>assert.ok(c.pass,c.error));

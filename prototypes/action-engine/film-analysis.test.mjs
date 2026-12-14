@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createFilmAnalysis} from './film-analysis.mjs';
+import {createScriptAssistant} from './film-script.mjs';
+function checks(factory,scriptFactory){
+ const out=[];const test=(name,f)=>{try{f();out.push({name,pass:true});}catch(e){out.push({name,pass:false,error:String(e)});}};
+ const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);};
+ const ok=v=>{if(!v)throw Error('assertion failed');};
+ const throws=(f,msg)=>{try{f();}catch(e){if(e.message===msg)return;throw e;}throw Error('expected '+msg);};
+ const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+ const line={role:'A',duration:4,camera:'A',motion:'hold',gestureA:'none',gestureB:'none',cameraSetup:{lens:50,mode:'follow',distance:1.4,exposure:0,keyPower:.75,fillPower:.55,bounce:0,softness:1}};
+ const original={script:{sceneIds:['s1','s2'],characterIds:['c1']},scenes:[{id:'s1',title:'A',functionId:'opening',characterIds:['c1']},{id:'s2',title:'B',functionId:'opening',characterIds:['c1']}],scene:{lines:[copy(line),copy(line),copy(line)]},clips:[{id:'a',source:'wide',start:0,end:3},{id:'b',source:'wide',start:1,end:4},{id:'c',source:'wide',start:2,end:5}],sources:[{id:'wide',duration:6}],duration:9,timing:{status:'verified-clear',recordedDialogue:false,externalAudio:false,absoluteCues:false},mix:{room:{level:.55,mute:false},pulse:{level:.3,mute:true},effect:{level:.65,mute:true},master:.65,cue:2},plan:{projectId:'p1',status:'planned'}};
+ const req={actor:'alice',project:'p1',revision:4};
+ function fixture(){
+  const state=copy(original),denied=new Set();let reads=0;
+  const script=scriptFactory({sceneFunctions:[{id:'opening',purpose:'Introduce',typicalRisk:'Too much exposition'}],clone:copy});
+  const a=factory({read:()=>{reads++;return {state,revision:4};},authorize:(actor,key)=>actor==='alice'&&!denied.has(key),copy,scriptReview:script.review});
+  return {state,deny:k=>denied.add(k),run:(extra={})=>a.analyze({...req,...extra}),reads:()=>reads};
+ }
+ const find=(r,code)=>r.findings.find(f=>f.code===code);
+ test('seven reviewed areas',()=>eq(fixture().run().summary.reviewed,7));
+ test('read only and no aesthetic score',()=>{const r=fixture().run();eq(r.readOnly,true);ok(!Object.hasOwn(r,'score'));eq(r.summary.technical,0);});
+ test('actual script adapter used',()=>ok(fixture().run().findings.some(f=>f.code==='dramaturgy-question'&&f.evidence.sceneId==='s2')));
+ test('original unchanged',()=>{const f=fixture(),before=copy(f.state);f.run();eq(f.state,before);});
+ test('repeated framing creative only',()=>eq(find(fixture().run(),'repeated-framing').kind,'creative'));
+ test('equal rhythm creative only',()=>eq(find(fixture().run(),'equal-length').kind,'creative'));
+ test('gesture limitation question',()=>{const f=fixture();f.state.scene.lines[0].motion='walk';f.state.scene.lines[0].gestureA='anger';eq(find(f.run(),'gesture-motion').kind,'creative');});
+ test('invalid role technical',()=>{const f=fixture();f.state.scene.lines[0].role='C';eq(find(f.run(),'unknown-role').kind,'technical');});
+ test('invalid shot duration technical',()=>{const f=fixture();f.state.scene.lines[0].duration=11;ok(find(f.run(),'shot-duration'));});
+ test('invalid lens technical',()=>{const f=fixture();f.state.scene.lines[0].cameraSetup.lens=100;ok(find(f.run(),'invalid-camera'));});
+ test('missing camera setup distinct',()=>{const f=fixture();delete f.state.scene.lines[0].cameraSetup;eq(find(f.run(),'missing-setup').kind,'missing');});
+ test('exposure jump not quality judgement',()=>{const f=fixture();f.state.scene.lines[1].cameraSetup.exposure=.8;eq(find(f.run(),'exposure-jump').kind,'creative');});
+ test('out of range light technical',()=>{const f=fixture();f.state.scene.lines[0].cameraSetup.fillPower=2;ok(find(f.run(),'invalid-light'));});
+ test('duration mismatch calculated',()=>{const f=fixture();f.state.duration=8;eq(find(f.run(),'duration-mismatch').evidence,{registered:8,calculated:9});});
+ test('source overrun identified',()=>{const f=fixture();f.state.clips[0].end=7;ok(find(f.run(),'source-overrun'));});
+ test('unknown source distinct from technical',()=>{const f=fixture();f.state.sources=[];eq(find(f.run(),'source-unverified').kind,'missing');});
+ test('duplicate clip ID identified',()=>{const f=fixture();f.state.clips[1].id='a';ok(find(f.run(),'invalid-clip'));});
+ test('timing review required',()=>{const f=fixture();f.state.timing.recordedDialogue=true;ok(find(f.run(),'timing-review'));});
+ test('invalid mix track',()=>{const f=fixture();f.state.mix.room.level=3;ok(find(f.run(),'invalid-track'));});
+ test('zero master creative not technical',()=>{const f=fixture();f.state.mix.master=0;eq(find(f.run(),'silent-master').kind,'creative');});
+ test('out of timeline cue',()=>{const f=fixture();f.state.mix.effect.mute=false;f.state.mix.cue=9;ok(find(f.run(),'cue-outside'));});
+ test('dialogue balance suggestion not measured loudness',()=>{const f=fixture();f.state.mix.effect.mute=false;f.state.recordings={A:{available:true}};const a=find(f.run(),'dialogue-balance');eq(a.kind,'creative');eq(a.suggestedInstruction,'gi dialogen mer plass');});
+ test('wrong post project technical',()=>{const f=fixture();f.state.plan.projectId='other';ok(find(f.run(),'project-mismatch'));});
+ test('locked plan observation',()=>{const f=fixture();f.state.plan.status='locked';eq(find(f.run(),'locked-plan').kind,'observation');});
+ test('missing area explicit',()=>{const f=fixture();delete f.state.mix;eq(f.run().coverage.sound,'missing');});
+ test('malformed script marked incomplete',()=>{const f=fixture();f.state.scenes=[];eq(f.run().coverage.script,'incomplete');});
+ test('denied workspace before read',()=>{const f=fixture();f.deny('film:workspace');throws(()=>f.run(),'forbidden');eq(f.reads(),0);});
+ test('denied analysis before read',()=>{const f=fixture();f.deny('film:analysis:read');throws(()=>f.run(),'forbidden');eq(f.reads(),0);});
+ test('restricted area emits no findings',()=>{const f=fixture();f.deny('film:analysis:script');const r=f.run();eq(r.coverage.script,'restricted');ok(!r.findings.some(x=>x.area==='script'));});
+ test('stale revision rejected',()=>throws(()=>fixture().run({revision:3}),'stale context'));
+ test('no automatic actions',()=>{const r=fixture().run();ok(!r.findings.some(f=>Object.hasOwn(f,'action')));ok(r.limitations.length===3);});
+ test('results detached',()=>{const f=fixture();const r=f.run();r.findings[0].evidence.title='changed';ok(f.run().findings[0].evidence.title!=='changed');});
+ return out;
+}
+for(const c of checks(createFilmAnalysis,createScriptAssistant))test(c.name,()=>assert.ok(c.pass,c.error));

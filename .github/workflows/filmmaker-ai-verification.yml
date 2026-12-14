@@ -1,0 +1,50 @@
+name: FilmMaker AI verification
+on:
+  push:
+    branches: ['prototype/action-engine-0-1']
+    paths:
+      - 'prototypes/action-engine/film-*.mjs'
+      - 'prototypes/action-engine/film-pilot.*'
+      - 'prototypes/action-engine/film-pilot-browser.cjs'
+      - '.github/workflows/filmmaker-ai-verification.yml'
+  pull_request:
+    paths:
+      - 'prototypes/action-engine/film-*.mjs'
+      - 'prototypes/action-engine/film-pilot.*'
+      - 'prototypes/action-engine/film-pilot-browser.cjs'
+      - '.github/workflows/filmmaker-ai-verification.yml'
+permissions:
+  contents: read
+jobs:
+  film-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run FilmMaker AI specialist and integration tests
+        run: node --test prototypes/action-engine/film-*.test.mjs
+
+  film-browser:
+    needs: film-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install private browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/film-browser" --no-package-lock --no-save playwright@1.52.0
+          "$RUNNER_TEMP/film-browser/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}
+      - name: Verify private FilmMaker AI workflow
+        env:
+          AHA_BROWSER: ${{ matrix.browser }}
+        run: NODE_PATH="$RUNNER_TEMP/film-browser/node_modules" node --test prototypes/action-engine/film-pilot-browser.cjs
