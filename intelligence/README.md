@@ -131,3 +131,41 @@ Begge retninger krever fire riktige svar på de samme to premissene med motsatt 
 |1.3|To terskelkorreksjoner, kontroll i begge retninger og feilbytter|16 kodetester og ni sammenligninger i CI|Kun PR #5|Nei|
 
 Behold rå skår som referanse. Neste pakke skal først kartlegge relasjonstreningen i #3. Gjenbruk eksisterende trening med balanserte Ja/Nei-eksempler og motsatte spørsmål i adskilte familier. Sammenlign før og etter med likt treningsbudsjett og alle tre frø. Hold reserven utenfor metodevalg. Fase 3 og 5 står åpne.
+
+## 1.4 · Lærer Micro av kontraster?
+
+Academy ved 368f7608 har en relasjonsbank med oppdiktede begreper, en regelkontroll og en egen kandidatmodell. Studien kjører bankens audit og gjenbruker Micro, tokenisering og kontrollpunkter fra 1.1. Det er Micro som får oppdatert alle vekter. Regelkontrollen leverer ingen svar til Micro.
+
+Hvert frø starter to ganger fra samme verifiserte kontrollpunkt. Vi bruker 180 steg med 12 spørsmål, AdamW med læringsrate 0,0003 og gradientklipping ved 1. Kontrollforsøket stokker fasiten innen hver identiske minibatch. Begge lærer ved kryssentropi over gjennomsnittlig loggsannsynlighet for Ja og Nei inkludert sluttsymbol. Vi bruker siste steg uten å velge modell etter testresultater. Treningsbanken har 544 spørsmål, 272 av hver svarverdi. Tidsrekkefølge har 32 spørsmål, negasjon og mengdeord har 256 hver. Ulik temavekt begrenser sammenligning på tvers av tema.
+
+Arbeidsflyten henter reserve 1.2 etter begge treningene og sjekker filenes SHA-256. Fasit leses først etter alle svar per frø. Ingen identiske spørsmål tillates mellom settene. Åpent sett bruker kjente setningsmønstre med andre navn. Reserven bruker nye formuleringer, blant annet tidskjeder med tre personer. Den måler både nye formuleringer og endret vanskelighetsgrad. Den er nå brukt og skal ikke omtales som en ny blindtest ved senere justeringer.
+
+[Treningskjøring 49217220889](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49217220889) lagret vekter for begge forsøk, tokeniserer og svar per frø. Tallene i de to siste kolonnene er riktige enkeltsvar / hele par.
+
+|Frø|Forsøk|Øving av 544|Åpent av 96 / 48|Reserve av 240 / 120|
+|---|---|---:|---:|---:|
+|42|Før|260|45 / 6|127 / 15|
+|42|Stokket|273|48 / 0|120 / 0|
+|42|Trent|529|65 / 18|144 / 28|
+|43|Før|272|48 / 0|120 / 0|
+|43|Stokket|272|48 / 0|120 / 0|
+|43|Trent|515|57 / 15|131 / 30|
+|44|Før|272|48 / 0|120 / 0|
+|44|Stokket|272|48 / 0|120 / 0|
+|44|Trent|524|58 / 14|111 / 16|
+
+På reserven økte summen fra 367 til 386 av 720 svar (+2,64 prosentpoeng). Stokket kontroll ga 360. Hele par økte fra 15 til 74 av 360. Samme 240 spørsmål brukes tre ganger. En uavhengig rettferdig mynt ville i forventning løst 90 av 360 par. En fast svarpreferanse gir null par. Parøkningen alene er derfor svakt belegg for forståelse.
+
+|Reserve etter trening|42|43|44|Samlet før → etter|
+|---|---:|---:|---:|---:|
+|Tid|42|43|40|122 → 125|
+|Negasjon|41|42|40|123 → 123|
+|Mengde|61|46|31|122 → 138|
+
+Øvingsresultatet på 96,1 % står mot 62,5 % på åpne spørsmål og 53,6 % på reserven. Mengdeord står for 16 av 19 ekstra treff, med tilbakegang for frø 44. Resultatene gir ikke grunnlag for å velge en produksjonsmodell.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.4|Kontrollert finjustering og overføringsmåling|19 kodetester, tre startpunkter, seks treningsløp|Kun CI i PR #5|Nei|
+
+Neste pakke bør balansere antall øvelser per tema og variere ordstilling, navn og setningslengde hver for seg. Mål både korrekt og omvendt svarbytte. Bruk en ny holdt-av familie til sluttkontroll. Fasene 3 og 5 er fortsatt åpne.
