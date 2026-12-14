@@ -107,3 +107,27 @@ Frø 43 og 44 svarte alltid Ja. Frø 42 klarte 4/16 tidspar, 2/16 negasjonspar o
 - key.jsonl SHA-256 8240be6e7f5aebded8943589815ee6ddfc10e7af871c7bc13b574efe1a4f685b
 
 Neste pakke sammenligner rå skår med skår korrigert for svarpreferanse på de åpne parene. Frys metode og målekriterier før reserven brukes. Skill bedret rangering fra endring i modellvekter.
+
+## 1.3 · Svarpreferanser
+
+[Reproduserbar sammenligning](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49216846732) av lagrede skårer fra 1.2. Samme spørsmål, tokenisering og vekter i alle tre varianter. Ingen trening eller bruk av reserve 1.2. Vi sammenligner rå Ja-minus-Nei-skår med to korreksjoner. Vi trekker fra enten tom skår eller skåren for spørsmålet uten premiss. Positiv rest gir Ja. Negativ rest gir Nei. Null gir ingen treff. Ingen likheter oppstod.
+
+|Frø|Metode|Riktige av 96|Hele par av 48|Begge retninger av 24|Vunnet / tapt mot rå|
+|---|---|---:|---:|---:|---:|
+|42|Rå|45|6|1|0 / 0|
+|42|Tomt felt|41|2|0|3 / 7|
+|42|Spørsmål alene|41|3|0|11 / 15|
+|43|Rå|48|0|0|0 / 0|
+|43|Tomt felt|48|0|0|0 / 0|
+|43|Spørsmål alene|43|0|0|9 / 14|
+|44|Rå|48|0|0|0 / 0|
+|44|Tomt felt|48|5|0|42 / 42|
+|44|Spørsmål alene|53|7|0|26 / 21|
+
+Begge retninger krever fire riktige svar på de samme to premissene med motsatt spørsmålsretning. De sju hele parene for frø 44 med spørsmålskorreksjon fordeler seg på fire tidspar, ett negasjonspar og to mengdepar. Ingen holdt i begge retninger. Samlet gikk enkelttreff fra 141 til 137 av 288 for begge korreksjoner. De 288 svarene gjelder 96 gjentatte spørsmål. Å flytte terskelen likt innen et par kan aldri snu rekkefølgen på de to skårene. Korreksjonene gir derfor ikke belegg for bedre semantisk forståelse.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.3|To terskelkorreksjoner, kontroll i begge retninger og feilbytter|16 kodetester og ni sammenligninger i CI|Kun PR #5|Nei|
+
+Behold rå skår som referanse. Neste pakke skal først kartlegge relasjonstreningen i #3. Gjenbruk eksisterende trening med balanserte Ja/Nei-eksempler og motsatte spørsmål i adskilte familier. Sammenlign før og etter med likt treningsbudsjett og alle tre frø. Hold reserven utenfor metodevalg. Fase 3 og 5 står åpne.
