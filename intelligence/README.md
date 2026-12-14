@@ -1470,3 +1470,23 @@ kildeavsnitt og vurder begge fasiter på nytt. Kontrollsummen omfatter både
 omskriving og spørsmål. Behold teststedene i test. Kjør som i 6.4 etter vurdering.
 Resultater gjelder korte, bearbeidede tekster. Oppgavene har endret ordlyd og
 vanskelighetsgrad og kan ikke måle forståelse av originalavsnittene.
+
+## Micro 7.2 – forsøk med 256 posisjoner
+
+Legg til `--extend-256` i kjøringen fra 6.4 etter godkjenning. Standard
+er fortsatt 128. Nye posisjoner starter som uavhengige kopier av de første
+128 radene før optimisatoren opprettes. Dermed har posisjon 0 og 128 samme
+startverdi. Dette er en uprøvd initialisering for videre trening.
+
+For å reprodusere results72.json fra micro6, bruk NumPy, SciPy, PYTHONPATH
+med intelligence og knowledge fra samme versjoner som 7.1, og kjør
+`OPENBLAS_NUM_THREADS=1 python reference72.py /sti/History-Go /sti/frozen`.
+Bruk kun micro-baseline fra kjøring 49215564092. Referansen leser rå
+tensorer med den spesifikke lagringsrekkefølgen i disse tre filene.
+Den er ikke sammenlignet numerisk med PyTorch. Ingen trening eller lagring
+av vekter. train og test er opprinnelige avsnitt fra 7.0. control er de
+samme testspørsmålene uten avsnitt. unchanged teller originale oppgaver
+med identiske logiter ved begge lengder i referansen. I tillegg sjekkes
+syntetiske lengder 1, 64, 127, 128 og endelige verdier ved 256.
+Alle variantene valgte ja på alle spørsmål med tekst. Seks av tolv riktige
+ved konstant ja viser ingen påvist leseforståelse.

@@ -102,7 +102,7 @@ def check_context(encoded, block):
     return longest
 
 
-def run(root, review, seed):
+def run(root, review, seed, *, extended=False):
     banks, report = prepare(root, **review)
     control = [(normalize(pair[k]), y)
                for key, pair in sorted(review["pairs"].items())
@@ -112,6 +112,10 @@ def run(root, review, seed):
     from semantic import study
     torch.manual_seed(seed)
     model, tok = study.load(seed)
+    if extended:
+        from context72 import extend
+        extend(model)
+    report["context"] = model.config["block"]
     encoded = {t: study.encode(tok,t) for bank in [*banks.values(), control] for t,_ in bank}
     report["max_input"] = check_context(encoded, model.config["block"])
     opt = torch.optim.AdamW(model.parameters(), lr=3e-5)
@@ -142,4 +146,12 @@ def run(root, review, seed):
 
 
 if __name__ == "__main__":
-    print(json.dumps(run(sys.argv[1], json.loads(Path(sys.argv[2]).read_text()), int(sys.argv[3])), indent=2))
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("root")
+    parser.add_argument("review", type=Path)
+    parser.add_argument("seed", type=int)
+    parser.add_argument("--extend-256", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(run(args.root, json.loads(args.review.read_text()), args.seed,
+                         extended=args.extend_256), indent=2))
