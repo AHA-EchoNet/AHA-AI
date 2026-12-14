@@ -13,9 +13,20 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def protect_holdout(approvals, pairs):
+    held = json.loads(Path(__file__).with_name("held67.json").read_text())
+    questions = {normalize(p[k]).casefold() for p in held.values() for k in ("yes","no")}
+    for key, pair in pairs.items():
+        if approvals[key]["split"] == "train" and (
+            key in held or any(normalize(pair[k]).casefold() in questions for k in ("yes","no"))
+        ):
+            raise ValueError("reserved for evaluation")
+
+
 def prepare(root, revision, approvals, pairs):
     # Read the same bytes that were reviewed, even if the worktree changes.
     freeze([], revision, {})
+    protect_holdout(approvals, pairs)
     def committed(path):
         return subprocess.check_output(["git", "-C", str(root), "show", revision + ":" + path])
 
@@ -61,24 +72,34 @@ def prepare(root, revision, approvals, pairs):
     return banks, dict(revision=revision, items=report)
 
 
-def compare(banks, predict, update):
-    def measure():
-        hits = [predict(t) == y for t, y in banks["test"]]
+def compare(banks, predict, update, control=None):
+    def measure(rows):
+        hits = [predict(t) == y for t, y in rows]
         return dict(correct=sum(hits), total=len(hits),
                     pairs=sum(a and b for a,b in zip(hits[::2], hits[1::2])))
-    before = measure()
+    def evaluate():
+        result = measure(banks["test"])
+        if control is not None:
+            result["question_only"] = measure(control)
+        return result
+
+    before = evaluate()
     for i in range(0, len(banks["train"]), 8):
         update(banks["train"][i:i+8])
-    return dict(before=before, after=measure())
+    return dict(before=before, after=evaluate())
 
 
 def run(root, review, seed):
     banks, report = prepare(root, **review)
+    control = [(normalize(pair[k]), y)
+               for key, pair in sorted(review["pairs"].items())
+               if review["approvals"][key]["split"] == "test"
+               for y,k in enumerate(("yes","no"))]
     import torch
     from semantic import study
     torch.manual_seed(seed)
     model, tok = study.load(seed)
-    encoded = {t: study.encode(tok,t) for bank in banks.values() for t,_ in bank}
+    encoded = {t: study.encode(tok,t) for bank in [*banks.values(), control] for t,_ in bank}
     opt = torch.optim.AdamW(model.parameters(), lr=3e-5)
 
     def scores(texts):
@@ -102,7 +123,7 @@ def run(root, review, seed):
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1., error_if_nonfinite=True)
         opt.step()
 
-    report.update(seed=seed, **compare(banks, predict, update))
+    report.update(seed=seed, **compare(banks, predict, update, control))
     return report
 
 

@@ -1421,3 +1421,19 @@ separat spesifikasjon av subjects og skal ikke legges til totalen.
 Metoden overser omskriving, interne gjentakelser i én blokk og korte fraser.
 Faste faguttrykk kan gi treff. Bruk tallene til redaksjonell vurdering,
 ikke automatisk sletting eller som mål på forståelse.
+
+## Micro 6.7 – redaksjonell kø og leseprøve
+
+Kjør `python micro6/review67.py /sti/History-Go` fra intelligence.
+places viser [ord, id] med samme telling som scan. Null betyr tomme felt.
+For hvert av de to fagene vises ti grupper sortert etter antall avsnitt
+med samme sekvens på tolv ord. Flere vinduer i nøyaktig samme avsnittsgruppe
+samles. Treff kan overlappe, og antall avsnitt skal ikke summeres.
+Fil, seksjon, avsnitt og ordposisjon starter på null. Vurder gjentakelser
+i kontekst før redigering.
+
+held67.json inneholder foreslåtte testpar. Bruk dem i pairs med split test
+etter vanlig kontroll mot valgt revisjon. Kontroller fasit på nytt ved endringer.
+train_places avviser disse steds-ID-ene og normaliserte spørsmål i trening.
+Omskrivinger og tidligere trening kontrolleres ikke av sperren. Seks par
+gir en liten pilot. Motoren måler også uten avsnitt for å avdekke språklige ledetråder.

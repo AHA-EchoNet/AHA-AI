@@ -1,0 +1,32 @@
+{
+  "kalvskinnet_slagsted": {
+    "field": "desc", "index": 0,
+    "yes": "Var det Erling Skakke som tapte for Sverre?",
+    "no": "Var det Sverre som tapte for Erling Skakke?"
+  },
+  "bohus_festning_bagaholmen": {
+    "field": "popupDesc", "index": 0,
+    "yes": "Ligger den tidligere norske grensefestningen utenfor Norge i dag?",
+    "no": "Ligger den tidligere norske grensefestningen innenfor Norge i dag?"
+  },
+  "giske_kyrkje": {
+    "field": "popupDesc", "index": 0,
+    "yes": "Kunne familiebånd knytte lokale makthavere til kongemakten?",
+    "no": "Var familiebånd uten betydning for forbindelsen mellom stormenn og kongemakt?"
+  },
+  "bratsberg_gard": {
+    "field": "popupDesc", "index": 0,
+    "yes": "Viser gården en forbindelse mellom lokal makt og politikk på riksnivå?",
+    "no": "Viser gården at lokal makt var avskåret fra politikk på riksnivå?"
+  },
+  "audunborg_hegrenes": {
+    "field": "popupDesc", "index": 0,
+    "yes": "Skal de to stedene sammen belyse både framgang og fall?",
+    "no": "Skal de to stedene sammen belyse bare framgangen?"
+  },
+  "frostatinget_logtun": {
+    "field": "popupDesc", "index": 0,
+    "yes": "Ble regionale rettsområder etter hvert del av en større rettsordning?",
+    "no": "Ble regionale rettsområder stående utenfor rikets rettsordning?"
+  }
+}
