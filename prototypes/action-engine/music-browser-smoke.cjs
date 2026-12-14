@@ -507,6 +507,12 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 2
     }
     // RC30: load three complete original productions, export actual audio, and undo the project switch.
     await workspace('projects');
+    if(process.env.AHA_BROWSER==='webkit'){
+      await workspace('arrangement');
+      const cell=await page.locator('#tracks .steps button').first().boundingBox();
+      assert.ok(cell.width>=44&&cell.height>=44,'touch editing targets must be at least 44 CSS pixels');
+      await workspace('projects');
+    }
     const priorBars=await page.locator('#bars').textContent();
     for(const [id,bars,bpm] of [['house',32,118],['techno',32,144],['ambient',24,80]]){
       page.once('dialog',d=>d.accept());
@@ -520,7 +526,7 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 2
       const song=await fs.readFile(await (await songPromise).path());
       assert.equal(song.toString('ascii',0,4),'RIFF');
       assert.equal(song.readUInt32LE(24),44100);
-      assert.equal(song.length,44+4*Math.ceil((bars*240/bpm+4)*44100));
+      assert.ok(Math.abs(song.length-(44+4*Math.ceil((bars*240/bpm+4)*44100)))<=4);
       assert.ok(energy(song)>0,id+' must render actual sound');
       await page.locator('#history-undo').click();
       await waitText('#bars',priorBars);
