@@ -526,3 +526,35 @@ Med kjente verb og ordgrenser går første og siste navn hver fra 453 til 249 av
 |2.8|Kontrollert flytting av adverb og to like store avlesere|52 kodetester og tre vellykkede jobber|Kun CI i PR #5|Nei|
 
 Behold Micro 1.5. Neste forsøk bør måle om avleseren velger et navn ut fra absolutt plass eller rekkefølgen blant navnene. Varier plasseringen under trening og hold et tredje mønster utenfor. Rapporter navneoppgaver separat fra verb og bruk en enkel posisjonsregel som kontroll.
+
+## 2.9 · Faste plasser eller relativ rekkefølge?
+
+[Kontrollkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49231710037) holder både Micro 1.5 og tilfeldig initialiserte grunnvekter frosne. Hver treningsvariant bruker 768 rader fordelt på tre avlesere med ordgrenser gitt. Fast trening bruker «Eva hjalp Per svært ofte». Variert trening bruker like mange av dette mønsteret og «svært ofte hjalp Eva Per». Begge prøves på «Eva hjalp ofte Per hjemme» og «hjemme hjalp Eva ofte Per», som holdes utenfor avlesertreningen. Alle har fem ord. Tokenlengde og adverb varierer.
+
+Testen skiller mellom kjente og nye verb og bruker andre navn enn avlesertreningen. Fast regel prøver ord 1 og 3 og velger første alternativ hvis ordet mangler blant alternativene. Relativ regel finner posisjonene til begge oppgitte navn og velger tidligste eller siste. For gjenkjenning velger begge regler det eneste alternativet som finnes. Reglene får oppgavetypen. Første og siste navn måles på speilvendte oppgaver og er ikke uavhengige.
+
+|Navneplassering, treff av 1152 per retning|Fast Micro|Variert Micro|
+|---|---:|---:|
+|Eva hjalp Per svært ofte|880|797|
+|svært ofte hjalp Eva Per|585|798|
+|Eva hjalp ofte Per hjemme|851|673|
+|hjemme hjalp Eva ofte Per|526|590|
+
+Tallene summerer begge verbgrupper og tre frø. Begge retninger gir identiske resultater for de lærte avleserne. På de to holdte mønstrene samlet er resultatet:
+
+|Metode|Første /2304|Siste /2304|Hele par første /1152|Gjenkjenning /2304|
+|---|---:|---:|---:|---:|
+|Micro fast|1377|1377|321|1374|
+|Micro variert|1263|1263|205|1386|
+|Tilfeldig fast|1591|1591|457|1526|
+|Tilfeldig variert|1600|1600|457|1500|
+|Fast regel|1728|576|576|2304|
+|Relativ regel|2304|2304|1152|2304|
+
+Den faste regelen følger enkelte ganger feil navn systematisk. Den relative regelen får begge navn som alternativer og trenger bare tekstsøk. Perfekt resultat her er ingen prøve på fri navneidentifikasjon. Micro med variasjon vinner 64 treff på siste mønster, men taper 178 på det andre holdte mønsteret. Ved nye verb alene går plassering fra 686 til 622 av 1152. Vi finner ingen stabil gevinst av variasjon på disse strukturene.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.9|Relativ navneplassering med to holdte mønstre|54 kodetester og tre fullførte modelljobber|Kun CI i PR #5|Nei|
+
+Behold Micro 1.5. Neste forsøk bør teste en felles avleser som skårer hvert ord med samme vekter og sammenligner kandidatenes plassering. Skill treff på navnegjenkjenning fra rekkefølge. Kontroller mot en avleser uten kontekst og test tre navn med ett distraherende navn.
