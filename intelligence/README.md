@@ -817,3 +817,46 @@ På kontrollene uten aktør økte grunnløse utpekninger fra 579 til 700 av 1536
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |3.8|Parvise rolleprøver og endret trening av avlesning|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+## 3.9 – Balansert plassering av tidsledd
+
+[Oppsett](time_order/run.py) · [Kontrolltester](time_order/test_time.py)
+
+Vi sammenligner fire lineære avlesninger av frosset Micro 1.5 med 2048 treningssetninger hver. Base og mixed gjentar 3.8. Late bygger på mixed og legger til «i går» i fortid og «i dag» i presens etter verbet i alle setninger uten oppgitt aktør. Balanced bruker samme ord som late og flytter tidsleddet fremst i halvparten av disse setningene. Dermed står tidsleddet først i 50 % av hver svarklasse. Sammenligningen med late isolerer endret plassering med tilhørende inversjon. Tempus og tidsuttrykk kan fortsatt gi ledetråder.
+
+De tre nye prøvene bruker «i morges», «sist mandag» og «for to dager siden» på de samme 256 gruppene. Hver gruppe har fire formuleringer med kjent aktør og to med ukjent. Vi måler alle fire riktige og grunnløse navnesvar separat. Vi gjentar også prøvene fra 3.8 og 3.6. Verbet og to navnealternativer er gitt. Setningene er konstruert og deler innhold på tvers av tidsuttrykk og frø.
+
+Før bytte krever vi per frø flere helt riktige grupper enn base på de nye prøvene samlet, uten flere grunnløse svar eller lavere treff på 3.6. Vi undersøker også om balansering reduserer gjetting sammenlignet med mixed og late.
+
+[Kjøring med tre frø](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49253413783)
+
+|Frø|Avlesning|Fire riktige av 768|Grunnløse navn av 1536|Feil person av 3072 kjente|Uriktig ukjent av 3072 kjente|3.8 fire riktige av 256|3.6 treff av 1024|
+|---|---|---|---|---|---|---|---|
+|42|base|16|204|360|584|43|832|
+|42|mixed|146|847|299|530|146|815|
+|42|late|140|950|505|360|113|651|
+|42|balanced|5|369|544|594|35|689|
+|43|base|105|604|163|745|72|628|
+|43|mixed|81|783|249|700|70|628|
+|43|late|37|856|567|438|45|502|
+|43|balanced|9|737|356|721|3|562|
+|44|base|46|612|502|902|22|612|
+|44|mixed|65|491|309|932|47|570|
+|44|late|41|705|665|466|30|493|
+|44|balanced|8|641|526|725|17|521|
+
+Balanced reduserte grunnløse navn fra 2511 til 1747 av 4608 mot late, men base hadde bare 1420. Fire riktige falt fra 167 av 2304 for base til 22 for balanced. Mixed fikk 292, men ga 701 flere grunnløse navn enn base. 3.8 og 3.6 ble reprodusert for base og mixed. Balanced gikk tilbake på 3.6 for alle tre frø. Ingen erstatter base.
+
+|Tidsledd først|Base aktiv|Mixed aktiv|Late aktiv|Balanced aktiv|Balanced passiv|
+|---|---|---|---|---|---|
+|I morges|58|281|203|14|764|
+|Sist mandag|7|72|27|0|624|
+|For to dager siden|140|25|77|14|744|
+
+Tallene er riktige av 768 per celle, med gjentatte setninger på tvers av frø. For «sist mandag» traff balanced 452 av 768 i aktiv form når tidsleddet kom etter objektet. Null treff med tidsleddet først er et avgrenset funn i denne testen. Det fastslår ikke årsaken.
+
+Neste pakke bør teste om avlesningen trenger begge navnene eksplisitt. I «Sist mandag filmet Oskar Stian» får vinduet rundt verbet bare med «mandag filmet Oskar», mens setningsgjennomsnittet omfatter begge navnene. Sammenlign med egne vektorer for begge navneposisjonene, samme treningsdata og nye tidsuttrykk. Behold kontrollene uten aktør og rapporter feil person separat fra «ukjent».
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.9|Balansert tidsplassering og kontroll med samme ord|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
