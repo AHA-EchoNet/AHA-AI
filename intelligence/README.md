@@ -914,3 +914,58 @@ Neste forsøk bør skille spørsmålet «Er aktøren oppgitt?» fra «Hvilket na
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |4.0|To navnevektorer og kontroll med samme dimensjon|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+## 4.1 – Er aktøren oppgitt, og hvem er det?
+
+[Forsøk](two_stage/run.py) · [Tester](two_stage/test_two.py)
+
+Micro 1.5 er frosset. Vi bruker base fra 4.0 og sammenligner samme tre beslutningsregler med og uten eksplisitte navnevektorer. Joint velger mellom første navn, andre navn og «ukjent». Gate bruker en egen klassifikator for om aktøren er oppgitt og beholder navnevalget fra joint. Split bruker den samme første beslutningen som gate og velger deretter navn med en egen klassifikator trent på de 1024 kjente tilfellene. Alle får samme 2048 treningseksempler totalt. Alle klassifikatorene er lineære med samme regularisering.
+
+I hver gruppe er det fire former med samme personer og tidsledd. Aktiv og passiv med «av» angir en aktør. «Hos» og «i nærheten av» angir sted. Vi krever riktig person ved «av» og «ukjent» ved «hos» for å godkjenne paret. Setningene varierer mellom «forrige uke», «i april» og «for fem dager siden», med tidsledd først eller sist og med eller uten kilde. De 6144 konstruerte setningene gjentas ved tre frø. Verbposisjonen er gitt og navnene finnes med samme regel som i 4.0.
+
+Hovedmålet er færre grunnløse navn og flere riktige navnesvar ved lik svarandel for split mot joint med navnevektorer. I hver tidsgruppe velges de 1024 høyeste differansene mellom beste navneskår og ukjent for joint, eller mellom kjent og ukjent for gate og split. Dette er en diagnose på hele settet. Vi måler også vanlig enkeltbeslutning med grense null. For å anbefale bytte må begge hovedmål holde for hvert frø, uten flere grunnløse navn med fast grense eller svekkelse på 3.6. Vi gjentar dessuten «forrige uke» fra 4.0 separat.
+
+[Modellkjøringer](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49255335448)
+
+Ved halv svarandel er det 9216 navnesvar per rad. Par telles av 4608. De to siste kolonnene bruker fast grense.
+
+|Grunnlag|Regel|Riktig navn|Grunnløst navn|Feil person|Riktige par|3.6 av 3072|4.0 forrige uke av 768|
+|---|---|---|---|---|---|---|---|
+|window|joint|6351|1946|919|2603|2072|20|
+|window|gate|6182|2067|967|2185|2104|10|
+|window|split|5514|2067|1635|2186|2090|0|
+|names|joint|6612|1566|1038|2635|2373|11|
+|names|gate|6617|1451|1148|2539|2429|7|
+|names|split|6324|1451|1441|2490|2418|8|
+
+Med fast grense på de nye prøvene, samlet over tre frø.
+
+|Grunnlag|Regel|Navnesvar av 18432|Riktig navn|Grunnløst navn|Feil person|Riktige par|
+|---|---|---|---|---|---|---|
+|window|joint|9119|6239|1980|900|2583|
+|window|gate|8788|5927|1933|928|2194|
+|window|split|8788|5268|1933|1587|2195|
+|names|joint|9325|6562|1702|1061|2567|
+|names|gate|8681|6272|1305|1104|2497|
+|names|split|8681|6014|1305|1362|2452|
+
+Primær sammenligning med navnevektorer.
+
+|Frø|Regel|Riktig ved 50 %|Grunnløse ved 50 %|Grunnløse ved fast grense|3.6 av 1024|
+|---|---|---|---|---|---|
+|42|joint|2361|454|364|905|
+|42|split|2360|288|136|891|
+|43|joint|2351|604|619|784|
+|43|split|2209|665|547|780|
+|44|joint|1900|508|719|684|
+|44|split|1755|498|622|747|
+
+Med navnevektorer og lik svarandel falt grunnløse svar med 115 fra joint til split. Feil person økte med 403. Resultatet ble 288 færre riktige navnesvar. Gate ga fem flere riktige enn joint, men løste 96 færre «av/hos»-par. Siden gate og split svarer på nøyaktig samme oppgaver, skyldes tapet på 293 riktige fra gate til split selve navnevalget. Med fast grense svarte split på 644 færre oppgaver enn joint. Kravene for bytte er ikke oppfylt. Behold tidligere referanse.
+
+Ved lik svarandel med names og joint var 1432 av 1566 grunnløse svar knyttet til «hos», mot 134 ved «i nærheten av». Begge forekommer 4608 ganger. Den siste formen finnes også i treningsbanken. Med split var tallene 1303 og 148. Vi kan ikke slutte at modellen forstår sted generelt.
+
+Neste forsøk bør teste generalisering til ukjente stedsuttrykk. Hold hele uttrykk utenfor treningen, bytt hvilke som holdes utenfor og mål både presisjon og riktige kontrastpar. Inkluder tilfeller med reell aktør og sted samtidig, slik at en stedsangivelse alene ikke avgjør svaret.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|4.1|Separat beslutning om aktør og navnevalg, kontrollvariant og kontrastpar|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
