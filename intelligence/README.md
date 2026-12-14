@@ -1153,3 +1153,36 @@ Behold 1.5. Neste forsøk bør prøve validering med både direkte og omvendte s
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |5.2|To læringsrater, låste lag og automatisk stopp|12 forsøk, tre vellykkede jobber og adskilt sluttprøve|Kun treningsløp i PR #5|Nei|
+
+## 5.3 – Varsler valideringen om tap av negasjonsforståelse?
+
+[Kode](micro53/run.py)
+
+Vi gjentar full trening med begge læringsrater fra 5.2 og samme mix som i 5.1. Alle seks løp fortsetter i 192 steg for å observere hva som skjer etter et mulig varsel. Ingen vekter velges for bruk. Ved steg 0, 24, …, 192 undersøkes fire spørsmål om hvert av 64 utsagn. Utsagnet holdes fast mens spørsmålet bruker «sant», «usant», «riktig» eller «feil». De to omvendte formene krever motsatt svar. Vi tester også sammenlagt treff for hvert ordpar.
+
+Et varsel krever fall på mer enn fem prosentpoeng fra start, minst fire treff av 64 eller sju av 128. Vi spør om kontrollen ved ett målepunkt varsler at resultatet ved neste ligger mer enn fem prosentpoeng under start. Vi måler både mot den tidligere negasjonsprøven og mot 128 nye spørsmål om åtte andre personer og fire andre verb. Den nye prøven deler «riktig/feil» med to av kontrollene. Ingen kontroll bruker fasit fra resultatprøvene til trening eller valg av stoppunkt.
+
+Hvert løp gir åtte overganger. Første overgang kan aldri varsles fra start. Vedvarende tap kan gi flere treff for samme hendelse. Dette måler risiko for lav skår, ikke nødvendigvis første gang ferdigheten svekkes. De 48 observasjonene er avhengige. Sammenligningen med 5.2 gjelder negasjonsdelen alene.
+
+[Rapporter fra alle løp](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49264498187)
+
+|Prøve|Kontroll|Varslet tap|Oversett tap|Falsk alarm|Riktig stille|Første tap varslet|
+|---|---|---|---|---|---|---|
+|Tidligere|sant|0|29|0|19|0/6|
+|Tidligere|usant|3|26|1|18|0/6|
+|Tidligere|riktig|12|17|3|16|2/6|
+|Tidligere|feil|11|18|4|15|2/6|
+|Tidligere|sant + usant|0|29|0|19|0/6|
+|Tidligere|riktig + feil|13|16|3|16|3/6|
+|Ny|sant|0|9|0|39|0/3|
+|Ny|usant|1|8|3|36|1/3|
+|Ny|riktig|0|9|15|24|0/3|
+|Ny|feil|2|7|13|26|2/3|
+|Ny|sant + usant|0|9|0|39|0/3|
+|Ny|riktig + feil|1|8|15|24|1/3|
+
+Tallene er også beregnet direkte fra de lagrede måleseriene og kontrollert mot opptellingen fra treningskoden. «Riktig + feil» varslet første tap i tre av seks løp på tidligere prøve, men bare ett av tre på den nye. Der ga 15 av 16 varsler falsk alarm. «Sant» varslet aldri. Ingen av kontrollene anbefales som eneste stoppregel. Behold 1.5. Neste pakke bør skille tap som allerede har oppstått fra kommende tap og måle om en lagret modell kan gjenopprettes ved bekreftet tilbakegang. Bruk flere ulike setningsmønstre og en egen urørt sluttprøve.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|5.3|Fire spørsmålsformer og to kombinasjoner|Seks hele treningsløp, 48 overganger og to resultatprøver|Kun diagnose i PR #5|Nei|
