@@ -587,3 +587,26 @@ Tallene summerer tre gjentakelser på samme prøve. På trepersonsprøvene fant 
 |3.0|Felles ordavleser og eksplisitt posisjonssammenligning|56 kodetester og tre vellykkede jobber|Kun CI i PR #5|Nei|
 
 Neste forsøk bør sammenligne elementvis matching med en lært lineær projeksjon fra kontekst til inngangsrom. Mål posisjoner og rollevalg separat, med identiske navn i aktiv og passiv form og en kontroll der ren tekstmatching ikke avgjør rollen.
+
+## 3.1 · Kobling fra kontekst til ord
+
+[Modellkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49242791428) bruker 512 treningssetninger og 1024 prøvesetninger per frø. De to avleserne trenes bare på setninger med to personer. Testen har egne navn og verb og legger i halvparten av tilfellene til en kildeperson først i setningen, som i «ifølge Liv reddet Eva Per». Ordgrensene og de to aktuelle kandidatene er oppgitt. Kildepersonen er ikke et svaralternativ. Dette er ikke fri rollegjenkjenning.
+
+Vi sammenligner direkte cosinuslikhet mot siste kontekstlag, samme metode etter lineær projeksjon til inngangsvektorene og isolert ordmatching. Projeksjonen er tilpasset med ryggregresjon på alle treningsord. En separat lineær avleser bruker gjennomsnittet av kontekstvektorene til å klassifisere aktiv eller passiv. En regel velger første kandidat i aktiv og siste i passiv. Samme posisjon for begge kandidater gir feil. Med fasitposisjoner er aktørtreff lik antallet riktige formklassifiseringer. Helt par krever riktig aktør også når navnene bytter plass. Tall fra 3.0 er ikke direkte sammenlignbare fordi både oppgaver og skåring er endret.
+
+|Metode|Begge posisjoner /3072|Aktør /3072|Hele par /1536|
+|---|---:|---:|---:|
+|Micro direkte|247|823|89|
+|Micro projisert|1300|1680|525|
+|Micro isolert ord + kontekst|3072|2285|1057|
+|Tilfeldig direkte|1022|1349|240|
+|Tilfeldig projisert|1459|1626|460|
+|Tilfeldig isolert ord + kontekst|3072|2091|965|
+
+Med isolert oppslag ga Micro 1255/1536 aktørtreff ved to personer og 1030/1536 ved tre. Aktiv form ga 487/768 og 262/768, mens passiv ga 768/768 i begge. Alle passive eksempler inneholder ble og av. Resultatene kan derfor skyldes enkle kjennetegn. Det isolerte oppslaget matcher identiske ordvektorer. Treffene viser ikke selvstendig grammatisk forståelse i grunnmodellen. Projeksjon forbedrer treff mot direkte sammenligning, men den tilfeldige kontrollen lokaliserer flere navn med projeksjon.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.1|Lineær projeksjon og separat formklassifisering|58 kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+Behold Micro 1.5. Neste prøve bør ha aktive og passive setninger av lik lengde, med og uten kildeperson, s-passiv og aktive distraktorer med ble eller av. Sammenlign mot en eksplisitt markørregel. Rapporter begge former separat.
