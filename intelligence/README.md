@@ -57,3 +57,28 @@ Oppdater denne tabellen etter hver sammenhengende pakke. Kontroller aktive PR-er
 |1.0|Plan, måleformat, 14 spørsmål i fem fag og skåring|6 lokale tester. Første alternativ uten kilder ga 3/8 lukket, 0/6 kildebasert og 0/7 par. Ingen modellmåling.|Nei|Nei|
 
 Neste pakke kobler ett dokumentert Micro-kontrollpunkt til lukket evaluering og sammenligner med referansen. Kontroller først om #3 allerede leverer et egnet kontrollpunkt med dokumentert datagrunnlag. Uten dette registreres mangelen før eventuell trening. Ingen parallell treningspipeline eller appendringer.
+
+## 1.1 · Første lukkede modellmåling
+
+Ved gjennomgang av PR #1–3 og rapportene i [treningskjøring 49213170395](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49213170395) fant vi ingen tilgjengelig vektfil med tilhørende tokenisering. Vi gjenbruker derfor koden ved 368f76085defa5ca5f13fa1497e57ea6e69dce5e fra #3 og trener nye forsøksvekter. Ingen endring i Academy eller appene.
+
+Arbeidsflyten i [intelligence.yml](../.github/workflows/intelligence.yml) bygger syntetiske norske øvingstekster fra norwegian_practice.py. Den fryser datasettet og tilpasser en tokeniserer med målstørrelse 512. Micro wide-long trenes fra tre startverdier (42, 43, 44), 150 steg hver med åtte sekvenser per steg. Beste kontrollpunkt velges etter valideringstap. Kontroller SHA-256 før innlasting. Vekter, tokeniserer, rapporter og alternativskårer lagres i 14 dager som micro-baseline.
+
+Kun åtte lukkede spørsmål sendes til modellen. Hvert alternativ rangeres etter gjennomsnittlig loggsannsynlighet per token, inkludert sluttsymbol. Første alternativ vinner ved likhet. Alle fire par har ulike fasitsvar innen paret. Et svarbytte er nødvendig, men kan også gi to feil. Hvert helt par flytter resultatet med 25 prosentpoeng. De samme spørsmålene gjentas over tre frø, så utvalget er fremdeles fire par. Dette er åpen utviklingstesting av svarrangering. Fri tekst, kildesøk og generalisering til et skjermet utvalg gjenstår.
+
+|Startverdi|Valgt steg|Riktige svar|Hele par|Svarbytter|
+|---|---:|---:|---:|---:|
+|Alltid første alternativ|–|3/8|0/4|0/4|
+|42|150|2/8|0/4|0/4|
+|43|150|2/8|0/4|0/4|
+|44|100|3/8|0/4|1/4|
+
+Kun frø 44 byttet svar, fra Kor til Trommer, mens riktig svar i det andre musikkspørsmålet er Bass. Alle tre valgte Ja på begge logikkspørsmålene. Ingen slo referansen. Målingen alene skiller ikke mellom svarpreferanse, manglende oppgavetrening og svak premissforståelse.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.1|Micro-adapter, lukket delsett og rapportering|9 lokale tester og [modellkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49215510594)|Kun forsøkskobling til #3 i CI, ikke main|Nei|
+
+Neste pakke måler hvor mye premisset faktisk påvirker hver svarskår sammenlignet med en tom spørsmålsramme. Behold vektene faste og bruk nye, skjermede oppgavefamilier før noen konklusjon om generell språkforståelse. Fase 3 forblir åpen.
+
+[Ny kjøring med de tre ekstra testene](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49215564092) ga samme valgte steg og identiske svar for alle tre startverdier.
