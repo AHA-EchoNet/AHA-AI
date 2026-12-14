@@ -1,3 +1,4 @@
+import {planScenePerformance} from "./film-scene-performance.mjs";
 // Stage-specific transactions; host owns atomic storage, authorization and timing evidence.
 export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapters,now=Date.now,ttlMs=300000}){
  if([read,write,authorize,copy,teamFactory,now].some(f=>typeof f!=='function')||!Number.isSafeInteger(ttlMs)||ttlMs<1)throw Error('invalid dependencies');
@@ -37,6 +38,13 @@ export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapt
   return expect;
  }
  function propose({actor,project,revision,specialist,text,index,role,sceneId,clipId}){
+  if(specialist==='scene-performance'){
+   const c=guard(actor,project,kinds.director),state=snapshot(c,revision);
+   const p=planScenePerformance({scene:state.scene,text});
+   if(p.status!=='plan')return copy(p);
+   const result=preview({actor,project,revision,steps:p.steps.map(s=>({specialist:'director',args:s.args}))});
+   return {...result,scope:'whole-scene',preserved:p.preserved,interpretation:p.interpretation};
+  }
   if(specialist==='mentor'){guard(actor,project,'film:mentor:read');return adapters.mentor.advise({actor,project,text});}
   if(!Object.hasOwn(kinds,specialist))throw Error('unknown specialist');
   const c=guard(actor,project,kinds[specialist]),state=snapshot(c,revision);
