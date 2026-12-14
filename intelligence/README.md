@@ -860,3 +860,57 @@ Neste pakke bør teste om avlesningen trenger begge navnene eksplisitt. I «Sist
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |3.9|Balansert tidsplassering og kontroll med samme ord|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+## 4.0 – Trenger avlesningen begge navnene?
+
+[Forsøk](candidates/run.py) · [Tester](candidates/test_candidates.py)
+
+Hypotesen fra 3.9 er at ett navn kan havne utenfor det lokale vinduet. Micro 1.5 holdes frosset. For hver treningsbank fra 3.9 (base, mixed og balanced) trenes tre lineære avlesninger på nøyaktig samme 2048 eksempler med samme regularisering.
+
+- Window bruker setningsgjennomsnitt og tre ord rundt og med verbet.
+- Edges legger til første og siste ord før eventuell kildeangivelse. Disse kan også være navn.
+- Names legger i stedet til vektorene for begge navnene i tekstens rekkefølge. En regel for store bokstaver og kjente tidsuttrykk finner posisjonene i disse konstruerte setningene. Den bruker ikke fasiten. Dette er ingen test av fri navnegjenkjenning.
+
+Vi gjentar 3.6 og de tre prøvene fra 3.9. Sluttprøvene bruker «i natt», «forrige uke» og «for tre uker siden» med 16 nye navn og fire andre verb enn i 3.9. De deler maler og hendelser. Hvert frø får de samme 4608 nye setningene, fordelt på 768 grupper med fire kjente og to ukjente aktører per gruppe.
+
+Primær sammenligning er names mot window og edges med base. Kravet for å anbefale names er flere grupper med fire riktige enn begge kontroller for hvert frø, uten flere grunnløse navnesvar eller lavere treff på 3.6 enn window. Vi undersøker mixed og balanced separat for å se om effekten avhenger av treningen.
+
+[Tre modellkjøringer](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49254391905)
+
+Samlet over tre frø. Aktiv først viser riktig aktør ved foranstilt tidsledd i aktiv form. Feil person og feilaktig «ukjent» gjelder de 9216 setningene med kjent aktør.
+
+|Trening|Avlesning|Fire riktige / 2304|Aktiv først / 2304|Grunnløse navn / 4608|Feil person|Feilaktig ukjent|3.9 fire riktige / 2304|3.6 treff / 3072|
+|---|---|---|---|---|---|---|---|---|
+|base|window|368|541|861|847|2387|167|2072|
+|base|edges|74|182|887|1091|3538|43|2231|
+|base|names|458|702|1107|1003|1462|309|2373|
+|mixed|window|624|832|1465|763|2138|292|2013|
+|mixed|edges|426|659|1889|983|2396|294|2156|
+|mixed|names|930|1008|1744|790|927|939|2369|
+|balanced|window|622|800|1851|1300|1285|22|1772|
+|balanced|edges|166|191|1505|2407|1006|34|1458|
+|balanced|names|734|806|1572|1118|994|134|1820|
+
+Primær sammenligning med base. De tre siste kolonnene viser grupper med fire riktige av 256.
+
+|Frø|Avlesning|Fire riktige / 768|Grunnløse navn / 1536|3.6 treff / 1024|I natt|Forrige uke|For tre uker siden|
+|---|---|---|---|---|---|---|---|
+|42|window|110|378|832|57|14|39|
+|42|edges|2|711|865|2|0|0|
+|42|names|237|469|905|147|0|90|
+|43|window|183|110|628|84|6|93|
+|43|edges|51|112|804|26|3|22|
+|43|names|96|71|784|57|5|34|
+|44|window|75|373|612|75|0|0|
+|44|edges|21|64|562|21|0|0|
+|44|names|125|567|684|119|6|0|
+
+På base økte helt riktige grupper fra 368 til 458 av 2304. Names reduserte uriktig «ukjent» med 925, men valgte feil person 156 flere ganger og oppga grunnløst navn 246 flere ganger. Treff på 3.6 steg ved alle frø. Ved frø 43 falt helt riktige grupper fra 183 til 96. Ved 42 og 44 økte grunnløse svar. Kravet for bytte er ikke oppfylt.
+
+Mixed med names fikk flest hele grupper riktig (930), men ga 1744 grunnløse svar. Med balanced falt grunnløse svar mot eget window ved alle frø (816 til 658, 617 til 559 og 418 til 355). Likevel falt hele grupper ved frø 43 og treff på 3.6 ved frø 42. De opprinnelige vinduene gjentok resultatene fra 3.9 og 3.6. Behold base med window som referanse.
+
+Neste forsøk bør skille spørsmålet «Er aktøren oppgitt?» fra «Hvilket navn er riktig?». Bruk samme treningsbank og sammenlign to separate klassifikatorer med dagens treveisvalg ved lik svarandel. Legg inn par med samme tidsledd og verb der bare opplysningen om aktøren endres. Mål særlig «forrige uke», der names på base bare løste 11 av 768 grupper, og bruk også nye tidsuttrykk.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|4.0|To navnevektorer og kontroll med samme dimensjon|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
