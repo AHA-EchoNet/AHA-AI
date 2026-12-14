@@ -16,7 +16,7 @@ function render(){
  $("shot-values").textContent=displayValue(shot.direction)+" · "+shot.cameraSetup.lens+" mm · "+shot.duration+" sek";
  $("history-count").textContent=state.historyCount+" kontrollpunkter";
  $("shots").replaceChildren(...lines.map((l,i)=>{const b=node("button","Klipp "+(i+1)+" · "+l.role+" · "+l.cameraSetup.lens+" mm");b.type="button";b.setAttribute("aria-pressed",String(i===index));b.dataset.shot=i;b.disabled=busy;b.onclick=()=>{index=i;render();};return b;}));
- $("apply").disabled=busy||!state.pending;$("discard").disabled=busy||!state.pending;$("undo").disabled=busy||!state.undo;
+ $("apply").disabled=busy||!state.pending||!state.preview;$("discard").disabled=busy||!state.pending;$("undo").disabled=busy||!state.undo;
  $("request").disabled=busy;
  for(const b of document.querySelectorAll("[data-command],[data-journal]"))b.disabled=busy;
 }
@@ -46,7 +46,7 @@ async function act(action,extra={}){
  if(busy||!state)return;
  busy=true;render();
  try{const result=await api("/api/action",{action,revision:state.revision,...extra});state=result.state;show(result.result);}
- catch(e){$("status").textContent="Kunne ikke fullføre: "+e.message;try{await refresh();}catch{}}
+ catch(e){$("status").textContent="Kunne ikke fullføre: "+e.message;try{await refresh();if(state.preview)show(state.preview);else $("result").replaceChildren();}catch{}}
  finally{busy=false;render();}
 }
 function request(text){const writing=["registrer revisjonsgrunnlaget","registrer ny revisjonskontroll"].includes(text.trim().toLocaleLowerCase("nb-NO").replace(/[.!?]$/u,""));if(writing&&!window.confirm("Lagre dette kontrollpunktet i prosjektets lokale revisjonshistorikk?"))return;return act("request",{text,index,confirmed:writing});}
@@ -56,4 +56,4 @@ for(const b of document.querySelectorAll("[data-journal]"))b.onclick=()=>request
 $("apply").onclick=()=>{if(window.confirm("Godkjenn de viste endringene i prosjektet?"))act("apply",{id:state.pending,confirmed:true});};
 $("discard").onclick=()=>act("discard",{id:state.pending});
 $("undo").onclick=()=>{if(window.confirm("Angre siste godkjente endring?"))act("undo",{id:state.undo,confirmed:true});};
-try{await refresh();$("status").textContent="Prosjektet er klart.";}catch(e){$("status").textContent="Kunne ikke åpne prosjektet: "+e.message;}
+try{await refresh();if(state.preview)show(state.preview);else $("status").textContent="Prosjektet er klart.";}catch(e){$("status").textContent="Kunne ikke åpne prosjektet: "+e.message;}
