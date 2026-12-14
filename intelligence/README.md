@@ -1289,3 +1289,28 @@ Behold 1.5 og bruk én tråd med deterministiske algoritmer som kontroll. Neste 
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |5.6|Prosesskontroll og måling av vekt- og svaravvik|Ni treningsløp, tre eksakte repetisjoner|Kun diagnose i PR #5|Nei|
+
+## 5.7 – Direkte og omvendte spørsmål
+
+[Treningskode og datakontroller](micro57/run.py)
+
+Vi starter fra 1.5 og trener alle vekter i 192 steg med 20 spørsmål per steg, rate 0,00003, én CPU-tråd og deterministiske algoritmer. Mix gjentar treningsopplegget fra 5.1 med denne raten. Direct og four erstatter de fire første oppgavene per steg med samme to utsagn, ett positivt og ett negativt, hver med to spørsmål. Direct bruker to direkte spørsmål. Four bruker ett direkte og ett omvendt per utsagn. Resten av treningen er lik og kan inneholde omvendte spørsmål i begge varianter. Kontrollene sjekker tekstoverlapp, rekkefølge, antall og svarbalanse.
+
+På sluttprøven får hver modell 64 grupper med fire spørsmål. Nye navn, verb, setningsmaler og formuleringer som «Er det galt» og «Er det uriktig» prøver overføring. Ett eneste feil svar underkjenner gruppen. Vi krever at four slår direct i hele grupper og samlet treff per frø, uten tap mot direct på eldre negasjon. For modellbytte gjelder også kravene fra 5.1. Det er ingen automatisk utrulling.
+
+[Modellfiler og resultater](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49270108347)
+
+Samlet over tre frø på samme oppgaver. Kolonnene D og O viser direkte og omvendte spørsmål med positivt (+) og negativt (−) utsagn, hver av 192.
+
+|Variant|D+|D−|O+|O−|Ny /768|Hele /192|Eldre negasjon /480|Eldre O− /120|5.0 /1536|Korttekst /144|
+|---|---|---|---|---|---|---|---|---|---|---|
+|base|116|103|138|145|502|33|382|107|744|81|
+|mix|133|122|125|137|517|35|325|74|796|77|
+|direct|128|139|129|117|513|35|347|77|780|76|
+|four|126|125|118|127|496|27|329|72|784|81|
+
+På ny O− fikk four ti flere riktige enn direct. På tidligere O− falt treff fra 77 til 72. Four løste færre hele grupper ved hvert frø (10 mot 12, 11 mot 14 og 6 mot 9), og samlet treff falt også ved alle tre. Ingen kandidat oppfyller kravene. Behold 1.5. Forsøket viser ikke at balansering alene gir bedre overføring. Neste forsøk bør holde setning og navn fast mens bare spørsmålsuttrykket byttes, og måle om modellen faktisk snur svaret når betydningen snus. Skill mellom det å endre svar og å ha begge svar riktige.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|5.7|Balansert trening og to kontroller|Ni treningsløp og tre vellykkede jobber|Kun forsøk i PR #5|Nei|
