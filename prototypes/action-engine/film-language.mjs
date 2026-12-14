@@ -1,3 +1,4 @@
+import {dialogueDramaturgyCommand} from "./film-dialogue-dramaturgy.mjs";
 import {parseSceneTeamCommand} from "./film-scene-team.mjs";
 import {isScenePerformanceCommand} from "./film-scene-performance.mjs";
 // Deterministic language router, not a general language model. Host supplies authenticated project context.
@@ -46,6 +47,11 @@ export function createFilmLanguage({read,authorize,workspace,adapters,copy}){
   const context={world:'film',project};
   if(authorize(actor,'film:workspace',context)!==true)throw Error('forbidden');
   if(typeof text!=='string'||!text.trim()||text.length>1200||!Number.isSafeInteger(revision)||revision<0)return clarify('Velg prosjekt og en konkret instruksjon.');
+  const dramaturgy=dialogueDramaturgyCommand(text);
+  if(dramaturgy){
+   for(const key of ['film:analysis:read','film:analysis:script',...(dramaturgy==='proposal'?['film:director-cue']:[])])if(authorize(actor,key,context)!==true)throw Error('forbidden specialist');
+   return workspace.propose({actor,project,revision,specialist:'dialogue-dramaturgy',text});
+  }
   const sceneTeam=parseSceneTeamCommand(text);
   if(sceneTeam){
    if(sceneTeam.status!=='request')return sceneTeam;
