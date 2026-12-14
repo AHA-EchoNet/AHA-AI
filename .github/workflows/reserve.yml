@@ -1,0 +1,25 @@
+name: Seal Norwegian transfer reserve
+on:
+  push:
+    branches: [architecture/intelligence-1-0]
+    paths: ['.github/workflows/reserve.yml']
+permissions:
+  contents: read
+jobs:
+  reserve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 intelligence/reserve/build.py reserve
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unseen-questions
+          path: reserve/questions.jsonl
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unseen-key
+          path: reserve/key.jsonl
+          retention-days: 90
