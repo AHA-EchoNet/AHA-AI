@@ -79,6 +79,20 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     await page.locator('#undo').click();
     await waitText('#tempo','124 BPM');
 
+    // RC27: redo and multiple undo steps, then branch with a new edit.
+    await page.locator('#history-redo').click();
+    await waitText('#tempo','120 BPM');
+    await propose('Sett tempoet til 126 BPM');
+    await apply();
+    await page.locator('#history-undo').click();
+    await waitText('#tempo','120 BPM');
+    await page.locator('#history-undo').click();
+    await waitText('#tempo','124 BPM');
+    await page.locator('#history-redo').click();
+    await waitText('#tempo','120 BPM');
+    await page.locator('#history-undo').click();
+    await waitText('#tempo','124 BPM');
+
     const drum = page.locator('#tracks .steps button[data-step="2"]').first();
     assert.equal(await drum.getAttribute('aria-pressed'),'false');
     await drum.click();
@@ -419,6 +433,27 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.ok(await page.locator('#tracks .steps button[data-step="1023"]').count()>0);
     await page.locator('#undo').click();
     await page.locator('#edit-page').selectOption('0');
+    // RC27: named project snapshot and actual recovery across a served reload.
+    if(!process.env.AHA_PREVIEW_FILE){
+      await workspace('projects');
+      await page.locator('#version-name').fill('RC27 testversjon');
+      await page.locator('#version-save').click();
+      await waitText('#version-status','Versjon lagret');
+      assert.equal(await page.locator('[data-version-name="RC27 testversjon"]').count(),1);
+      const oldTempo=await page.locator('#tempo').textContent();
+      await propose('Sett tempoet til 127 BPM');
+      await apply();
+      await waitText('#recovery-status','Automatisk lagret lokalt');
+      await page.reload();
+      await waitText('#tempo','127 BPM');
+      await waitText('#recovery-status','Gjenopprettet lokalt');
+      await workspace('projects');
+      page.once('dialog',d=>d.accept());
+      await page.locator('[data-version-name="RC27 testversjon"]').getByRole('button',{name:'Åpne'}).click();
+      await waitText('#tempo',oldTempo);
+      await page.locator('#history-undo').click();
+      await waitText('#tempo','127 BPM');
+    }
     await page.setViewportSize({width:390,height:844});
     await workspace('mix');
     assert.equal(await page.locator('#assistant-panel').isVisible(),false);
