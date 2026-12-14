@@ -369,3 +369,23 @@ På nye verb ga aktiv så blandet 805/1536 på aktør og 751/1536 på berørt pe
 |2.2|Aktive premisser og gradvis innføring av passiv|40 kodetester, seks løp, tre vellykkede jobber|Kun CI i PR #5|Nei|
 
 Neste forsøk bør sammenligne direkte valg mellom to navn med Ja/Nei på de samme handlingene. Balanser rekkefølgen og kontroller navnepreferanse med tomt premiss. Mål hele byttepar før større trening.
+
+## 2.3 · Navnevalg eller ja/nei?
+
+[Diagnosekjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49225853261) bruker de tre frosne Micro 1.5-modellene. Hvert direkte spørsmål svarer til to ja/nei-spørsmål, ett per person. Samme verb, rolle, premiss og fasit som i 2.2. Identisk spørsmål stilles også etter at navnene byttes i premisset. Et helt par krever to riktige svar. Alternativene skåres separat med gjennomsnittlig loggsannsynlighet per token inkludert sluttsymbol. Lik skår gir ingen treff.
+
+Vi måler også hvilken person modellen velger når bare spørsmålet står igjen. Korrigert navnevalg trekker denne skårforskjellen fra forskjellen med premiss. Den samme justeringen gjelder begge spørsmål i et byttepar og kan ikke snu deres innbyrdes rangering. Et likt valg med og uten premiss sier noe om svarpreferanse, men kan også skyldes tokenisering og selve spørsmålsformen. De samme 512 situasjonene per frø er brukt tidligere. Dette er en åpen diagnose uten ny trening.
+
+|Metode|Enkelttreff|Hele byttepar|
+|---|---:|---:|
+|Ja/nei|1543/3072|307/1536|
+|Direkte navn|755/1536|92/768|
+|Korrigert navn|767/1536|88/768|
+
+Ja/nei gjenskaper tallene fra start i 2.2. Begge ja/nei-svar om samme rolle var riktige i 252 av 1536 tilfeller. Direkte navn ga 364/768 for aktør og 391/768 for berørt person. I 1023 av 1536 tilfeller valgte modellen samme navn som uten premiss. Korrigering ga tolv ekstra enkelttreff og fire færre hele par. Ingen metode gir pålitelig rolleforståelse. Micro 1.5 beholdes.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.3|Direkte valg, navnepreferanse og kontroll av rollebytte|42 kodetester og tre vellykkede modellkjøringer etter korrigert importrekkefølge|Kun CI i PR #5|Nei|
+
+Neste pakke bør teste om modellen klarer å hente ut første og siste navn i en enkel setning før vi prøver mer rolletrening. Bruk de samme navnene i begge posisjoner og kontroller for tokenlengde. Dette skiller problemer med navnegjengivelse fra problemer med grammatisk rolle.
