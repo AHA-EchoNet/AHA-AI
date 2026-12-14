@@ -1,0 +1,255 @@
+{
+ "before": {
+  "exact": {
+   "familiar": {
+    "city": [
+     0,
+     73
+    ],
+    "job": [
+     0,
+     89
+    ],
+    "unknown": [
+     0,
+     38
+    ]
+   },
+   "novel": {
+    "city": [
+     0,
+     73
+    ],
+    "job": [
+     0,
+     89
+    ],
+    "unknown": [
+     0,
+     38
+    ]
+   }
+  },
+  "both_of_100": {
+   "city": 0,
+   "job": 0
+  }
+ },
+ "phase": {
+  "exact": {
+   "familiar": {
+    "city": [
+     38,
+     73
+    ],
+    "job": [
+     38,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   },
+   "novel": {
+    "city": [
+     38,
+     73
+    ],
+    "job": [
+     0,
+     89
+    ],
+    "unknown": [
+     37,
+     38
+    ]
+   }
+  },
+  "both_of_100": {
+   "city": 11,
+   "job": 5
+  }
+ },
+ "long": {
+  "exact": {
+   "familiar": {
+    "city": [
+     12,
+     73
+    ],
+    "job": [
+     10,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   },
+   "novel": {
+    "city": [
+     12,
+     73
+    ],
+    "job": [
+     0,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   }
+  },
+  "both_of_100": {
+   "city": 1,
+   "job": 4
+  }
+ },
+ "focus": {
+  "exact": {
+   "familiar": {
+    "city": [
+     73,
+     73
+    ],
+    "job": [
+     89,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   },
+   "novel": {
+    "city": [
+     73,
+     73
+    ],
+    "job": [
+     89,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   }
+  },
+  "both_of_100": {
+   "city": 100,
+   "job": 100
+  }
+ },
+ "quant": {
+  "exact": {
+   "familiar": {
+    "city": [
+     73,
+     73
+    ],
+    "job": [
+     89,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   },
+   "novel": {
+    "city": [
+     73,
+     73
+    ],
+    "job": [
+     89,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   }
+  },
+  "both_of_100": {
+   "city": 100,
+   "job": 100
+  }
+ },
+ "release": {
+  "sha256": "2d08680e8d64cca8f3721c523aa854588727a5fda317f9e178ac3fb5822e0d33",
+  "exact": {
+   "familiar": {
+    "city": [
+     73,
+     73
+    ],
+    "job": [
+     88,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   },
+   "novel": {
+    "city": [
+     73,
+     73
+    ],
+    "job": [
+     87,
+     89
+    ],
+    "unknown": [
+     38,
+     38
+    ]
+   }
+  },
+  "both_of_100": {
+   "city": 100,
+   "job": 99
+  },
+  "turns": {
+   "follow": [
+    165,
+    165
+   ],
+   "profile": [
+    74,
+    74
+   ],
+   "direct": [
+    161,
+    161
+   ]
+  },
+  "stress": {
+   "hva er yrket til {} ?": [
+    40,
+    40
+   ],
+   "kan du si meg hvor {} bor ?": [
+    40,
+    40
+   ],
+   "hva jobber {} med ?": [
+    40,
+    40
+   ],
+   "hvilken by er {} hjemme i ?": [
+    3,
+    40
+   ],
+   "hva er {} sitt yrke ?": [
+    40,
+    40
+   ]
+  }
+ }
+}
