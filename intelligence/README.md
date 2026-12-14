@@ -1330,3 +1330,19 @@ Prosjekteier opplyser at det finnes omfattende egenproduksjon. Skill egen fagpro
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |6.0 første del|Inventar for to lagringsformer|18 fag, kontrollert opptelling og sperret trening|Kun PR #5|Nei|
+
+## 6.1 – Full opptelling av registrerte fagavsnitt
+
+[Register ved valgt revisjon](https://github.com/Paradispartiet/History-Go/blob/0729b78cd1cc468c5f4a7269ea32a57224430306/data/fagverk/fagverk_registry.json) · [Tall per fag](micro6/full.json) · [Kontrollkode](micro6/audit.py)
+
+Alle 191 kapitteloppføringer er lest. 157 henviser til 497 modulfiler og 34 inneholder seksjonene direkte. Det gir 531 ulike tekstfiler i 18 fag med innhold. Religion står uten kapitler. To separate opptellinger av sections[].paragraphs ga 6029 forekomster, 6019 unike avsnitt og 379271 ord etter normalisering og fjerning av ti ekstra forekomster. Dette omfatter ikke ingress, begreper, oppgaver, separate artikler, stedskort eller andre tekstbanker.
+
+4808 unike avsnitt har ikke-tom paragraphClaimIds ved første forekomst. Det gjenstår å verifisere koblinger mot påstander og kilder. 1211 mangler denne direkte koblingen. 562 har anførselstegn og seks har under tolv ord. Dette er signaler for gjennomgang. Anførselstegn viser ikke alene om teksten stammer fra andre. Ingen tekst er frigitt til trening i dette inventaret.
+
+Film og TV har 122249 ord og historie 100888. Sammen utgjør de 58,8 %. Sammenlign en fagbalansert pilot med naturlig fordeling. Før datasplitt må fem tekster som forekommer på tvers av kapitler knytte berørte kapitler sammen. Kontroller også tematisk overlapp og nærduplikater. Tall per fag tilordner duplikater til første forekomst i registerrekkefølge.
+
+Gjenta fra AHA-AI med History-Go på angitt revisjon ved å kjøre `python3 intelligence/micro6/audit.py /sti/til/History-Go 0729b78cd1cc468c5f4a7269ea32a57224430306`. Revisjonsargumentet er en etikett. Verktøyet sjekker ikke lokal Git-status. Digest gjelder sorterte SHA-256-verdier av normaliserte, unike avsnitt. Fullteksten er ikke overført til AHA-AI.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|6.1|Full opptelling og kvalitetsindikatorer|191 kapitteloppføringer, dobbel opptelling|Kun PR #5|Nei|
