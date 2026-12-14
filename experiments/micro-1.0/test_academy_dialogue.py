@@ -587,3 +587,47 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(steps[-1]["after"],"omstridt hypotese")
         self.assertFalse(r["canonical_write"])
         self.assertFalse(r["truth_verified"])
+
+    def test_cause_continuation(self):
+        from academy_teacher_13 import VENUES
+        from academy_causality_135 import EVENTS
+        for venue in VENUES:
+            for event,clause in EVENTS.items():
+                self.ask(f"Vurder tekst: Hvorfor stengte {venue}? Liv tror at {venue} stengte fordi {clause}")
+                update=f"Ny opplysning: Rapporten oppgir at {venue} stengte på grunn av {event}."
+                r=self.ask(update)["paragraph"]
+                self.assertEqual(r["update"],dict(previous="hypotese",first_new_index=1))
+                self.assertEqual(r["status"],"dokumenthenvisning")
+                self.assertFalse(self.ask(update)["paragraph"]["revisions"][-1]["changed"])
+                r=self.ask(f"Ny opplysning: Stengingen av {venue} skyldtes ikke {event}.")
+                self.assertEqual(r["paragraph"]["status"],"konflikt")
+                self.assertEqual(len(r["paragraph"]["parts"]),4)
+                self.assertFalse(r["canonical_write"])
+                self.assertFalse(r["truth_verified"])
+
+    def test_cause_reset_and_scope(self):
+        self.ask(A)
+        original=self.state
+        self.ask("Vurder tekst: Hvorfor stengte hallen? Hallen stengte fordi strømmen gikk.")
+        saved=self.state
+        for body in ("Kafeen stengte etter strømbruddet.","Uklart.","","Hallen stengte etter strømbruddet. "*12):
+            self.ask("Ny opplysning: "+body)
+            self.assertEqual(self.state,saved)
+        self.ask("Avslutt årsakssak")
+        self.assertEqual(self.state,original)
+        self.assertNotIn("paragraph",self.ask("Ny opplysning: Hallen stengte fordi strømmen gikk."))
+        self.assertEqual(self.ask(B)["review"]["status"],"conflicting_observations")
+
+    def test_cause_replacement(self):
+        self.ask("Vurder tekst: Hvorfor stengte hallen? Hallen stengte fordi strømmen gikk.")
+        self.ask("Vurder tekst: Hvorfor stengte parken? Parken stengte etter brannalarmen.")
+        r=self.ask("Ny opplysning: Parken stengte fordi brannalarmen gikk.")
+        self.assertEqual(len(r["paragraph"]["parts"]),2)
+        self.assertNotIn("hallen",self.state["cause_text"])
+        self.ask("Nytt tema")
+        self.assertNotIn("cause_text",self.state)
+
+    def test_invalid_cause_history(self):
+        for forged in (None,{"status":"konflikt"},"Er hallen åpen? Liv sier ja.","x"*1601):
+            self.state={"cause_text":forged}
+            self.ask("Ny opplysning: Hallen stengte etter strømbruddet.",expected=400)

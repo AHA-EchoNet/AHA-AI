@@ -278,7 +278,7 @@ def respond(question, context, topic, draft, predict, budget, search):
                 result["message"] = f"{entry.person} {verb} at {entry.value} (utsagn {entry.number})."
                 _compare_opinion(result,entry,sources,draft,predict,budget)
         return result
-    if not isinstance(context, dict) or set(context) - {"turns", "title"}:
+    if not isinstance(context, dict) or set(context) - {"turns", "title", "cause_text"}:
         raise DialogueError("Invalid dialogue")
     turns, title = context.get("turns", []), context.get("title")
     if (not isinstance(turns, list) or len(turns) > 8 or (title is not None and
@@ -287,11 +287,54 @@ def respond(question, context, topic, draft, predict, budget, search):
     parsed = [_parse(t) for t in turns]
     if len({p[3::2] for p in parsed}) > 1:
         raise DialogueError("Mixed observations")
-    if question.strip().casefold().startswith("vurder tekst:") and not topic:
-        from academy_paragraph_133 import assess_text
-        assessment,message = assess_text(question.split(":",1)[1].strip())
-        result = _reply(message, turns)
-        result.update(paragraph=assessment,dialogue=context)
+    from academy_paragraph_133 import assess_text
+    prior = context.get("cause_text")
+    if "cause_text" in context:
+        if not isinstance(prior, str) or len(prior) > 1600:
+            raise DialogueError("Invalid cause history")
+        old, _ = assess_text(prior)
+        if old.get("exercise") != "årsak" or not old["parts"]:
+            raise DialogueError("Invalid cause history")
+
+    def notice(message):
+        reply = _reply(message, turns)
+        reply["dialogue"] = context
+        return reply
+
+    command, sep, body = question.strip().partition(":")
+    command = command.casefold()
+    if command == "avslutt årsakssak" and not sep:
+        reply = notice("Årsakssaken er avsluttet.")
+        reply["dialogue"] = {k:v for k,v in context.items() if k != "cause_text"}
+        return reply
+    if sep and command in {"vurder tekst", "ny opplysning"} and not topic:
+        adding = command == "ny opplysning"
+        text = body.strip()
+        if adding:
+            if not prior:
+                return notice("Start med «Vurder tekst: Hvorfor stengte hallen?» og et utsagn.")
+            text = prior.rstrip(".; ") + ". " + text
+        assessment,message = assess_text(text)
+        if adding:
+            count = len(old["parts"])
+            added = assessment["parts"][count:]
+            if not added or any(p["kind"] in {"annen","ukjent"} for p in added):
+                return notice("Ingen endring. Bruk korte utsagn om samme sted og samme stenging. "
+                              "Grensen er tolv utsagn og 1600 tegn totalt.")
+            before = old["status"]
+            after = assessment["status"]
+            summary = (f"Samlet vurdering går fra «{before}» til «{after}»."
+                       if before != after else f"Samlet vurdering er fortsatt «{after}».")
+            assessment["update"] = dict(previous=before, first_new_index=count)
+            message = summary + " " + message
+        result = notice(message)
+        result["paragraph"] = assessment
+        if assessment.get("exercise") == "årsak" and assessment["parts"]:
+            result["dialogue"] = dict(context, cause_text=text)
+            result["message"] += " Fortsett med «Ny opplysning:» eller skriv «Avslutt årsakssak»."
+        elif prior:
+            result["dialogue"] = {k:v for k,v in context.items() if k != "cause_text"}
+            result["message"] += " Den forrige årsakssaken er avsluttet."
         return result
     q = _followup(question)
     if q == "start personøvelse" and not topic:
