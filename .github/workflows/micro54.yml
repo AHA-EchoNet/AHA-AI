@@ -1,0 +1,87 @@
+name: Micro 5.4 rollback
+on:
+  push:
+    branches: [architecture/intelligence-1-0]
+    paths: ['intelligence/micro54/**', '.github/workflows/micro54.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  study:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 43, 44]
+    env:
+      SEED: ${{ matrix.seed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 368f76085defa5ca5f13fa1497e57ea6e69dce5e
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: micro-baseline
+          run-id: 49215564092
+          github-token: ${{ github.token }}
+          path: frozen
+      - run: |
+          python -m unittest discover -s intelligence
+          python -m unittest discover -s intelligence/premise
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/calibration
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/semantic
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/transfer
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/order
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/diagnostic
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/names
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/roles
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/retention
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/selection
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/grammar
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/direct
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/reading
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/readout
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/layers
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/whole
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/boundaries
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/relative
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/pointer
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/bridge
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/voice
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/balanced
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/verb
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/uncertainty
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/confidence
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/answer_rate
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/paraphrase
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/time_order
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/candidates
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/two_stage
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/location
+          PYTHONPATH=intelligence python -m unittest discover -s intelligence/micro5
+      - uses: actions/download-artifact@v4
+        with:
+          name: micro5-${{ matrix.seed }}
+          run-id: 49257815736
+          github-token: ${{ github.token }}
+          path: previous
+      - run: PYTHONPATH=intelligence:upstream/experiments/micro-1.0 python intelligence/micro54/run.py "$SEED"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro54-${{ matrix.seed }}
+          retention-days: 60
+          path: |
+            report.json
+            *.pt
+            frozen/tok.json
+            previous/config.json
