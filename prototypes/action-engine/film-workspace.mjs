@@ -1,3 +1,4 @@
+import {filmStructureCommand,reviewFilmStructure} from "./film-structure-review.mjs";
 import {characterContinuityCommand,reviewCharacterContinuity} from "./film-character-continuity.mjs";
 import {characterDynamicsCommand,reviewCharacterDynamics} from "./film-character-dynamics.mjs";
 import {dialogueDramaturgyCommand,reviewDialogueDramaturgy,planDialogueDirection} from "./film-dialogue-dramaturgy.mjs";
@@ -42,6 +43,14 @@ export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapt
   return expect;
  }
  function propose({actor,project,revision,specialist,text,index,role,sceneId,clipId}){
+  if(specialist==='film-structure'){
+   if(!filmStructureCommand(text))return {status:'clarify',message:'Velg dramaturgisk filmanalyse.'};
+   guard(actor,project,'film:analysis:read');
+   guard(actor,project,'film:analysis:script');
+   const context=guard(actor,project,'film:analysis:director');
+   const state=snapshot(context,revision);
+   return {...reviewFilmStructure({state,project,revision}),project,revision,scope:'film-structure-review'};
+  }
   if(specialist==='character-continuity'){
    if(!characterContinuityCommand(text))return {status:'clarify',message:'Velg kontinuitetsanalyse.'};
    guard(actor,project,'film:analysis:read');
