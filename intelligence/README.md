@@ -498,3 +498,31 @@ Tredeling gir flest enkelttreff blant Micro-metodene. Gevinsten mot siste token 
 |2.7|Helsetningsmåling og ordlistekontroll|50 kodetester og tre fullførte jobber|Kun CI i PR #5|Nei|
 
 Behold Micro 1.5. Neste forsøk bør bruke faktiske ordgrenser, kontrollere antall egenskaper og teste mot setninger der ordene flyttes uten at lengden øker. Hold ordgjenkjenning og rekkefølge adskilt.
+
+## 2.8 · Ordgrenser ved lik setningslengde
+
+[Kontrollkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49230593328) bruker fire ord i begge mønstre. Eksempelvis blir «Eva hjalp Per hjemme» til «hjemme hjalp Eva Per». Vi beholder liten h i hjemme og utelater punktum. Hvert ord kodes separat med innledende mellomrom. Kjøringen sjekker at begge rekkefølger gir identiske grupper av tokens i endret rekkefølge. Verbet beholder andreplassen. Forsøket tester dermed flytting av navn og adverb, ikke fri flytting av verb.
+
+Fra samme frosne representasjoner tar vi gjennomsnitt per ord eller per fjerdedel av tokenrekken, med høyst ett tokens forskjell mellom fjerdelene. Begge bruker fire vektorer per setning, samme regularisering og felles svarvektorer fra 2.6. Ordgrensene er gitt av forsøket. Avleseren trenes på mønsteret med hjemme sist og egne navn. Testen har fire sett med 768 spørsmål gjentatt for tre frø. Verbene er nye for avleseren i to sett. Malene skiller seg fra 2.7, så sammenlign innenfor denne kjøringen.
+
+|Treff av 2304|Kjent mønster og verb|Nytt verb|Ny ordstilling|Begge nye|
+|---|---:|---:|---:|---:|
+|Micro fjerdedeler|1811|1590|1428|1215|
+|Micro ordgrenser|1855|1575|1403|1245|
+|Tilfeldig fjerdedeler|1997|1674|1544|1332|
+|Tilfeldig ordgrenser|2005|1682|1545|1323|
+
+|Hele par av 1152|Kjent mønster og verb|Nytt verb|Ny ordstilling|Begge nye|
+|---|---:|---:|---:|---:|
+|Micro fjerdedeler|682|493|392|198|
+|Micro ordgrenser|722|472|369|238|
+|Tilfeldig fjerdedeler|851|587|405|197|
+|Tilfeldig ordgrenser|857|590|411|189|
+
+Med kjente verb og ordgrenser går første og siste navn hver fra 453 til 249 av 576 når hjemme flyttes først. Navnegjenkjenning faller fra 390 til 329. Verb stiger fra 559 til 576, men verbet står fortsatt på samme plass. Oppgavene om første og siste navn speiler hverandre. Ved både nytt verb og ny ordstilling gir ordgrenser 30 ekstra enkelttreff og 40 ekstra hele par mot fjerdedeler. Gevinsten varierer med betingelsen. Disse forsøkene dokumenterer ikke at modellen selv finner ordgrenser eller forstår grammatisk rolle.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.8|Kontrollert flytting av adverb og to like store avlesere|52 kodetester og tre vellykkede jobber|Kun CI i PR #5|Nei|
+
+Behold Micro 1.5. Neste forsøk bør måle om avleseren velger et navn ut fra absolutt plass eller rekkefølgen blant navnene. Varier plasseringen under trening og hold et tredje mønster utenfor. Rapporter navneoppgaver separat fra verb og bruk en enkel posisjonsregel som kontroll.
