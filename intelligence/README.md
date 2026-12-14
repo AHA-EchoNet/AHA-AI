@@ -558,3 +558,32 @@ Den faste regelen følger enkelte ganger feil navn systematisk. Den relative reg
 |2.9|Relativ navneplassering med to holdte mønstre|54 kodetester og tre fullførte modelljobber|Kun CI i PR #5|Nei|
 
 Behold Micro 1.5. Neste forsøk bør teste en felles avleser som skårer hvert ord med samme vekter og sammenligner kandidatenes plassering. Skill treff på navnegjenkjenning fra rekkefølge. Kontroller mot en avleser uten kontekst og test tre navn med ett distraherende navn.
+
+## 3.0 · Felles avleser for ord og relativ plassering
+
+[Kontrollkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49241954951) bruker en lineær avleser med samme vekter på alle ordposisjoner. Vi trener på 512 setninger med to navn og merker hvilket ord som matcher hvert oppgitt navn. Hvert ord sammenlignes med kandidatens inngangsvektor gjennom elementvis produkt etter normalisering. Vi tilpasser en separat avleser per grunnmodell og representasjon. En eksplisitt regel sammenligner posisjonene med høyest skår. Lik posisjon teller som feil. For navnegjenkjenning sammenligner vi maksimal skår for et navn i teksten med et fraværende navn.
+
+Testen bruker andre navn og verb enn avlesertreningen. Vi prøver to navn og tre varianter med et tredje navn før, mellom eller etter de to kandidatene. Hvert mønster har 256 setninger i 128 byttepar per frø. Kandidatene er oppgitt, og ordgrensene er kjent. Kontroll med eksakt tekstsøk skal løse alle par. Varianten uten kontekst bruker ordets egen inngangsvektor og kan dra direkte nytte av at identiske ord har samme vektor. Testen måler lokalisering, ikke fri personidentifisering eller hvem som utfører handlingen. Mønstrene har ulik ordlyd og lengde.
+
+|Representasjon|Rekkefølge /3072|Hele par /1536|Begge posisjoner /3072|Nevnt navn /3072|
+|---|---:|---:|---:|---:|
+|Micro siste lag|1041|99|162|1635|
+|Micro isolerte ord|3024|1492|2920|2860|
+|Tilfeldig siste lag|1438|236|682|1656|
+|Tilfeldig isolerte ord|3072|1536|3072|3064|
+|Eksakt tekstsøk|3072|1536|–|–|
+
+|Tredje navn|Micro siste lag, rekkefølge /768|Micro isolert, rekkefølge /768|Micro isolert, begge posisjoner /768|
+|---|---:|---:|---:|
+|Ingen|221|754|742|
+|Før|272|746|726|
+|Mellom|279|766|726|
+|Etter|269|758|726|
+
+Tallene summerer tre gjentakelser på samme prøve. På trepersonsprøvene fant isolert Micro begge posisjonene i 2178/2304 tilfeller. Eksakt tekstsøk løste alle rekkefølgeoppgavene. En kontekstvektor og en inngangsvektor trenger ikke ha sammenfallende koordinater. Svak elementvis matching viser derfor ikke at navn er slettet i siste lag. Ingen grunnvekter er endret. Behold Micro 1.5.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.0|Felles ordavleser og eksplisitt posisjonssammenligning|56 kodetester og tre vellykkede jobber|Kun CI i PR #5|Nei|
+
+Neste forsøk bør sammenligne elementvis matching med en lært lineær projeksjon fra kontekst til inngangsrom. Mål posisjoner og rollevalg separat, med identiske navn i aktiv og passiv form og en kontroll der ren tekstmatching ikke avgjør rollen.
