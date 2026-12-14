@@ -1088,3 +1088,38 @@ Neste treningspakke bør prøve mer repetisjon av negasjon og grupper ved samme 
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |5.0|Nytt treningsmateriale og to finjusteringer av alle modellvekter|Fire nye kodetester, seks nye vektsett, tre gjentatte 1.5-kontroller|Kun treningsløp i PR #5|Nei|
+
+## 5.1 – Repetisjon og overføring til nye tekster
+
+[Trening](micro51/run.py) · [Kjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49262830988)
+
+Alle tre opplegg starter på nytt fra 1.5 og oppdaterer alle parametere med samme mål som QA. Vi bruker 192 steg med 20 oppgaver, ti ja og ti nei, per steg. Læringsrate 0,0001. Hvert frø bruker samme uttrekk i de delte repetisjonsplassene.
+
+- Repeat bruker bare treningsmaterialet fra 1.5.
+- Mix bruker 12 gamle og åtte fra 5.0 per steg. Sammenlignet med QA øker andelen repetisjon fra 20 til 60 % og antall gjennomganger av de nye oppgavene faller fra to til én.
+- Varied erstatter to av de åtte med nye oppgaver om blant annet negasjon, grupper og tid. Hvert frø trekker 192 av 256 nye par uten tilbakelegging.
+
+Før trening kontrolleres sjekksummene for 1.5 og begge 5.0-modellene og alle tidligere enkeltsvar gjenskapes. Vi legger til 12 korte tekster med to spørsmål hver. Dette er en liten, balansert prøve. Nye og gamle spørsmål kontrolleres for eksakt overlapp med treningsoppgavene. Kravene fra 5.0 beholdes per frø, med tilleggskrav om minst like mange riktige som 1.5 på de 24 nye spørsmålene. De eldre prøvene er brukt i utviklingen og skal tolkes som regresjonsprøver.
+
+Tre frø samlet. Tekst 1 og 2 er de korte prøvene fra henholdsvis 5.0 og 5.1. Samme spørsmål gjentas for hvert frø.
+
+|Modell|Tid /480|Negasjon /480|Grupper /480|Roller /3072|5.0 /1536|Par /768|Tekst 1 /72|Tekst 2 /72|
+|---|---|---|---|---|---|---|---|---|
+|base|234|382|276|1551|744|84|42|39|
+|qa|232|294|234|1575|848|129|39|42|
+|joint|242|296|262|1570|842|140|38|36|
+|repeat|236|362|246|1535|742|112|39|33|
+|mix|231|300|240|1532|797|108|30|36|
+|varied|240|303|242|1549|794|131|31|38|
+
+Negasjon per frø (42, 43, 44) var 138/123/121 for base, 142/124/96 for repeat, 106/115/79 for mix og 84/122/97 for varied. Alle nye opplegg bryter dermed kravet om høyst åtte tapte treff per frø. Behold 1.5. Mix hentet inn seks negasjonstreff mot QA, men mistet 51 på 5.0-prøven. Selv ren repetisjon ga tilbakegang ved frø 44. Dette forsøket isolerer ikke årsaken.
+
+- [micro51-43](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49262830988/artifacts/16739023039)
+- [micro51-42](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49262830988/artifacts/16738748885)
+- [micro51-44](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49262830988/artifacts/16738697274)
+
+Neste forsøk bør måle når tilbakegangen begynner på en separat valideringsbank, prøve lavere læringsrate og sammenligne med låste nedre lag. Hold sluttprøven utenfor valg av stoppunkt.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|5.1|Tre opplegg, 256 nye treningspar og 12 nye lesetekster|Ni nye vektsett og kontroll mot 1.5 og 5.0|Kun treningsløp i PR #5|Nei|
