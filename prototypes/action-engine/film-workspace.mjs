@@ -1,3 +1,4 @@
+import {filmAlternativesCommand,reviewFilmAlternatives} from "./film-creative-alternatives.mjs";
 import {filmStructureCommand,reviewFilmStructure} from "./film-structure-review.mjs";
 import {characterContinuityCommand,reviewCharacterContinuity} from "./film-character-continuity.mjs";
 import {characterDynamicsCommand,reviewCharacterDynamics} from "./film-character-dynamics.mjs";
@@ -43,6 +44,14 @@ export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapt
   return expect;
  }
  function propose({actor,project,revision,specialist,text,index,role,sceneId,clipId}){
+  if(specialist==='film-alternatives'){
+   if(!filmAlternativesCommand(text))return {status:'clarify',message:'Velg fortelleralternativer.'};
+   guard(actor,project,'film:analysis:read');
+   guard(actor,project,'film:analysis:script');
+   const context=guard(actor,project,'film:analysis:director');
+   const state=snapshot(context,revision);
+   return {...reviewFilmAlternatives({state,project,revision,text,sceneId}),project,revision,scope:'film-creative-alternatives'};
+  }
   if(specialist==='film-structure'){
    if(!filmStructureCommand(text))return {status:'clarify',message:'Velg dramaturgisk filmanalyse.'};
    guard(actor,project,'film:analysis:read');
