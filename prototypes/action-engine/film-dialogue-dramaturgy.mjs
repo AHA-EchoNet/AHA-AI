@@ -7,9 +7,9 @@ export function dialogueDramaturgyCommand(text){
  return Object.hasOwn(commands,t)?commands[t]:null;
 }
 const patterns=[
- {kind:"explicit-refusal",re:/^(?:nei[,!. ]+)?jeg (?:nekter|vil ikke|kan ikke)\b/u,direction:"guarded",question:"Er dette en reell avvisning, eller en nøling?"},
+ {kind:"explicit-refusal",re:/^(?:nei[,!. ]+)?jeg (?:nekter(?! ikke\b)|vil ikke|kan ikke)\b/u,direction:"guarded",question:"Er dette en reell avvisning, eller en nøling?"},
  {kind:"explicit-uncertainty",re:/^jeg (?:vet ikke|er usikker|er redd)\b/u,direction:"uneasy",question:"Skal usikkerheten være synlig eller skjules?"},
- {kind:"explicit-decision",re:/^(?:jeg har bestemt meg|jeg har tatt en beslutning|jeg velger å)\b/u,direction:"resolved",question:"Er beslutningen endelig, eller kan den fortsatt endres?"},
+ {kind:"explicit-decision",re:/^(?:jeg har bestemt meg|jeg har tatt en beslutning|jeg velger å)(?=$|[\s,.!:;])/u,direction:"resolved",question:"Er beslutningen endelig, eller kan den fortsatt endres?"},
  {kind:"explicit-disclosure",re:/^(?:jeg må fortelle deg|jeg har noe å fortelle|sannheten er at)\b/u,direction:null,question:"Endrer opplysningen publikums eller medspillerens forståelse?"}
 ];
 export function reviewDialogueDramaturgy(scene){
@@ -21,7 +21,7 @@ export function reviewDialogueDramaturgy(scene){
   const beat={index,role:line.role,start,end:time,kind:"unclassified",evidence:null,direction:null};
   if(!text){beat.kind="silence";beats.push(beat);continue;}
   // A question, quotation, conditional or explicit uncertainty about intent must not become a direction.
-  const ambiguous=/[?"«»“”]|\b(?:hvis|dersom|kanskje|later som|siterer|sa at|mente at)\b/u.test(text);
+  const ambiguous=/[?"«»“”]|\b(?:hvis|dersom|kanskje|men|later som|siterer|sa at|mente at)\b/u.test(text);
   const matches=ambiguous?[]:patterns.filter(p=>p.re.test(text));
   if(matches.length===1){
    const p=matches[0];beat.kind=p.kind;beat.evidence={index,role:line.role,quote:line.text};beat.direction=p.direction;
