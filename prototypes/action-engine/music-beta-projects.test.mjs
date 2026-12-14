@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMusicStudio as m0} from './music-studio.mjs';
+import {createMusicStudioRC2 as m1} from './music-studio-rc2.mjs';
+import {createMusicStudioRC3 as m2} from './music-studio-rc3.mjs';
+import {createMusicStudioRC4 as m3} from './music-studio-rc4.mjs';
+import {createMusicStudioRC5 as m4} from './music-studio-rc5.mjs';
+import {createMusicStudioRC7 as m5} from './music-studio-rc7.mjs';
+import {createMusicStudioRC8 as m6} from './music-studio-rc8.mjs';
+import {createMusicStudioRC11 as m7} from './music-studio-rc11.mjs';
+import {createMusicStudioRC13 as m8} from './music-studio-rc13.mjs';
+import {createMusicStudioRC15 as m9} from './music-studio-rc15.mjs';
+import {createMusicStudioRC16 as m10} from './music-studio-rc16.mjs';
+import {createMusicStudioRC18 as m11} from './music-studio-rc18.mjs';
+import {createMusicStudioRC20 as m12} from './music-studio-rc20.mjs';
+import {createMusicStudioRC21 as m13} from './music-studio-rc21.mjs';
+import {createMusicStudioRC22 as m14} from './music-studio-rc22.mjs';
+import {createMusicStudioRC23 as m15} from './music-studio-rc23.mjs';
+import {createMusicStudioRC24 as m16} from './music-studio-rc24.mjs';
+import {createMusicStudioRC25 as m17} from './music-studio-rc25.mjs';
+import {createMusicBetaProjects as m18} from './music-beta-projects.mjs';
+import {createRenderPlan as m19} from './music-wav-export.mjs';
+import {exportMusicMidi as m20} from './music-midi-export.mjs';
+let studio=m0();
+for(const extend of [m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,m12,m13,m14,m15,m16,m17])studio=extend(studio,{maxBars:64});
+const beta=m17(studio);
+for(const spec of beta.catalog()){
+ const x=beta.build(spec.id),st=x.state;
+ test(spec.id+' full production structure',()=>{assert.equal(st.bars,spec.bars);assert.equal(st.tracks.length,6);assert.ok(['intro','refreng','outro'].every(v=>st.sections.includes(v)));assert.ok(st.tracks.filter(t=>['lead','pad','bass'].includes(t.id)).every(t=>t.notes.length>0));assert.ok(st.transitions.length>0)});
+ test(spec.id+' deterministic project serialization',()=>assert.equal(studio.serialize(beta.build(spec.id).state),studio.serialize(st)));
+ test(spec.id+' project roundtrip',()=>assert.equal(studio.serialize(studio.deserialize(studio.serialize(st))),studio.serialize(st)));
+ test(spec.id+' complete render plan',()=>{const p=m18(studio,st,{longExport:true});assert.ok(p.frames>0&&p.events.length>100&&p.events.every(e=>e.time>=0&&e.time<p.arrangementSeconds));assert.equal(p.tracks.length,6);assert.ok(p.frames*4*8<128*1024*1024)});
+ test(spec.id+' real MIDI encoding',()=>{const bytes=m19(studio,st);assert.equal(String.fromCharCode(...bytes.slice(0,4)),'MThd');assert.equal(new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint16(10,false),7);assert.ok(bytes.length>1000)});
+ test(spec.id+' production settings',()=>{assert.equal(st.masterDb,-3);assert.equal(st.tracks.find(t=>t.id==='pad').production.filter.at(-1).bar,spec.bars);if(spec.id!=='ambient')assert.equal(st.tracks.find(t=>t.id==='bass').production.duck.depthDb,6)});
+}
