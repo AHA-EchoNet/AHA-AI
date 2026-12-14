@@ -30,11 +30,11 @@ const bundled=html.replace(match[0],()=>'<script>\n'+script+'\n</script>');
 await fs.mkdir(out,{recursive:true});
 await fs.writeFile(path.join(out,'aha-studios.html'),bundled);
 await fs.writeFile(path.join(out,'README.txt'),[
- 'AHA Studios — standalone beta candidate RC29',
+ 'AHA Studios — standalone beta candidate RC30',
  'Open aha-studios.html in a full desktop browser. No server, installation, login or API key is required.',
  'The active project is saved locally after accepted edits where browser storage is available. Reload restores the last saved project. Undo/redo history is session-only.',
  'Save a separate editable project file as a backup. Local storage can be cleared or blocked; local projects and five named versions do not sync across devices. MIDI and WAV can also be exported. The ZIP stem package contains the current audible mix, individual processed tracks, transition FX when active, the editable project and a manifest. The ZIP limit is 128 MiB; export individual tracks if it is exceeded.',
- 'Physical iPad testing, long-render memory behavior and native file opening remain unverified. A file preview is not equivalent to Safari.',
+ 'Three original rule-based test productions are available in the Projects workspace: Midnight in Oslo (house), Northern Pulse (techno), Quiet Horizon (ambient). Physical iPad testing, long-render memory behavior and native file opening remain unverified. A file preview is not equivalent to Safari.',
  'This is a development artifact, not an authenticated private deployment. Repository/artifact access follows GitHub permissions.'
 ].join('\n')+'\n');
 console.log('Bundled '+modules.length+' modules into '+path.join(out,'aha-studios.html'));
