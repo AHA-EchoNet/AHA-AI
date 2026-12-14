@@ -1,0 +1,60 @@
+{
+  "revision": "0729b78cd1cc468c5f4a7269ea32a57224430306",
+  "training": false,
+  "files": 1552,
+  "ids": 1552,
+  "subjects": 379271,
+  "fields": {
+    "article": {
+      "files": 293,
+      "raw": 58816,
+      "blocks": 1113,
+      "added_words": 58816,
+      "shares_subject_span": 0,
+      "shares_previous_span": 0,
+      "all_spans_seen": 0
+    },
+    "intro": {
+      "files": 293,
+      "raw": 9037,
+      "blocks": 293,
+      "added_words": 9037,
+      "shares_subject_span": 0,
+      "shares_previous_span": 25,
+      "all_spans_seen": 12
+    },
+    "desc": {
+      "files": 1547,
+      "raw": 45662,
+      "blocks": 1547,
+      "added_words": 45662,
+      "shares_subject_span": 0,
+      "shares_previous_span": 35,
+      "all_spans_seen": 0
+    },
+    "history": {
+      "files": 11,
+      "raw": 1047,
+      "blocks": 55,
+      "added_words": 1047,
+      "shares_subject_span": 0,
+      "shares_previous_span": 1,
+      "all_spans_seen": 0
+    },
+    "popupDesc": {
+      "files": 1547,
+      "raw": 202074,
+      "blocks": 3627,
+      "added_words": 201795,
+      "shares_subject_span": 1,
+      "shares_previous_span": 165,
+      "all_spans_seen": 39,
+      "repeated": 9
+    }
+  },
+  "unique_blocks": 6626,
+  "added_words": 316357,
+  "combined": 695628,
+  "digest": "b401a6194c0101b66e742e0fa25ea6b1cafc71a5ed2b32dd7d231292fe780cb9",
+  "article_with_source_url": 293
+}
