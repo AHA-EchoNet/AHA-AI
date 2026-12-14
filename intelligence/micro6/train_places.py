@@ -16,9 +16,12 @@ def digest(data):
 def protect_holdout(approvals, pairs):
     held = json.loads(Path(__file__).with_name("held67.json").read_text())
     questions = {normalize(p[k]).casefold() for p in held.values() for k in ("yes","no")}
+    from compact71 import ITEMS
+    questions.update(normalize(q).casefold() for key in held for q in ITEMS[key][1:])
+    reserved = {normalize(ITEMS[key][0]).casefold() for key in held}
     for key, pair in pairs.items():
         if approvals[key]["split"] == "train" and (
-            key in held or any(normalize(pair[k]).casefold() in questions for k in ("yes","no"))
+            key in held or normalize(pair.get("adapted","")).casefold() in reserved or any(normalize(pair[k]).casefold() in questions for k in ("yes","no"))
         ):
             raise ValueError("reserved for evaluation")
 
@@ -54,8 +57,11 @@ def prepare(root, revision, approvals, pairs):
         index = pair["index"]
         if doc["id"] != key or type(index) is not int or not 0 <= index < len(paragraphs):
             raise ValueError("invalid paragraph")
-        passage = paragraphs[index]
-        signatures = {passage.casefold(), *windows(passage)}
+        source = paragraphs[index]
+        passage = normalize(pair.get("adapted", source))
+        if not passage:
+            raise ValueError("empty passage")
+        signatures = {source.casefold(), *windows(source), passage.casefold(), *windows(passage)}
         for label, name in enumerate(("yes", "no")):
             q = normalize(pair[name])
             if not q.endswith("?") or q.casefold() in signatures:
@@ -89,6 +95,13 @@ def compare(banks, predict, update, control=None):
     return dict(before=before, after=evaluate())
 
 
+def check_context(encoded, block):
+    longest = max(len(seq)-1 for options in encoded.values() for seq,_ in options)
+    if longest > block:
+        raise ValueError(f"Context requires {longest} tokens, limit is {block}")
+    return longest
+
+
 def run(root, review, seed):
     banks, report = prepare(root, **review)
     control = [(normalize(pair[k]), y)
@@ -100,6 +113,7 @@ def run(root, review, seed):
     torch.manual_seed(seed)
     model, tok = study.load(seed)
     encoded = {t: study.encode(tok,t) for bank in [*banks.values(), control] for t,_ in bank}
+    report["max_input"] = check_context(encoded, model.config["block"])
     opt = torch.optim.AdamW(model.parameters(), lr=3e-5)
 
     def scores(texts):

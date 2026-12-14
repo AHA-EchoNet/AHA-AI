@@ -1454,3 +1454,19 @@ Behold kontrollsummene. Bruk kontrollen uten avsnitt fra 6.7.
 Teststedene er historiske, mens treningsstedene dekker flere fag.
 Resultater på seks par kan ikke brukes til å anslå generell forståelse.
 Ingen vekter er oppdatert. Kjør lokale tester fra micro6 med python -m unittest.
+
+## Micro 7.1 – kontekstkontroll
+
+Fra intelligence med Micro-koden fra 368f76085defa5ca5f13fa1497e57ea6e69dce5e
+(knowledge og experiments/micro-1.0 på PYTHONPATH sammen med intelligence)
+og tok.json fra micro-baseline, kjøring 49215564092, kan lengths71.json
+gjenskapes med `python micro6/compact71.py /sti/History-Go frozen/tok.json`.
+Lengdene inkluderer spørsmålsformat og lengste svar, uten siste prediksjonsmål.
+Alle 28 tilpassede oppgaver passer i 128 posisjoner. Kun fire originaler passer.
+
+Uten tokenizerargument produserer kommandoen en egen vurderingsfil for den korte
+varianten. Alle godkjenninger er tomme eller false. Kontroller adapted mot valgt
+kildeavsnitt og vurder begge fasiter på nytt. Kontrollsummen omfatter både
+omskriving og spørsmål. Behold teststedene i test. Kjør som i 6.4 etter vurdering.
+Resultater gjelder korte, bearbeidede tekster. Oppgavene har endret ordlyd og
+vanskelighetsgrad og kan ikke måle forståelse av originalavsnittene.
