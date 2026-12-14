@@ -740,3 +740,44 @@ Presisjon blant oppgitte navn steg fra 64,3 % til 75,2 %, men svarandelen falt f
 |3.6|Temperaturvalg, svargrense og kalibreringsmåling|68 kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
 
 Neste forsøk bør sammenligne svargrenser ved samme svarandel, med minstekrav til dekning og validering på flere separate malfamilier. Bruk ny sluttprøve og rapporter resultatene per frø.
+
+## 3.7 – Hvor ofte bør Micro oppgi et navn?
+
+[Modellkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49250217965) · [Forsøk](answer_rate/run.py)
+
+Vi beholder Micro 1.5, samme lineære avlesning og temperaturtilpasning som i 3.6. For hvert frø velges én grense per metode på to like store valideringssett, det tidligere valideringssettet og sluttprøven fra 3.6. Kravet er minst 40 % navnesvar på hvert sett. Vi maksimerer samlet antall korrekte svar inkludert «ukjent», deretter færrest grunnløse navn og høyest grense. Vi fryser grensen før sluttprøven. Under 410 navnesvar av 1024 på en ny familie betyr at kravet ikke holdt der.
+
+Som separat diagnose rangerer vi alle oppgaver i hver familie og velger de 512 høyeste skårene uten fasit. Dette krever tilgang til hele bunken. Det gir ingen garanti for enkeltsvar i drift. Vi sammenligner sannsynligheten for beste navn før og etter temperaturjustering samt avstanden i modellskår fra beste navn til sterkeste konkurrent, inkludert «ukjent». Avstanden omformes med sigmoid før grensesøk.
+
+A starter med et navn. B starter med «I går» og flytter verbet foran subjektet i aktiv form. Andre setningsledd varierer også, så en forskjell kan ikke tilskrives ordstilling alene. Hver familie har 256 aktive, 256 passive med oppgitt aktør og 512 uten oppgitt aktør. Verbet og navnealternativene er gitt. De samme 2048 konstruerte setningene brukes for alle tre frøene. Dette er en avgrenset rolleprøve.
+
+Ved nøyaktig 512 navnesvar viser tabellen antall riktige navn. For fast grense vises riktige navn av oppgitte navn. Siste kolonne viser Brier og kalibreringsfeil (ECE med ti intervaller) for beste navn på alle oppgaver. Lavere er bedre.
+
+|Familie|Frø|Metode|Riktig ved 50 %|Fast grense|Grunnløse navn ved fast grense|Brier / ECE|
+|---|---|---|---|---|---|---|
+|A|42|raw|422|455/663|206|0.188 / 0.276|
+|A|42|temp|423|447/592|144|0.139 / 0.201|
+|A|42|margin|423|435/542|105|–|
+|A|43|raw|354|315/424|109|0.214 / 0.145|
+|A|43|temp|350|324/461|137|0.199 / 0.103|
+|A|43|margin|346|326/473|145|–|
+|A|44|raw|322|385/784|394|0.230 / 0.147|
+|A|44|temp|314|388/784|389|0.224 / 0.114|
+|A|44|margin|301|384/762|369|–|
+|B|42|raw|351|350/492|35|0.195 / 0.246|
+|B|42|temp|352|343/448|11|0.163 / 0.250|
+|B|42|margin|359|328/424|0|–|
+|B|43|raw|222|204/430|170|0.203 / 0.132|
+|B|43|temp|226|240/575|203|0.273 / 0.298|
+|B|43|margin|231|257/604|210|–|
+|B|44|raw|374|374/504|108|0.170 / 0.290|
+|B|44|temp|374|378/589|173|0.119 / 0.245|
+|B|44|margin|375|378/616|196|–|
+
+Alle 18 kombinasjoner holdt gulvet på 40 % med fast grense, men svarandelen varierte fra 41,4 til 76,6 %. Ved lik svarandel fikk raw 2045 av 3072 navn riktig, temp 2039 og margin 2035. Margin vant på B med 965 mot 947 for raw, men tapte på A med 1070 mot 1098. Gjennomsnittlig ECE falt fra 0,189 til 0,139 på A og steg fra 0,222 til 0,264 på B etter temperaturjustering. Vi har ingen stabil vinner.
+
+Feiltypene skifter. Ved halv svarandel med raw var alle 438 feil i A utpekninger uten oppgitt aktør. I B var 354 av 589 feil slike utpekninger og 235 var feil person med kjent aktør. Neste pakke bør isolere dette med par av identiske utsagn der bare tidsleddet flyttes, og skille aktiv og passiv form. Behold Micro 1.5 og ujustert skår som referanse.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.7|To sluttprøver, lik svarandel og validerte grenser|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
