@@ -17,3 +17,23 @@ export function createLocalProjectStore({storage,serialize,deserialize,key='aha-
  function clear(){try{storage.removeItem(key);return {status:'empty'};}catch(e){return {status:'unavailable',message:e.message};}}
  return {read,save,clear};
 }
+
+export function createNamedProjectLibrary({storage,serialize,deserialize,key='aha-studios-library-v1',now=()=>new Date().toISOString()}){
+ const maxChars=2000000,maxEntries=5;
+ function read(){
+  const raw=storage.getItem(key);if(raw===null)return [];
+  if(raw.length>maxChars)throw Error('library size limit');
+  const data=JSON.parse(raw);
+  if(data?.version!==1||!Array.isArray(data.entries)||data.entries.length>maxEntries)throw Error('invalid library');
+  const names=new Set();
+  for(const e of data.entries){if(typeof e?.name!=='string'||!e.name.trim()||e.name.length>60||names.has(e.name)||typeof e.savedAt!=='string'||typeof e.project!=='string'||e.project.length>1000000)throw Error('invalid library entry');names.add(e.name);deserialize(e.project);}
+  return data.entries;
+ }
+ const attempt=fn=>{try{return fn();}catch(e){return {status:'unavailable',message:e.message};}};
+ function write(entries){const raw=JSON.stringify({version:1,entries});if(entries.length>maxEntries||raw.length>maxChars)throw Error('Biblioteket er fullt. Fjern en eldre versjon eller lagre prosjektfil.');storage.setItem(key,raw);}
+ function list(){return attempt(()=>({status:'ok',entries:read().map(({name,savedAt})=>({name,savedAt}))}));}
+ function save(name,state){return attempt(()=>{name=typeof name==='string'?name.trim():'';if(!name||name.length>60)throw Error('Oppgi et navn på 1–60 tegn.');const entries=read();if(entries.some(e=>e.name===name))return {status:'exists'};const project=serialize(state);if(project.length>1000000)throw Error('project too large');entries.push({name,savedAt:now(),project});write(entries);return {status:'saved'};});}
+ function open(name){return attempt(()=>{const entry=read().find(e=>e.name===name);return entry?{status:'opened',state:deserialize(entry.project)}:{status:'missing'};});}
+ function remove(name){return attempt(()=>{const entries=read(),next=entries.filter(e=>e.name!==name);if(next.length===entries.length)return {status:'missing'};write(next);return {status:'removed'};});}
+ return {list,save,open,remove};
+}
