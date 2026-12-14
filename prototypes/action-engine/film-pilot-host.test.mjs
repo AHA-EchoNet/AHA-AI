@@ -24,7 +24,7 @@ test("private FilmMaker pilot HTTP workflow and restart",async()=>{
   assert.equal((await s.read()).historyCount,0);
   assert.equal((await s.request({action:"request",revision:0,index:0,text:"Registrer revisjonsgrunnlaget",confirmed:true})).result.status,"recorded");
   const proposal=await s.request({action:"request",revision:0,index:1,text:"Bruk 70 mm objektiv"});
-  assert.equal(proposal.result.status,"preview");assert.equal(proposal.state.scene.lines[1].cameraSetup.lens,50);
+  assert.equal(proposal.code,200,JSON.stringify(proposal));assert.equal(proposal.result.status,"preview");assert.equal(proposal.state.scene.lines[1].cameraSetup.lens,50);
   assert.deepEqual((await s.read()).preview.changes,proposal.result.changes);
   assert.equal((await s.request({action:"apply",revision:0,id:proposal.result.id})).code,409);
   const applied=await s.request({action:"apply",revision:0,id:proposal.result.id,confirmed:true});
@@ -34,7 +34,7 @@ test("private FilmMaker pilot HTTP workflow and restart",async()=>{
   const undo=await s.request({action:"undo",revision:1,id:applied.result.id,confirmed:true});
   assert.equal(undo.result.undone,true);assert.deepEqual(undo.state.scene,before.scene);
   const team=await s.request({action:"request",revision:2,index:0,text:"Bygg opp spenningen med regi, kamera og lys"});
-  assert.equal(team.result.status,"preview");assert.equal(new Set(team.result.changes.map(c=>c.specialist)).size,3);
+  assert.equal(team.code,200,JSON.stringify(team));assert.equal(team.result.status,"preview");assert.equal(new Set(team.result.changes.map(c=>c.specialist)).size,3);
   assert.equal((await s.request({action:"discard",revision:2,id:team.result.id})).result.discarded,true);
   assert.deepEqual((await s.read()).scene,before.scene);
   const analysis=await s.request({action:"request",revision:2,index:0,text:"Analyser dramaturgien i scenen"});
