@@ -23,13 +23,13 @@ import {createRenderPlan as m19} from './music-wav-export.mjs';
 import {exportMusicMidi as m20} from './music-midi-export.mjs';
 let studio=m0();
 for(const extend of [m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,m12,m13,m14,m15,m16,m17])studio=extend(studio,{maxBars:64});
-const beta=m17(studio);
+const beta=m18(studio);
 for(const spec of beta.catalog()){
  const x=beta.build(spec.id),st=x.state;
  test(spec.id+' full production structure',()=>{assert.equal(st.bars,spec.bars);assert.equal(st.tracks.length,6);assert.ok(['intro','refreng','outro'].every(v=>st.sections.includes(v)));assert.ok(st.tracks.filter(t=>['lead','pad','bass'].includes(t.id)).every(t=>t.notes.length>0));assert.ok(st.transitions.length>0)});
  test(spec.id+' deterministic project serialization',()=>assert.equal(studio.serialize(beta.build(spec.id).state),studio.serialize(st)));
  test(spec.id+' project roundtrip',()=>assert.equal(studio.serialize(studio.deserialize(studio.serialize(st))),studio.serialize(st)));
- test(spec.id+' complete render plan',()=>{const p=m18(studio,st,{longExport:true});assert.ok(p.frames>0&&p.events.length>100&&p.events.every(e=>e.time>=0&&e.time<p.arrangementSeconds));assert.equal(p.tracks.length,6);assert.ok(p.frames*4*8<128*1024*1024)});
- test(spec.id+' real MIDI encoding',()=>{const bytes=m19(studio,st);assert.equal(String.fromCharCode(...bytes.slice(0,4)),'MThd');assert.equal(new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint16(10,false),7);assert.ok(bytes.length>1000)});
+ test(spec.id+' complete render plan',()=>{const p=m19(studio,st,{longExport:true});assert.ok(p.frames>0&&p.events.length>100&&p.events.every(e=>e.time>=0&&e.time<p.arrangementSeconds));assert.equal(p.tracks.length,6);assert.ok(p.frames*4*8<128*1024*1024)});
+ test(spec.id+' real MIDI encoding',()=>{const bytes=m20(studio,st);assert.equal(String.fromCharCode(...bytes.slice(0,4)),'MThd');assert.equal(new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint16(10,false),7);assert.ok(bytes.length>1000)});
  test(spec.id+' production settings',()=>{assert.equal(st.masterDb,-3);assert.equal(st.tracks.find(t=>t.id==='pad').production.filter.at(-1).bar,spec.bars);if(spec.id!=='ambient')assert.equal(st.tracks.find(t=>t.id==='bass').production.duck.depthDb,6)});
 }
