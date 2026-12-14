@@ -24,9 +24,9 @@ def summary(values):
 
 def main(seed):
     import torch
-    from aha_tokenizer import BOS,EOS
     torch.set_num_threads(2)
     model,tok=study.load(seed)
+    from aha_tokenizer import BOS,EOS
     model.load_state_dict(torch.load("old/varied.pt",weights_only=True))
     model.eval()
     requests={}
