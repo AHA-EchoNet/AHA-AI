@@ -216,3 +216,23 @@ På 1.5-prøven gikk tid fra 234 til 239, negasjon fra 382 til 379 og mengdeord 
 |1.6|Videre trening på rekkefølge med repetisjon|24 kodetester og tre fullførte treningsjobber|Kun CI i PR #5|Nei|
 
 Behold 1.5 som referanse. Neste forsøk bør isolere aktørbytte fra bytte av relasjonsord og kontrollere om vektene kan lære et lite fast sett før videre skalering. Hold samme spørsmål og treningsbudsjett i kontrollgruppen. Fase 5 fortsatt åpen.
+
+## 1.7 · Kan Micro lære et lite fast sett?
+
+[Diagnosekjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49219690810) sammenligner to læringsrater fra de samme tre kontrollpunktene i 1.5. Hvert forsøk bruker 200 steg med 16 spørsmål per steg, AdamW og samme tilfeldige utvalg per frø. Vi lagrer treff per spørsmål. Ingen nye vekter velges til drift.
+
+32 spørsmål til trening, 32 med kjente navn i nye par og 64 med andre navn. De 128 tekstene er unike. Nye navn gjelder denne finjusteringen. Malene er de samme. Hvert navnepar gir fire oppgaver om identitet, fire om hvem som hjalp hvem og åtte om tid. For tid varieres personrekkefølgen i premiss og spørsmål samt før/etter i premisset uavhengig. En komplett tidsserie krever åtte riktige. Høy treningsskår alene dokumenterer bare tilpasning til det lille settet. Arkitekturen holdes fast, så forsøket kan ikke avgjøre hvilken modellstørrelse som er best.
+
+|Læringsrate|Trening av 96|Nye par av 96|Nye navn av 192|Hele tidsserier med nye navn av 12|
+|---|---:|---:|---:|---:|
+|Før|50|46|86|0|
+|0,0001|96|74|88|0|
+|0,0005|96|79|96|0|
+
+Samme oppgaver gjentas over tre frø. Ved 0,0005 ga nye par 20/24 på identitet, 24/24 på aktør og 35/48 på tid. Nye navn ga 21/48, 23/48 og 52/96. Bare én av seks tidsserier med nye par ble helt riktig ved denne raten. Begge rater løste alle tidsseriene i treningssettet. Micro har tilstrekkelig kapasitet til å tilpasse seg disse 32 spørsmålene. Studien viser ikke robust overføring til nye navn og isolerer ikke betydningen av tokenisering, treningsbredde eller modellstørrelse.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.7|Kontrollert navnebytte og to læringsrater|26 kodetester, tre jobber og seks finjusteringer|Kun CI i PR #5|Nei|
+
+Neste forsøk bør variere antall navn i treningen ved fast antall steg og skille navn med lik og ulik tokenlengde. Bruk et nytt navneutvalg til sluttmåling. Behold 1.5 som referanse.
