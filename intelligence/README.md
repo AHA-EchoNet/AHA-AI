@@ -1123,3 +1123,33 @@ Neste forsøk bør måle når tilbakegangen begynner på en separat valideringsb
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |5.1|Tre opplegg, 256 nye treningspar og 12 nye lesetekster|Ni nye vektsett og kontroll mot 1.5 og 5.0|Kun treningsløp i PR #5|Nei|
+
+## 5.2 – Lavere læringsrate, låste lag og tidlig stopp
+
+[Treningskode](micro52/run.py)
+
+Vi starter fra 1.5 og bruker samme rekkefølge som mix i 5.1. Høy rate er 0,0001 og lav er 0,00003. Full oppdaterer hele modellen. Lock låser tokenvektorene og første halvdel av transformatorlagene, minst ett lag. Koden kontrollerer at de låste parameterne står uendret.
+
+Etter hvert 24. steg måler vi negasjon, grupper, rekkefølge og aktør på 64 valideringsspørsmål hver. Tap på fire eller flere treff mot 1.5 på ett område stopper forsøket. Vi lagrer bare strengt bedre totalskår innenfor grensen. Tre målinger uten ny topp eller 192 steg avslutter også treningen. Steg null betyr at startvektene beholdes. Det kan oppstå tap mellom målepunktene og ved overføring til andre tekster.
+
+Alle fire stoppunkter velges før evaluering. Sluttprøven består av 256 nye spørsmål i de fire kategoriene med andre navn og formuleringer. Parene har motsatte svar. Ordvalg og setningsmønstre kan fortsatt ligne treningen. Vi bruker kravene fra 5.1 og krever i tillegg bedre treff og flere hele par på den nye sluttprøven enn for 1.5 per frø. Vi sammenligner de valgte vektene, ikke like mange oppdateringer.
+
+[Kjøring og vekter](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49263592790)
+
+Valgt steg / siste steg for hvert frø. Resten summerer tre kjøringer på samme materiale.
+
+|Variant|42|43|44|Negasjon /480|5.0 /1536|5.0 par /768|Korttekst /144|Slutt /768|Sluttpar /384|
+|---|---|---|---|---|---|---|---|---|---|
+|base|0/0|0/0|0/0|382|744|84|81|373|80|
+|fullhigh|120/192|24/72|144/192|284|804|100|73|403|97|
+|fulllow|0/24|72/144|192/192|345|773|88|78|376|85|
+|lockhigh|0/24|0/24|192/192|345|754|94|77|378|83|
+|locklow|0/72|48/72|0/72|383|742|80|82|373|82|
+
+Ingen kandidat oppfyller kravene. Seks av tolv forsøk beholdt startvektene. Fullhigh ga 30 flere treff på sluttprøven, men tapte 98 på den eldre negasjonsprøven. Med frø 42 ble steg 120 valgt selv om gammel negasjon da falt fra 138 til 96. Valideringen dekket ikke denne tilbakegangen. Locklow beholdt startvektene i to av tre forsøk og ga uendret samlet sluttresultat. Dette dokumenterer ikke bedre læring.
+
+Behold 1.5. Neste forsøk bør prøve validering med både direkte og omvendte spørsmål om samme utsagn og skille effekten av spørsmålstype fra ordvalg. Kontroller om validering varsler tap på tidligere oppgaver før mer omfattende trening.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|5.2|To læringsrater, låste lag og automatisk stopp|12 forsøk, tre vellykkede jobber og adskilt sluttprøve|Kun treningsløp i PR #5|Nei|
