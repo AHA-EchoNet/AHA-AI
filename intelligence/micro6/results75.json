@@ -1,0 +1,58 @@
+{
+  "original": {
+    "training": 256,
+    "weights": {
+      "order": 0.4942010406455071,
+      "av": -0.9903325541060266,
+      "ble": -0.9903325541060238,
+      "for\u00e5rsaket": 0.49420104064549664
+    },
+    "known": {
+      "total": 128,
+      "correct": 128,
+      "abstain": 0,
+      "complete": 16
+    },
+    "transfer": {
+      "total": 128,
+      "correct": 0,
+      "abstain": 128,
+      "complete": 0
+    },
+    "unseen": {
+      "total": 128,
+      "correct": 0,
+      "abstain": 128,
+      "complete": 0
+    }
+  },
+  "expanded": {
+    "training": 512,
+    "weights": {
+      "order": 0.7408878737960649,
+      "av": -0.9894574949096584,
+      "ble": -0.989457494909669,
+      "for\u00e5rsaket": 0.24760242414428532,
+      "utl\u00f8st": 0.23618194458122194,
+      "utl\u00f8ste": 0.2571035050705713
+    },
+    "known": {
+      "total": 128,
+      "correct": 128,
+      "abstain": 0,
+      "complete": 16
+    },
+    "transfer": {
+      "total": 128,
+      "correct": 128,
+      "abstain": 0,
+      "complete": 16
+    },
+    "unseen": {
+      "total": 128,
+      "correct": 0,
+      "abstain": 128,
+      "complete": 0
+    }
+  }
+}
