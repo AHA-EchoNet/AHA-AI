@@ -30,10 +30,10 @@ const bundled=html.replace(match[0],()=>'<script>\n'+script+'\n</script>');
 await fs.mkdir(out,{recursive:true});
 await fs.writeFile(path.join(out,'aha-studios.html'),bundled);
 await fs.writeFile(path.join(out,'README.txt'),[
- 'AHA Studios — standalone development preview RC10.2',
+ 'AHA Studios — standalone development preview RC27',
  'Open aha-studios.html in a full desktop browser. No server, installation, login or API key is required.',
- 'Projects are stored only when explicitly exported. Reloading clears the active session.',
- 'Use the project file button to save editable work. MIDI and WAV can also be exported.',
+ 'The active project is saved locally after accepted edits where browser storage is available. Reload restores the last saved project. Undo/redo history is session-only.',
+ 'Save a separate editable project file as a backup. Local storage can be cleared or blocked; local projects and five named versions do not sync across devices. MIDI and WAV can also be exported.',
  'iPad local file opening and physical-device audio remain unverified. A file preview is not equivalent to Safari.',
  'This is a development artifact, not an authenticated private deployment. Repository/artifact access follows GitHub permissions.'
 ].join('\n')+'\n');
