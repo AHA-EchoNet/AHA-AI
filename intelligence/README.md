@@ -349,3 +349,23 @@ Ren trening ga varsel ved første kontroll for alle frø. Valg av startvekter fo
 |2.1|Valideringsvalg, varsel og kontrollert gjenlasting|38 kodetester, seks løp og tre vellykkede jobber|Kun CI i PR #5|Nei|
 
 Neste forsøk bør teste om modellen klarer en enklere rolleoppgave med bare aktiv form før passiv legges til. Bruk ombytting av deltakerne som kontroll og behold valideringsvalget. Ingen ny produksjonsmodell er valgt.
+
+## 2.2 · Aktiv og passiv form
+
+[Treningskjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49224202839) sammenligner to løp fra hvert av tre 1.5-kontrollpunkter. Hvert steg har åtte rolleoppgaver og åtte tidligere treningsoppgaver. Læringsraten er 0,0001. Premissene er aktive i de første 100 stegene. Deretter fortsetter det ene løpet med aktive premisser. Det andre veksler mellom aktive og passive premisser i blokker, med 48 passive steg. Spørsmålene om den berørte personen har passiv form i begge løp. Forsøket isolerer dermed formen på premisset. Det måler ikke generell grammatikk eller eksplisitt ordklassemerking.
+
+Valg av vekter følger 2.1. Sluttprøven måler 480 gamle oppgaver og 1024 rolleoppgaver i hver av to grupper med henholdsvis kjente og nye verb. Nye verb i denne finjusteringen er kysset, undersøkte, spurte og ansatte. Vi spør om både aktør og berørt person, med begge navn som svarforslag. Et byttepar krever riktig svar når de to personene bytter plass mens spørsmålet holdes fast. Begge setningsformer er med i sluttprøven. Samme tekster gjentas for tre frø.
+
+|Ved fast steg|Gamle /1440|Kjente verb /3072|Nye verb /3072|Hele byttepar med nye verb /1536|
+|---|---:|---:|---:|---:|
+|Start|892|1519|1543|307|
+|Aktiv 200|863|1521|1506|262|
+|Aktiv så blandet 200|848|1558|1556|283|
+
+På nye verb ga aktiv så blandet 805/1536 på aktør og 751/1536 på berørt person. Start ga 783 og 760. De 13 ekstra enkelttreffene sammenfalt med 24 færre hele byttepar. Ingen stabil forbedring. Alle seks valideringsvalg ble steg 0, og ingen sluttvariant oppfylte kravene i 2.0. Behold Micro 1.5.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.2|Aktive premisser og gradvis innføring av passiv|40 kodetester, seks løp, tre vellykkede jobber|Kun CI i PR #5|Nei|
+
+Neste forsøk bør sammenligne direkte valg mellom to navn med Ja/Nei på de samme handlingene. Balanser rekkefølgen og kontroller navnepreferanse med tomt premiss. Mål hele byttepar før større trening.
