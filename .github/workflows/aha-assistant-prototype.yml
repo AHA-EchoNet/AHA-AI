@@ -56,11 +56,22 @@ jobs:
       - name: Test live studio and exported audio
         env:
           AHA_BROWSER: ${{ matrix.browser }}
+          AHA_BETA_REPORT: ${{ runner.temp }}/aha-beta-reports/live.json
         run: |
           NODE_PATH="$RUNNER_TEMP/aha-browser/node_modules" node --test prototypes/action-engine/music-browser-smoke.cjs
       - name: Build and test standalone preview without network
         env:
           AHA_BROWSER: ${{ matrix.browser }}
+          AHA_BETA_REPORT: ${{ runner.temp }}/aha-beta-reports/offline.json
         run: |
           node prototypes/action-engine/build-music-preview.mjs "$RUNNER_TEMP/aha-music-preview"
           AHA_PREVIEW_FILE="$RUNNER_TEMP/aha-music-preview/aha-studios.html" NODE_PATH="$RUNNER_TEMP/aha-browser/node_modules" node --test prototypes/action-engine/music-browser-smoke.cjs
+
+      - name: Upload beta audio quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aha-beta-audio-${{ matrix.browser }}
+          path: ${{ runner.temp }}/aha-beta-reports/
+          retention-days: 14
+          if-no-files-found: warn
