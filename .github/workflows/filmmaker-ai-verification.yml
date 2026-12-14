@@ -1,0 +1,24 @@
+name: FilmMaker AI verification
+on:
+  push:
+    branches: ['prototype/action-engine-0-1']
+    paths:
+      - 'prototypes/action-engine/film-*.mjs'
+      - '.github/workflows/filmmaker-ai-verification.yml'
+  pull_request:
+    paths:
+      - 'prototypes/action-engine/film-*.mjs'
+      - '.github/workflows/filmmaker-ai-verification.yml'
+permissions:
+  contents: read
+jobs:
+  film-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run FilmMaker AI specialist and integration tests
+        run: node --test prototypes/action-engine/film-*.test.mjs
