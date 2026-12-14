@@ -689,3 +689,26 @@ Samme tekster vurderes med tre frø. Ved oppgitt aktør fikk lokal Micro 3413/46
 |3.4|Verbvindu, tre klasser og kontroller uten kontekst|66 kodetester, tre jobber og 24 avlesertilpasninger|Kun CI i PR #5|Nei|
 
 Neste forsøk bør skille spørsmålet om aktøren finnes fra valget mellom navn. Kryss kildeuttrykk med både oppgitt og ukjent aktør i trening og prøve. Mål hvor ofte en person blir feilaktig utpekt og hvor ofte avleseren avstår når det finnes svar.
+
+## 3.5 · Finnes svaret i teksten?
+
+[Kontrollkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49247843609) sammenligner direkte klassifisering i tre klasser med to avgjørelser. Først avgjør en lineær avleser om teksten navngir aktøren. Dersom den gjør det, velger en annen avleser mellom de to aktuelle personene. Den andre er kun trent på oppgaver med oppgitt aktør. Begge bruker fast nullgrense. Metodene bruker samme 2048 treningssetninger og samme 2048 prøvesetninger per frø. Vi tester gjennomsnitt over hele setningen, tre ord rundt målverbet og begge representasjonene sammen.
+
+Halvparten mangler aktør, resten er likt fordelt mellom aktiv og passiv med aktør. Hver tekst finnes med og uten kildeperson til slutt. Kildepersonen er utelatt fra svaralternativene, men er med i teksten. Ordgrenser, målverb og kandidatrekkefølge er oppgitt. De tre frøene bruker samme prøvesett. Dette måler atferd ved manglende informasjon i faste norske maler, ikke generell kalibrering. Prøven er forskjellig fra 3.4.
+
+|Micro|Riktig person|Feil person|Unødvendig ukjent|Utpeking uten grunnlag|Riktig ukjent|Totalt riktig /6144|
+|---|---:|---:|---:|---:|---:|---:|
+|Hel direkte|656|311|2105|765|2307|2963|
+|Hel to trinn|534|365|2173|551|2521|3055|
+|Lokal direkte|1856|552|664|1776|1296|3152|
+|Lokal to trinn|1402|1022|648|1848|1224|2626|
+|Kombinert direkte|1432|379|1261|1339|1733|3165|
+|Kombinert to trinn|1112|734|1226|1419|1653|2765|
+
+De første tre tallkolonnene gjelder 3072 oppgaver med svar, de neste to gjelder 3072 uten. Helsetning i to trinn ga 370 utpekinger uten grunnlag uten kilde mot 181 med kilde av 1536 i hver gruppe. Lokal avlesning ser ikke kildetillegget og ga 924 i begge. Beste samlede treff på denne prøven var 3165, mot 3072 ved alltid å svare ukjent. Beste tilfeldig initialiserte kontroll ga 2856. To trinn reduserte ikke feilutpekinger konsekvent. Ingen variant innføres.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.5|Direkte og todelt vurdering av informasjon og aktør|68 kodetester og tre fullførte modelljobber|Kun CI i PR #5|Nei|
+
+Neste forsøk bør velge avståelsesgrense på et eget valideringssett. Mål både svarandel og andel rette blant avgitte svar. Kontroller med nye setningsmønstre og en referanse som alltid svarer ukjent. Behold Micro 1.5.
