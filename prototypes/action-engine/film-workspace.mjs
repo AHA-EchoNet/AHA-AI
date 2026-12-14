@@ -1,3 +1,4 @@
+import {dialogueDramaturgyCommand,reviewDialogueDramaturgy,planDialogueDirection} from "./film-dialogue-dramaturgy.mjs";
 import {parseSceneTeamCommand,planSceneTeam} from "./film-scene-team.mjs";
 import {planScenePerformance} from "./film-scene-performance.mjs";
 // Stage-specific transactions; host owns atomic storage, authorization and timing evidence.
@@ -39,6 +40,20 @@ export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapt
   return expect;
  }
  function propose({actor,project,revision,specialist,text,index,role,sceneId,clipId}){
+  if(specialist==='dialogue-dramaturgy'){
+   const mode=dialogueDramaturgyCommand(text);
+   if(!mode)return {status:'clarify',message:'Velg analyse eller regiforslag.'};
+   guard(actor,project,'film:analysis:read');
+   const context=guard(actor,project,'film:analysis:script');
+   if(mode==='proposal')guard(actor,project,kinds.director);
+   const state=snapshot(context,revision);
+   if(mode==='review')return {...reviewDialogueDramaturgy(state.scene),project,revision,scope:'current-scene'};
+   const p=planDialogueDirection(state.scene);
+   if(p.status!=='plan')return copy(p);
+   const result=preview({actor,project,revision,steps:p.steps.map(s=>({specialist:'director',args:s.args}))});
+   const {steps,...metadata}=p;
+   return {...metadata,...result,scope:'dialogue-grounded-direction'};
+  }
   if(specialist==='scene-team'){
    const request=parseSceneTeamCommand(text);
    if(!request||request.status!=='request')return request||{status:'clarify',message:'Velg et definert filmatisk forløp.'};
