@@ -1,9 +1,12 @@
 import {buildFilmRevisionPlan,REVISION_AREAS} from "./film-revision-plan.mjs";
 // Separate, host-backed revision journal. Never writes the film project.
 // Host must provide durable atomic compare-and-swap storage, scoped by project.
+// writeHistory(context, expectedHistoryVersion, nextHistory, expectedProjectRevision)
+// must reject either version mismatch atomically.
 export function filmJournalCommand(text){
  const t=typeof text==="string"&&text.length<=250?text.normalize("NFC").trim().toLocaleLowerCase("nb-NO").replace(/\s+/gu," ").replace(/[.!?]$/u,""):"";
- return ({"registrer revisjonsgrunnlaget":"baseline","kontroller forbedringene i filmen":"compare","registrer ny revisjonskontroll":"checkpoint","vis filmens revisjonshistorikk":"history"})[t]||null;
+ const commands={"registrer revisjonsgrunnlaget":"baseline","kontroller forbedringene i filmen":"compare","registrer ny revisjonskontroll":"checkpoint","vis filmens revisjonshistorikk":"history"};
+ return Object.hasOwn(commands,t)?commands[t]:null;
 }
 const id=x=>typeof x==="string"&&x.trim().length>0&&x.length<=128;
 const families=tasks=>[...new Map(tasks.map(t=>[JSON.stringify([t.area,t.kind,t.code,t.scope]),{area:t.area,kind:t.kind,code:t.code,scope:t.scope}])).values()];
@@ -13,7 +16,7 @@ export function compareFilmRevisionPlans(previous,current){
  const before=families(previous.tasks),after=families(current.tasks),a=new Set(after.map(key)),b=new Set(before.map(key));
  const sameScene=id(previous.activeSceneId)&&previous.activeSceneId===current.activeSceneId;
  const covered=t=>previous.coverage?.[t.area]==="reviewed"&&current.coverage?.[t.area]==="reviewed"&&(t.scope!=="current-scene"||sameScene)&&(t.scope!=="film-structure"||(previous.coverage.structure==="review"&&current.coverage.structure==="review"&&previous.coverage.continuity==="review"&&current.coverage.continuity==="review"));
- const comparable=t=>covered(t)&&t.kind==="technical";
+ const comparable=t=>covered(t)&&t.kind==="technical"&&!after.some(x=>x.area===t.area&&x.kind==="missing");
  return {fromRevision:previous.revision,toRevision:current.revision,sameScene,stillObserved:before.filter(t=>a.has(key(t))&&covered(t)),newlyObserved:after.filter(t=>!b.has(key(t))&&covered(t)),notObservedOnRecheck:before.filter(t=>!a.has(key(t))&&comparable(t)),requiresReview:before.filter(t=>!covered(t)||(!a.has(key(t))&&!comparable(t))),limitations:["Sammenligner funnkategorier, ikke individuelle feil eller medieinnhold.","Et funn som ikke gjentas, er ikke bevis for at filmen er rettet.","Kreative valg og manglende data krever fortsatt vurdering.","Aktiv scene må ha samme eksplisitte ID for sammenligning av opptaksinnstillinger."]};
 }
 export function createFilmRevisionJournal({read,authorize,copy,scriptReview,readHistory,writeHistory}){
@@ -42,7 +45,7 @@ export function createFilmRevisionJournal({read,authorize,copy,scriptReview,read
   if(authorize(actor,"film:revision-history:write",context)!==true)throw Error("forbidden");
   if(read(context)?.revision!==revision)throw Error("stale context");
   const next={project,version:history.version+1,entries:[...history.entries,{kind:mode,plan:current}]};
-  if(writeHistory(context,history.version,copy(next))!==true)throw Error("stale journal");
+  if(writeHistory(context,history.version,copy(next),revision)!==true)throw Error("stale journal");
   return {status:"recorded",readOnly:false,project,revision,journalVersion:next.version,entries:next.entries.length,comparison,filmChanged:false};
  }
  return {run};
