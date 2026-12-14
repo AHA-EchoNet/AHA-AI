@@ -1,13 +1,15 @@
 // Whole-scene authored direction proposals. Shared AHA AI film planner.
-export function planScenePerformance({scene,text}){
- const clarify=message=>({status:"clarify",message});
- if(typeof text!=="string"||text.length>250)return clarify("Skriv en kort regi-instruksjon.");
- const command=text.normalize("NFC").trim().toLocaleLowerCase("nb-NO").replace(/\s+/gu," ").replace(/[.!]$/u,"");
- const profiles={
+const normalizeCommand=text=>typeof text==='string'&&text.length<=250?text.normalize('NFC').trim().toLocaleLowerCase('nb-NO').replace(/\s+/gu,' ').replace(/[.!?]$/u,''):'';
+const profiles={
+
   "bygg opp spenningen gjennom scenen":{A:["guarded","uneasy","resolved"],B:["curious","guarded","uneasy"]},
   "la begge skuespillerne gradvis bli roligere":{A:["uneasy","guarded","neutral"],B:["guarded","neutral","neutral"]},
   "la a bli mer besluttsom og b mer urolig":{A:["guarded","curious","resolved"],B:["curious","guarded","uneasy"]}
  };
+export function isScenePerformanceCommand(text){return Object.hasOwn(profiles,normalizeCommand(text));}
+export function planScenePerformance({scene,text}){
+ const clarify=message=>({status:"clarify",message});
+ const command=normalizeCommand(text);
  if(!Object.hasOwn(profiles,command))return clarify("Velg et definert dramaturgisk forløp.");
  if(!Array.isArray(scene?.lines)||scene.lines.length<1||scene.lines.length>8||scene.lines.some(l=>!["A","B"].includes(l?.role)))return clarify("Velg en gyldig scene.");
  const steps=[],preserved=[];
