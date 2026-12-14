@@ -440,6 +440,31 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
     assert.notDeepEqual(kick48,mix48);
     await page.locator('#wav-source').selectOption('mix');
     await page.locator('#wav-rate').selectOption('44100');
+    // RC29: a real ZIP export contains aligned WAVs and the editable project.
+    await page.locator('#wav-rate').selectOption('48000');
+    const bundlePromise=page.waitForEvent('download',{timeout:60000});
+    await page.locator('#stem-zip').click();
+    const bundle=await fs.readFile(await (await bundlePromise).path());
+    assert.equal(bundle.readUInt32LE(0),0x04034b50);
+    const packed=new Map();
+    for(let pos=0;bundle.readUInt32LE(pos)===0x04034b50;){
+      const size=bundle.readUInt32LE(pos+18),n=bundle.readUInt16LE(pos+26),extra=bundle.readUInt16LE(pos+28);
+      const name=bundle.toString('utf8',pos+30,pos+30+n),start=pos+30+n+extra;
+      packed.set(name,bundle.subarray(start,start+size));pos=start+size;
+    }
+    const manifest=JSON.parse(packed.get('manifest.json').toString());
+    assert.equal(manifest.sampleRate,48000);
+    assert.ok(manifest.files.length>=5);
+    assert.equal(packed.get('mix.wav').length,mix48.length);
+    for(const entry of manifest.files){
+      const wav=packed.get(entry.name);
+      assert.equal(wav.toString('ascii',0,4),'RIFF');
+      assert.equal(wav.readUInt32LE(24),48000);
+      assert.equal(wav.length,44+manifest.frames*4);
+    }
+    assert.equal(JSON.parse(packed.get('project.json').toString()).schema,'aha-music-project');
+    await waitText('#stem-progress','Lydpakke klargjort');
+    await page.locator('#wav-rate').selectOption('44100');
     // RC25: extend to 64 bars and edit/copy distant material without rendering all note cells.
     await workspace('arrangement');
     await page.locator('#arr-length').selectOption('64');
