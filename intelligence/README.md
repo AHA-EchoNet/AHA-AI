@@ -82,3 +82,28 @@ Kun frø 44 byttet svar, fra Kor til Trommer, mens riktig svar i det andre musik
 Neste pakke måler hvor mye premisset faktisk påvirker hver svarskår sammenlignet med en tom spørsmålsramme. Behold vektene faste og bruk nye, skjermede oppgavefamilier før noen konklusjon om generell språkforståelse. Fase 3 forblir åpen.
 
 [Ny kjøring med de tre ekstra testene](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49215564092) ga samme valgte steg og identiske svar for alle tre startverdier.
+
+## 1.2 · Følsomhet for premisser
+
+Vi låser de tre vektene fra kjøring 49215564092 og kontrollerer SHA-256 og tilhørende tokeniserer før bruk. Kildearkivet med vektene utløper 28. desember 2026. Arbeidsflyten premise.yml bruker samme kode fra #3 og trener aldri. Den åpne diagnosen omfatter 48 par, fordelt på 16 per tema. Åtte navnevalg og to spørsmålsretninger gjenbruker mønstre. Hvert par krever ett Ja og ett Nei. Oppgavene ble laget etter treningen og er holdt utenfor den. Malene er synlige i kodebasen.
+
+Skåren er gjennomsnittlig loggsannsynlighet for Ja minus tilsvarende for Nei, inkludert sluttsymbol. Et positivt tall favoriserer Ja. Vi sammenligner med tomt spørsmålsfelt og med spørsmålet alene. Et par går i riktig retning dersom Ja-skåren er høyere for Ja-fasiten enn for Nei-fasiten, selv om begge svarene havner på samme side av null. Et helt riktig par krever at begge valgene er riktige. Lik skår teller ikke som treff. Små skårforskjeller kan skyldes ordlengde og tokenisering. Vi behandler ikke gjentatte maler som uavhengige observasjoner.
+
+|Frø|Riktig av 96|Hele par av 48|Bytter|Riktig retning|Samme som tomt felt|Samme som kun spørsmål|
+|---|---:|---:|---:|---:|---:|---:|
+|42|45|6|15|21|29|57|
+|43|48|0|0|26|96|96|
+|44|48|0|0|23|96|96|
+
+Frø 43 og 44 svarte alltid Ja. Frø 42 klarte 4/16 tidspar, 2/16 negasjonspar og 0/16 mengdepar. Ni par hadde begge svar feil. Ingen variant slår 48/96 ved fast svar. Resultatet dokumenterer ingen pålitelig premissforståelse. Ulike oppgaver og svaralternativer gjør at tallene ikke måler endring fra 1.1.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.2|Premissmåling med to kontroller|12 kodetester og [tre frosne modeller](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49216274211)|Kun CI i PR #5|Nei|
+
+[Reserve 1.2](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49216433620) inneholder 120 nye par med andre formuleringer, 40 per tema. Spørsmål og fasit er separate artefakter med 90 dagers forespurt oppbevaring. Ingen modell har fått disse oppgavene i denne pakken. Malene er synlige, og personer med tilgang til kjøringen kan laste ned begge filer. Dette er et treningsskille uten egen tilgangskontroll for fasiten. Bruk den konkrete kjøringen fordi ny generering trekker andre eksempler.
+
+- questions.jsonl SHA-256 21db15bf05c53602c207ef941d2da8708ef71ff9023dee39381fc505397c3ce5
+- key.jsonl SHA-256 8240be6e7f5aebded8943589815ee6ddfc10e7af871c7bc13b574efe1a4f685b
+
+Neste pakke sammenligner rå skår med skår korrigert for svarpreferanse på de åpne parene. Frys metode og målekriterier før reserven brukes. Skill bedret rangering fra endring i modellvekter.
