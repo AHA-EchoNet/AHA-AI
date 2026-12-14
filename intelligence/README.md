@@ -1222,3 +1222,37 @@ Endelsen end betyr uavbrutt trening. Fem av seks løp gikk tilbake, tre helt til
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |5.4|Automatisk lagring og retur ved bekreftet tap|Seks løp med kontroll, tre vellykkede jobber|Kun forsøk i PR #5|Nei|
+
+## 5.5 – Fortsette fra lagret tilstand
+
+[Kode](micro55/run.py)
+
+Vi bruker de fem faktiske returpunktene fra 5.4. Fra 1.5 gjenskaper vi uavbrutt trening til og med første steg etter hvert lagringspunkt. Deretter laster vi lagringen fra 5.4, utfører samme steg og krever eksakt likhet for modell, AdamW og PyTorch-generator. Før forsøket med lavere rate laster vi tilstanden på nytt. Alle gjenstående oppgaver kjøres i opprinnelig rekkefølge frem til steg 192 med en fjerdedel av opprinnelig rate. Ingen ny retur tillates. Utkastede steg må kjøres på nytt og øker beregningskostnaden.
+
+High og low er retur uten videre trening. End er uavbrutt kontroll. Slow er videre trening med henholdsvis 0,000025 og 0,0000075. Høy rate ved frø 44 utløste ingen retur og bruker uavbrutt resultat i alle tre kolonner. Ved retur til null er AdamW-tilstanden tom. Bare to løp tester derfor bevaring av opparbeidede momenter.
+
+Vi gjentar alle tidligere oppgaver fra 5.4 og krever identiske treff per oppgave for kontrollvektene. En ny prøve med fire maler og 256 spørsmål om negasjon, grupper, tid og fotografens rolle holdes utenfor treningen. Hvert par har motsatt fasit. Behold 5.4-kravene og krev flere treff og hele par enn 1.5 per frø på den nye prøven før bytte. Ett sluttpunkt viser ikke om læringen varer gjennom senere trening.
+
+[Kjøring og lagrede vekter](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49266729164)
+
+Tre frø samlet på samme testsett.
+
+|Variant|Negasjon /480|Gruppe /480|5.0 /1536|Korttekst /144|5.4 /768|5.5 /768|5.5 par /384|
+|---|---|---|---|---|---|---|---|
+|base|382|276|744|81|372|369|48|
+|highend|300|240|797|66|402|421|77|
+|high|340|258|760|80|394|386|58|
+|highslow|317|247|786|82|401|408|75|
+|lowend|325|256|796|77|400|397|73|
+|low|343|261|745|80|378|388|65|
+|lowslow|354|265|752|76|376|385|63|
+
+### Avvik ved rekonstruksjon
+
+[Første kjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49266290244) feilet kravet om eksakt reproduksjon i to løp. Den utvidede kontrollen skiller mellom lokal lagring og rekonstruksjon på tvers av kjøringer. Ved alle fem punkter ga lokal lagring og innlasting identisk neste steg med uavbrutt trening. De faktiske lagringene fra 5.4 ble også lest tilbake eksakt og ga samme steg ved gjentatt innlasting. Ved steg 144 og 96 (lav rate, frø 42 og 43) var nylig rekonstruerte vekter og AdamW-tilstand allerede forskjellige fra 5.4 før neste steg. Generatoren var lik. Bare de tre returene til null ga identisk neste steg på tvers av kjøringer. Årsak og størrelse på avviket er uavklart. Kontrollvektene gjenskapte tidligere treff.
+
+Highslow vant 22 treff mot high på ny prøve og tapte 23 på negasjon. Lowslow vant 11 på negasjon mot low, men tapte tre på ny prøve. Begge ligger mer enn fem prosentpoeng under 1.5 på negasjon. Behold 1.5. Neste pakke bør tallfeste avvik i vekter og svarskår og teste deterministisk kjøring med én CPU-tråd før videre sammenligning.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|5.5|Gjenopptak med kvart rate|Fem lokale kontroller bestått, to rekonstruksjonsavvik|Kun forsøk i PR #5|Nei|
