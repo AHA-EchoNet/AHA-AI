@@ -90,25 +90,38 @@ def main(seed):
         torch.manual_seed(seed)
         model.load_state_dict(state)
         opt=torch.optim.AdamW(model.parameters(),lr=rate)
-        for batch in samples[:n+1]:
+        for batch in samples[:n]:
             update(batch)
+        local=dict(model=model.state_dict(),optimizer=opt.state_dict(),rng=torch.get_rng_state())
+        cross=[equal(local[k],snap[k]) for k in local]
+        torch.save(local,"local.tmp")
+        update(samples[n])
         control=deepcopy((model.state_dict(),opt.state_dict(),torch.get_rng_state()))
 
-        def restore():
+        def restore(snap=snap):
             model.load_state_dict(snap["model"])
             opt.load_state_dict(deepcopy(snap["optimizer"]))
             torch.set_rng_state(snap["rng"])
-        restore()
+        restore(torch.load("local.tmp",weights_only=True))
         update(samples[n])
         assert equal(control,(model.state_dict(),opt.state_dict(),torch.get_rng_state()))
         restore()
+        assert equal((model.state_dict(),opt.state_dict(),torch.get_rng_state()),(snap["model"],snap["optimizer"],snap["rng"]))
+        update(samples[n])
+        replay=deepcopy((model.state_dict(),opt.state_dict(),torch.get_rng_state()))
+        foreign=equal(control,replay)
+        restore()
+        update(samples[n])
+        assert equal(replay,(model.state_dict(),opt.state_dict(),torch.get_rng_state()))
+        restore()
+        print("MICRO",seed,tag+"cross",*map(int,cross),int(foreign))
         for group in opt.param_groups:
             group["lr"]*=0.25
         for batch in samples[n:]:
             update(batch)
         target=Path(tag+"slow.pt")
         torch.save(model.state_dict(),target)
-        report[tag]=dict(trigger=True,start=n,verified=True,sha=study.checksum(target))
+        report[tag]=dict(trigger=True,start=n,local_verified=True,cross=cross,foreign=foreign,sha=study.checksum(target))
         print("MICRO",seed,tag+"resume",n,192-n)
 
     data=banks()+[list(reading())]+[list(b) for b in zip(*final())]+[list(b) for b in zip(*unseen())]
