@@ -288,3 +288,34 @@ Per verb og navnepar varierer vi aktiv og passiv form, hvem som handler, hvem sp
 |1.9|Aktør og berørt person i aktiv og passiv form|32 kodetester, seks finjusteringer, tre vellykkede jobber|Kun CI i PR #5|Nei|
 
 Neste forsøk bør måle bevaring underveis. Sammenlign ren rolletrening med innblanding av eldre treningsoppgaver ved samme stegbudsjett og læringsrate. Hold gamle testspørsmål utenfor treningen. Evaluer mot 1.5 og bruk nye verb til sluttkontroll.
+
+## 2.0 · Bevaring ved videre trening
+
+[Kontrollert forsøk](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49221743170) med tre 1.5-kontrollpunkter, to læringsrater og to treningsopplegg. Før trening må modellen gjenskape hele treffmønsteret på de gamle prøvene. Ren rolletrening bruker 16 rolleoppgaver per steg. Blandet trening erstatter åtte med eldre treningsoppgaver om tid, negasjon og mengde. Begge får 200 steg, samme navnepar og verbplan. Sammenligningen kan ikke skille effekten av repetisjon fra redusert mengde rolletrening.
+
+Vi måler tidligere ferdigheter ved steg 0, 50, 100 og 200. Rolleprøven med filmet, intervjuet, valgte og så brukes bare ved start og slutt. Disse verbene er utenfor denne finjusteringen. Vi kontrollerer tekstoverlapp mellom treningsoppgaver og prøver. Hvert frø får samme 480 gamle og 1024 nye spørsmål. Den nye prøven er forskjellig fra 1.9. Den brukes ikke til valg av treningssteg.
+
+Foreslått krav til videre utprøving fastlagt før kjøring i passes(): Maksimalt åtte tapte treff av 160 i hvert gammelt tema, minst 564 av 1024 på roller og gevinst på minst 31 rolletreff ved steg 200. Alle tre frø må klare dette. Ingen automatisk publisering.
+
+|Opplegg|Tid /480|Negasjon /480|Mengde /480|Gamle samlet /1440|Roller /3072|Godkjente frø|
+|---|---:|---:|---:|---:|---:|---:|
+|Start|234|382|276|892|1551|–|
+|Ren 0,0001|252|312|269|833|1541|0/3|
+|Blandet 0,0001|239|344|259|842|1575|0/3|
+|Ren 0,0005|240|205|246|691|1553|0/3|
+|Blandet 0,0005|235|355|258|848|1534|0/3|
+
+|Negasjon /480|Steg 0|50|100|200|
+|---|---:|---:|---:|---:|
+|Ren 0,0001|382|292|288|312|
+|Blandet 0,0001|382|366|374|344|
+|Ren 0,0005|382|239|231|205|
+|Blandet 0,0005|382|382|352|355|
+
+Blandet trening ved 0,0005 ga 150 flere treff på negasjon enn ren trening ved samme rate, men 27 færre enn start. Ved 0,0001 fikk blandet trening flest rolletreff, bare 24 over start. Endringen for frø 42, 43 og 44 var henholdsvis +28, −6 og +2. Ingen oppfylte kravene. Behold 1.5. Steg 100 har ingen rolleprøve og kan ikke godkjennes etterpå.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.0|Repetisjon og måling gjennom treningen|35 kodetester, tolv forsøk, tre fullførte jobber|Kun CI i PR #5|Nei|
+
+Neste forsøk bør kontrollere for antall rolleoppgaver. Sammenlign åtte rolleoppgaver alene per steg med de samme åtte pluss repetisjon. Bruk egen valideringsprøve for stoppunkt og hold sluttprøven separat.
