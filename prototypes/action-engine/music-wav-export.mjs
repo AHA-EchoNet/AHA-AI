@@ -15,7 +15,7 @@ export function createDrumVoice(audio,track,time,destination,random=Math.random)
  return {source:src,nodes:[src,filter,gain],start(){src.start(time);}};
 }
 
-export function createRenderPlan(studio,state,{sampleRate=44100,tailSeconds=4}={}){
+export function createRenderPlan(studio,state,{sampleRate=44100,tailSeconds=4,longExport=false}={}){
  studio.actions['music:studio'](state,{type:'tempo',bpm:state.bpm});
  if(![44100,48000].includes(sampleRate)||!Number.isFinite(tailSeconds)||tailSeconds<0||tailSeconds>5)throw Error('invalid render options');
  const bars=state.bars??1,base=60/state.bpm/4;
@@ -30,13 +30,13 @@ export function createRenderPlan(studio,state,{sampleRate=44100,tailSeconds=4}={
  events.sort((a,b)=>a.time-b.time||a.trackId.localeCompare(b.trackId));
  if(events.length>12000)throw Error('render event limit');
  const duration=at(length)+tailSeconds,frames=Math.ceil(duration*sampleRate);
- if(frames>6000000)throw Error('render size limit');
+ if(frames>(longExport===true?19000000:6000000))throw Error('render size limit');
  return {sampleRate,frames,duration,arrangementSeconds:at(length),events,tracks:tracks.map(t=>JSON.parse(JSON.stringify(t)))};
 }
 
-export function encodePcmWav(buffer){
+export function encodePcmWav(buffer,{longExport=false}={}){
  const channels=buffer.numberOfChannels,rate=buffer.sampleRate,frames=buffer.length;
- if(![1,2].includes(channels)||!Number.isInteger(rate)||rate<8000||rate>192000||!Number.isInteger(frames)||frames<1||frames>6000000)throw Error('invalid audio buffer');
+ if(![1,2].includes(channels)||!Number.isInteger(rate)||rate<8000||rate>192000||!Number.isInteger(frames)||frames<1||frames>(longExport===true?19000000:6000000))throw Error('invalid audio buffer');
  const bytes=new Uint8Array(44+frames*channels*2),v=new DataView(bytes.buffer);
  const str=(offset,s)=>{for(let i=0;i<s.length;i++)bytes[offset+i]=s.charCodeAt(i);};
  str(0,'RIFF');v.setUint32(4,bytes.length-8,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,rate,true);v.setUint32(28,rate*channels*2,true);v.setUint16(32,channels*2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,frames*channels*2,true);
@@ -48,13 +48,16 @@ export function encodePcmWav(buffer){
  return {bytes,clippedSamples:clipped,peak};
 }
 
-export async function renderMusicWav({studio,state,OfflineContext,createTrackBus,createSynthVoice,createDrumVoice,sampleRate=44100,analyzeBuffer,includeAudio=false,trackId,createTransitionVoice}){
+export async function renderMusicWav({studio,state,OfflineContext,createTrackBus,createSynthVoice,createDrumVoice,sampleRate=44100,analyzeBuffer,includeAudio=false,trackId,createTransitionVoice,longExport=false,fxOnly=false}){
  if(typeof OfflineContext!=='function')throw Error('OfflineAudioContext unavailable');
- const plan=createRenderPlan(studio,state,{sampleRate});
+ if(fxOnly&&trackId!==undefined)throw Error('choose one export source');
+ if(longExport===true&&typeof analyzeBuffer==='function')throw Error('long export does not support signal analysis');
+ const plan=createRenderPlan(studio,state,{sampleRate,longExport});
  if(trackId!==undefined){
   if(typeof trackId!=='string'||!plan.tracks.some(t=>t.id===trackId))throw Error('track is not audible in current mix');
   plan.tracks=plan.tracks.filter(t=>t.id===trackId);plan.events=plan.events.filter(e=>e.trackId===trackId);
  }
+ if(fxOnly){plan.tracks=[];plan.events=[];}
  const audio=new OfflineContext(2,plan.frames,plan.sampleRate);
  const master=audio.createGain();master.gain.value=.45*10**((state.masterDb??0)/20);master.connect(audio.destination);
  const buses=new Map(),tracks=new Map(plan.tracks.map(t=>[t.id,t]));
@@ -87,6 +90,6 @@ export async function renderMusicWav({studio,state,OfflineContext,createTrackBus
   }
   const buffer=await audio.startRendering();
   if(typeof analyzeBuffer==='function')return {analysis:analyzeBuffer(buffer,{arrangementSeconds:plan.arrangementSeconds,bars:state.bars??1}),...(includeAudio?encodePcmWav(buffer):{}),duration:plan.duration,events:plan.events.length+transitionCount};
-  return {...encodePcmWav(buffer),duration:plan.duration,events:plan.events.length+transitionCount};
+  return {...encodePcmWav(buffer,{longExport}),duration:plan.duration,events:plan.events.length+transitionCount};
  }finally{for(const b of buses.values())b.dispose();master.disconnect();}
 }
