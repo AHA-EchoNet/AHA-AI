@@ -781,3 +781,39 @@ Feiltypene skifter. Ved halv svarandel med raw var alle 438 feil i A utpekninger
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |3.7|To sluttprøver, lik svarandel og validerte grenser|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+## 3.8 – Samme aktør i fire formuleringer
+
+[Modellkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49252376323) · [Forsøk](paraphrase/run.py)
+
+Hovedmålet er andelen grupper med riktig person i alle fire formuleringene. Hver av 256 grupper kombinerer aktiv og passiv form med «på fredag» sist i hovedsetningen eller først. En eventuell kilde står alltid sist. To ekstra kontrollsetninger per gruppe utelater aktøren og nevner en annen person som sov. Fasit der er «ukjent». Vi teller også hvor ofte svaret skifter når tidsleddet flyttes innen samme form. Et stabilt svar kan være feil.
+
+Eksempel med samme aktør i alle fire setninger
+
+- Guro inviterte Sondre på fredag.
+- På fredag inviterte Guro Sondre.
+- Sondre ble invitert av Guro på fredag.
+- På fredag ble Sondre invitert av Guro.
+
+Micro 1.5 er frosset. To lineære avlesninger trenes per frø på 2048 eksempler hver. I mixed flyttes «i går» fremst i 512 av de 1024 setningene med kjent aktør. Det medfører også inversjon i aktiv form. Alle eksemplene uten oppgitt aktør står uendret. Dette kan skape en utilsiktet kobling mellom foranstilt tid og kjent aktør. Vi kontrollerer derfor både de nye setningene uten aktør og den gamle prøven fra 3.6. Vi bruker høyeste skår blant to navn og «ukjent», uten svargrense. For å anbefale bytte krever vi flere helt riktige grupper per frø uten tap på kontrollene eller den gamle prøven.
+
+Testen gir verbposisjon og navnealternativer. Navnene er adskilt fra avlesningens treningsnavn. Gruppene deler maler, og de samme 1536 setningene gjentas for tre frø. Resultatene må tolkes innenfor dette forsøket.
+
+Alle tall er antall riktige svar. Hvert par viser tidsleddet sist / først. Hver enkelt form har 256 oppgaver per frø.
+
+|Frø|Avlesning|Aktiv|Passiv|Ukjent|Alle fire av 256|Gammel prøve av 1024|Derav ukjent av 512|
+|---|---|---|---|---|---|---|---|
+|42|base|207 / 46|243 / 255|219 / 254|43|832|373|
+|42|mixed|197 / 182|249 / 256|229 / 61|146|815|359|
+|43|base|172 / 97|239 / 256|231 / 29|72|628|295|
+|43|mixed|167 / 104|250 / 256|183 / 7|70|628|308|
+|44|base|129 / 73|228 / 108|149 / 75|22|612|216|
+|44|mixed|142 / 63|228 / 239|166 / 190|47|570|187|
+
+Samlet økte antall grupper med fire riktige fra 137 til 263 av 768 (17,8 % til 34,2 %). Ved frø 43 falt tallet fra 72 til 70. Antall svarskifter i aktiv form falt fra 465 til 425 av 768, i passiv fra 189 til 54. På de 3072 setningene med kjent aktør falt feil person fra 427 til 262 og uriktig «ukjent» fra 592 til 477.
+
+På kontrollene uten aktør økte grunnløse utpekninger fra 579 til 700 av 1536. Av økningen på 121 kom 100 når tidsleddet stod først. Dette er forenlig med skjevheten i treningsopplegget. Den gamle prøven falt fra 2072 til 2013 riktige av 3072. Behold base som referanse. Prøv i 3.9 et balansert opplegg med lik andel foranstilt tid i hver svarklasse, og sammenlign alle tre avlesninger på nye setninger med flere tidsuttrykk.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.8|Parvise rolleprøver og endret trening av avlesning|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
