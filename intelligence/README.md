@@ -410,3 +410,32 @@ Samlet 1188/2304 enkelttreff og 167/1152 hele par. Lik tokenlengde ga 604/1152 o
 |2.4|Navneposisjon, gjenkjenning og midtord|44 kodetester og tre fullførte modelljobber|Kun CI i PR #5|Nei|
 
 Neste pakke bør sammenligne modellens eksisterende svarrangering med en enkel avlesning av ordposisjon fra frosne modellrepresentasjoner. Hold navn adskilt mellom trening og prøve, mål mot en tilfeldig initialisert modell og en enkel tekstregel. Rapporter eventuell gevinst i avleseren separat fra Micro.
+
+## 2.5 · Hva kan leses ut fra siste skjulte tilstand?
+
+[Diagnosekjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49228917058) bruker samme prøve som 2.4. For hvert frø sammenligner vi frosne 1.5-vekter med tilfeldig initialisert Micro med samme arkitektur og tokeniserer. Begge testes med vanlig svarrangering og en separat avleser. Ingen av grunnmodellene oppdateres.
+
+Avleseren kombinerer siste skjulte tilstand etter spørsmålet med forskjellen mellom svaralternativenes gjennomsnittlige tokenvektorer. Vi sentrerer på treningsdata og bruker normaliserte vektorer og bilineær ryggregresjon med fast regularisering 0,1. Fire avlesere får oppgavetypen direkte. Hver får 256 merkede treningsrader. Navn er adskilt mellom avlesertrening og prøve, mens maler og fire verb gjenbrukes. Resultatet på midtord viser derfor ikke overføring til nye verb. En regel med tilgang til oppgavetype og treordsformat fungerer som kontroll av fasiten. Den er ikke en generell språkmodell.
+
+|Grunnmodell og metode|Treff /2304|Hele par /1152|
+|---|---:|---:|
+|Micro 1.5 vanlig|1188|167|
+|Tilfeldig vanlig|1180|84|
+|Micro 1.5 med avleser|1583|492|
+|Tilfeldig med avleser|1926|777|
+|Tekstregel på treordsformat|2304|1152|
+
+|Avleser, treff av 576|Micro 1.5|Tilfeldig|
+|---|---:|---:|
+|Første navn|342|461|
+|Siste navn|343|473|
+|Navn i teksten|396|440|
+|Midtord|502|552|
+
+Avleseren med tilfeldige grunnvekter slo avleseren med Micro i alle tre kjøringer. For frø 42, 43 og 44 var treffene 656 mot 532, 650 mot 509 og 620 mot 542 av 768. Den vanlige Micro-rangeringen gjenskapte 2.4. Målingen viser at den valgte avleseren kan utnytte informasjon i siste tilstand, men gevinsten kan ikke tilskrives språkmodelltreningen. Vi har ikke isolert effekten av inngangsvektorer, lag eller egenskaper ved avleseren. Ingen modell erstattes.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.5|Avlesere og kontroller for tilfeldig initialisering og enkel tekstregel|46 kodetester, tre fullførte jobber|Kun CI i PR #5|Nei|
+
+Neste forsøk bør bruke samme svarvektorer for begge modellene og måle hvert lag ved slutten av setningen og etter spørsmålet. Inkluder et kontrollforsøk uten setning og nye verb som holdes utenfor avlesertreningen.
