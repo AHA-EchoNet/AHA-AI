@@ -1,3 +1,4 @@
+import {filmRevisionCommand,REVISION_AREAS} from "./film-revision-plan.mjs";
 import {filmAlternativesCommand} from "./film-creative-alternatives.mjs";
 import {filmStructureCommand} from "./film-structure-review.mjs";
 import {characterContinuityCommand} from "./film-character-continuity.mjs";
@@ -51,6 +52,10 @@ export function createFilmLanguage({read,authorize,workspace,adapters,copy}){
   const context={world:'film',project};
   if(authorize(actor,'film:workspace',context)!==true)throw Error('forbidden');
   if(typeof text!=='string'||!text.trim()||text.length>1200||!Number.isSafeInteger(revision)||revision<0)return clarify('Velg prosjekt og en konkret instruksjon.');
+  if(filmRevisionCommand(text)){
+   for(const key of ['film:analysis:read',...REVISION_AREAS.map(area=>'film:analysis:'+area)])if(authorize(actor,key,context)!==true)throw Error('forbidden specialist');
+   return workspace.propose({actor,project,revision,specialist:'film-revision-plan',text});
+  }
   if(filmAlternativesCommand(text)){
    for(const key of ['film:analysis:read','film:analysis:script','film:analysis:director'])if(authorize(actor,key,context)!==true)throw Error('forbidden specialist');
    return workspace.propose({actor,project,revision,specialist:'film-alternatives',text,sceneId});
