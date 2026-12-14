@@ -51,6 +51,15 @@ def counts(texts):
                 distinct_words_sum=sum(len(t.split()) for t in freq))
 
 
+def quiz_refs(hg):
+    quiz = hg.load("data/quiz/manifest.json")
+    refs = quiz["files"] + [r["file"] for key in ("sets","subjectPackages","targets")
+                            for r in quiz[key]]
+    for key in ("historie","religion","politikk"):
+        refs.extend("data/quiz/" + f for f in quiz[key].values())
+    return refs
+
+
 def catalog(hg, aha):
     people = set(hg.load("data/people/manifest.json")["files"])
     cards = []
@@ -59,11 +68,7 @@ def catalog(hg, aha):
         cards.extend(doc if isinstance(doc, list) else [doc])
     paragraphs = counts(p for card in cards for k in ("desc", "popupDesc")
                         for p in pieces(card.get(k)))
-    quiz = hg.load("data/quiz/manifest.json")
-    refs = quiz["files"] + [r["file"] for key in ("sets","subjectPackages","targets")
-                            for r in quiz[key]]
-    for key in ("historie","religion","politikk"):
-        refs.extend("data/quiz/" + f for f in quiz[key].values())
+    refs = quiz_refs(hg)
     files = sorted(set(refs))
     questions = counts(q for f in files for q in prompts(hg.load(f)))
     paths = set(hg.load("data/leksikon/sprak/manifest.json")["place_files"].values())

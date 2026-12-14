@@ -1402,3 +1402,22 @@ tekstene. Like spørsmål kan ha ulik kontekst. Språkstatus følger registeret.
 Akademiet omfatter Markdown i fagmapper uten kildebevaring. Råtall inkluderer
 Markdown-tegn og eventuelle gjentakelser. Ingen kontroll på tvers av banker,
 ingen ny samlet ordsum eller treningsgodkjenning.
+
+## Micro 6.6 – gjentakelser
+
+Kjør `python micro6/overlap.py /sti/History-Go /sti/AHA-EchoNet` fra intelligence.
+Rapporten overlap.json viser et inventar, ingen godkjenning for trening.
+Fagverkets avsnitt, stedsfeltene fra places.fields, persontekster, spørsmål,
+utvalgte Markdown-linjer uten blant annet overskrifter og tabellrader,
+lokale betydninger og kildekontrollerte ordbetydninger telles i angitt rekkefølge.
+Ord er sammenhengende bokstaver eller tall etter NFC og casefold. Bindestrek deler ord.
+Dette avviker fra tidligere telling på mellomrom.
+
+Hele gjentatte blokker telles under same eller other etter første forekomst.
+Ellers trekkes unionen av treff på 12 sammenhengende ord fra tidligere blokker.
+partial_other gjelder treff i tidligere banker og har prioritet over partial_same.
+remaining er resten. Rekkefølgen påvirker fordelingen. subject_detail er en
+separat spesifikasjon av subjects og skal ikke legges til totalen.
+Metoden overser omskriving, interne gjentakelser i én blokk og korte fraser.
+Faste faguttrykk kan gi treff. Bruk tallene til redaksjonell vurdering,
+ikke automatisk sletting eller som mål på forståelse.
