@@ -610,3 +610,32 @@ Med isolert oppslag ga Micro 1255/1536 aktørtreff ved to personer og 1030/1536 
 |3.1|Lineær projeksjon og separat formklassifisering|58 kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
 
 Behold Micro 1.5. Neste prøve bør ha aktive og passive setninger av lik lengde, med og uten kildeperson, s-passiv og aktive distraktorer med ble eller av. Sammenlign mot en eksplisitt markørregel. Rapporter begge former separat.
+
+## 3.2 · Aktiv og passiv uten entydige markørord
+
+[Kontrollkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49243705730) gjenskaper formavleseren fra 3.1 med frosne grunnvekter. Begge aktuelle personer lokaliseres ved eksakt tekstsøk. Vi bruker samme regel om første eller siste kandidat som i 3.1. Hvert frø får de samme 4096 setningene. Alle har sju ord, eller ni med «ifølge» og en tredje person til slutt. Tokenlengden varierer. Fire aktive og fire passive mønstre bruker fire handlinger og begge personrekkefølger. Fasiten gjelder målhandlingen, for eksempel å redde i «Eva ble glad av å redde Per».
+
+Kontrollregelen velger passiv når både ble og av forekommer. Den treffer tre av fire aktive mønstre og ett av fire passive. Alle passive eksempler inneholder fortsatt av, også s-passiv. Resultater gjelder disse syntetiske malene og isolerer ikke alle mulige språklige snarveier.
+
+|Mønster|Micro uten kilde /768|Micro med kilde /768|
+|---|---:|---:|
+|Aktiv uten markører|100|35|
+|Aktiv med ble|0|0|
+|Aktiv med av|61|20|
+|Aktiv med begge|0|0|
+|Passiv med ble|768|768|
+|Passiv med blir|708|757|
+|S-passiv|737|753|
+|Passiv med er blitt|662|728|
+
+|Avleser|Aktiv /6144|Passiv /6144|Samlet /12288|
+|---|---:|---:|---:|
+|Micro|216|5881|6097|
+|Tilfeldig grunnmodell|87|5877|5964|
+|Markørregel|4608|1536|6144|
+
+Micro valgte passiv 11809 av 12288 ganger. Den feiler også på aktive setninger uten markørene. Dette viser en kraftig skjevhet, men ikke at modellen bare bruker ble og av. I 3.1 var aktive treningssetninger kortere enn passive. Neste kontrollerte forsøk bør sammenligne den gamle avleseren med en trent på like lange aktive og passive setninger og variert bruk av markørene. Hold verb, navn og hele mønstre utenfor sluttprøvens treningsgrunnlag. Rapporter laveste treffprosent på tvers av formene.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.2|Åtte mønstre, kildeperson og markørregel|60 kodetester og tre vellykkede modelljobber etter korrigert arbeidsflyt|Kun CI i PR #5|Nei|
