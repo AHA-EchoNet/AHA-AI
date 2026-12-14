@@ -1,3 +1,4 @@
+import {isScenePerformanceCommand} from "./film-scene-performance.mjs";
 // Deterministic language router, not a general language model. Host supplies authenticated project context.
 export function createFilmLanguage({read,authorize,workspace,adapters,copy}){
  if([read,authorize,copy,workspace?.preview,workspace?.propose].some(f=>typeof f!=='function'))throw Error('missing dependencies');
@@ -44,6 +45,10 @@ export function createFilmLanguage({read,authorize,workspace,adapters,copy}){
   const context={world:'film',project};
   if(authorize(actor,'film:workspace',context)!==true)throw Error('forbidden');
   if(typeof text!=='string'||!text.trim()||text.length>1200||!Number.isSafeInteger(revision)||revision<0)return clarify('Velg prosjekt og en konkret instruksjon.');
+  if(isScenePerformanceCommand(text)){
+   if(authorize(actor,'film:director-cue',context)!==true)throw Error('forbidden specialist');
+   return workspace.propose({actor,project,revision,specialist:'scene-performance',text});
+  }
   // Preserve known commands containing "og"; split other clauses only at explicit separators.
   const clean=text.normalize('NFC').replace(/vær rolig og åpen/giu,'vær rolig & åpen').replace(/skap en kjølig og distansert stemning/giu,'skap en kjølig & distansert stemning');
   const pieces=clean.split(/(?:[;\n]+|[.!?](?=\s|$)|,\s+(?=\p{L})|\s+og\s+(?=\p{L}))/u).map(t=>t.replace(/&/g,'og').trim()).filter(Boolean);
