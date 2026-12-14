@@ -22,7 +22,7 @@ export function demoFilmState(){
 export function createFilmPilot({directory}){
  const store=createFilmFileStore({directory});
  store.initialize(context,demoFilmState());
- const actions=new Set(["film:workspace","film:analysis:read",...["script","director","camera","lighting","editing","sound","post"].map(k=>"film:analysis:"+k),"film:revision-history:read","film:revision-history:write","film:director-cue","film:camera-shots","film:lighting-shots","film:script-scene"]);
+ const actions=new Set(["film:workspace","film:team","film:analysis:read",...["script","director","camera","lighting","editing","sound","post"].map(k=>"film:analysis:"+k),"film:revision-history:read","film:revision-history:write","film:director-cue","film:camera-shots","film:lighting-shots","film:script-scene"]);
  const authorize=(a,key,c)=>a===actor&&c.world===context.world&&c.project===context.project&&actions.has(key);
  const director=createDirectorAssistant({directions:catalog(["neutral","guarded","curious","uneasy","resolved"]),gestures:catalog(["none","nervous","anger","uncertain","listen","calm"]),motions:catalog(["hold","wave"]),blocking:catalog(["dialogue","distance","confrontation"]),copy});
  const camera=createCameraAssistant({modes:catalog(["locked","follow","pan","push","pull","truck","arc","manual"]),lenses:[24,28,35,50,70,85],copy});
