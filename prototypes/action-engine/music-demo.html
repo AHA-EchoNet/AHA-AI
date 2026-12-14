@@ -70,7 +70,7 @@ const restored=recovery.read();if(restored.status==='saved')state=restored.state
 function showRecovery(r,restoring=false){$('recovery-status').textContent=r.status==='saved'?(restoring?'Gjenopprettet lokalt':'Automatisk lagret lokalt')+(r.savedAt?' · '+new Date(r.savedAt).toLocaleTimeString('nb-NO'):''):r.status==='empty'?'Ingen lokal kopi':'Lokal lagring utilgjengelig – bruk prosjektfil';}
 showRecovery(restored,true);
 const persist=()=>showRecovery(recovery.save(state));
-let audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set(),buses=new Map(),master=null,masterAnalyser=null,masterSamples=null,masterSpectrum=null;
+let playGeneration=0,audio=null,timer=null,playing=false,step=0,nextTime=0,highlightTimers=new Set(),sources=new Set(),buses=new Map(),master=null,masterAnalyser=null,masterSamples=null,masterSpectrum=null;
 const authorize=(actor,permission,c)=>actor===ctx.actor&&c.project===ctx.project&&c.world===ctx.world;
 const read=c=>({...c,revision,state:structuredClone(state)});
 function newGateway(){
@@ -83,6 +83,7 @@ function newGateway(){
 api=newGateway();
 const status=message=>{$('status').textContent=message;};
 function selectWorkspace(view){
+ if(view==='projects')renderLibrary();
  for(const panel of document.querySelectorAll('[data-workspace]'))panel.hidden=panel.dataset.workspace!==view;
  for(const tab of document.querySelectorAll('[data-view]'))tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
 }
@@ -270,10 +271,10 @@ function displayComparison(comparison,rendered){
 }
 $('compare-audio').addEventListener('click',async()=>{
  if(!pending||comparingAudio||analyzingAudio||exportingWav||reviewingMix)return;
- const id=pending.id,rev=revision,before=structuredClone(pending.before),after=structuredClone(pending.after);
+ const proposal=pending,id=pending.id,rev=revision,before=structuredClone(pending.before),after=structuredClone(pending.after);
  clearComparison();comparingAudio=true;comparisonKey=id;comparisonRevision=rev;
  $('audio-comparison').textContent='Gjengir før og etter…';refreshComparison();refreshAudioAnalysis();$('wav').disabled=true;
- const current=()=>pending?.id===id&&revision===rev;
+ const current=()=>pending===proposal&&revision===rev;
  const renderVersion=state=>renderMusicWav({studio,state,OfflineContext:window.OfflineAudioContext||window.webkitOfflineAudioContext,createTrackBus,createSynthVoice,createDrumVoice,createTransitionVoice,analyzeBuffer:analyzeMusicAudio,includeAudio:true});
  try{
   const a=await renderVersion(before);if(!current())return;
@@ -366,7 +367,7 @@ function renderLibrary(){
 }
 $('version-save').addEventListener('click',()=>{const r=library.save($('version-name').value,state);$('version-status').textContent=r.status==='saved'?'Versjon lagret.':r.status==='exists'?'Navnet finnes allerede. Velg et nytt navn.':r.message||'Lagring utilgjengelig.';renderLibrary();});
 function render(){
- renderLibrary();
+ if(!document.querySelector('[data-workspace="projects"]').hidden)renderLibrary();
  const windowBars=updateEditorWindow();renderDrama();updateComposeRange();renderMixStyles();
  renderProductionAnalysis();refreshAudioAnalysis();refreshComparison();refreshMixReview();$('master-gain').value=String(state.masterDb??0);$('master-gain-value').textContent=(state.masterDb??0)+' dB';
  renderAutomation();
@@ -555,8 +556,8 @@ function tick(){
   nextTime+=stepDuration(step);step++;if(step>=(state.bars??1)*16){if($('loop').checked){step=0;}else{clearInterval(timer);timer=setTimeout(()=>{stop();status('Arrangementet er ferdigspilt.');},Math.max(0,(nextTime-audio.currentTime+4)*1000));return;}}
  }
 }
-async function play(){if(playing)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing)return;master=audio.createGain();master.gain.value=.45*10**((state.masterDb??0)/20);master.connect(audio.destination);masterAnalyser=audio.createAnalyser();masterAnalyser.fftSize=1024;master.connect(masterAnalyser);masterSamples=new Float32Array(masterAnalyser.fftSize);masterSpectrum=new Uint8Array(masterAnalyser.frequencyBinCount);const audible=new Set(studio.audibleTracks(state).map(t=>t.id));for(const t of state.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master,{meter:true,live:true,audible:audible.has(t.id)}));playing=true;step=(Number($('start-bar').value)-1)*16;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){stop();status('Lyd kunne ikke startes: '+e.message);}}
-function stop(){playing=false;clearInterval(timer);timer=null;for(const id of highlightTimers)clearTimeout(id);highlightTimers.clear();for(const src of sources){try{src.stop();}catch{}}sources.clear();for(const bus of buses.values())bus.dispose();buses.clear();if(master){master.disconnect();master=null;}if(masterAnalyser){masterAnalyser.disconnect();masterAnalyser=null;}masterSamples=null;masterSpectrum=null;updateMeters();document.querySelectorAll('.steps [data-step]').forEach(el=>el.classList.remove('now'));render();}
+async function play(){if(playing)return;const generation=++playGeneration,startRevision=revision;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('Web Audio støttes ikke');audio??=new Audio();await audio.resume();if(playing||generation!==playGeneration||startRevision!==revision)return;master=audio.createGain();master.gain.value=.45*10**((state.masterDb??0)/20);master.connect(audio.destination);masterAnalyser=audio.createAnalyser();masterAnalyser.fftSize=1024;master.connect(masterAnalyser);masterSamples=new Float32Array(masterAnalyser.fftSize);masterSpectrum=new Uint8Array(masterAnalyser.frequencyBinCount);const audible=new Set(studio.audibleTracks(state).map(t=>t.id));for(const t of state.tracks)buses.set(t.id,createTrackBus(audio,t,studio.effects(t),master,{meter:true,live:true,audible:audible.has(t.id)}));playing=true;step=(Number($('start-bar').value)-1)*16;nextTime=audio.currentTime+.05;timer=setInterval(tick,25);tick();status('Avspilling startet.');render();}catch(e){stop();status('Lyd kunne ikke startes: '+e.message);}}
+function stop(){playGeneration++;playing=false;clearInterval(timer);timer=null;for(const id of highlightTimers)clearTimeout(id);highlightTimers.clear();for(const src of sources){try{src.stop();}catch{}}sources.clear();for(const bus of buses.values())bus.dispose();buses.clear();if(master){master.disconnect();master=null;}if(masterAnalyser){masterAnalyser.disconnect();masterAnalyser=null;}masterSamples=null;masterSpectrum=null;updateMeters();document.querySelectorAll('.steps [data-step]').forEach(el=>el.classList.remove('now'));render();}
 $('play').addEventListener('click',play);$('stop').addEventListener('click',()=>{stop();status('Avspilling stoppet.');});window.addEventListener('pagehide',stop);render();
 </script>
 </body>
