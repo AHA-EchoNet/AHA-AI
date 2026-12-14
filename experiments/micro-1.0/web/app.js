@@ -76,7 +76,9 @@ function render(result,target){
   if(result.paragraph?.parts?.length){
     const panel=node("details",undefined,"answer-audit");
     panel.append(node("summary","Utsagn i teksten · "+result.paragraph.parts.length));
-    for(const part of result.paragraph.parts){
+    for(const [index,part] of result.paragraph.parts.entries()){
+      const step=result.paragraph.revisions?.[index];
+      if(step) panel.append(node("strong","Utsagn "+(index+1)+" · Samlet vurdering etter utsagnet · "+step.overall));
       panel.append(node("p",(part.speaker||"Uten navngitt kilde")+" · "+part.label),
         node("blockquote",part.quote));
     }

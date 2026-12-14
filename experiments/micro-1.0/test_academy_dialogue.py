@@ -554,3 +554,36 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(a["status"],"konflikt")
         self.assertEqual(b["status"],"hypotese")
         self.assertIn("vannlekkasjen",r["message"].casefold())
+
+    def test_revision_chain(self):
+        from academy_teacher_13 import VENUES
+        from academy_causality_135 import EVENTS
+        from academy_paragraph_133 import assess_text
+        for place in VENUES:
+            for event,clause in EVENTS.items():
+                body=f"{place} stengte fordi {clause}."
+                text=(f"Hvorfor stengte {place}? Liv tror at {body} "
+                      f"Rapporten oppgir at {body} Rapporten oppgir at {body} "
+                      f"Stengingen av {place} skyldtes ikke {event}.")
+                r,msg=assess_text(text)
+                steps=r["revisions"]
+                self.assertEqual([s["after"] for s in steps],
+                                 ["hypotese","dokumenthenvisning","dokumenthenvisning","konflikt"])
+                self.assertEqual([s["changed"] for s in steps],[True,True,False,True])
+                self.assertEqual(steps[-1]["overall"],r["status"])
+                self.assertNotIn("Utsagn 3",msg)
+                self.assertIn("Utsagn 4",msg)
+                for step in steps:
+                    p=r["parts"][step["part_index"]]
+                    self.assertEqual(p["quote"],text[p["start"]:p["end"]])
+
+    def test_revision_scope_http(self):
+        r=self.ask("Vurder tekst: Hvorfor stengte hallen? Hallen stengte etter strømbruddet. "
+                   "Liv tror at hallen stengte fordi strømmen gikk. Kafeen stengte fordi strømmen gikk. "
+                   "Hallen stengte fordi brannalarmen gikk. Stengingen av hallen skyldtes ikke strømbruddet.")
+        steps=r["paragraph"]["revisions"]
+        self.assertEqual([s["changed"] for s in steps],[False,True,False,True,True])
+        self.assertEqual(steps[-1]["before"],"hypotese")
+        self.assertEqual(steps[-1]["after"],"omstridt hypotese")
+        self.assertFalse(r["canonical_write"])
+        self.assertFalse(r["truth_verified"])

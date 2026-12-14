@@ -62,7 +62,7 @@ def assess_why(text, match):
         parts.append(dict(start=start, end=start+len(quote), quote=quote,
                           speaker=speaker, kind=kind, event=event, label=LABELS[kind]))
 
-    return compare(result)
+    return revise(result)
 
 
 QUESTIONS = {
@@ -130,3 +130,33 @@ def compare(result):
     if not messages:
         messages.append(f"Teksten gir ingen tydelig forklaring på hvorfor {result['venue']} stengte.")
     return result, " ".join(messages)
+
+
+def revise(result):
+    """Replay statements in input order without trusting stored assessments."""
+    result, message = compare(result)
+    parts = result["parts"]
+    history = result["revisions"] = []
+    previous = {}
+    for index, part in enumerate(parts):
+        snapshot, _ = compare(dict(status="uavklart", venue=result["venue"],
+                                   parts=parts[:index+1]))
+        current = {row["event"]: row["status"] for row in snapshot["explanations"]}
+        event = part["event"]
+        before, after = previous.get(event), current.get(event)
+        history.append(dict(part_index=index, event=event, before=before, after=after,
+                            changed=before != after, overall=snapshot["status"]))
+        previous = current
+
+    updates = []
+    for step in history[1:]:
+        if not step["changed"]:
+            continue
+        number = step["part_index"] + 1
+        event = step["event"]
+        if step["before"]:
+            updates.append(f"Utsagn {number} endrer vurderingen av {event} "
+                           f"fra «{step['before']}» til «{step['after']}».")
+        else:
+            updates.append(f"Utsagn {number} introduserer {event} som «{step['after']}».")
+    return result, " ".join(updates + [message])
