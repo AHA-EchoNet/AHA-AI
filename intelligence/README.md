@@ -319,3 +319,33 @@ Blandet trening ved 0,0005 ga 150 flere treff på negasjon enn ren trening ved s
 |2.0|Repetisjon og måling gjennom treningen|35 kodetester, tolv forsøk, tre fullførte jobber|Kun CI i PR #5|Nei|
 
 Neste forsøk bør kontrollere for antall rolleoppgaver. Sammenlign åtte rolleoppgaver alene per steg med de samme åtte pluss repetisjon. Bruk egen valideringsprøve for stoppunkt og hold sluttprøven separat.
+
+## 2.1 · Valg av kontrollpunkt
+
+[Treningskjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49223327158) bruker samme åtte rolleoppgaver per steg i begge forsøk. Blandet trening legger til åtte eldre oppgaver. Begge har 200 steg og læringsrate 0,0001 fra Micro 1.5. Blandet trening behandler dobbelt så mange eksempler og halverer rolleoppgavenes andel i gjennomsnittstapet. Dette kontrollerer antall rolleoppgaver, men ikke samlet beregningsmengde eller relativ vekting.
+
+Validering skjer ved steg 0, 50, 100, 150 og 200 på 640 spørsmål med egne navn og to egne rolleverb. Første tap på mer enn åtte av 160 per gammelt tema registreres. Blant tillatte steg velges flest rolletreff, deretter høyest sum på gamle tema og deretter tidligste steg. Startvektene kan vinne. Vi fullfører begge løp for å sammenligne mot fast sluttsteg. Valget låses før sluttprøven. Vektene lastes tilbake og valideringsresultatet kontrolleres.
+
+Sluttprøven bruker de 480 tidligere regresjonsspørsmålene og 1024 rolleoppgaver med belønnet, fotograferte, klemte og passerte. Ingen tekstoverlapp mellom trening, validering og sluttprøve. Malene er beslektet. Kun rolleverbene er nye i denne sluttmålingen. Kravene fra 2.0 gjelder fortsatt.
+
+|Opplegg|Tid /480|Negasjon /480|Mengde /480|Gamle /1440|Roller /3072|
+|---|---:|---:|---:|---:|---:|
+|Start|234|382|276|892|1554|
+|Ren ved 200|246|226|245|717|1540|
+|Ren valgt|234|382|276|892|1554|
+|Blandet ved 200|239|344|259|842|1522|
+|Blandet valgt|230|388|257|875|1536|
+
+|Frø|Første varsel ren|Valgt ren|Første varsel blandet|Valgt blandet|
+|---|---:|---:|---|---:|
+|42|50|0|50|0|
+|43|50|0|Ingen|200|
+|44|50|0|100|50|
+
+Ren trening ga varsel ved første kontroll for alle frø. Valg av startvekter forklarer hele bevaringen i den armen. Ved samme sluttsteg ga blandet trening 125 flere gamle treff enn ren trening og 18 færre rolletreff. Valideringsvalget for blandet trening ga 33 flere gamle og 14 flere rolletreff enn fast sluttsteg. Likevel tapte frø 44 tolv treff på mengde fra start i sluttprøven. Ingen valgte vekter oppfylte samlet krav. 1.5 forblir referanse.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.1|Valideringsvalg, varsel og kontrollert gjenlasting|38 kodetester, seks løp og tre vellykkede jobber|Kun CI i PR #5|Nei|
+
+Neste forsøk bør teste om modellen klarer en enklere rolleoppgave med bare aktiv form før passiv legges til. Bruk ombytting av deltakerne som kontroll og behold valideringsvalget. Ingen ny produksjonsmodell er valgt.
