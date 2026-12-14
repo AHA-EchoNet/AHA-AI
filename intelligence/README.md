@@ -969,3 +969,58 @@ Neste forsøk bør teste generalisering til ukjente stedsuttrykk. Hold hele uttr
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |4.1|Separat beslutning om aktør og navnevalg, kontrollvariant og kontrastpar|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+## 4.2 – Hvem handlet, og hvem angir stedet?
+
+[Forsøk](location/run.py) · [Tester](location/test_location.py)
+
+Vi utvider oppgaven til tre navn eller «ukjent». Eksempelparet «Bjarne ble malt av Ingrid hos Malene» og «Bjarne ble malt før Ingrid hos Malene» krever henholdsvis Ingrid og ukjent. Vi flytter også stedsleddet fremst og tester aktive setninger og passiv uten oppgitt aktør med bare to navn. Manglende tredje kandidat sperres ved svar. Verbposisjonen og navnelistene er gitt. Mikro-modellen er frosset. Window bruker gjennomsnitt og verbvindu, names får i tillegg vektorene for navnene i tekstrekkefølge.
+
+Fire like store treningsbanker utelater etter tur «hos», «bak», «ved siden av» og «i nærheten av». Hver avlesning får 4608 eksempler med tre uttrykk. Vi tester alle fire på samme 3072 setninger med andre navn og verb. Hvert uttrykk har én avlesning uten og tre med erfaring fra uttrykket per frø. «Usett» gjelder bare avlesningen. Testene deler maler og gjentas for tre frø. En person som angir sted kan aldri være fasit i denne banken.
+
+Et par er riktig bare hvis modellen både velger riktig person ved «av» og avstår ved «før» eller «etter». Treningen har bare «før». I testen følger tidsordet hvilken vei navneparet er ordnet. Forskjeller mellom disse undergruppene kan derfor også skyldes navnene. Halvparten av enkeltoppgavene har kjent aktør. Presisjon er riktige navn delt på oppgitte navn. Vi krever bedre partreff og presisjon uten flere grunnløse navn ved hvert frø før names foretrekkes på usette uttrykk. Forsøket tester rollen til stedsleddet, ikke fri tekstgenerering. Svarrommet er endret siden 4.1.
+
+[Modellkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49256855102)
+
+Usette uttrykk. Det er 384 grupper per uttrykk over tre frø og 768 par. Grunnløse navn telles av 1152. Stedsfeil teller alle valg av personen som angir stedet, inkludert feil som også inngår i grunnløse navn.
+
+|Uttrykk|Avlesning|Riktige navn / navnesvar|Presisjon|Grunnløse navn|Riktige par|Stedsfeil|
+|---|---|---|---|---|---|---|
+|hos|window|1069/1186|90,1 %|64|644|71|
+|hos|names|1057/1248|84,7 %|126|574|87|
+|bak|window|1100/1218|90,3 %|81|646|47|
+|bak|names|1086/1290|84,2 %|150|579|74|
+|ved siden av|window|1075/1389|77,4 %|243|596|148|
+|ved siden av|names|1086/1417|76,6 %|266|500|118|
+|i nærheten av|window|1063/1233|86,2 %|98|632|108|
+|i nærheten av|names|1027/1212|84,7 %|96|573|53|
+
+Samlet sammenligning. Hver rad for sett uttrykk har tre ganger så mange vurderinger.
+
+|Trening|Avlesning|Presisjon|Riktige par|Grunnløse av ukjente|Par med før|Par med etter|
+|---|---|---|---|---|---|---|
+|Usett|window|85,7 %|82,0 %|10,5 %|88,7 %|75,3 %|
+|Usett|names|82,4 %|72,5 %|13,8 %|87,9 %|57,0 %|
+|Sett|window|90,9 %|85,9 %|7,1 %|93,3 %|78,5 %|
+|Sett|names|85,1 %|76,3 %|12,4 %|91,3 %|61,4 %|
+
+Usette uttrykk per frø.
+
+|Frø|Avlesning|Presisjon|Riktige par / 1024|Grunnløse / 1536|
+|---|---|---|---|---|
+|42|window|96,1 %|970|45|
+|42|names|92,8 %|905|83|
+|43|window|85,4 %|807|111|
+|43|names|83,4 %|751|182|
+|44|window|77,0 %|741|330|
+|44|names|72,5 %|570|373|
+
+Window vant på alle tre hovedmål ved alle frø. Ved usette uttrykk var 4307 av 5026 navnesvar riktige for window, mot 4256 av 5167 for names. Window løste 2518 av 3072 par, mot 2226. Names valgte sjeldnere personen som angir stedet (332 mot 374), men ga flere grunnløse navn totalt (638 mot 486). For passiv med bare to navn var det omvendt (55 mot 178 grunnløse navn). Ikke bytt til names.
+
+«Ved siden av» stod for 243 av de 486 grunnløse navnene med window. Det andre uttrykket som slutter med «av», «i nærheten av», ga 98. Ordet «av» alene forklarer dermed ikke forskjellen. Presisjonen for window varierte fra 77,0 til 96,1 % mellom frø. Dette er funn på konstruerte setninger og ingen direkte forbedringsmåling mot 4.1.
+
+Neste forsøk bør krysse «før» og «etter» med samme navn i begge rekkefølger og variere plasseringen av stedsleddet. Ta med en person som både er aktør og vert, og prøv nye setningsmaler der aktøren ikke kan finnes bare ved posisjon. Behold window som kontroll.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|4.2|Fire roterende stedsuttrykk, tre navnevalg og kontrastpar|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
