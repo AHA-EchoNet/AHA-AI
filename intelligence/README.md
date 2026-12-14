@@ -712,3 +712,31 @@ De første tre tallkolonnene gjelder 3072 oppgaver med svar, de neste to gjelder
 |3.5|Direkte og todelt vurdering av informasjon og aktør|68 kodetester og tre fullførte modelljobber|Kun CI i PR #5|Nei|
 
 Neste forsøk bør velge avståelsesgrense på et eget valideringssett. Mål både svarandel og andel rette blant avgitte svar. Kontroller med nye setningsmønstre og en referanse som alltid svarer ukjent. Behold Micro 1.5.
+
+## 3.6 · Kalibrering og valg av svargrense
+
+[Kontrollkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49249276724) bruker kombinert direkte avlesning fra 3.5 med Micro 1.5. Trening har 2048 setninger. To separate deler av 3.5-prøven med 1024 setninger hver brukes til temperaturvalg og grensevalg. De deler maler og ord, men ingen identiske setninger. Sluttprøven har 1024 andre setninger med nye navn og verb for avleseren, halvparten med ukjent aktør. Tre frø vurderes på samme prøve. Målverbets posisjon og kandidatrekkefølge er gitt.
+
+Temperaturen velges ved lavest kryssentropi over tre klasser. Vi velger høyeste sannsynlighet blant de to personene og svarer ukjent under grensen. Grensen velges i trinn på 0,01 ved flest riktige totalt på validering. Ved likhet prioriteres færre grunnløse utpekninger og så høyere grense. Dette optimaliserer samlet treff, ikke en bestemt minstepresisjon. Vanlig svarvalg bruker høyeste skår av alle tre klassene.
+
+Sikkerheten evalueres for beste personforslag på alle spørsmål, også dem modellen avstår fra. Brier er gjennomsnittlig kvadratfeil mot faktisk treff. Kalibreringsfeil (ECE) vekter absolutt avstand mellom anslått sikkerhet og treffandel i ti intervaller etter antall svar. Begge er bedre ved lavere verdi. Skårene før temperaturvalg bruker temperatur én. Målingene lagres per frø i confidence.json.
+
+|Frø|Temperatur|Grense|Oppgitte navn /1024|Rett navn|Samlet treff før → etter|
+|---|---:|---:|---:|---:|---:|
+|42|0,5|0,42|609|449|832 → 801|
+|43|0,2|0,99|36|36|628 → 548|
+|44|0,5|1,00|0|0|612 → 512|
+
+|Metode|Navnesvar /3072|Rett navn|Utpekt uten grunnlag /1536|Unødvendig ukjent /1536|Samlet rett /3072|
+|---|---:|---:|---:|---:|---:|
+|Vanlig|1847|1188|652|341|2072|
+|Valgt grense|645|485|160|1051|1861|
+|Alltid ukjent|0|0|0|1536|1536|
+
+Presisjon blant oppgitte navn steg fra 64,3 % til 75,2 %, men svarandelen falt fra 60,1 % til 21,0 %. Presisjon er udefinert når ingen navn oppgis. Ved frø 42 økte antall grunnløse utpekninger fra 139 til 160. Gjennomsnittlig Brier falt fra 0,2153 til 0,2085, mens gjennomsnittlig ECE økte fra 0,1303 til 0,1398. Ingen stabil forbedring. Samlet treff falt for alle frø. Behold vanlig svarvalg som kontroll og Micro 1.5 som referanse.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.6|Temperaturvalg, svargrense og kalibreringsmåling|68 kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+Neste forsøk bør sammenligne svargrenser ved samme svarandel, med minstekrav til dekning og validering på flere separate malfamilier. Bruk ny sluttprøve og rapporter resultatene per frø.
