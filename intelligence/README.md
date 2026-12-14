@@ -439,3 +439,30 @@ Avleseren med tilfeldige grunnvekter slo avleseren med Micro i alle tre kjøring
 |2.5|Avlesere og kontroller for tilfeldig initialisering og enkel tekstregel|46 kodetester, tre fullførte jobber|Kun CI i PR #5|Nei|
 
 Neste forsøk bør bruke samme svarvektorer for begge modellene og måle hvert lag ved slutten av setningen og etter spørsmålet. Inkluder et kontrollforsøk uten setning og nye verb som holdes utenfor avlesertreningen.
+
+## 2.6 · Lagvis avlesning med felles svarvektorer
+
+[Lagprøven](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49229586705) bruker samme frosne Micro 1.5 og tilfeldige arkitekturkontroll som 2.5. Begge får én felles tilfeldig tabell for svaralternativenes tokens, med frø 2026, uavhengig av grunnvektene. For hver oppgavetype, hvert lag og hver plassering trener vi en egen avleser med samme metode som i 2.5. Vi måler siste token etter setningen, etter hele spørsmålsrammen inkludert Svar, og etter samme ramme uten setning. Vi registrerer også utgangen etter sluttnormalisering.
+
+Testen har 768 oppgaver med de opprinnelige verbene og 768 med malte, fotograferte, tegnet og intervjuet. De fire siste er nye for avleseren, men kan ha vært brukt i tidligere Micro-forsøk. Navn er adskilt mellom trening og test. Samme oppgaver gjentas over tre frø. Et helt par krever begge svar riktige. Kontroll uten premiss må gi identiske skårer innen paret. Ved helt lik skår for begge alternativer får ingen av dem treff. Kontrollens viktigste mål er antall hele par.
+
+|Nye verb, treff av 2304|Micro setning|Micro full ramme|Tilfeldig setning|Tilfeldig full ramme|
+|---|---:|---:|---:|---:|
+|Lag 1|1214|1283|1354|1309|
+|Lag 2|1272|1299|1560|1466|
+|Lag 3|1243|1293|1599|1525|
+|Lag 4|1259|1270|1618|1594|
+|Sluttnormalisering|1294|1272|1616|1590|
+
+|Full ramme etter normalisering|Kjente verb|Nye verb|Hele par nye /1152|Midtord kjent → nytt /576|
+|---|---:|---:|---:|---:|
+|Micro|1536|1272|271|493 → 293|
+|Tilfeldig|1815|1590|477|551 → 337|
+
+Ingen av de 20 aggregerte kontrollene uten setning løste et helt par. Micro hadde 22 færre enkelttreff med full ramme enn ved setningsslutt på nye verb, men 22 flere hele par. Dermed finnes ikke entydig støtte for at spørsmålet ødelegger informasjon. Forskjellen mellom modellene består med felles svarvektorer. Avleserne er selv trent og får oppgavetypen. Resultatene dokumenterer ikke bedre generell språkforståelse i en utrent modell. Ulike lag og siste token kan gjøre informasjon mer eller mindre tilgjengelig for akkurat denne metoden.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.6|Fire lag, sluttnormalisering og tre tekstbetingelser|48 kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+Behold 1.5. Neste forsøk bør sammenligne siste token med avlesning fra alle tekstposisjoner på separate verbsett. Kontroller mot en enkel ordliste uten kontekst og hold svarvektorene faste.
