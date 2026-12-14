@@ -1,3 +1,4 @@
+import {filmJournalCommand,createFilmRevisionJournal} from "./film-revision-journal.mjs";
 import {filmRevisionCommand,buildFilmRevisionPlan,REVISION_AREAS} from "./film-revision-plan.mjs";
 import {filmAlternativesCommand,reviewFilmAlternatives} from "./film-creative-alternatives.mjs";
 import {filmStructureCommand,reviewFilmStructure} from "./film-structure-review.mjs";
@@ -7,7 +8,7 @@ import {dialogueDramaturgyCommand,reviewDialogueDramaturgy,planDialogueDirection
 import {parseSceneTeamCommand,planSceneTeam} from "./film-scene-team.mjs";
 import {planScenePerformance} from "./film-scene-performance.mjs";
 // Stage-specific transactions; host owns atomic storage, authorization and timing evidence.
-export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapters,now=Date.now,ttlMs=300000}){
+export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapters,journalStorage,now=Date.now,ttlMs=300000}){
  if([read,write,authorize,copy,teamFactory,now].some(f=>typeof f!=='function')||!Number.isSafeInteger(ttlMs)||ttlMs<1)throw Error('invalid dependencies');
  const kinds={director:'film:director-cue',camera:'film:camera-shots',lighting:'film:lighting-shots',sound:'film:sound-mix',script:'film:script-scene',editing:'film:editing-timeline',post:'film:post-decision'};
  const actions={};
@@ -45,6 +46,17 @@ export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapt
   return expect;
  }
  function propose({actor,project,revision,specialist,text,index,role,sceneId,clipId}){
+  if(specialist==='film-revision-journal'){
+   const mode=filmJournalCommand(text);
+   if(!mode)return {status:'clarify'};
+   guard(actor,project,'film:analysis:read');
+   for(const area of REVISION_AREAS)guard(actor,project,'film:analysis:'+area);
+   guard(actor,project,'film:revision-history:read');
+   if(['baseline','checkpoint'].includes(mode))guard(actor,project,'film:revision-history:write');
+   if(typeof journalStorage?.readHistory!=='function'||typeof journalStorage?.writeHistory!=='function')return {status:'missing',readOnly:true,message:'Prosjektets varige revisjonslager er ikke koblet til.'};
+   const journal=createFilmRevisionJournal({read,authorize,copy,scriptReview:s=>adapters.script.review(s),readHistory:c=>journalStorage.readHistory(c),writeHistory:(c,v,next,r)=>journalStorage.writeHistory(c,v,next,r)});
+   return {...journal.run({actor,project,revision,text}),scope:'film-revision-journal'};
+  }
   if(specialist==='film-revision-plan'){
    if(!filmRevisionCommand(text))return {status:'clarify',message:'Velg en samlet revisjonsplan.'};
    const context=guard(actor,project,'film:analysis:read');
