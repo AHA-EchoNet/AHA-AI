@@ -1,3 +1,4 @@
+import {characterDynamicsCommand,reviewCharacterDynamics} from "./film-character-dynamics.mjs";
 import {dialogueDramaturgyCommand,reviewDialogueDramaturgy,planDialogueDirection} from "./film-dialogue-dramaturgy.mjs";
 import {parseSceneTeamCommand,planSceneTeam} from "./film-scene-team.mjs";
 import {planScenePerformance} from "./film-scene-performance.mjs";
@@ -40,6 +41,13 @@ export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapt
   return expect;
  }
  function propose({actor,project,revision,specialist,text,index,role,sceneId,clipId}){
+  if(specialist==='character-dynamics'){
+   if(!characterDynamicsCommand(text))return {status:'clarify',message:'Velg karakteranalyse.'};
+   guard(actor,project,'film:analysis:read');
+   const context=guard(actor,project,'film:analysis:script');
+   const state=snapshot(context,revision);
+   return {...reviewCharacterDynamics(state.scene),project,revision,scope:'current-scene-character-review'};
+  }
   if(specialist==='dialogue-dramaturgy'){
    const mode=dialogueDramaturgyCommand(text);
    if(!mode)return {status:'clarify',message:'Velg analyse eller regiforslag.'};
