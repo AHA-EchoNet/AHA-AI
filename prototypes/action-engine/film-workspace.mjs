@@ -1,3 +1,4 @@
+import {parseSceneTeamCommand,planSceneTeam} from "./film-scene-team.mjs";
 import {planScenePerformance} from "./film-scene-performance.mjs";
 // Stage-specific transactions; host owns atomic storage, authorization and timing evidence.
 export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapters,now=Date.now,ttlMs=300000}){
@@ -38,6 +39,19 @@ export function createFilmWorkspace({read,write,authorize,copy,teamFactory,adapt
   return expect;
  }
  function propose({actor,project,revision,specialist,text,index,role,sceneId,clipId}){
+  if(specialist==='scene-team'){
+   const request=parseSceneTeamCommand(text);
+   if(!request||request.status!=='request')return request||{status:'clarify',message:'Velg et definert filmatisk forløp.'};
+   const unlocked=['director','camera','lighting'].filter(k=>!request.preserve.includes(k));
+   if(!unlocked.length)return {status:'no-change',preserve:request.preserve};
+   let context;
+   for(const k of unlocked)context=guard(actor,project,kinds[k]);
+   const state=snapshot(context,revision),p=planSceneTeam({scene:state.scene,text});
+   if(p.status!=='plan')return copy(p);
+   const result=preview({actor,project,revision,steps:p.steps.map(s=>({specialist:unlocked.find(k=>kinds[k]===s.key),args:s.args}))});
+   const {steps,...metadata}=p;
+   return {...metadata,...result,scope:'whole-scene-team'};
+  }
   if(specialist==='scene-performance'){
    const c=guard(actor,project,kinds.director),state=snapshot(c,revision);
    const p=planScenePerformance({scene:state.scene,text});
