@@ -193,3 +193,26 @@ Samme spørsmål gjentas for tre frø. Negasjon står for 144 av 190 ekstra tref
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |1.5|Balansert trening og felles overføringsprøve|22 kodetester og tre vellykkede jobber|Kun CI i PR #5|Nei|
+
+## 1.6 · Rekkefølge og bevaring
+
+[Treningskjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49219195759) starter fra de tre variantene i 1.5. Alle treff og feil på den tidligere prøven må gjenskapes før trening. Hvert av 180 steg inneholder åtte rekkefølgeoppgaver og fire tidligere øvelser på negasjon og mengde. AdamW med læringsrate 0,0001. Samme tokenisering og rå svarskår som i 1.5.
+
+Den nye prøven har 120 spørsmål per type. Hver situasjon har to premisser og to spørsmålsretninger, slik at alle fire kombinasjoner må besvares riktig for full uttelling. Navnene er nye i forhold til rekkefølgetreningen. Setningsmalene er kjent. De to kjedene bruker tre personer, med ankomst før og løping etter som hendelser. Prøven fra 1.5 kontrollerer overføring til en annen formulering og bevaring av de to øvrige temaene.
+
+|Ny prøve, tre frø|1.5|1.6|
+|---|---:|---:|
+|Før eller etter, av 360|177|176|
+|Først og sist, av 360|176|176|
+|Kjede med før, av 360|202|189|
+|Kjede med etter, av 360|176|183|
+|Alle svar, av 1440|731|724|
+|Alle fire riktige, av 360 situasjoner|32|23|
+
+På 1.5-prøven gikk tid fra 234 til 239, negasjon fra 382 til 379 og mengdeord fra 276 til 269 av 480 per tema over tre frø. Totalt 892 til 887. På den nye prøven endret frø 42 seg fra 228 til 238, 43 fra 250 til 254 og 44 fra 253 til 232 av 480. Variasjonen gir ikke grunnlag for å hevde systematisk fremgang eller tilbakegang.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.6|Videre trening på rekkefølge med repetisjon|24 kodetester og tre fullførte treningsjobber|Kun CI i PR #5|Nei|
+
+Behold 1.5 som referanse. Neste forsøk bør isolere aktørbytte fra bytte av relasjonsord og kontrollere om vektene kan lære et lite fast sett før videre skalering. Hold samme spørsmål og treningsbudsjett i kontrollgruppen. Fase 5 fortsatt åpen.
