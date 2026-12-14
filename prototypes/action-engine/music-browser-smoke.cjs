@@ -6,7 +6,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium, webkit } = require('playwright');
 
-test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 120000 }, async () => {
+test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 240000 }, async () => {
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
@@ -504,6 +504,26 @@ test('Music Studio browser acceptance: ' + process.env.AHA_BROWSER, { timeout: 1
       await waitText('#tempo',oldTempo);
       await page.locator('#history-undo').click();
       await waitText('#tempo','127 BPM');
+    }
+    // RC30: load three complete original productions, export actual audio, and undo the project switch.
+    await workspace('projects');
+    const priorBars=await page.locator('#bars').textContent();
+    for(const [id,bars,bpm] of [['house',32,118],['techno',32,144],['ambient',24,80]]){
+      page.once('dialog',d=>d.accept());
+      await page.locator('[data-beta-project="'+id+'"] button').click();
+      await waitText('#bars',bars+' takter');
+      await waitText('#tempo',bpm+' BPM');
+      await page.locator('#wav-source').selectOption('mix');
+      await page.locator('#wav-rate').selectOption('44100');
+      const songPromise=page.waitForEvent('download',{timeout:90000});
+      await page.locator('#wav').click();
+      const song=await fs.readFile(await (await songPromise).path());
+      assert.equal(song.toString('ascii',0,4),'RIFF');
+      assert.equal(song.readUInt32LE(24),44100);
+      assert.equal(song.length,44+4*Math.ceil((bars*240/bpm+4)*44100));
+      assert.ok(energy(song)>0,id+' must render actual sound');
+      await page.locator('#history-undo').click();
+      await waitText('#bars',priorBars);
     }
     await page.setViewportSize({width:390,height:844});
     await workspace('mix');
