@@ -262,3 +262,29 @@ Testnavnene er utenfor begge finjusteringssettene. Vi måler antall tokens for h
 |1.8|Navnevariasjon, lengdegrupper og verbbytte|29 kodetester, tre jobber og seks finjusteringer|Kun CI i PR #5|Nei|
 
 Behold 1.5 som referanse. Neste forsøk bør holde navnepar og antall steg fast og variere antall verb i treningen. Mål aktør og tid separat med nye verb og kontroller tidligere resultater på negasjon og mengde.
+
+## 1.9 · Hvem gjorde hva med hvem?
+
+[Rollekjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49220593216) starter fra tre 1.5-kontrollpunkter og sjekker gamle treff og feil før trening. Hvert frø får to forsøk på 200 steg med 16 spørsmål og læringsrate 0,0005. Begge bruker identiske navnepar fra 32 navn. Det første bruker bare hjalp, det andre roterer mellom åtte verb. Alle varianter testes med 16 separate navnepar. Testen med kjent verb bruker hjalp. De fire verbene reddet, vekket, inviterte og fant er utelatt fra denne finjusteringen. Tidligere eksponering i grunntreningen er ikke utelukket.
+
+Per verb og navnepar varierer vi aktiv og passiv form, hvem som handler, hvem spørsmålet gjelder og om det spørres etter aktør eller den handlingen gjelder. En full serie krever alle 16 svar riktige. Spørsmålene er binære og balanserte. Prøven bruker kjente setningsmaler. Tallene summerer de samme oppgavene over tre frø.
+
+|Trening|Kjent verb /768|Nye verb /3072|Aktør /1536|Den handlingen gjelder /1536|Aktiv /1536|Passiv /1536|Hele serier /192|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|Start|377|1500|762|738|721|779|0|
+|Ett verb|415|1520|771|749|775|745|0|
+|Åtte verb|403|1566|775|791|783|783|0|
+
+|Tidligere prøve|Tid /480|Negasjon /480|Mengde /480|Samlet /1440|
+|---|---:|---:|---:|---:|
+|Start|234|382|276|892|
+|Ett verb|248|268|231|747|
+|Åtte verb|240|205|246|691|
+
+Åtte verb ga 46 flere treff enn ett verb på nye verb, men 51,0 % er nær tilfeldig valg og ingen hele serier ble løst. På negasjon falt åtteverbsvarianten for alle tre frø fra 138 til 61, 123 til 36 og 121 til 108 av 160. Ingen variant erstatter 1.5. Resultatet gjelder denne treningsplanen og viser ikke at verbvariasjon alene forårsaker tapet.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.9|Aktør og berørt person i aktiv og passiv form|32 kodetester, seks finjusteringer, tre vellykkede jobber|Kun CI i PR #5|Nei|
+
+Neste forsøk bør måle bevaring underveis. Sammenlign ren rolletrening med innblanding av eldre treningsoppgaver ved samme stegbudsjett og læringsrate. Hold gamle testspørsmål utenfor treningen. Evaluer mot 1.5 og bruk nye verb til sluttkontroll.
