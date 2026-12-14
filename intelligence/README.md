@@ -662,3 +662,30 @@ Micro med variert trening ga 1167 av 1536 på aktive setninger med ble alene, me
 |3.3|Tre like store treningssett og separate formkrav|63 kodetester, tre modelljobber og 18 avlesertilpasninger|Kun CI i PR #5|Nei|
 
 Neste forsøk bør sammenligne gjennomsnitt over setningen med lokal avlesning rundt målverbet. Bruk aktive og passive setninger med samme markørord, en kontroll uten ordstilling og en egen prøve uten oppgitt aktør der korrekt respons kan være ukjent.
+
+## 3.4 · Lokal avlesning og ukjent aktør
+
+[Kontrollkjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49245486314) trener treveis klassifisering av aktiv, passiv med oppgitt aktør og passiv med ukjent aktør. En regel kobler klassen til de to oppgitte navnene i tekstorden. Vi måler begge rollene samlet. Dette er ikke fri analyse av subjekt og objekt. Målverbets posisjon er gitt, og i passiv uten aktør er det andre navnet en kilde eller en person i nærheten.
+
+Hver avleser får 1536 treningssetninger og 2304 prøvesetninger med andre navn og verb. Alle har sju ord. Hver klasse har 768 prøver per frø. Lokal avlesning sammenstiller ordet før, målverbet og ordet etter. Helsetningsmetoden tar et gjennomsnitt. Kontrollene bruker inngangsvektorer uten kontekst, med eller uten lokal rekkefølge. Lokale avlesere har tre ganger så mange egenskaper som gjennomsnittene. Siste kontekstlag kan også inneholde tidligere ord i setningen. Resultatene isolerer derfor ikke effekten av ordstilling alene.
+
+Alle treningseksempler med ukjent aktør inneholder ifølge. Ett av tre prøvemønstre for ukjent bruker i stedet «av og til nær» og s-passiv. Dette endrer flere kjennetegn på én gang. I siste mønster betyr av i «av og til» ikke at en aktør følger.
+
+|Metode|Aktiv /2304|Passiv med aktør /2304|Ukjent /2304|Samlet /6912|
+|---|---:|---:|---:|---:|
+|Micro helsetning|520|1433|584|2537|
+|Micro lokal|1741|1672|256|3669|
+|Micro ord uten rekkefølge|192|1900|1470|3562|
+|Micro lokale inngangsvektorer|2216|1542|0|3758|
+|Tilfeldig helsetning|852|1647|435|2934|
+|Tilfeldig lokal|1860|1476|472|3808|
+|Tilfeldig ord uten rekkefølge|426|2174|1418|4018|
+|Tilfeldig lokale inngangsvektorer|2304|1548|64|3916|
+
+Samme tekster vurderes med tre frø. Ved oppgitt aktør fikk lokal Micro 3413/4608 mot 1953/4608 med helsetning. Når aktøren manglet valgte lokal Micro en person 2048 av 2304 ganger. Uten ifølge fikk den 2/768. Ord uten rekkefølge ga 1466/1536 med ifølge og 4/768 uten. Dette støtter ikke pålitelig vurdering av manglende informasjon. Ingen variant innføres i drift. Behold Micro 1.5.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|3.4|Verbvindu, tre klasser og kontroller uten kontekst|66 kodetester, tre jobber og 24 avlesertilpasninger|Kun CI i PR #5|Nei|
+
+Neste forsøk bør skille spørsmålet om aktøren finnes fra valget mellom navn. Kryss kildeuttrykk med både oppgitt og ukjent aktør i trening og prøve. Mål hvor ofte en person blir feilaktig utpekt og hvor ofte avleseren avstår når det finnes svar.
