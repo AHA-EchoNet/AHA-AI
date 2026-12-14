@@ -13,10 +13,10 @@ def save(model,root,step):
     os.replace(tmp,root/f"step{step}.npz")
 
 
-def train(root,steps=1200,resume=None,focus=False,multi=False):
+def train(root,steps=1200,resume=None,focus=False,multi=False,init=None):
     root.mkdir(exist_ok=True,parents=True)
     from chat10 import load
-    model = load(resume)
+    model = (init or load)(resume)
     rng = random.Random(102 if multi else 101 if resume else 100)
     print("parameters",sum(p.size for p in model.p.values()),flush=True)
     m = {k:np.zeros_like(v) for k,v in model.p.items()}

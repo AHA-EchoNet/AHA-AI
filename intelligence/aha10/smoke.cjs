@@ -29,3 +29,14 @@ check('Hvor bor Ada?','Ada bor i Oslo.');
 check('Og yrket?','Ada er baker.');
 check('Hva jobber Mats som?','Mats er lærer.');
 check('Hvor bor Mats?','Mats bor i Bergen.');
+if(script.includes("function resolveQuestion")){
+  check("Og yrket?","Mats er lærer.");
+  check("Og Ada?","Ada er baker.");
+  check("Og byen?","Ada bor i Oslo.");
+  vm.runInContext("fields[0].value='sara';fields[1].value='ålesund';fields[2].value='biolog';refresh()",ctx);
+  check("Og yrket?","Spør først om en person.");
+  check("Hvilken by er Sara hjemme i?","Sara bor i Ålesund.");
+  check("Og yrket?","Sara er biolog.");
+  check("Og Mats?","Mats er lærer.");
+  check("Og bosted?","Mats bor i Bergen.");
+}
