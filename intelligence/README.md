@@ -1346,3 +1346,21 @@ Gjenta fra AHA-AI med History-Go på angitt revisjon ved å kjøre `python3 inte
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |6.1|Full opptelling og kvalitetsindikatorer|191 kapitteloppføringer, dobbel opptelling|Kun PR #5|Nei|
+
+## 6.2 – Stedstekster og parallell redigering
+
+[Opptelling](micro6/places.json) · [Første 15 kandidater](micro6/queue.json) · [Redaksjonell kontroll](micro6/editorial.py) · [Tester](micro6/test_places.py)
+
+Samme revisjon som 6.1. Alle 1552 stedsfiler har ulike ID-er. Vi teller i rekkefølgen fagartikkel, ingress, beskrivelse, historiske sammendrag og popupDesc. Vi utelater historiske stikkord uten sammendrag. Avsnitt skilles på tomme linjer. Etter fjerning av ni gjentatte tekstblokker gjenstår 6626 blokker og 316357 ord. Sammen med Fagverkets 379271 ord gir det 695628 ord. Dette er en inventartelling før redigering. Alle 293 fagartikler har minst én kildeadresse, uten at innholdet er kontrollert mot kildene her.
+
+Ingen hele stedstekstblokker var identiske med fagavsnitt. Én delte minst tolv sammenhengende ord med Fagverket. 226 blokker delte en slik sekvens med tidligere stedstekst. Delvise gjentakelser teller fortsatt med. Gruppér relaterte tekster og quiz før oppdeling i trenings- og prøvemateriale.
+
+### To samtidige arbeidsløp
+
+1. Rediger i kilderepositoriet. Bruk scan på en fersk utsjekk. Fem steder mangler tekst i feltene og 86 har under 60 ord før deduplisering. Grensen er en prioriteringshjelp, ingen lengdenorm. Undersøk hva som mangler av forklaring, konkrete eksempler, motforestillinger og kildegrunnlag. Behold korte presise tekster der de dekker emnet.
+2. Rett før trening leses den valgte revisjonen på nytt. Bruk freeze med vurdering per steds-ID og kontrollsum av originalfilen. Krev redaksjonell gjennomgang, kilde- og rettighetskontroll, personvern, kontroll av overlapp og riktig delsett. Vurderinger fra eldre filinnhold faller bort ved endring. Oppbevar revisjon og manifest sammen med modellen. Senere endringer kan vurderes til neste runde. Prøvetekster holdes utenfor. Dette er et separat verktøy som ennå ikke er koblet til treningskoden.
+
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|6.2|Stedsinventar, redaksjonell kø og versjonskontroll|1552 filer, gjentatt opptelling og seks tester|Kun PR #5|Nei|
