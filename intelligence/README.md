@@ -236,3 +236,29 @@ Samme oppgaver gjentas over tre frø. Ved 0,0005 ga nye par 20/24 på identitet,
 |1.7|Kontrollert navnebytte og to læringsrater|26 kodetester, tre jobber og seks finjusteringer|Kun CI i PR #5|Nei|
 
 Neste forsøk bør variere antall navn i treningen ved fast antall steg og skille navn med lik og ulik tokenlengde. Bruk et nytt navneutvalg til sluttmåling. Behold 1.5 som referanse.
+
+## 1.8 · Navnevariasjon og tokenlengde
+
+[Kjøring 49220163199](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49220163199) starter fra Micro 1.5. Vi trekker to forskjellige navn fra fire eller 32 mulige per steg. Begge opplegg gir 200 steg med de samme 16 oppgavetypene og læringsrate 0,0005. Antallet forskjellige navnepar og repetisjoner per navn varierer med utvalget. Tallene er ikke direkte sammenlignbare med 1.7 som brukte faste par.
+
+Testnavnene er utenfor begge finjusteringssettene. Vi måler antall tokens for hvert navn med innledende mellomrom. De samme navnene kombineres først i par med lik lengde og så i par med ulik lengde. Dette er en beskrivende sammenligning. Endrede par kan påvirke resultatet. Identitet, aktør og tid gir henholdsvis fire, fire og åtte spørsmål per par. Verbprøven bruker begge pargrupper og bytter hjalp til ringte og kom til startet. Den utelater identitet. Ingen modelldrift eller endring av appene.
+
+|Treningsutvalg|Lik lengde /576|Ulik lengde /576|Samlet /1152|Nye verb /864|
+|---|---:|---:|---:|---:|
+|Start|290|297|587|427|
+|4 navn|332|261|593|435|
+|32 navn|321|300|621|440|
+
+|Treningsutvalg|Identitet /288|Aktør /288|Tid /576|
+|---|---:|---:|---:|
+|Start|142|140|305|
+|4 navn|138|155|300|
+|32 navn|146|128|347|
+
+24 testnavn inngår i 12 par per lengdegruppe. Samme prøve gjentas for tre frø. På tidsoppgaver med kjent verb steg antall treff fra 300 til 347 ved større navneutvalg. Med endrede verb gikk tid fra 295 til 293 av 576. Aktør med kjent verb falt fra 155 til 128. For ulik lengde ligger 32 navn bare tre treff over start. Dette påviser ikke generell rolleforståelse eller at tokenlengde er årsaken.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|1.8|Navnevariasjon, lengdegrupper og verbbytte|29 kodetester, tre jobber og seks finjusteringer|Kun CI i PR #5|Nei|
+
+Behold 1.5 som referanse. Neste forsøk bør holde navnepar og antall steg fast og variere antall verb i treningen. Mål aktør og tid separat med nye verb og kontroller tidligere resultater på negasjon og mengde.
