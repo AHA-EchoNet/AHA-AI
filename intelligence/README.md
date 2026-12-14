@@ -1024,3 +1024,67 @@ Neste forsøk bør krysse «før» og «etter» med samme navn i begge rekkeføl
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |4.2|Fire roterende stedsuttrykk, tre navnevalg og kontrastpar|Fire nye kodetester og tre vellykkede modelljobber|Kun CI i PR #5|Nei|
+
+## 5.0 – Videre trening av grunnmodellen
+
+[Materiale](micro5/corpus.py) · [Trening og evaluering](micro5/run.py) · [Datakontroller](micro5/test_micro.py)
+
+To varianter starter fra de samme Micro 1.5-vektene per frø. Alle modellparametere kan oppdateres. Arkitektur og tokenisering beholdes. Ingen apper, eksterne datasett eller brukerdata inngår i det nye materialet.
+
+|Variant|Læringsmål|
+|---|---|
+|Base|Micro 1.5 uten nye oppdateringer|
+|QA|Kryssentropi på lengdenormalisert skår for Ja og Nei|
+|Joint|Samme mål pluss 0,2 ganger tapet for neste token i de nye norske utsagnene|
+
+Materialet er egenprodusert og syntetisk. 768 par gir 1536 unike oppgaver i fire like store emner. Vi kontrollerer dubletter, fasitbalanse og eksakt tekstoverlapp med tidligere treningsspørsmål og prøvene som brukes her. Det er ingen uavhengig språkvask eller kontroll mot hele det opprinnelige førtreningskorpuset. «Ukjent» betyr holdt utenfor denne finjusteringen. Trening og prøve deler enkelte spørsmål og grammatiske mønstre.
+
+Hver variant får 192 AdamW-steg med læringsrate 0,0001 og gradientnorm maksimalt 1. Hvert steg inneholder 16 nye oppgaver og fire fra treningsbanken til 1.5. De nye oppgavene forekommer nøyaktig to ganger. Frø 42, 43 og 44 styrer rekkefølgen. Samme frø gir samme oppgaver til begge variantene. Sluttvektene lagres og leses tilbake. Rapporten inneholder kontrollsummer, kvadrert vektendring, læringstap og treff per oppgave. Ingen modell velges underveis.
+
+### Krav for å erstatte 1.5
+
+På 512 nye spørsmål kreves minst 55 % riktige og minst fem prosentpoeng over 1.5 for hvert frø. Krev også flere helt riktige par av 256, høyst fem prosentpoeng tap på hver av de fire tidligere prøvene og ingen nedgang på de 24 spørsmålene til 12 korte tekster. De små tekstprøvene gir en indikasjon, ikke et generelt mål på norskkompetanse. Vi måler også gjennomsnittlig negativ loggsannsynlighet per token (NLL) for selve tekstene uten spørsmål. Lavere er bedre. Endret NLL er ikke alene nok for godkjenning.
+
+Tidligere prøver gjelder tidsrekkefølge, negasjon, grupper (160 hver) og roller (1024). De tre første sammenlignes oppgave for oppgave med lagret 1.5-rapport. De nye gjelder aktør, om aktøren er oppgitt, tidsrekkefølge og skille mellom sted og aktør (128 hver). Hvert par har ett ja og ett nei. Et fast svar gir 50 % enkelttreff og null komplette par.
+
+[Trening og modellfiler](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49257815736)
+
+|Frø|Modell|Nye av 512|Hele par av 256|Tekst av 24|Tekstpar av 12|NLL|Tid|Negasjon|Gruppe|Roller|Godkjent|
+|---|---|---|---|---|---|---|---|---|---|---|---|
+|42|base|246|26|11|1|6,373|75|138|90|509|–|
+|42|qa|250|11|12|1|6,316|79|93|79|524|Nei|
+|42|joint|264|30|9|0|4,844|80|93|78|519|Nei|
+|43|base|254|20|17|5|6,750|82|123|91|523|–|
+|43|qa|301|59|14|2|7,245|80|121|77|520|Nei|
+|43|joint|290|57|15|4|4,802|82|108|93|530|Nei|
+|44|base|244|38|14|2|6,029|77|121|95|519|–|
+|44|qa|297|59|13|2|6,688|73|80|78|531|Nei|
+|44|joint|288|53|14|2|4,797|80|95|91|521|Nei|
+
+Samlet for tre frø på de samme nye oppgavene. Hvert emne har 384 svar.
+
+|Modell|Aktør|Oppgitt aktør|Rekkefølge|Sted|Totalt av 1536|Hele par av 768|
+|---|---|---|---|---|---|---|
+|base|193|167|194|190|744|84|
+|qa|189|279|191|189|848|129|
+|joint|192|269|194|187|842|140|
+
+### Beslutning
+
+Ingen kandidat oppfyller kravene. Behold Micro 1.5. QA økte samlet treff fra 48,4 til 55,2 % og joint til 54,8 %. Gevinsten ligger i spørsmålet om aktøren er oppgitt. Her kan en enkel forskjell mellom «av» og tidsordet gi uttelling. På de tre andre emnene samlet fikk base 577 av 1152, QA 569 og joint 573. Vi har ikke påvist generell framgang i rolleforståelse eller tidsrekkefølge.
+
+Joint reduserte gjennomsnittlig NLL fra 6,384 til 4,814 på de korte tekstene, men spørsmålstreff falt fra 42 av 72 til 38 for joint og 39 for QA. På negasjon falt 382 av 480 til 296 for joint og 294 for QA. Frøene er gjentakelser på samme materiale. Det er bare 12 uavhengig skrevne teksteksempler, og resultatene gir ikke grunnlag for en bred språkkompetansevurdering.
+
+### Modellfiler og videre arbeid
+
+Hver pakke inneholder qa.pt og joint.pt som PyTorch-vekter, 1.5-vektene i old/varied.pt, konfigurasjon, tokenisering og micro5.json. Bruk modellkoden fra commit 368f76085defa5ca5f13fa1497e57ea6e69dce5e i samme repo. Filene er forsøksvekter. De er ikke en ferdig apptjeneste. GitHub oppgir utløp 12. februar 2027. Automatisk omkjøring av den opprinnelige arbeidsflyten krever også at eldre treningsartefakter er tilgjengelige.
+
+- [micro5-42](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49257815736/artifacts/16736957645)
+- [micro5-43](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49257815736/artifacts/16735034811)
+- [micro5-44](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49257815736/artifacts/16735559357)
+
+Neste treningspakke bør prøve mer repetisjon av negasjon og grupper ved samme totale antall steg, og en kontroll med bare repetisjon. Bruk varierte spørsmål, eksempler der «av» inngår i et stedsledd uten aktør, og nye korte tekster med fasit før trening. Evaluer på nytt materiale før modellbytte.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|5.0|Nytt treningsmateriale og to finjusteringer av alle modellvekter|Fire nye kodetester, seks nye vektsett, tre gjentatte 1.5-kontroller|Kun treningsløp i PR #5|Nei|
