@@ -33,7 +33,7 @@ export function createFilmPilot({directory}){
  const workspace=createFilmWorkspace({read:store.read,write:store.write,authorize,copy,teamFactory:createFilmTeam,adapters,journalStorage:store});
  const language=createFilmLanguage({read:store.read,authorize,workspace,adapters,copy});
  let pending=null,receipt=null;
- function snapshot(){const p=store.read(context);return {revision:p.revision,scene:p.state.scene,historyCount:store.readHistory(context).entries.length,pending:pending?.id||null,undo:receipt?.id||null};}
+ function snapshot(){const p=store.read(context);return {revision:p.revision,scene:p.state.scene,historyCount:store.readHistory(context).entries.length,pending:pending?.id||null,preview:pending?copy(pending.preview):null,undo:receipt?.id||null};}
  function run(body){
   if(!body||typeof body!=="object"||Array.isArray(body))throw Error("invalid request");
   const p=store.read(context);
@@ -44,7 +44,7 @@ export function createFilmPilot({directory}){
    if(["baseline","checkpoint"].includes(mode)&&body.confirmed!==true)return {status:"confirmation-required"};
    if(pending){try{workspace.discard({actor,id:pending.id});}catch{}pending=null;}
    const result=language.interpret({actor,project:context.project,revision:p.revision,text:body.text,index:body.index,role:p.state.scene.lines[body.index].role,sceneId:p.state.activeSceneId});
-   if(result.status==="preview")pending={id:result.id};
+   if(result.status==="preview")pending={id:result.id,preview:copy(result)};
    return result;
   }
   if(body.action==="apply"||body.action==="discard"){
@@ -77,7 +77,7 @@ export async function startFilmPilot({directory,port=0}){
   if(req.method==="GET"&&req.url==="/film-pilot-ui.mjs")return send(200,"text/javascript; charset=utf-8",script);
   if(req.method==="GET"&&req.url==="/film-pilot.css")return send(200,"text/css; charset=utf-8",style);
   if(req.headers["x-film-token"]!==token)return json(403,{error:"invalid session"});
-  if(req.method==="GET"&&req.url==="/api/state")return json(200,pilot.snapshot());
+  if(req.method==="GET"&&req.url==="/api/state"){try{return json(200,pilot.snapshot());}catch{return json(409,{error:"Prosjektlageret kan ikke leses."});}}
   if(req.method!=="POST"||req.url!=="/api/action")return json(404,{error:"not found"});
   if(req.headers.origin!==origin||req.headers["content-type"]!=="application/json")return json(403,{error:"invalid origin"});
   try{
