@@ -1314,3 +1314,19 @@ På ny O− fikk four ti flere riktige enn direct. På tidligere O− falt treff
 |Pakke|Implementert|Testet|Integrert|Publisert|
 |---|---|---|---|---|
 |5.7|Balansert trening og to kontroller|Ni treningsløp og tre vellykkede jobber|Kun forsøk i PR #5|Nei|
+
+## 6.0 – Egenproduserte norske fagtekster
+
+[Inventarverktøy](micro6/inventory.py) · [Stikkprøve med filstier og kontrollsummer](micro6/sample.json)
+
+History Go har [Fagverket](https://github.com/Paradispartiet/History-Go/blob/main/data/fagverk/fagverk_registry.json) med 19 registrerte fag og 191 kapitteloppføringer. Religion har ingen registrerte kapitler i denne versjonen. [Stedsmanifestet](https://github.com/Paradispartiet/History-Go/blob/main/data/places/manifest.json) har 1552 unike filstier. Disse inngår ikke i ordtellingen. Psyko oppgir History Go som kilde og må kontrolleres for overlapp før separat import. Språklister, Skrivekunstakademiet og quizbanker er ikke opptalt her.
+
+Vi leste første kapittel i hvert fag med innhold og valgte første modul eller innebygde seksjoner. 15 modulfiler og tre kapitler ga 176 distinkte avsnitt med 6982 mellomromsdelte ord. Ingen identiske avsnitt etter normalisering. 124 avsnitt hadde en ikke-tom kobling i paragraphClaimIds. De andre 52 må sjekkes for andre kildeformater. Koblingene er ikke verifisert mot selve kildene. Utvalget er ikke tilfeldig og bør ikke brukes til å anslå total ordmengde.
+
+Kjør python3 intelligence/micro6/inventory.py /sti/til/History-Go fra AHA-AI. Bruk --all for å forsøke hele registeret. Kun stikkprøven er kjørt. Kontrollsum gjelder filinnhold uten avsluttende blanktegn. Verktøyet leser sections[].paragraphs og skriver bare inventar. Det stopper ved ukjent struktur. Fulltekst er ikke kopiert til AHA-AI.
+
+Prosjekteier opplyser at det finnes omfattende egenproduksjon. Skill egen fagprosa fra innfelte sitater, tredjepartstekst og private opplysninger før trening. Brukskategori per fil er foreløpig review. Første treningsutvalg skal bevare fag, kapittel, avsnitt, kilde og versjon. Hold samme tema og gjenbrukte avsnitt samlet på én side av trenings- og testskillet. Behold tidligere språkprøver og mål forståelse på hele utelatte kapitler. Avgjør behovet for større modell etter en sammenlignbar pilot.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|6.0 første del|Inventar for to lagringsformer|18 fag, kontrollert opptelling og sperret trening|Kun PR #5|Nei|
