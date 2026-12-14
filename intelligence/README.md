@@ -389,3 +389,24 @@ Ja/nei gjenskaper tallene fra start i 2.2. Begge ja/nei-svar om samme rolle var 
 |2.3|Direkte valg, navnepreferanse og kontroll av rollebytte|42 kodetester og tre vellykkede modellkjøringer etter korrigert importrekkefølge|Kun CI i PR #5|Nei|
 
 Neste pakke bør teste om modellen klarer å hente ut første og siste navn i en enkel setning før vi prøver mer rolletrening. Bruk de samme navnene i begge posisjoner og kontroller for tokenlengde. Dette skiller problemer med navnegjengivelse fra problemer med grammatisk rolle.
+
+## 2.4 · Direkte lesing av tre ord
+
+[Diagnosekjøring](https://github.com/AHA-EchoNet/AHA-AI/actions/runs/49226513724) bruker frosne vekter fra 1.5 og navnegruppene fra 1.8. Samme navn pares med lik og ulik tokenlengde. For første og siste navn bytter vi navnene i premisset. For gjenkjenning erstattes ett navn mens det andre holdes fast. Bare ett alternativ finnes i teksten. For midtordet skifter verbet mens navnene står fast. Hvert par krever at begge svar blir riktige. Vi sammenligner også valget med det samme spørsmålet uten setningen.
+
+Dette er rangering mellom to oppgitte svar, ikke fri gjengivelse. Alternativene skåres hver for seg med gjennomsnittlig loggsannsynlighet per token inkludert sluttsymbol. Lik skår gir ingen treff. Et fast svar gir 50 % enkelttreff og ingen hele par. Uavhengig tilfeldig valg gir i forventning 25 % hele par. Samme prøve gjentas for tre frø.
+
+|Oppgave|Treff /576|Hele par /288|Samme valg uten premiss /576|
+|---|---:|---:|---:|
+|Første navn|292|39|394|
+|Siste navn|291|41|373|
+|Navn i teksten|286|34|416|
+|Ordet i midten|319|53|295|
+
+Samlet 1188/2304 enkelttreff og 167/1152 hele par. Lik tokenlengde ga 604/1152 og 82/576 hele par, ulik lengde 584/1152 og 85/576. Forskjellen i enkelttreff gjenfinnes ikke i parresultatet. Selv uten grammatisk rolletolkning er svarene ustabile. Vi kan ikke skille manglende informasjonsuthenting fra svikt i spørsmålsforståelse eller svarrangering med dette forsøket alene.
+
+|Pakke|Implementert|Testet|Integrert|Publisert|
+|---|---|---|---|---|
+|2.4|Navneposisjon, gjenkjenning og midtord|44 kodetester og tre fullførte modelljobber|Kun CI i PR #5|Nei|
+
+Neste pakke bør sammenligne modellens eksisterende svarrangering med en enkel avlesning av ordposisjon fra frosne modellrepresentasjoner. Hold navn adskilt mellom trening og prøve, mål mot en tilfeldig initialisert modell og en enkel tekstregel. Rapporter eventuell gevinst i avleseren separat fra Micro.
