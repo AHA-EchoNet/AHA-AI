@@ -1,0 +1,32 @@
+name: Compare frozen Micro thresholds
+on:
+  push:
+    branches: [architecture/intelligence-1-0]
+    paths: ['intelligence/calibration/**', '.github/workflows/calibration.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: premise-results
+          run-id: 49216274211
+          github-token: ${{ github.token }}
+          path: input
+      - run: |
+          python3 -m unittest discover -s intelligence
+          python3 -m unittest discover -s intelligence/premise
+          PYTHONPATH=intelligence python3 -m unittest discover -s intelligence/calibration
+          PYTHONPATH=intelligence python3 intelligence/calibration/compare.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: threshold-comparison
+          path: calibration.json
+          retention-days: 90

@@ -1,0 +1,42 @@
+name: Micro closed baseline
+on:
+  push:
+    branches: [architecture/intelligence-1-0]
+    paths: ['intelligence/*.py', 'intelligence/bank.json', '.github/workflows/intelligence.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 368f76085defa5ca5f13fa1497e57ea6e69dce5e
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s intelligence
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          mkdir run
+          python upstream/knowledge/norwegian_practice.py --out run/practice.jsonl
+          python upstream/knowledge/freeze_corpus.py freeze run/practice.jsonl --out run/corpus --demo
+          python upstream/knowledge/aha_tokenizer.py fit run/corpus --out run/tok.json --vocab 512 --allow-demo
+          python intelligence/closed.py export > run/questions.jsonl
+          PYTHONPATH=upstream/experiments/micro-1.0 python intelligence/baseline.py run < run/questions.jsonl
+          python intelligence/closed.py run/result-*.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: micro-baseline
+          retention-days: 14
+          path: |
+            run/result-*.json
+            run/tok.json
+            run/*/report.json
+            run/*/micro-best.pt

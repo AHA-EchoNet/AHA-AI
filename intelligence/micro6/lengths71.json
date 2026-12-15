@@ -1,0 +1,218 @@
+{
+  "revision": "5cbba94b6ad41370f9cffda53435038a32897f94",
+  "tokenizer": "a4c812f9e931abf38c811fb2936dc0869bdbb77f7a60efd323b33d3a204a9fa5",
+  "block": 128,
+  "training": false,
+  "items": {
+    "tretten_kirke": {
+      "original": [
+        124,
+        125
+      ],
+      "adapted": [
+        52,
+        56
+      ],
+      "control": [
+        18,
+        22
+      ],
+      "split": "train"
+    },
+    "ringebu_prestegard": {
+      "original": [
+        162,
+        169
+      ],
+      "adapted": [
+        59,
+        58
+      ],
+      "control": [
+        22,
+        21
+      ],
+      "split": "train"
+    },
+    "sondeled_kirke_risor": {
+      "original": [
+        174,
+        174
+      ],
+      "adapted": [
+        62,
+        60
+      ],
+      "control": [
+        21,
+        19
+      ],
+      "split": "train"
+    },
+    "homborsund_fyr_grimstad": {
+      "original": [
+        193,
+        181
+      ],
+      "adapted": [
+        56,
+        57
+      ],
+      "control": [
+        21,
+        22
+      ],
+      "split": "train"
+    },
+    "landvik_kirke_grimstad": {
+      "original": [
+        203,
+        203
+      ],
+      "adapted": [
+        66,
+        62
+      ],
+      "control": [
+        27,
+        23
+      ],
+      "split": "train"
+    },
+    "laudal_kraftverk_lindesnes": {
+      "original": [
+        180,
+        184
+      ],
+      "adapted": [
+        57,
+        59
+      ],
+      "control": [
+        23,
+        25
+      ],
+      "split": "train"
+    },
+    "brokke_kraftverk_valle": {
+      "original": [
+        206,
+        205
+      ],
+      "adapted": [
+        67,
+        66
+      ],
+      "control": [
+        26,
+        25
+      ],
+      "split": "train"
+    },
+    "giske_kyrkje": {
+      "original": [
+        149,
+        155
+      ],
+      "adapted": [
+        57,
+        59
+      ],
+      "control": [
+        30,
+        32
+      ],
+      "split": "test"
+    },
+    "audunborg_hegrenes": {
+      "original": [
+        150,
+        146
+      ],
+      "adapted": [
+        53,
+        53
+      ],
+      "control": [
+        21,
+        21
+      ],
+      "split": "test"
+    },
+    "kalvskinnet_slagsted": {
+      "original": [
+        99,
+        99
+      ],
+      "adapted": [
+        40,
+        41
+      ],
+      "control": [
+        17,
+        18
+      ],
+      "split": "test"
+    },
+    "bratsberg_gard": {
+      "original": [
+        171,
+        170
+      ],
+      "adapted": [
+        57,
+        61
+      ],
+      "control": [
+        20,
+        24
+      ],
+      "split": "test"
+    },
+    "bohus_festning_bagaholmen": {
+      "original": [
+        148,
+        148
+      ],
+      "adapted": [
+        61,
+        57
+      ],
+      "control": [
+        24,
+        20
+      ],
+      "split": "test"
+    },
+    "frostatinget_logtun": {
+      "original": [
+        171,
+        168
+      ],
+      "adapted": [
+        55,
+        51
+      ],
+      "control": [
+        26,
+        22
+      ],
+      "split": "test"
+    },
+    "finnskogbanen": {
+      "original": [
+        176,
+        183
+      ],
+      "adapted": [
+        58,
+        56
+      ],
+      "control": [
+        24,
+        22
+      ],
+      "split": "train"
+    }
+  }
+}
