@@ -1,0 +1,59 @@
+name: AHA FM unseen numerical promise stress test
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aha-fm-promise-ood.yml'
+      - 'experiments/micro-1.0/fm_promise_ood.py'
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 73]
+        arm: [raw, relations]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: 9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37
+          path: fm-prior
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: cf2b9c21e4f147dd89d6e92b488f30375681ceae
+          path: fm-exam
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Regenerate unchanged 9.4 corpus
+        working-directory: fm-prior
+        run: |
+          test "$(git rev-parse HEAD)" = "9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37"
+          node scripts/export-aha-fm-promise-curriculum.mjs /tmp/fm-promises.json
+      - name: Generate disjoint numerical exam
+        working-directory: fm-exam
+        run: |
+          test "$(git rev-parse HEAD)" = "cf2b9c21e4f147dd89d6e92b488f30375681ceae"
+          node scripts/export-aha-fm-promise-ood.mjs /tmp/fm-promises.json /tmp/fm-promise-ood.json
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Reproduce fixed training and audit unseen states
+        run: python experiments/micro-1.0/fm_promise_ood.py --corpus /tmp/fm-promises.json --source-commit 9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37 --exam /tmp/fm-promise-ood.json --exam-commit cf2b9c21e4f147dd89d6e92b488f30375681ceae --arm ${{ matrix.arm }} --seed ${{ matrix.seed }} --out /tmp/aha-fm-promise-ood
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-fm-promise-ood-${{ matrix.arm }}-${{ matrix.seed }}
+          path: |
+            /tmp/aha-fm-promise-ood/
+            /tmp/fm-promise-ood.json
+          retention-days: 14
