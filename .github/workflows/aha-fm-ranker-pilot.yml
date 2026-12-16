@@ -1,0 +1,58 @@
+name: AHA Micro FM evidence ranker diagnostic
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aha-fm-ranker-pilot.yml'
+      - 'experiments/micro-1.0/fm_ranker_pilot.py'
+permissions:
+  contents: read
+jobs:
+  ranker:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 73]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: a38f70f045b8c91b9dab21f43fe362b09bb1b7e8
+          path: fm-training-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: 1ea1dc4077024b70957d5ee8a3b9b6929a5be59e
+          path: fm-contrast-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reproduce original training corpus
+        working-directory: fm-training-source
+        run: |
+          test "$(git rev-parse HEAD)" = "a38f70f045b8c91b9dab21f43fe362b09bb1b7e8"
+          node scripts/export-aha-fm-reasoning.mjs /tmp/fm-aha-corpus.json
+      - name: Generate new contrast-only exam
+        working-directory: fm-contrast-source
+        run: |
+          test "$(git rev-parse HEAD)" = "1ea1dc4077024b70957d5ee8a3b9b6929a5be59e"
+          node scripts/export-aha-fm-contrast.mjs /tmp/fm-aha-contrast.json
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Train full and source-free arms with matched budgets
+        run: python experiments/micro-1.0/fm_ranker_pilot.py --corpus /tmp/fm-aha-corpus.json --contrast /tmp/fm-aha-contrast.json --source-commit a38f70f045b8c91b9dab21f43fe362b09bb1b7e8 --contrast-commit 1ea1dc4077024b70957d5ee8a3b9b6929a5be59e --steps 300 --seed ${{ matrix.seed }} --out /tmp/aha-fm-ranker
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-fm-ranker-seed-${{ matrix.seed }}
+          path: |
+            /tmp/aha-fm-ranker/
+            /tmp/fm-aha-contrast.json
+          retention-days: 14
