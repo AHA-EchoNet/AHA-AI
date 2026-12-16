@@ -1,0 +1,44 @@
+name: AHA Micro FM synthetic reasoning pilot
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aha-fm-reasoning-pilot.yml'
+      - 'experiments/micro-1.0/fm_reasoning_pilot.py'
+permissions:
+  contents: read
+jobs:
+  synthetic-training:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: a38f70f045b8c91b9dab21f43fe362b09bb1b7e8
+          path: fm-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate engine-derived fictional corpus
+        working-directory: fm-source
+        run: |
+          test "$(git rev-parse HEAD)" = "a38f70f045b8c91b9dab21f43fe362b09bb1b7e8"
+          node scripts/export-aha-fm-reasoning.mjs /tmp/fm-aha-corpus.json
+      - name: Install CPU model runtime
+        run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Train AHA Micro and evaluate held-out fictional families
+        run: python experiments/micro-1.0/fm_reasoning_pilot.py --corpus /tmp/fm-aha-corpus.json --source-commit a38f70f045b8c91b9dab21f43fe362b09bb1b7e8 --steps 160 --out /tmp/aha-fm-model
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-fm-synthetic-research-checkpoint
+          path: |
+            /tmp/aha-fm-model/
+            /tmp/fm-aha-corpus.json
+          retention-days: 14
