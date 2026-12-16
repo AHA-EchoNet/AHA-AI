@@ -1,0 +1,7 @@
+# FM 9.3 structured evidence experiment
+
+9.2 (run 49739118580): all six jobs successful, 1,920 gradient updates. Full contrast results: CE 10/48 and 4/48; CE+margin 8/48 and 1/48; source-free controls 0/48. Full task scores 43,48,49,44 of 96; controls 32,41. Generalization remains weak.
+
+Next diagnostic: pinned FM source 7f04e2c3c3cf7f4d4b0ecd7754e7bb06295b4dcb, 864 new synthetic tasks in 432 paired observations. Same Micro-derived hybrid architecture in all arms. Text-only disables structured features; typed-facts retains question and candidates but removes the source passage; hybrid includes both. Structured inputs contain explicit named engine measurements, presence masks, normalized values, candidate types, and generic same-unit numeric comparison features (difference, absolute difference, equality). These are engineered inputs, not evidence of learned arithmetic. The correct answer index is never passed into the model. The model selects a candidate; existing FM engines remain authoritative.
+
+Two fixed seeds, 400 gradient updates per arm, 2,400 total. Choose checkpoint using validation only. Test text and families are held out. Remove source text and facts at inference as a control. Preflight verifies evidence differences survive encoding, source-free pairs are identical, target-label changes do not affect features, and candidate permutation is safe. No real saves, production endpoint, model deployment or changes to existing Academy training.
