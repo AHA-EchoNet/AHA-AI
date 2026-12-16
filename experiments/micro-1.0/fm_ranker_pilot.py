@@ -3,10 +3,14 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import sys
 from pathlib import Path
 import torch
+
+# Tokenizer is shared in knowledge/, not alongside this experiment.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "knowledge"))
 from aha_tokenizer import learn
-from academy_content_ranker import prompt, train_arm, evaluate, compact
+from academy_content_ranker import prompt, train_arm, evaluate, compact, encode
 from fm_reasoning_pilot import read_corpus, require
 
 TRAIN_SHA256="b77b4d4bb4ead483250c7b1d4c4549d4d3f44f893fdd53a1d2ecc31d9e328c42"
@@ -63,6 +67,36 @@ def summarize_arm(arm,pairs):
                       "contrast_pairs":pair_metrics(arm[stage]["academy"],pairs)}
                for stage in ("before","after")}}
 
+def preflight(corpus,pairs):
+    # Reuse the exact train-only tokenizer and the ranker's existing encoding.
+    # No weights, validation selection or test-answer optimization here.
+    tr=corpus["splits"]["train"]
+    tok=learn([prompt(t,o) for t in tr for o in t["options"]],512)
+    checks=0
+    maximum=0
+    all_tasks=[t for ts in corpus["splits"].values() for t in ts]+[t for p in pairs for t in p["tasks"]]
+    for t in all_tasks:
+        for ablate in (False,True):
+            encoded,correct=encode(t,tok,ablate=ablate)
+            require(len(encoded)==3 and correct==t["correct"],"Encoding changed answer inventory")
+            maximum=max(maximum,max(map(len,encoded)))
+            checks+=1
+    for p in pairs:
+        a,b=p["tasks"]
+        left,_=encode(a,tok,ablate=True)
+        right,_=encode(b,tok,ablate=True)
+        require(left==right,"Source-free encoding must be identical within contrast pair")
+        checks+=1
+        require(encode(a,tok)[0]!=encode(b,tok)[0],"Evidence contrast lost during tokenization")
+        checks+=1
+    # Validate the metric using a known correct and a fixed-answer control.
+    oracle={"rows":[{"id":t["id"],"answer":t["correct"],"correct":True} for p in pairs for t in p["tasks"]]}
+    fixed={"rows":[{"id":t["id"],"answer":0,"correct":t["correct"]==0} for p in pairs for t in p["tasks"]]}
+    require(pair_metrics(oracle,pairs)["both_correct"]==len(pairs),"Oracle pair count mismatch")
+    require(pair_metrics(fixed,pairs)["both_correct"]==0 and pair_metrics(fixed,pairs)["changed_answer"]==0,"Fixed-answer metric mismatch")
+    checks+=2
+    return {"checks":checks,"tasks":len(all_tasks),"contrast_pairs":len(pairs),"max_encoded_tokens":maximum,"vocab_size":tok.vocab_size}
+
 def run(corpus,pairs,steps,seed):
     require(type(steps) is int and 1<=steps<=1000,"Invalid steps")
     torch.set_num_threads(2)
@@ -96,10 +130,14 @@ def main():
     p.add_argument("--out",required=True,type=Path)
     p.add_argument("--steps",type=int,default=300)
     p.add_argument("--seed",type=int,required=True)
+    p.add_argument("--check-only",action="store_true")
     a=p.parse_args()
     corpus,digest=read_corpus(a.corpus,a.source_commit)
     require(digest==TRAIN_SHA256,"Training corpus must match the original pilot exactly")
     pairs,contrast_digest=read_contrast(a.contrast,a.contrast_commit,corpus)
+    if a.check_only:
+        print("AHA_FM_PREFLIGHT "+json.dumps(preflight(corpus,pairs),sort_keys=True))
+        return
     report,model,tok=run(corpus,pairs,a.steps,a.seed)
     report.update(corpus_sha256=digest,contrast_sha256=contrast_digest,sourceCommit=a.source_commit,contrastCommit=a.contrast_commit)
     a.out.mkdir(parents=True,exist_ok=False)
