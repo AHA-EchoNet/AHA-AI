@@ -1,0 +1,50 @@
+✔ canonical classifier prepares study material without confirmed insight or fact labels (48.526845ms)
+✔ canonical reviewer produces a draft only and preserves alternative and uncertainty (7.74209ms)
+✔ canonical review can suppress and rejects a fabricated source quote (28.159335ms)
+✔ reject expired permission, false rights, modified paragraph and identical source (1.714533ms)
+✔ private output and bound decision file, no overwrite (48.532463ms)
+Bigram bits 3.6185518339587452
+✔ 146 frozen inference without source checkout (5.171732ms)
+✔ 146 disjoint documents (9.302963ms)
+✔ 146 checkpoint and retraining (1284.887308ms)
+✔ 146 compare with additive-smoothed bigram (5.822629ms)
+✔ 147 short prompts and checkpoint integrity (9.936304ms)
+✔ 147 independent source paths and aligned metrics (0.3995ms)
+✔ 147 frozen evaluation with external HG sources (294.129805ms)
+✔ 148 unique source paths, blob IDs and unchanged old split (2.289417ms)
+✔ 148 extract introductory prose only (1.483447ms)
+✔ 148 subwords are learned within words and from visible characters only (0.62633ms)
+✔ 148 checkpoint binds BPE, neural weights and counts (21.423145ms)
+✔ 148 count table stores only repeated suffixes with valid character indices (86.041346ms)
+✔ 148 probability mass, context boundary and active subword embeddings (2.640383ms)
+✔ 148 deterministic generation with short and Unicode prompts (15.038101ms)
+✔ 148 aligned targets and frozen 147 reference on the first 38 places (0.75264ms)
+✔ 148 independently recompute the frozen benchmark on pinned sources (3214.82843ms)
+✔ 148 retrain from the pinned training split (34847.207851ms)
+✔ Only compare actual explanations, never elevate a hypothesis (2.747073ms)
+✔ Reject invalid and oversized cases (0.705519ms)
+✔ Twelve statements give at most 66 comparisons, no independent confirmation (2.739962ms)
+✔ Reproduce frozen and control measurements (215.590573ms)
+✔ Unseen terms, balanced comparisons, no identical training sentences (3.896278ms)
+✔ Word order changes roles even with identical words (0.22602ms)
+✔ Unsupported input and denial do not count as agreement (0.201562ms)
+✔ 145: separate HG source files and normalized sentences (8.785807ms)
+✔ 145: training reproduces model, control and baseline (505.925696ms)
+✔ 145: retain both multiword spans in reverse order (0.227672ms)
+✔ 145: guard is separate and handles explicit negatives (0.480431ms)
+✔ Teacher preserves polarity, alternatives and uncertainty in both orders (2.444338ms)
+✔ Probe sentences are unseen and class support is explicit (106.409361ms)
+✔ train reproduces all confusion matrices from training and checkpoint (444.318323ms)
+✔ varied reproduces all confusion matrices from training and checkpoint (759.65766ms)
+✔ Known failure on unseen denial remains visible (0.950617ms)
+✔ Training vocabulary and held-out sentences are separate (24.354215ms)
+✔ Scores are finite and independent of sentence order (2.682205ms)
+✔ Frozen weights and both training runs reproduce the confusion matrices (2380.37357ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39066.809837

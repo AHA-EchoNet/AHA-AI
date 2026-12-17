@@ -104,4 +104,4 @@ if(require.main===module){
   if(process.argv[2])console.log(generate(unpack(require("./academy-147.json").weights),process.argv[2]));
   else console.log(JSON.stringify(fit()));
 }
-module.exports={fit,unpack,evaluate,generate,train,test};
+module.exports={score,step,fit,unpack,evaluate,generate,train,test};
