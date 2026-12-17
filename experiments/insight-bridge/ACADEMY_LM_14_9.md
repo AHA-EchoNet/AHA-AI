@@ -50,3 +50,30 @@ node --test academy-lm-149.test.cjs
 ```
 
 Vekter, treningskode og målinger er versjonert separat. Testene sjekker at vektene kan gjenskapes, at kandidatene består av de samme ordene, at 14.8 gir de opprinnelige resultatene og at setninger ikke faller ut.
+
+## Etterkontroll på nye stedsbeskrivelser
+
+Modellene ble fryst i commit 44c8b8cc0493be312fda96a6d08569f7dc546a73 før vi målte på den siste delen av stedsmanifestet. Denne kontrollen gir et bedre grunnlag for å vurdere om resultatene kan gjentas enn de 30 tidligere avsnittene.
+
+Vi utelot alle 1 220 kandidater som ble undersøkt i 14.8. Blant de 332 gjenstående kunne vi bruke 326 med ID, beskrivelse på minst ti ord og unik ID og tekst. En strengere delmengde på 310 beskrivelser deler ingen sekvens på fem bokstavord med de tidligere trenings- eller testtekstene. Modellene er uendret.
+
+| Oppgave | Utvalg | 14.8 | 14.9 |
+|---|---:|---:|---:|
+| Velg riktig foregående setning ut fra 24 tegn | 232 | 96 | 148 |
+| Velg riktig foregående setning ut fra hele neste setning | 232 | 98 | 178 |
+| Gjenopprett rekkefølgen på setning to og tre | 159 | 87 | 84 |
+| Foregående setning, hel fortsettelse, strengere utvalg | 217 | 89 | 167 |
+| Avsnittsrekkefølge, strengere utvalg | 149 | 82 | 78 |
+
+Ved valg av foregående setning kom det andre alternativet fra neste kvalifiserte dokument i manifestrekkefølgen, med første dokument etter siste. På de 232 parene avgjorde tegnmodellen 84 likestillinger for den korte fortsettelsen og 13 for den hele. Oppgaven kan løses delvis ved hjelp av stedsnavn og gjentatte ord. Den viser ikke at modellen skriver sammenhengende norsk.
+
+I avsnittstesten var første setning fast. De siste to ble prøvd i begge rekkefølger. Den nye avsnittsmodellen ga færre riktige svar enn 14.8 i begge utvalgene. Vi anbefaler derfor at denne funksjonen forblir et manuelt eksperiment. De 28 av 30 fra utviklingsprøven holder ikke som forventet treffsikkerhet på nye tekster.
+
+Med samme miljø som ved gjentatt trening og hele History-Go-kopien fra 14.8 kan etterkontrollen kjøres slik.
+
+```sh
+node academy-holdout-149.cjs
+AUDIT_149=1 node --test academy-holdout-149.test.cjs
+```
+
+Filen med resultater inneholder kun kontrollsummer og summerte målinger. Tekstene leses fra den lokale kildekopien.
