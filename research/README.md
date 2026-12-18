@@ -1,0 +1,23 @@
+# AHA Research – forskningskontrakt v1
+
+AHA Research er et tverrgående forskningsregister og en forskningsfunksjon for hele appuniverset. Registeret skal koordinere undersøkelser, ikke kopiere appenes operative databaser. Dette er en avgrenset pilot i AHA-AI, ikke en beslutning om permanent plassering.
+
+## Arbeidsflyt
+1. Registrer problemstilling, ansvar, forskningsdesign og forventet datagrunnlag før analyse.
+2. Lås dataversjon, utvalg, inklusjonsregler og analysemetode. Registrer avvik og versjoner.
+3. Skill original empirisk forskning, sekundæranalyse, simulering, kunnskapsoversikt og teoretisk arbeid. Rene produktkontroller og innholdsproduksjon er ikke automatisk forskning.
+4. Dokumenter kode, data, resultater, usikkerhet og begrensninger. Ikke presenter simuleringer som observasjoner av virkeligheten.
+5. Gjennomfør metode- og kildekontroll; AI-kontroll er ikke uavhengig fagfellevurdering.
+6. Opprett en redaksjonell kandidat først når resultatene er dokumentert og rettigheter, personvern og publiseringsgrunnlag er avklart. Publisering krever redaksjonell godkjenning.
+7. Oppdater registeret med publikasjonens URL, rapportversjon og eventuelle rettelser. Verifiserte påstander kan tilbys AHA Knowledge med proveniens.
+
+## Grensesnitt
+- Appene leverer referanser til versjonerte datasett, ikke personlige rådata.
+- AHA Research eier forsknings-ID, protokoll, analyse, resultat og publikasjonsreferanser.
+- Paradisavisa formidler forskningsfunn journalistisk og lenker til underliggende rapport.
+- AHA Avisa er en fremtidig avis for nyheter fra folks egne AHA-agenter. Den er utenfor denne piloten.
+- Politisk bestilt forskning skal opplyse om interessekonflikter og skille empiriske funn fra normative anbefalinger.
+- Ingen automatiske appskriv, synkronisering, persondataimport eller publisering aktiveres av denne piloten.
+
+## Status
+Alle registrerte pilotspørsmål er forslag. Ingen analyser, datatilganger, resultater eller publiseringsgodkjenninger er verifisert.
