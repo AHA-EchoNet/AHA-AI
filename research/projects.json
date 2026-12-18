@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "id": "AHA-0001",
+      "app": "Fysen",
+      "question": "Hvordan har restaurantprisene utviklet seg i nordiske storbyer?",
+      "design": "secondary_analysis",
+      "dataRequirement": "Versjonerte menypriser, valuta, dato og sammenlignbare retter",
+      "status": "proposed",
+      "protocol": null,
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0002",
+      "app": "HistoryGo",
+      "question": "Hvordan er Oslos kulturminner geografisk fordelt?",
+      "design": "secondary_analysis",
+      "dataRequirement": "Stedsregister, geografiske koordinater, kategorier og eksternt referansegrunnlag",
+      "status": "proposed",
+      "protocol": null,
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0003",
+      "app": "Religionsatlaset",
+      "question": "Hvilke religiøse motiver er dokumentert i flere tradisjoner?",
+      "design": "knowledge_review",
+      "dataRequirement": "Kildebelagte motivregistreringer og uavhengighetsvurdering",
+      "status": "proposed",
+      "protocol": null,
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0004",
+      "app": "FootballManager",
+      "question": "Hvordan samvarierer taktiske formasjoner med fotballresultater?",
+      "design": "secondary_analysis",
+      "dataRequirement": "Kampdata, formasjoner, motstanderstyrke og kontekst",
+      "status": "proposed",
+      "protocol": null,
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0005",
+      "app": "Civication AI",
+      "question": "Hvordan oppstår økonomisk ulikhet under alternative simuleringsregler?",
+      "design": "simulation",
+      "dataRequirement": "Versjonert motor, parametere, frø og resultatlogger",
+      "status": "proposed",
+      "protocol": null,
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0006",
+      "app": "Dikotomiatlaset",
+      "question": "Hvilke begrepsmotsetninger går igjen på tvers av disipliner?",
+      "design": "knowledge_review",
+      "dataRequirement": "Begrepsregister, definisjoner og fagkilder",
+      "status": "proposed",
+      "protocol": null,
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0007",
+      "app": "Finn Fauna / Finn Flora",
+      "question": "Hvordan fordeler registrerte norske arter seg mellom naturtyper?",
+      "design": "secondary_analysis",
+      "dataRequirement": "Artsregister og eksterne naturtype-/forekomstdata",
+      "status": "proposed",
+      "protocol": null,
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0008",
+      "app": "Paradispartiet",
+      "question": "Hvordan kan alternative boligpolitiske modeller påvirke økonomisk ulikhet?",
+      "design": "simulation",
+      "dataRequirement": "Eksplisitt modell, offentlige statistikker, følsomhetsanalyse",
+      "status": "proposed",
+      "protocol": null,
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    }
+  ]
+}
