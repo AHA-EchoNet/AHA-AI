@@ -77,3 +77,26 @@ AUDIT_149=1 node --test academy-holdout-149.test.cjs
 ```
 
 Filen med resultater inneholder kun kontrollsummer og summerte målinger. Tekstene leses fra den lokale kildekopien.
+
+## Tillegg til 14.9 – forsiktig vurdering av tre setninger
+
+Denne valgfrie modellen holder den første setningen fast. Den vurderer om de to neste bør bytte plass. Bare ved en tydelig forskjell i poeng gir den en anbefaling. Forskjellen er ikke en sannsynlighet.
+
+Modellen er trent på 211 avsnitt med femdelt kryssvalidering. Vi prøvde grenser fra 0,25 til 2. Det første kravet om minst 30 vurderinger og 80 % riktige ble ikke oppfylt. Før vi kjørte etterkontrollen justerte vi minste dekning til 10 % av avsnittene. Det ga grensen 1,0 og 21 riktige blant 24 vurderinger på treningsdelen. Tallene fra denne kalibreringen er ikke en uavhengig test.
+
+| Utvalg | Riktig ved tvunget valg | Vurdert over grensen | Riktig blant vurderte |
+|---|---:|---:|---:|
+| Utviklingsprøve | 24/30 | 7 | 7 |
+| Utvidet etterkontroll | 84/159 | 11 | 9 |
+| Uten delte femordssekvenser | 78/149 | 11 | 9 |
+
+Ved tvunget valg er resultatet på 159 avsnitt uendret fra den første avsnittsmodellen. Av 159 avsnitt fikk 148 ingen anbefaling. To av elleve anbefalinger var feil. Dette er for lite grunnlag til å bruke automatisk omorganisering. Den utvidede prøven var kjent fra tidligere undersøkelser og ble ikke brukt i tilpasningen av vektene. Funksjonen er et separat eksperiment. Originalmodellen er bevart.
+
+Kjør med tre hele setninger som argumenter. Resultatet inneholder handlingen keep, swap eller abstain og en kopi av setningene i foreslått rekkefølge. Ved abstain beholdes inngangsrekkefølgen uten anbefaling.
+
+```sh
+node academy-sequence-149.cjs 'Bakeriet står ved elva.' 'I dag er det et bibliotek som åpnet i 1990.' 'Bakeriet ble grunnlagt i 1900.'
+node academy-sequence-149.cjs --train > /tmp/sequence149.json
+node academy-sequence-eval-149.cjs
+AUDIT_149=1 node --test academy-sequence-149.test.cjs
+```
