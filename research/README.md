@@ -20,4 +20,6 @@ AHA Research er et tverrgående forskningsregister og en forskningsfunksjon for 
 - Ingen automatiske appskriv, synkronisering, persondataimport eller publisering aktiveres av denne piloten.
 
 ## Status
-Alle registrerte pilotspørsmål er forslag. Ingen analyser, datatilganger, resultater eller publiseringsgodkjenninger er verifisert.
+Åtte pilotspørsmål har protokollutkast. AHA-0002 har en eksplorativ, ikke fagfellevurdert kataloganalyse med låst datagrunnlag og redaksjonelt utkast; hele bydelssammenligningen og godkjenning gjenstår. Øvrige undersøkelser er forslag. Ingen ekstern publisering er godkjent.
+
+Se [forskningsregister](projects.json), [protokoller](protocols/v1.md) og [første delstudie](studies/AHA-0002/report.md).
