@@ -8,7 +8,7 @@ from pathlib import Path
 import torch
 
 from academy_curriculum import TRAIN, examples, transfer
-from academy_pilot import assemble, evaluate_pairs, fit, open_model, recall, train
+from academy_curriculum import assemble, evaluate_pairs, fit, open_model, recall, train
 from train import BOS, PAD, batch, checked_trainer_rows, total_loss, training_parts, PROMPT_BOUNDARY, windows
 
 

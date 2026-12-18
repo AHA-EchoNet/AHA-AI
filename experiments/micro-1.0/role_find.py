@@ -15,12 +15,12 @@ def topic_terms(topic):
     return terms
 
 
-def scope_rows(rows, topic):
+def scope_rows(rows, topic, *, indexed_terms=None):
     terms = topic_terms(topic)
-    return [row for row in rows if terms <= tokens(row["title"])] if terms else rows
+    return [row for row in rows if terms <= (indexed_terms[row["id"]][0] if indexed_terms is not None else tokens(row["title"]))] if terms else rows
 
 
-def find_grounded(rows, question):
+def find_grounded(rows, question, *, indexed_terms=None):
     # The caller has verified the whole index and applied any explicit scope.
     # Do not truncate the candidate set to the first ranked excerpts.
     parsed = parse_question(question)
@@ -28,7 +28,7 @@ def find_grounded(rows, question):
         return None
     _,predicate,_ = parsed
     forms = {form for form,canonical in FORM.items() if canonical == predicate}
-    records = [row for row in rows if forms & tokens(row["text"])]
+    records = [row for row in rows if forms & (indexed_terms[row["id"]][1] if indexed_terms is not None else tokens(row["text"]))]
     answers,ambiguous,unsettled = [],[],[]
     for row in records:
         result = answer_unmarked(row["text"],question)

@@ -1,0 +1,58 @@
+name: Academy 5.7 combined authentic priority
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-combined-priority.yml'
+      - 'knowledge/speech_priority.py'
+      - 'knowledge/test_speech_priority.py'
+      - 'knowledge/pilot_priority.py'
+      - 'knowledge/literature_priority.py'
+      - 'knowledge/test_literature_priority.py'
+      - 'knowledge/pilot_holdout.py'
+      - 'knowledge/pilot_holdout_review.py'
+      - 'knowledge/test_pilot_holdout_review.py'
+      - 'knowledge/test_pilot_priority.py'
+      - 'knowledge/academy_language_review_plan.py'
+      - 'knowledge/test_academy_language_review_plan.py'
+      - 'knowledge/academy_orthography_review.py'
+permissions:
+  contents: read
+concurrency:
+  group: aha-combined-priority
+  cancel-in-progress: true
+jobs:
+  inspect:
+    if: github.repository == 'AHA-EchoNet/AHA-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify speech and unified queue regressions
+        run: |
+          python -m unittest discover -s knowledge -p 'test_speech_priority.py' -v
+          python -m unittest discover -s knowledge -p 'test_pilot_priority.py' -v
+          python -m unittest discover -s knowledge -p 'test_literature_priority.py' -v
+          python -m unittest discover -s knowledge -p 'test_pilot_holdout*.py' -v
+      - name: Inspect existing public archives without exporting records
+        run: |
+          set -euo pipefail
+          umask 077
+          folder="$(mktemp -d)"
+          trap 'rm -rf "$folder"' EXIT
+          download() {
+            curl --http1.1 --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-filesize "$3" --connect-timeout 15 --max-time 750 --retry 2 --retry-all-errors --retry-max-time 950 "https://www.nb.no/sbfil/$1" --output "$folder/$2"
+          }
+          download taledata/nb_samtale.zip speech 4500000000
+          download tekst/sakspapir_nno/sakspapir_nno_01.tar.gz municipal 350000000
+          download tekst/20230119_bokselskap.no.tar.gz literature 64000000
+          printf '%s  %s\n' 'fac1f1f3a7409ad4933e282fda1f416fc1f4d2c80fa8acf98d7de1eb815e343e' "$folder/municipal" '5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb' "$folder/literature" | sha256sum --check --status
+          python knowledge/speech_priority.py "$folder/speech" --public-aggregate-probe
+          python knowledge/pilot_priority.py "$folder" --public-aggregate-probe
+          python knowledge/pilot_holdout.py "$folder" --public-aggregate-probe --literary-language-reserve
+          python knowledge/academy_language_review_plan.py "$folder" --public-aggregate-probe

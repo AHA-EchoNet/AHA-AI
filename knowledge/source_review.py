@@ -97,6 +97,9 @@ def prepare(raw,kind,repo,revision,path):
             candidates=(historygo_text.candidates(doc,layout) if kind in ("place","fagverk")
                         else historygo_quiz.candidates(doc,layout))
             entries={key:pending() for key in sorted(candidates)}
+            if kind=="fagverk":
+                # Analytical passages are explicitly excluded from the factual queue.
+                excluded=sum(s.get("paragraphTraceTypes",[]).count("analytical") for s in doc["sections"])
     return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,
             "revision":revision,"path":path,"sha256":sha(raw),
             **({"layout":layout} if layout else {}),

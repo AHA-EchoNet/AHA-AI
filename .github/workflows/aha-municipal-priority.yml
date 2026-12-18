@@ -1,0 +1,36 @@
+name: Academy 5.6 municipal priority
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-municipal-priority.yml'
+      - 'knowledge/municipal_priority.py'
+      - 'knowledge/test_municipal_priority.py'
+permissions:
+  contents: read
+concurrency:
+  group: aha-municipal-priority
+  cancel-in-progress: true
+jobs:
+  inspect:
+    if: github.repository == 'AHA-EchoNet/AHA-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Municipal screening regression
+        run: python -m unittest discover -s knowledge -p 'test_municipal_priority.py' -v
+      - name: Aggregate inspection of existing pinned public corpus
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-filesize 350000000 --connect-timeout 15 --max-time 360 'https://www.nb.no/sbfil/tekst/sakspapir_nno/sakspapir_nno_01.tar.gz' --output "$tmp/municipal"
+          printf '%s  %s\n' 'fac1f1f3a7409ad4933e282fda1f416fc1f4d2c80fa8acf98d7de1eb815e343e' "$tmp/municipal" | sha256sum --check --status
+          python knowledge/municipal_priority.py "$tmp" --public-aggregate-probe

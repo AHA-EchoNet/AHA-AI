@@ -4,12 +4,14 @@ import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from aha_assistant import ask, load_index
+from aha_assistant import ask, VerifiedIndexCache
 from role_find import topic_terms
 from memory_sessions import MemorySessions
 from intent_router import classify, guidance
 from insight_demo import load_preview, load_dialectical_preview, reflect_dialectical, encounter_dialectical
 from reading_lab import read
+from private_beta_access import PrivateBetaAccess, CHALLENGE
+from private_beta_browser_login import BrowserLogin, LOGIN_HTML
 
 STATIC=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),
@@ -18,14 +20,36 @@ ASSETS={"/":("index.html","text/html; charset=utf-8"),
 MAX_BODY=16384
 
 
-def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False):
-    _,mode=load_index(root,corpus_id,allow_demo)
+def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False,*,beta_access=None):
+    if beta_access is not None and not isinstance(beta_access,PrivateBetaAccess):
+        raise ValueError("Explicit private beta configuration required")
+    # First remote-access pilot uses only fictional data and no model.
+    if beta_access is not None and (not allow_demo or predict is not None or insight_demo_root is not None or reading_demo):
+        raise ValueError("Private beta requires synthetic-only read/memory pilot")
+    index_cache=VerifiedIndexCache(root,corpus_id,allow_demo)
+    _,mode,_=index_cache.read(root,corpus_id,allow_demo)
+    if beta_access is not None:
+        # A demo label alone does not establish the content is fictional.
+        from tempfile import TemporaryDirectory
+        from freeze_corpus import freeze
+        fixture=Path(__file__).resolve().parents[2]/"knowledge"/"examples"/"demo.jsonl"
+        with TemporaryDirectory() as td:
+            expected=freeze([fixture],Path(td)/"fixture",demo=True)["corpus_id"]
+        if mode!="demo" or corpus_id!=expected:
+            raise ValueError("Private beta requires the bundled demo fixture")
     if insight_demo_root is not None and (mode!="demo" or not allow_demo):
         raise ValueError("Insight preview is synthetic-demo-only")
     insight_preview=load_preview(insight_demo_root) if insight_demo_root is not None else None
     if reading_demo and (mode!="demo" or not allow_demo):
         raise ValueError("Reading lab is synthetic-demo-only")
+    dialogue_enabled=beta_access is None and allow_demo and mode=="demo"
     sessions=MemorySessions()
+    def clear_memory():
+        for _,memory in sessions.sessions.values():
+            memory.clear()
+        sessions.sessions.clear()
+        sessions.focus.clear()
+    browser_login=BrowserLogin(beta_access,clear_memory) if beta_access is not None else None
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -36,16 +60,23 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             # Do not persist user questions or request metadata.
             pass
 
-        def send(self,status,data,ctype):
+        def send(self,status,data,ctype,*,login_page=False,extra=()):
             self.send_response(status)
             self.send_header("Content-Type",ctype)
             self.send_header("Content-Length",str(len(data)))
             self.send_header("Cache-Control","no-store")
             self.send_header("X-Content-Type-Options","nosniff")
-            self.send_header("Referrer-Policy","no-referrer")
+            # Native form POST needs the real same-origin Origin header.
+            # no-referrer can serialize Origin as null on a navigation POST.
+            self.send_header("Referrer-Policy","same-origin" if login_page else "no-referrer")
+            if beta_access is not None and status==401:
+                self.send_header("WWW-Authenticate",CHALLENGE)
             self.send_header("Content-Security-Policy",
                              "default-src 'none'; script-src 'self'; style-src 'self'; "
-                             "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+                             "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action "+
+                             ("'self'" if login_page else "'none'"))
+            for k,v in extra:
+                self.send_header(k,v)
             self.end_headers()
             self.wfile.write(data)
 
@@ -60,20 +91,73 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             origin=self.headers.get("Origin")
             return host in hosts and (origin is None or origin==f"http://{host}")
 
+        def authorize(self):
+            if beta_access is None:
+                if self.trusted():
+                    return True
+                self.reply(403,{"error":"Kun lokal tilgang."})
+                return False
+            if not beta_access.permitted_origin(self.headers,self.command):
+                self.reply(403,{"error":"Privat tilgang kreves."})
+                return False
+            cookie_ok=browser_login.authorized(self.headers)
+            if not cookie_ok and not beta_access.authenticated(self.headers):
+                self.reply(401,{"error":"Privat tilgang kreves."})
+                return False
+            return True
+
         def do_GET(self):
-            if not self.trusted():
-                return self.reply(403,{"error":"Kun lokal tilgang."})
+            if browser_login is not None and self.path=="/login":
+                browser_login.expire()
+                if not beta_access.permitted_origin(self.headers,self.command):
+                    return self.reply(403,{"error":"Privat tilgang kreves."})
+                return self.send(200,LOGIN_HTML.encode("utf-8"),"text/html; charset=utf-8",login_page=True)
+            if not self.authorize():
+                return
             if self.path=="/api/info":
-                return self.reply(200,{"mode":mode,"draft_available":predict is not None,
+                return self.reply(200,{"mode":mode,"dialogue_enabled":dialogue_enabled,"draft_available":predict is not None,
                                        "corpus_id":corpus_id,"insight_demo_available":insight_preview is not None,
-                                       "reading_demo_available":reading_demo})
+                                       "reading_demo_available":reading_demo,
+                                       "access_mode":"private_beta" if beta_access is not None else "local_alpha",
+                                       "browser_session":bool(browser_login and browser_login.authorized(self.headers))})
             if self.path not in ASSETS:
                 return self.reply(404,{"error":"Siden finnes ikke."})
             name,ctype=ASSETS[self.path]
             self.send(200,(STATIC/name).read_bytes(),ctype)
 
         def do_POST(self):
-            if not self.trusted() or self.headers.get("X-AHA-Request")!="1":
+            if browser_login is not None and self.path in ("/login","/api/logout"):
+                if not beta_access.permitted_origin(self.headers,self.command):
+                    return self.reply(403,{"error":"Privat tilgang kreves."})
+                if self.path=="/api/logout":
+                    if (self.headers.get_all("X-AHA-Request",[])!=["1"] or
+                            not browser_login.authorized(self.headers)):
+                        return self.reply(403,{"error":"Privat nettleserøkt kreves."})
+                    browser_login.revoke()
+                    return self.send(200,b'{"status":"logged_out"}',"application/json",
+                                     extra=(("Set-Cookie",browser_login.cookie("",0)),))
+                try:
+                    from urllib.parse import parse_qs
+                    lengths=self.headers.get_all("Content-Length",[])
+                    if (self.headers.get_content_type()!="application/x-www-form-urlencoded"
+                            or self.headers.get("Transfer-Encoding") or len(lengths)!=1):
+                        raise ValueError("Invalid login form")
+                    size=int(lengths[0])
+                    if not 1<=size<=1024:
+                        raise ValueError("Invalid login size")
+                    fields=parse_qs(self.rfile.read(size).decode("ascii"),strict_parsing=True,
+                                    max_num_fields=2,keep_blank_values=True)
+                    if set(fields)!={"username","password"} or any(len(v)!=1 for v in fields.values()):
+                        raise ValueError("Invalid login fields")
+                    cookie=browser_login.login(fields["username"][0],fields["password"][0])
+                except (ValueError,UnicodeError):
+                    cookie=None
+                if cookie is None:
+                    return self.reply(403,{"error":"Innlogging mislyktes. Gå tilbake til /login."})
+                return self.send(303,b"","text/plain",extra=(("Location","/"),("Set-Cookie",cookie)))
+            if not self.authorize():
+                return
+            if self.headers.get_all("X-AHA-Request",[])!=["1"]:
                 return self.reply(403,{"error":"Kun lokal tilgang."})
             if self.path not in ("/api/ask","/api/memory","/api/insight-demo","/api/reading-demo"):
                 return self.reply(404,{"error":"Siden finnes ikke."})
@@ -125,10 +209,19 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                     return self.reply(200,sessions.operate(data))
                 # Memory answers are an explicit, mutually exclusive route.
                 # No retrieval, model inference or fallback runs on this path.
+                if isinstance(data,dict) and "memory_followup" in data:
+                    if set(data)!={"memory_followup"}:
+                        raise ValueError("Memory follow-up must be separate")
+                    return self.reply(200,sessions.followup(data["memory_followup"]))
                 if isinstance(data,dict) and "memory_query" in data:
                     if set(data)!={"memory_query"}:
                         raise ValueError("Memory and knowledge requests must be separate")
                     return self.reply(200,sessions.answer(data["memory_query"]))
+                dialogue=None
+                if dialogue_enabled and isinstance(data,dict) and "dialogue" in data:
+                    dialogue=data.pop("dialogue")
+                    if not isinstance(dialogue,dict):
+                        raise ValueError()
                 if not isinstance(data,dict) or set(data)-{"question","draft","topic"}:
                     raise ValueError()
                 question=data.get("question")
@@ -144,8 +237,18 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             except (ValueError,UnicodeError):
                 return self.reply(400,{"error":"Ugyldig forespørsel eller manglende bekreftelse."})
             try:
-                result=ask(root,corpus_id,question,allow_demo,
-                           predict=predict if draft else None,token_budget=budget,topic=topic)
+                def search(query,scope):
+                    return ask(root,corpus_id,query,allow_demo,
+                               predict=predict if draft else None,token_budget=budget,topic=scope,
+                               index_cache=index_cache)
+                if dialogue is None:
+                    result=search(question,topic)
+                else:
+                    from academy_dialogue import respond, DialogueError
+                    try:
+                        result=respond(question,dialogue,topic,draft,predict,budget,search)
+                    except DialogueError:
+                        return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:
                 # Do not expose filesystem paths, raw source data or stack traces.
                 return self.reply(503,{"error":"Kunnskapsmotoren kunne ikke behandle spørsmålet."})
@@ -164,7 +267,12 @@ def main():
     p.add_argument("--tokenizer",type=Path)
     p.add_argument("--insight-demo-root",type=Path,help="Pinned AHA-EchoNet checkout; synthetic preview only")
     p.add_argument("--reading-demo",action="store_true",help="Enable bounded synthetic reading lab")
+    p.add_argument("--private-beta-config",type=Path,help="Opt-in synthetic-only access behind a private HTTPS proxy")
     a=p.parse_args()
+    try:
+        beta_access=PrivateBetaAccess.load(a.private_beta_config) if a.private_beta_config else None
+    except Exception:
+        p.error("Invalid private beta configuration")
     if bool(a.checkpoint)!=bool(a.tokenizer):
         p.error("Supply both model files or neither")
     predict=budget=None
@@ -177,7 +285,7 @@ def main():
             p.error("Model and corpus mismatch or demo opt-in missing")
         budget=lambda prompt:1+len(tok.encode(prompt))+16<=model.config["block"]
         predict=lambda prompt:generate(model,tok,prompt,count=16,temperature=0)
-    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo) as server:
+    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo,beta_access=beta_access) as server:
         print(f"AHA AI: http://127.0.0.1:{server.server_port}",flush=True)
         try:
             server.serve_forever()

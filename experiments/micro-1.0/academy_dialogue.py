@@ -1,0 +1,427 @@
+"""Bounded local demo dialogue. Browser-supplied observations are never corpus facts."""
+import re
+
+import academy_evidence_reasoning as evidence
+from academy_review_explanations import _synthesis
+from academy_review_hypotheses import _track
+from academy_hypothesis_history import _evolve
+from academy_hypothesis_review import analyze
+from academy_review_feedback import plan as plan_checks
+from pilot_rights_registry import fingerprint
+
+class DialogueError(ValueError):
+    pass
+
+
+TERM = r"[a-zæøå][a-zæøå0-9-]{0,30}"
+STATEMENT = re.compile(
+    rf"kilde ({TERM})(?: \(({TERM}), ({TERM})\))?: ({TERM}) er (ikke )?({TERM})[.]?")
+FOLLOW = {"hvem sier det", "hva endret seg", "hvilke regler falt bort", "hva bygger du det på", "hva er kilden", "vis kilden", "forklar mer",
+          "hva vet vi", "hvorfor", "hva bør vi teste", "hva bør vi undersøke"}
+HELP = "Prøv «Kilde A: Prøven er varm.» eller «Kilde B (kveld, måling): Prøven er ikke varm.»"
+
+
+def _followup(text):
+    """Full utterances only. Do not discard a new subject or a negation."""
+    value = " ".join(text.lower().split()).rstrip("?.!").strip()
+    forms = (
+        ("vis kilden", r"(?:har du (?:en )?kilde(?:r)?(?: til (?:det|dette))?|"
+                       r"hvor (?:fant|fikk) du (?:dette|det|den opplysningen|denne opplysningen))"),
+        ("hvem sier det", r"hvem (?:sier|skrev|hevder) (?:det|dette)"),
+        ("vis kilden", r"(?:kan du |vil du )?vis(?:e)? (?:meg )?(?:kilden|kildene)(?: dine)?"),
+        ("vis kilden", r"(?:hvor (?:har du (?:det|dette) fra|står (?:det|dette))|"
+                       r"hvilke[n]? kilde[r]? (?:brukte|bruker) du|hva er kildene dine)"),
+        ("hva bør vi teste", r"hva (?:kan|bør|burde|skal) (?:vi|jeg) (?:teste|undersøke)(?: nå| videre)?"),
+        ("hva bør vi teste", r"hvordan (?:kan|bør|skal) (?:vi|jeg) (?:teste|undersøke) (?:det|dette)"),
+        ("hva bør vi teste", r"(?:hva gjør vi (?:nå|videre)|hva (?:er|blir) neste (?:steg|skritt)|hva foreslår du(?: nå)?)"),
+        ("hva endret seg", r"(?:hva (?:har endret|forandret) seg|hva er endret)(?: nå)?"),
+    )
+    return next((intent for intent, regex in forms if re.fullmatch(regex, value)), value)
+
+
+def _parse(text):
+    if not isinstance(text, str) or len(text) > 180:
+        raise DialogueError("Invalid observation")
+    match = STATEMENT.fullmatch(text.strip().lower())
+    if not match:
+        raise DialogueError("Unknown observation form")
+    return match.groups()
+
+
+def _reply(message, turns):
+    return dict(status="dialogue", answer=None, evidence=[], message=message,
+                dialogue={"turns": turns}, canonical_write=False, truth_verified=False)
+
+
+def _review(turns, draft, predict, budget, follow=""):
+    sources, labels = [], {}
+    subject = prop = None
+    for i, turn in enumerate(turns):
+        origin, period, method, noun, neg, adjective = _parse(turn)
+        if subject and (subject, prop) != (noun, adjective):
+            raise DialogueError("Mixed claims")
+        subject, prop = noun, adjective
+        phrase = "ikke er" if neg else "er"
+        item = evidence.source(origin, str(i), f"Observasjonen i chat viser at {noun} {phrase} {prop}.")
+        sources.append(item)
+        labels[item["id"]] = dict(period=period, method=method) if period else {}
+    target = evidence.claim("chat", subject, prop)
+    # Replay only the explicit observations in this tab. No database or shared session.
+    frames, tracks = [], []
+    for count in range(1, len(sources)+1):
+        receipt = evidence.assess(target, sources[:count])
+        rows = [dict(origin=r["origin"], polarity=r["polarity"],
+                     ref=dict(source_id=r["source_id"], start=r["start"]), **labels[r["source_id"]])
+                for r in receipt["observations"]]
+        data = dict(entry_id="chat", claim=target, observations=rows,
+                    evidence_sha256=receipt["receipt_sha256"])
+        model = _track(data)
+        report = dict(tracks=[model], exceptions=[])
+        tracks = _evolve(tracks, dict(tracks=[data]), report)
+        frames.append(dict(sequence=count, through=count, tracks=tracks,
+                           head=fingerprint(data), report=report))
+    analysis = _synthesis(rows)
+    review = analyze(frames)
+    tasks = plan_checks(frames)["tasks"]
+    names = {"origin": "kildeopphav", "period": "tidsrom", "method": "metode"}
+    changes = [dict(turn=f["sequence"], rule=" og ".join(names[k] for k in f["hypothesis"].split("+")),
+                    witnesses=[int(next(s["locator"] for s in sources
+                                if s["id"] == e["ref"]["source_id"])) + 1 for e in f["evidence"]])
+               for f in review["refutations"]]
+    yes, no = receipt["support_origins"], receipt["challenge_origins"]
+    claim = f"{subject} er {prop}"
+    def joined(values):
+        return ", ".join(values[:-1]) + " og " + values[-1] if len(values)>1 else values[0]
+
+    if yes and no:
+        message = (f"Kildene er uenige om «{claim}». {joined([x.upper() for x in yes])} støtter påstanden, "
+                   f"mens {joined([x.upper() for x in no])} taler mot den. " + analysis["synthesis"])
+        if receipt["within_origin_conflicts"]:
+            message += " Samme kilde har gitt begge utfall. Kontroller originalen."
+        if model["missing"]:
+            message += " Tidsrom eller metode mangler for noen av observasjonene."
+        elif model["next_observation"]:
+            c = model["next_observation"]["context"]
+            message += f" Prøv samme test med kilde {c['origin'].upper()} ({c['period']}, {c['method']})."
+        elif model["hypotheses"]:
+            message += " " + model["hypotheses"][0]["falsifier"]
+    else:
+        origins = yes or no
+        label = "Kilde " if len(origins) == 1 else "Kildene "
+        message = (label + ", ".join(origins).upper() +
+                   f" {'støtter' if yes else 'utfordrer'} «{claim}». Det er ikke uavhengig bekreftet.")
+    if follow in {"hvem sier det", "hva bygger du det på", "hva er kilden", "vis kilden"}:
+        message = "Jeg bygger bare på opplysningene du skrev. " + " ".join(turns)
+    elif follow in {"hva bør vi teste", "hva bør vi undersøke"}:
+        plan = model["next_observation"]
+        if plan:
+            labels = {"origin": "kildeopphav", "period": "tidsrom", "method": "metode"}
+            c = plan["context"]
+            def challenged(outcome):
+                rules = plan["predictions"][outcome]
+                noun = "regelen" if len(rules) == 1 else "reglene"
+                return noun + " om " + joined([labels[k] for k in rules])
+            positive, negative = challenged("support"), challenged("challenge")
+            change = {"origin":"kilde", "method":"metode", "period":"tidsrom"}[plan["changed"]]
+            message = (f"Endre bare {change}. Prøv kilde {c['origin'].upper()} "
+                       f"({c['period']}, {c['method']}). "
+                       f"Hvis «{claim}» får støtte, utfordres {negative}. "
+                       f"Ved motsatt utfall utfordres {positive}.")
+        elif yes and no and model["missing"]:
+            message = ("Be begge kildene gjenta observasjonen på samme tidspunkt med samme metode. "
+                       "Da kan vi undersøke om de fortsatt får ulike resultater.")
+        elif not (yes and no):
+            message = "Gjenta observasjonen med en annen kilde. Bruk samme tidsrom og metode."
+    if follow in {"hva endret seg", "hvilke regler falt bort"}:
+        message = " ".join(
+            f"Observasjon {c['witnesses'][0]} og {c['witnesses'][1]} gir motsatte utfall "
+            f"ved samme {c['rule']}. Regelen om {c['rule']} holder derfor ikke."
+            for c in changes) or "Ingen tidligere regel er avkreftet av opplysningene så langt."
+        if review["unresolved"]:
+            message += " Noen regler mangler kontekst for å kunne vurderes."
+    elif not follow and changes and changes[-1]["turn"] == len(turns):
+        message += " En tidligere regel falt bort. Spør «Hva endret seg?»."
+    if tasks and follow in {"hva bør vi teste", "hva bør vi undersøke"}:
+        if tasks[0]["action"] != "compare_alternatives":
+            message = tasks[0]["check"] + " " + message
+    result = _reply(message, turns)
+    result["review"] = dict(status=receipt["status"], sources=turns, changes=changes, hypotheses=model["hypotheses"],
+                            next_observation=model["next_observation"], missing=model["missing"])
+    if draft and yes and no:
+        # Short, explicitly opted-in prompt. No memory, previous questions or raw chat log.
+        prompt = f"{subject} er {prop}. {subject} er ikke {prop}. Hva bør vi teste?"
+        if budget is None or not budget(prompt):
+            result["experimental_generation"] = dict(status="context_too_long")
+        else:
+            sample = predict(prompt)
+            result["experimental_generation"] = dict(status="unverified", text=sample["continuation"],
+                                                      valid_utf8=sample["valid_utf8"])
+    return result
+
+
+def _model_check(positive, negative, expected, predict, budget):
+    """Use only a synthetic example of the same polarity pattern."""
+    prompt = "X varm?"
+    if positive:
+        prompt += " A: ja."
+    if negative:
+        prompt += " B: nei."
+    prompt += " Vurder:"
+    try:
+        if not predict or not budget or not budget(prompt):
+            return "unavailable"
+        prediction = predict(prompt)
+        if prediction.get("valid_utf8") is not True:
+            return "invalid"
+        text = prediction.get("continuation")
+        if not isinstance(text,str):
+            return "invalid"
+        return "matched" if text.strip().casefold() in {expected, expected+"."} else "rejected"
+    except Exception:
+        return "unavailable"
+
+
+def _compare_opinion(result, entry, sources, draft, predict, budget):
+    normalized = re.sub(rf"^({TERM}) ikke er ({TERM})$",r"\1 er ikke \2",entry.value)
+    match = re.fullmatch(rf"({TERM}) er (ikke )?({TERM})", normalized)
+    if not match:
+        result["message"] += " Jeg kan bare sammenligne enkle påstander på formen «prøven er varm»."
+        return
+    noun, negated, prop = match.groups()
+    selected = [s for s in sources if _parse(s)[3::2] == (noun,prop)]
+    check = dict(statement=entry.number, matches=len(selected), status="insufficient",
+                 supporting=[], challenging=[], model="off", verified=False)
+    result["comparison"] = check
+    if not selected:
+        result["message"] += " Ingen av observasjonene gjelder denne påstanden."
+        return
+    # Use the same evidence engine as the source dialogue. Its target is positive.
+    reviewed = _review(selected,False,None,None)
+    result["review"] = reviewed["review"]
+    for source in selected:
+        origin,_,_,_,neg,_ = _parse(source)
+        group = check["supporting" if bool(neg)==bool(negated) else "challenging"]
+        if origin not in group:
+            group.append(origin)
+    yes, no = check["supporting"], check["challenging"]
+    check["status"] = "konflikt" if yes and no else "støtte" if yes else "motstand"
+    parts = []
+    for origins,verb in ((yes,"støtter"),(no,"utfordrer")):
+        if origins:
+            label = "Kilde " if len(origins)==1 else "Kildene "
+            parts.append(label+", ".join(origins).upper()+" "+verb+" utsagnet.")
+    if yes and no:
+        parts.append("Observasjonene spriker. " + _review(
+            selected,False,None,None,"hva bør vi teste")["message"])
+    if set(yes) & set(no):
+        parts.append("Samme kilde er registrert med begge utfall.")
+    parts.append("Opplysningene er ikke uavhengig bekreftet.")
+    result["message"] += " " + " ".join(parts)
+    if draft:
+        check["model"] = _model_check(bool(yes),bool(no),
+                                      check["status"],predict,budget)
+
+
+def _start_exercise():
+    from academy_context_129 import HELP as exercise_help
+    result = _reply(exercise_help, [])
+    result["dialogue"] = {"exercise":[]}
+    return result
+
+
+def respond(question, context, topic, draft, predict, budget, search):
+    if isinstance(context,dict) and "exercise" in context:
+        from academy_context_129 import ask as exercise_ask
+        if set(context) - {"exercise","observations"}:
+            raise DialogueError("Mixed dialogue state")
+        sources = context.get("observations",[])
+        if not isinstance(sources,list) or len(sources)>8:
+            raise DialogueError("Invalid exercise observations")
+        parsed_sources = [_parse(s) for s in sources]
+        if len(set(parsed_sources)) != len(sources):
+            raise DialogueError("Duplicate exercise observations")
+        try:
+            lines, message, entry = exercise_ask(context["exercise"],question)
+        except ValueError as exc:
+            raise DialogueError("Invalid exercise") from exc
+        if _followup(question) == "start personøvelse" and not topic:
+            return _start_exercise()
+        if _followup(question) in {"avslutt øvelse", "nytt tema", "ny påstand"}:
+            return _reply("Øvelsen er avsluttet.", [])
+        if topic:
+            return _reply("Øvelsen er avsluttet. Still emnespørsmålet på nytt.", [])
+        if question.strip().lower().startswith("kilde "):
+            try:
+                observation = _parse(question)
+            except DialogueError:
+                message = HELP
+            else:
+                if observation in parsed_sources:
+                    message = "Denne observasjonen er allerede med."
+                elif len(sources)==8:
+                    message = "Øvelsen har allerede åtte observasjoner."
+                else:
+                    sources = sources+[question.strip()]
+                    message = "Observasjonen er registrert. Spør for eksempel «Hva mener Oda?»."
+        result = _reply(message, [])
+        result["dialogue"] = {"exercise":lines}
+        if sources:
+            result["dialogue"]["observations"] = sources
+        if entry:
+            result["exercise_source"] = dict(number=entry.number,previous=entry.previous,
+                                             subject=entry.person,field=entry.field,quote=entry.source)
+            if entry.field == "mener" and sources:
+                from academy_context_129 import replay
+                history,_ = replay(lines)
+                previous = history[(entry.person,entry.field)][-1].number != entry.number
+                verb = "mente opprinnelig" if previous else "mener"
+                result["message"] = f"{entry.person} {verb} at {entry.value} (utsagn {entry.number})."
+                _compare_opinion(result,entry,sources,draft,predict,budget)
+        return result
+    if not isinstance(context, dict) or set(context) - {"turns", "title", "cause_text", "parked"}:
+        raise DialogueError("Invalid dialogue")
+    turns, title = context.get("turns", []), context.get("title")
+    if (not isinstance(turns, list) or len(turns) > 8 or (title is not None and
+            (not isinstance(title, str) or not title or len(title) > 160 or turns))):
+        raise DialogueError("Invalid dialogue state")
+    parsed = [_parse(t) for t in turns]
+    if len({p[3::2] for p in parsed}) > 1:
+        raise DialogueError("Mixed observations")
+    from academy_paragraph_133 import assess_text
+    prior = context.get("cause_text")
+    if "cause_text" in context:
+        if not isinstance(prior, str) or len(prior) > 1600:
+            raise DialogueError("Invalid cause history")
+        old, _ = assess_text(prior)
+        if old.get("exercise") != "årsak" or not old["parts"]:
+            raise DialogueError("Invalid cause history")
+
+    parked = context.get("parked", {})
+    if not isinstance(parked, dict) or len(parked) + int(bool(prior)) > 6:
+        raise DialogueError("Invalid cause cases")
+    statuses = {old["venue"]:old["status"]} if prior else {}
+    for venue, saved in parked.items():
+        if not isinstance(saved, str) or len(saved) > 1600 or venue in statuses:
+            raise DialogueError("Invalid parked case")
+        case, _ = assess_text(saved)
+        if (case.get("exercise") != "årsak" or case["venue"] != venue or not case["parts"]):
+            raise DialogueError("Mismatched parked case")
+        statuses[venue] = case["status"]
+
+    def activate(venue, text):
+        others = dict(parked)
+        others.pop(venue, None)
+        if prior and old["venue"] != venue:
+            others[old["venue"]] = prior
+        state = dict(context, cause_text=text)
+        state.pop("parked", None)
+        if others:
+            state["parked"] = others
+        return state
+
+    def notice(message):
+        reply = _reply(message, turns)
+        reply["dialogue"] = context
+        return reply
+
+    command, sep, body = question.strip().partition(":")
+    command = command.casefold()
+    if command == "vis saker" and not sep:
+        lines = [f"{v.capitalize()} ({status})" + (" – aktiv" if prior and v == old["venue"] else "")
+                 for v,status in sorted(statuses.items())]
+        return notice(". ".join(lines) + ". Velg med «Bytt sak: hallen»." if lines else "Ingen åpne saker.")
+    if command == "bytt sak" and sep:
+        venue = body.strip().casefold()
+        if venue not in statuses:
+            return notice("Fant ingen slik sak. Skriv «Vis saker».")
+        saved = parked.get(venue, prior)
+        case,message = assess_text(saved)
+        reply = notice(f"Aktiv sak er {venue}. " + message)
+        reply.update(dialogue=activate(venue, saved), paragraph=case)
+        return reply
+    if command == "avslutt årsakssak" and not sep:
+        if not prior:
+            return notice("Ingen aktiv sak. Skriv «Vis saker».")
+        reply = notice("Årsakssaken er avsluttet." + (" Skriv «Vis saker» for å velge en annen." if parked else ""))
+        reply["dialogue"] = {k:v for k,v in context.items() if k != "cause_text"}
+        return reply
+    if sep and command in {"vurder tekst", "ny opplysning"} and not topic:
+        adding = command == "ny opplysning"
+        text = body.strip()
+        if adding:
+            if not prior:
+                return notice("Start med «Vurder tekst: Hvorfor stengte hallen?» og et utsagn.")
+            text = prior.rstrip(".; ") + ". " + text
+        assessment,message = assess_text(text)
+        if adding:
+            count = len(old["parts"])
+            added = assessment["parts"][count:]
+            if not added or any(p["kind"] in {"annen","ukjent"} for p in added):
+                return notice("Ingen endring. Bruk korte utsagn om samme sted og samme stenging. "
+                              "Grensen er tolv utsagn og 1600 tegn totalt.")
+            before = old["status"]
+            after = assessment["status"]
+            summary = (f"Samlet vurdering går fra «{before}» til «{after}»."
+                       if before != after else f"Samlet vurdering er fortsatt «{after}».")
+            assessment["update"] = dict(previous=before, first_new_index=count)
+            message = summary + " " + message
+        result = notice(message)
+        result["paragraph"] = assessment
+        if assessment.get("exercise") == "årsak" and assessment["parts"]:
+            venue = assessment["venue"]
+            if not adding and venue in parked:
+                return notice(f"Saken om {venue} finnes allerede. Velg «Bytt sak: {venue}» og bruk «Ny opplysning» eller avslutt saken først.")
+            result["dialogue"] = activate(venue, text)
+            if result["dialogue"].get("parked"):
+                result["message"] += f" Aktiv sak er {venue}. Skriv «Vis saker» for oversikt."
+            result["message"] += " Fortsett med «Ny opplysning:» eller skriv «Avslutt årsakssak»."
+        elif prior:
+            result["message"] += f" Saken om {old['venue']} er fortsatt aktiv."
+        return result
+    q = _followup(question)
+    if q == "start personøvelse" and not topic:
+        return _start_exercise()
+    if q in {"ny påstand", "nytt tema"}:
+        return _reply("Vi begynner på nytt. " + HELP, [])
+    if q.startswith("kilde "):
+        if topic:
+            return _reply("Tøm emnefeltet før du sammenligner observasjoner.", [])
+        if not STATEMENT.fullmatch(question.strip().lower()):
+            return _reply(HELP, turns)
+        row = _parse(question)
+        if parsed and row[3::2] != parsed[0][3::2]:
+            return _reply("Dette gjelder en annen påstand. Skriv «Ny påstand» først.", turns)
+        if row not in parsed:
+            if len(turns) == 8:
+                return _reply("Åtte observasjoner er lagret i fanen. Skriv «Ny påstand» for å starte på nytt.", turns)
+            turns = turns + [question.strip()]
+        return _review(turns, draft, predict, budget)
+    if q in FOLLOW:
+        if turns and not topic:
+            return _review(turns, draft, predict, budget, q)
+        if q in {"hva endret seg", "hvilke regler falt bort", "hva bør vi teste", "hva bør vi undersøke"}:
+            return _reply(HELP, [])
+        if not title or (topic and topic.casefold() != title.casefold()):
+            return _reply("Hvilket emne mener du? Skriv et konkret spørsmål.", [])
+        if not re.search(r"[a-zæøå0-9]", title.lower()):
+            raise DialogueError("Invalid title")
+        result = search(title, title)
+        if not result["evidence"] or any(h["title"] != title for h in result["evidence"]):
+            return _reply("Jeg finner ikke den forrige kilden. Still spørsmålet på nytt.", [])
+        result["message"] = f"Jeg bygger på «{title}». Utdraget nedenfor viser hva kilden sier."
+        if q == "hvem sier det":
+            result["message"] = f"Jeg fant «{title}», men kan ikke bekrefte hvem som skrev teksten."
+    else:
+        result = search(question, topic)
+    hits = result["evidence"]
+    result["dialogue"] = {}
+    if len(hits) == 1:
+        hit = hits[0]
+        if len(hit["title"]) <= 160:
+            result["dialogue"] = {"title": hit["title"]}
+        if result["status"] == "sources_found":
+            if q.startswith(("når ", "hvilket år ", "hvor gammel ")):
+                result["message"] = "Jeg fant en beslektet kilde, men kan ikke fastslå tidspunktet."
+            elif q in {"hva er "+hit["title"].lower(), "hvor ligger "+hit["title"].lower()}:
+                result["message"] = "Dette står i demokilden «" + hit["title"] + "»."
+    return result

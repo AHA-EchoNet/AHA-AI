@@ -1,0 +1,271 @@
+{
+  "characters": 241398,
+  "weights": 79880,
+  "contexts": 167521,
+  "scores": {
+    "original": {
+      "documents": 8,
+      "previous": {
+        "n": 2935,
+        "bits": 3.1559,
+        "hits": 1097
+      },
+      "network": {
+        "n": 2935,
+        "bits": 2.804,
+        "hits": 1263
+      },
+      "current": {
+        "n": 2935,
+        "bits": 2.1363,
+        "hits": 1674
+      }
+    },
+    "extra": {
+      "documents": 30,
+      "previous": {
+        "n": 5614,
+        "bits": 2.926,
+        "hits": 2377
+      },
+      "network": {
+        "n": 5614,
+        "bits": 2.5194,
+        "hits": 2734
+      },
+      "current": {
+        "n": 5614,
+        "bits": 1.8312,
+        "hits": 3580
+      }
+    },
+    "fresh": {
+      "documents": 87,
+      "previous": {
+        "n": 18170,
+        "bits": 3.2149,
+        "hits": 6856
+      },
+      "network": {
+        "n": 18170,
+        "bits": 2.624,
+        "hits": 8498
+      },
+      "current": {
+        "n": 18170,
+        "bits": 1.9393,
+        "hits": 11280
+      }
+    },
+    "isolated": {
+      "documents": 106,
+      "previous": {
+        "n": 21928,
+        "bits": 3.1296,
+        "hits": 8553
+      },
+      "network": {
+        "n": 21928,
+        "bits": 2.6246,
+        "hits": 10253
+      },
+      "current": {
+        "n": 21928,
+        "bits": 1.9643,
+        "hits": 13421
+      }
+    }
+  },
+  "diagnostics": {
+    "previous": {
+      "samples": [
+        {
+          "seed": 147,
+          "words": 1074,
+          "known": 139,
+          "distinct": 962,
+          "grams2": {
+            "n": 1280,
+            "seen": 22
+          },
+          "grams8": {
+            "n": 1274,
+            "seen": 0
+          }
+        },
+        {
+          "seed": 148,
+          "words": 1061,
+          "known": 126,
+          "distinct": 969,
+          "grams2": {
+            "n": 1262,
+            "seen": 17
+          },
+          "grams8": {
+            "n": 1256,
+            "seen": 0
+          }
+        },
+        {
+          "seed": 149,
+          "words": 1069,
+          "known": 114,
+          "distinct": 985,
+          "grams2": {
+            "n": 1265,
+            "seen": 18
+          },
+          "grams8": {
+            "n": 1259,
+            "seen": 0
+          }
+        },
+        {
+          "seed": 150,
+          "words": 1050,
+          "known": 116,
+          "distinct": 960,
+          "grams2": {
+            "n": 1273,
+            "seen": 21
+          },
+          "grams8": {
+            "n": 1267,
+            "seen": 0
+          }
+        },
+        {
+          "seed": 151,
+          "words": 1041,
+          "known": 132,
+          "distinct": 951,
+          "grams2": {
+            "n": 1260,
+            "seen": 26
+          },
+          "grams8": {
+            "n": 1254,
+            "seen": 0
+          }
+        }
+      ],
+      "totals": {
+        "words": 5295,
+        "known": 627,
+        "bigrams": 6340,
+        "seenBigrams": 104,
+        "eightGrams": 6310,
+        "seenEightGrams": 0
+      },
+      "grammar": {
+        "n": 16,
+        "hits": 9,
+        "inversion": 5,
+        "main": 1,
+        "sub": 3
+      },
+      "continuity": {
+        "n": 81,
+        "hits": 36,
+        "ties": 0,
+        "meanBitGain": -0.2633
+      }
+    },
+    "current": {
+      "samples": [
+        {
+          "seed": 147,
+          "words": 1071,
+          "known": 557,
+          "distinct": 826,
+          "grams2": {
+            "n": 1321,
+            "seen": 241
+          },
+          "grams8": {
+            "n": 1315,
+            "seen": 0
+          }
+        },
+        {
+          "seed": 148,
+          "words": 1048,
+          "known": 522,
+          "distinct": 837,
+          "grams2": {
+            "n": 1300,
+            "seen": 205
+          },
+          "grams8": {
+            "n": 1294,
+            "seen": 0
+          }
+        },
+        {
+          "seed": 149,
+          "words": 1058,
+          "known": 553,
+          "distinct": 812,
+          "grams2": {
+            "n": 1346,
+            "seen": 258
+          },
+          "grams8": {
+            "n": 1340,
+            "seen": 0
+          }
+        },
+        {
+          "seed": 150,
+          "words": 1065,
+          "known": 504,
+          "distinct": 851,
+          "grams2": {
+            "n": 1339,
+            "seen": 209
+          },
+          "grams8": {
+            "n": 1333,
+            "seen": 0
+          }
+        },
+        {
+          "seed": 151,
+          "words": 1035,
+          "known": 507,
+          "distinct": 829,
+          "grams2": {
+            "n": 1301,
+            "seen": 198
+          },
+          "grams8": {
+            "n": 1295,
+            "seen": 0
+          }
+        }
+      ],
+      "totals": {
+        "words": 5277,
+        "known": 2643,
+        "bigrams": 6607,
+        "seenBigrams": 1111,
+        "eightGrams": 6577,
+        "seenEightGrams": 0
+      },
+      "grammar": {
+        "n": 16,
+        "hits": 6,
+        "inversion": 2,
+        "main": 4,
+        "sub": 0
+      },
+      "continuity": {
+        "n": 81,
+        "hits": 45,
+        "ties": 0,
+        "meanBitGain": 0.3166
+      }
+    }
+  }
+}

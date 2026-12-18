@@ -1,7 +1,22 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const conversation=$("conversation"), question=$("question"), topic=$("topic"), send=$("send");
-let ready=false,busy=false;
+let ready=false,busy=false,dialogueEnabled=false,dialogue={};
+const workspaceButtons=[...document.querySelectorAll("[data-workspace]")];
+function showWorkspace(name){
+  const active=workspaceButtons.find(b=>b.dataset.workspace===name&&!b.hidden);
+  if(!active)return false;
+  for(const button of workspaceButtons){
+    const selected=button===active;
+    button.setAttribute("aria-pressed",String(selected));
+    $("workspace-"+button.dataset.workspace).hidden=!selected;
+  }
+  return true;
+}
+for(const button of workspaceButtons)button.addEventListener("click",()=>{
+  if(!busy&&!memoryBusy&&!insightBusy&&!dialecticalPending)showWorkspace(button.dataset.workspace);
+});
+function updateWelcome(){$("chat-welcome").hidden=conversation.children.length>0;}
 function node(tag,text,cls){
   const el=document.createElement(tag);
   if(text!==undefined) el.textContent=text;
@@ -11,12 +26,23 @@ function node(tag,text,cls){
 function render(result,target){
   target.replaceChildren();
   if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
+  const audit=result.answer_audit;
+  if(audit?.format==="aha-answer-audit-v1"&&audit.source_binding_checked===true&&audit.factual_truth_verified===false){
+    const labels={source_extraction:"Svar fra kildeutdrag",source_candidates:"Mulige kilder – ikke et ferdig svar",abstention:"Uavklart – ingen sikker konklusjon"};
+    const panel=node("details",undefined,"answer-audit");
+    panel.append(node("summary",labels[audit.kind]||"Kildekontroll"),
+      node("p","Kildeidentitet og tekstutdrag er kontrollert mot det låste registeret."),
+      node("p",audit.source_count+" kildeutdrag. Faktisk sannhet er ikke uavhengig verifisert."));
+    if(audit.extraction_replayed)panel.append(node("p","Den avgrensede svaruttrekkingen er gjentatt."));
+    if(audit.synthetic_demo)panel.append(node("p","Syntetisk demomateriale."));
+    target.append(panel);
+  }
   target.append(node("p",result.message));
   if(result.status==="routing_guidance"&&result.intent?.route==="memory_confirm"){
     target.closest(".turn").classList.add("memory-suggestion");
     const choice=node("button","Hent fra samtalehukommelsen");choice.type="button";
     choice.addEventListener("click",async()=>{
-      if(!memorySession){memoryResult.textContent="Start en hukommelsesøkt først.";$("memory-panel").scrollIntoView();return;}
+      if(!memorySession){showWorkspace("memory");memoryResult.textContent="Start en hukommelsesøkt først.";$("memory-open").focus();return;}
       await askMemory(result.intent.when,result.intent.subject,result.intent.field);
     });target.append(choice);
   }
@@ -39,13 +65,50 @@ function render(result,target){
     }
     target.append(section);
   }
+  if(result.review){
+    const panel=node("details",undefined,"answer-audit");
+    panel.append(node("summary","Dine observasjoner · "+result.review.sources.length));
+    for(const text of result.review.sources)panel.append(node("p",text));
+    for(const rule of result.review.hypotheses)panel.append(node("p","Mulig regel · "+rule.hypothesis+" "+rule.falsifier));
+    panel.append(node("p","Opplysningene er ikke verifisert. Skriv «Ny påstand» for å bytte tema."));
+    target.append(panel);
+  }
+  if(result.paragraph?.parts?.length){
+    const panel=node("details",undefined,"answer-audit");
+    panel.append(node("summary","Utsagn i teksten · "+result.paragraph.parts.length));
+    for(const [index,part] of result.paragraph.parts.entries()){
+      const step=result.paragraph.revisions?.[index];
+      if(step) panel.append(node("strong","Utsagn "+(index+1)+" · Samlet vurdering etter utsagnet · "+step.overall));
+      panel.append(node("p",(part.speaker||"Uten navngitt kilde")+" · "+part.label),
+        node("blockquote",part.quote));
+    }
+    panel.append(node("p",result.paragraph.exercise==="årsak" ? "Regelbasert tekstøvelse. Kildene er ikke kontrollert." : "Regelbasert tekstøvelse. Ingen åpningstider er slått opp."));
+    target.append(panel);
+  }
+  if(result.comparison && result.exercise_source){
+    const c=result.comparison;
+    const panel=node("details",undefined,"answer-audit");
+    panel.append(node("summary","Grunnlag for sammenligningen"),
+      node("p",result.exercise_source.quote),
+      node("p","Relevante observasjoner: "+c.matches+". Personens utsagn teller ikke som en kilde."));
+    const notes={matched:"Micro ga samme vurdering som reglene.",
+      rejected:"Forslaget fra Micro ble forkastet. Vurderingen bygger på reglene.",
+      unavailable:"Micro var ikke tilgjengelig for denne vurderingen.",
+      invalid:"Micro ga et ugyldig svar. Vurderingen bygger på reglene."};
+    if(notes[c.model])panel.append(node("p",notes[c.model]));
+    target.append(panel);
+  }
   const draft=result.experimental_generation;
   if(draft){
     const block=node("div",undefined,"draft");
+    const tooLong=draft.status==="context_too_long";
+    const invalid=draft.valid_utf8===false;
+    const blank=typeof draft.text!=="string"||!draft.text.trim();
+    block.dataset.outcome=tooLong?"context_limit":invalid?"invalid":blank?"empty":"unverified";
     block.append(node("strong","Eksperimentell modelltekst – ikke faktasjekket"));
-    block.append(node("p",draft.status==="context_too_long"?
-      "Kilden og spørsmålet får ikke plass i modellens kontekstvindu.":draft.text));
-    if(draft.valid_utf8===false) block.append(node("p","Modellen genererte ugyldige språktegn."));
+    block.append(node("p",tooLong?"Kilden og spørsmålet får ikke plass i modellens kontekstvindu.":
+      invalid?"Modellen genererte ugyldige språktegn.":
+      blank?"Micro ga ingen tekst til dette spørsmålet.":draft.text));
     target.append(block);
   }
 }
@@ -56,10 +119,19 @@ async function init(){
     const info=await response.json();
     $("mode").textContent=info.mode==="demo"?
       "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":"Godkjent kildekorpus · lokal tilgang";
+    if(info.access_mode==="private_beta"){
+      document.querySelector(".header-right .version").textContent="Privat beta · testdata";
+      $("mode").textContent="Privat beta · syntetiske testkilder · ingen permanent lagring.";
+    }
+    dialogueEnabled=info.dialogue_enabled===true;
+    $("dialogue-help").hidden=!dialogueEnabled;
+    $("logout").hidden=info.browser_session!==true;
     $("draft-option").hidden=!info.draft_available;
     $("insight-panel").hidden=!info.insight_demo_available;
     $("dialectical-panel").hidden=!info.insight_demo_available;
     $("reading-panel").hidden=!info.reading_demo_available;
+    document.querySelector('[data-workspace="reading"]').hidden=!info.reading_demo_available;
+    document.querySelector('[data-workspace="insight"]').hidden=!info.insight_demo_available;
     ready=true;send.disabled=false;
   }catch{$("mode").textContent="Kunnskapsmotoren er utilgjengelig.";}
 }
@@ -68,7 +140,7 @@ $("clear").addEventListener("click",async()=>{
   busy=true;send.disabled=true;$("clear").disabled=true;
   try{
     if(!(await closeMemory()))return;
-    conversation.replaceChildren();$("insight-result").replaceChildren();resetDialectical();
+    dialogue={};conversation.replaceChildren();updateWelcome();showWorkspace("chat");$("insight-result").replaceChildren();resetDialectical();
     $("reading-result").replaceChildren();$("reading-source").value="";$("reading-question").value="";$("reading-mode").value="reference";
     question.value="";topic.value="";$("draft").checked=false;question.focus();
   }finally{busy=false;send.disabled=!ready;$("clear").disabled=false;}
@@ -79,19 +151,36 @@ $("ask").addEventListener("submit",async event=>{
   const scope=topic.value.trim();
   if(!ready||busy||memoryBusy||insightBusy||!text) return;
   busy=true;send.disabled=true;$("clear").disabled=true;
+  clearContextButtons();
   const turn=node("article",undefined,"turn"), reply=node("div",undefined,"response");
   turn.append(node("p",text+(scope?"\nEmne: "+scope:""),"user"),reply);
   reply.append(node("p","Søker i kildene …"));
-  conversation.append(turn);question.value="";
+  conversation.append(turn);updateWelcome();question.value="";
   try{
     const response=await fetch("/api/ask",{method:"POST",headers:{
       "Content-Type":"application/json","X-AHA-Request":"1"},
-      body:JSON.stringify({question:text,topic:scope,draft:!$("draft-option").hidden&&$("draft").checked})});
+      body:JSON.stringify({question:text,topic:scope,...(dialogueEnabled?{dialogue}:{}),draft:!$("draft-option").hidden&&$("draft").checked})});
     const result=await response.json();
     if(!response.ok){reply.replaceChildren(node("p",result.error||"Forespørselen mislyktes.","error"));return;}
+    dialogue=result.dialogue||{};
     render(result,reply);
   }catch{reply.replaceChildren(node("p","Kunne ikke koble til lokal kunnskapsmotor.","error"));}
   finally{busy=false;send.disabled=false;$("clear").disabled=false;question.focus();}
+});
+$("logout").addEventListener("click",async()=>{
+  if(busy||memoryBusy||insightBusy)return;
+  busy=true;$("logout").disabled=true;send.disabled=true;
+  try{
+    const response=await fetch("/api/logout",{method:"POST",headers:{"X-AHA-Request":"1"},cache:"no-store"});
+    if(!response.ok)throw new Error();
+    dialogue={};conversation.replaceChildren();question.value="";topic.value="";
+    memorySession=null;
+    location.replace("/login");
+  }catch{$("mode").textContent="Utlogging kunne ikke bekreftes. Prøv igjen.";}
+  finally{busy=false;$("logout").disabled=false;send.disabled=!ready;}
+});
+window.addEventListener("pageshow",event=>{
+  if(event.persisted&&!$("logout").hidden)location.reload();
 });
 init();
 
@@ -104,8 +193,13 @@ async function memoryRequest(data){
   if(!response.ok)throw Error(result.error||"Kunne ikke behandle forespørselen.");
   return result;
 }
+function clearContextButtons(){
+  for(const controls of conversation.querySelectorAll(".memory-followup-actions"))controls.remove();
+}
 function purgeMemoryTurns(){
+  clearContextButtons();
   for(const turn of conversation.querySelectorAll(".memory-turn,.memory-suggestion"))turn.remove();
+  updateWelcome();
 }
 function resetMemory(){
   purgeMemoryTurns();
@@ -190,20 +284,22 @@ for(const button of document.querySelectorAll("[data-memory]")){
 }
 
 
-async function askMemory(when,selectedSubject=null,selectedField=null){
+async function askMemory(when,selectedSubject=null,selectedField=null,followup=null){
   if(!ready||busy||memoryBusy||insightBusy||!memorySession)return;
   const subject=selectedSubject??$("memory-subject").value.trim(),field=selectedField??$("memory-field").value.trim();
+  clearContextButtons();
   if(!subject||!field){memoryResult.textContent="Velg emne og egenskap først.";return;}
   memoryBusy=true;busy=true;send.disabled=true;$("clear").disabled=true;
   const turn=node("article",undefined,"turn memory-turn"),reply=node("div",undefined,"response");
-  turn.append(node("p","Hukommelsesspørsmål · "+subject+" · "+field+
-    (when==="current"?" · gjeldende":" · opprinnelig"),"user"),reply);
+  turn.append(node("p",followup?.question??("Hukommelsesspørsmål · "+subject+" · "+field+
+    (when==="current"?" · gjeldende":" · opprinnelig")),"user"),reply);
   reply.append(node("p","Henter registrert opplysning …"));
-  conversation.append(turn);
+  conversation.append(turn);updateWelcome();showWorkspace("chat");
   try{
     const response=await fetch("/api/ask",{method:"POST",cache:"no-store",
       headers:{"Content-Type":"application/json","X-AHA-Request":"1"},
-      body:JSON.stringify({memory_query:{session:memorySession,subject,field,when}})});
+      body:JSON.stringify(followup?{memory_followup:{session:memorySession,...followup}}:
+        {memory_query:{session:memorySession,subject,field,when}})});
     const result=await response.json();
     if(!response.ok)throw Error(result.error||"Kunne ikke hente hukommelsen.");
     if(result.status==="memory_session_missing"){
@@ -215,6 +311,15 @@ async function askMemory(when,selectedSubject=null,selectedField=null){
         node("p",result.memory.source_excerpt,"memory-quote"),
         node("p","Registrering "+result.memory.turn+
           (result.memory.superseded?" · erstattet":" · gjeldende"),"footnote"));
+      if(typeof result.context_anchor==="string"){
+        const controls=node("div",undefined,"actions memory-followup-actions");
+        for(const [next,label] of [["current","Hva er det nå?"],["original","Hva var det opprinnelig?"]]){
+          const button=node("button",label);button.type="button";
+          button.addEventListener("click",()=>askMemory(next,result.memory.subject,result.memory.field,
+              {anchor:result.context_anchor,question:label}));controls.append(button);
+        }
+        reply.append(controls);
+      }
     }
     reply.append(node("p",result.message));
     turn.scrollIntoView({block:"nearest"});
@@ -368,7 +473,7 @@ async function encounterSource(sourceId){
       body.append(node("p",x.proposal.uncertainty,"footnote"),node("h3",x.question),
         node("p","Dette er et åpent refleksjonsspørsmål. Ingen AI-samtale er startet automatisk.","footnote"));
       addReflectionControls(body,x);
-      conversation.append(turn);card.hidden=true;card.replaceChildren();
+      conversation.append(turn);updateWelcome();showWorkspace("chat");card.hidden=true;card.replaceChildren();
       $("dialectical-status").textContent="Innsikten er åpnet i samtalen.";
       turn.scrollIntoView({block:"nearest"});
     });

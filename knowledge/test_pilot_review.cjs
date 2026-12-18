@@ -43,3 +43,31 @@ test('unchanged evidence and approvals on a synthetic pilot',()=>{
  assert.ok(scan(data).every(r=>r[0]===0))
  assert.equal(JSON.stringify(data),before)
 })
+
+function indexFixture(data){
+ return {format:'aha-pilot-review-index-v1',advisory_only:true,training_approved:0,
+  priority_ids:[data[0].item.sha256],rows:data.map(({item:i})=>({
+   sha256:i.sha256,source:i.source,split:i.split,group:i.group,locator:i.locator,
+   level:'yellow',reasons:['bokmal_unconfirmed'],
+   language:{review_prompts:[],metrics:{word_count:8}},
+   content:{topic_candidates:[],genre_signals:[],complexity:{band:'insufficient'}}
+  }))}
+}
+function indexedRows(){
+ return [row(line,{source:'literature',group:'a',locator:['a.xml',1],sha256:'a'.repeat(64)}),
+ row(line+' mer',{source:'speech',split:'validation',group:'b',locator:'b',sha256:'b'.repeat(64)})]
+}
+test('bind private index and filter planned records without mutation',()=>{
+ const data=indexedRows(),index=indexFixture(data),before=JSON.stringify(data)
+ Object.assign(context,{data,index})
+ const result=vm.runInContext("findings=audit(data);let bound=bindIndex(data,index);[filteredRows(data,'planned','all','all',bound).length,filteredRows(data,'all','speech','validation',bound).length,filteredRows(data,'planned','speech','all',bound).length]",context)
+ assert.deepEqual(Array.from(result),[1,1,0])
+ assert.equal(JSON.stringify(data),before)
+})
+test('reject mismatched locator, missing row and duplicate planned identity',()=>{
+ const data=indexedRows()
+ for(const change of [x=>x.rows[0].locator=['other.xml',1],x=>x.rows.pop(),x=>x.priority_ids.push(x.priority_ids[0]),x=>x.advisory_only=false]){
+  const index=indexFixture(data);change(index);Object.assign(context,{data,index})
+  assert.throws(()=>vm.runInContext('bindIndex(data,index)',context))
+ }
+})

@@ -10,7 +10,7 @@ from torch.nn import functional as F
 
 from academy_balance import answer_batch, held_out, language_pair
 from academy_curriculum import TRAIN, examples, transfer
-from academy_pilot import assemble, evaluate_pairs, fit, open_model, train
+from academy_curriculum import assemble, evaluate_pairs, fit, open_model, train
 from train import PAD, batch, checked_trainer_rows, total_loss, training_parts, PROMPT_BOUNDARY, windows
 
 

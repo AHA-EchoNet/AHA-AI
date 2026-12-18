@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AHA AI · 5.0</title>
+<title>AHA AI · Academy 11.4</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
-<header><div class="brand">AHA <span>AI</span></div><div class="version">5.0 · Lokal alpha</div></header>
+<header><div class="brand">AHA <span>AI</span></div><div class="header-right"><span class="version">Privat · lokal alpha</span><button type="button" id="clear">Ny samtale</button><button type="button" id="logout" hidden>Logg ut</button></div></header>
 <main>
-<section class="intro"><p class="eyebrow">AHA Knowledge Engine</p><h1>Hva vil du utforske?</h1><p>Still spørsmål til vårt kunnskapsgrunnlag. AHA viser relevante kilder, ikke oppdiktede svar.</p><p id="mode" role="status">Kobler til kunnskapsmotoren …</p></section>
+<section class="intro"><p class="eyebrow">AHA · Ditt arbeidsrom</p><p id="mode" role="status">Kobler til kunnskapsmotoren …</p></section>
+<nav id="workspace-nav" aria-label="Arbeidsrom"><button type="button" data-workspace="chat" aria-pressed="true">Samtale</button><button type="button" data-workspace="memory" aria-pressed="false">Hukommelse</button><button type="button" data-workspace="reading" aria-pressed="false" hidden>Leselab</button><button type="button" data-workspace="insight" aria-pressed="false" hidden>Innsikter</button></nav>
+<section id="workspace-insight" class="workspace" hidden aria-label="Innsikter">
 <section id="dialectical-panel" hidden aria-labelledby="dialectical-title">
 <div class="insight-heading"><h2 id="dialectical-title">Nye innsikter</h2><span class="memory-label">Fiktiv demo</span></div>
 <p id="dialectical-status" role="status">Prøv hvordan en ny tanke kan utfordre en tidligere innsikt.</p>
@@ -18,15 +20,32 @@
 <div id="dialectical-reading" hidden></div>
 <div id="dialectical-card" hidden></div>
 </section>
+<section id="insight-panel" hidden aria-labelledby="insight-title">
+<h2 id="insight-title">Innsiktsmotoren</h2>
+<p>Utforsk et fast, fiktivt eksempel på tverrfaglig innsikt, konkurrerende hypoteser og betinget resonnering. Samtalen og hukommelsen brukes ikke.</p>
+<button id="insight-run" type="button">Vis innsiktsanalyse</button>
+<div id="insight-result" role="status" aria-live="polite"></div>
+</section>
+</section>
+<section id="workspace-chat" class="workspace" aria-label="Samtale"><div id="chat-welcome"><h1>Hva vil du utforske?</h1><p>Still spørsmål til kunnskapsgrunnlaget. AHA viser relevante kilder og skiller mellom dokumentasjon, registrerte opplysninger og modellutkast.</p></div>
 <section id="conversation" aria-label="Samtale" aria-live="polite"></section>
 <form id="ask">
 <label for="question">Ditt spørsmål</label>
 <p class="footnote">Fagspørsmål behandles som før. Prøv også: Hva husker du om «koppen»: «farge»? Du må bekrefte før hukommelsen hentes.</p>
+<details id="dialogue-help" hidden><summary>Prøv en samtale med AHA</summary>
+<p>Spør «Hva er fotosyntese?» og følg opp med «Hva bygger du det på?».</p>
+<p>Du kan også skrive én observasjon om gangen. Prøv «Kilde A (morgen, måling): Prøven er varm.» og «Kilde B (kveld, anslag): Prøven er ikke varm.» Spør så «Hva bør vi teste?» Legg til «Kilde B (morgen, måling): Prøven er varm.» og spør «Hva endret seg?»</p>
+<p>Skriv «Start personøvelse» for å starte med tom kontekst. Prøv «Ada har en penn. Emil har et hus.» og «Rettelse: Ada har en katt i stedet. Hva har Emil?». Spør «Hva hadde Ada opprinnelig?». Fanen sender opptil 16 fiktive utsagn til den lokale demoen. Skriv «Avslutt øvelse» eller tøm samtalen.</p>
+<p>I personøvelsen kan du skrive «Oda mener at prøven er varm.», «Kilde A: Prøven er varm.» og «Kilde B: Prøven er ikke varm.» som tre meldinger. Spør «Hva mener Oda?». Fanen sender også opptil åtte observasjoner. Med Micro valgt sammenlignes modellens svar med kildevurderingen.</p>
+<p>Utenfor personøvelsen kan du prøve «Vurder tekst: Er hallen åpen? Nora tror at den er åpen, men Liv sier at den er stengt.» Bruk hallen, kinoen, butikken, klubben, kafeen eller parken. Åpne «Utsagn i teksten» for å se begrunnelsen.</p>
+<p>Bruk fiktive eksempler. Fanen sender siste kildetittel eller opptil åtte observasjoner til den lokale demoen. Tøm samtalen for å fjerne dem.</p></details>
 <textarea id="question" rows="3" maxlength="2000" placeholder="Hva er fotosyntese?" required></textarea>
 <label for="topic">Avgrens etter kildetittel (valgfritt)</label>
 <input type="text" id="topic" maxlength="160" placeholder="F.eks. Pakkhuset">
-<div class="actions"><label id="draft-option" hidden><input id="draft" type="checkbox"> Eksperimentell Micro-tekst</label><button type="button" id="clear">Ny samtale</button><button type="submit" id="send" disabled>Spør AHA</button></div>
+<div class="actions"><label id="draft-option" hidden><input id="draft" type="checkbox"> Eksperimentell Micro-tekst</label><button type="submit" id="send" disabled>Spør AHA</button></div>
 </form>
+</section>
+<section id="workspace-reading" class="workspace" hidden aria-label="Leselab">
 <section id="reading-panel" hidden aria-labelledby="reading-title">
 <h2 id="reading-title">Leselab</h2>
 <p>Prøv fiktive tekster i avgrensede, regelbaserte øvelser. Ingen modellgenerering eller bruk av samtalehukommelse.</p>
@@ -40,13 +59,8 @@
 <button id="reading-run" type="button">Undersøk teksten</button>
 <div id="reading-result" role="status" aria-live="polite"></div>
 </section>
-<section id="insight-panel" hidden aria-labelledby="insight-title">
-<h2 id="insight-title">Innsiktsmotoren</h2>
-<p>Utforsk et fast, fiktivt eksempel på tverrfaglig innsikt, konkurrerende hypoteser og betinget resonnering. Samtalen og hukommelsen brukes ikke.</p>
-<button id="insight-run" type="button">Vis innsiktsanalyse</button>
-<div id="insight-result" role="status" aria-live="polite"></div>
 </section>
-<section id="memory-panel" aria-labelledby="memory-title">
+<section id="workspace-memory" class="workspace" hidden aria-label="Hukommelse"><section id="memory-panel" aria-labelledby="memory-title">
 <h2 id="memory-title">Samtalehukommelse</h2>
 <p>Registrer bare opplysninger du ønsker å beholde i denne lokale økten. Velg «Spør om gjeldende» eller «Spør om opprinnelig» for å hente et svar i samtalen. Opplysningene sendes ikke til språkmodellen.</p>
 <button id="memory-open" type="button">Start hukommelsesøkt</button>
@@ -59,6 +73,7 @@
 <div class="actions"><button type="button" data-memory="save">Lagre</button><button type="button" data-memory="replace">Korriger</button><button type="button" data-memory="current">Gjeldende</button><button type="button" data-memory="original">Opprinnelig</button><button type="button" data-memory="history">Historikk</button><button type="button" data-memory="ask-current">Spør om gjeldende</button><button type="button" data-memory="ask-original">Spør om opprinnelig</button><button type="button" data-memory="forget">Slett opplysning</button><button type="button" data-memory="close">Avslutt og tøm økten</button></div>
 </div>
 <div id="memory-result" aria-live="polite" role="status"></div>
+</section>
 </section>
 <p class="footnote">Lokal test · Ingen permanent lagring · Ingen ekstern AI</p>
 </main>

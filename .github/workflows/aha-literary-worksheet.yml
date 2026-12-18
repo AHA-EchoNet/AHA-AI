@@ -1,0 +1,65 @@
+name: Academy literary source replay
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-literary-worksheet.yml'
+      - 'knowledge/academy_literary_worksheet.py'
+      - 'knowledge/test_academy_literary_worksheet.py'
+      - 'knowledge/academy_historical_language.py'
+      - 'knowledge/academy_context_language.py'
+      - 'knowledge/academy_semantic_contrast.py'
+      - 'knowledge/academy_concept_network.py'
+      - 'knowledge/academy_concept_dialectical.py'
+      - 'knowledge/academy_insight_history.py'
+      - 'knowledge/academy_event_learning.py'
+      - 'knowledge/academy_integrated_learning.py'
+      - 'knowledge/academy_synthesis.py'
+      - 'knowledge/academy_insight_evaluation.py'
+      - 'knowledge/academy_dialectical_exam.py'
+      - 'knowledge/test_academy_insight_evaluation.py'
+      - 'knowledge/test_academy_synthesis.py'
+      - 'knowledge/test_academy_integrated_learning.py'
+      - 'knowledge/test_academy_event_learning.py'
+      - 'knowledge/test_academy_insight_history.py'
+      - 'knowledge/test_academy_concept_dialectical.py'
+      - 'knowledge/test_academy_concept_network.py'
+      - 'knowledge/test_academy_semantic_contrast.py'
+      - 'knowledge/test_academy_context_language.py'
+      - 'knowledge/test_academy_historical_language.py'
+      - 'knowledge/academy_orthography_review.py'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify worksheet regression tests
+        run: |
+          python -m unittest discover -s knowledge -p test_academy_literary_worksheet.py -v
+          python -m unittest discover -s knowledge -p test_academy_historical_language.py -v
+          python -m unittest discover -s knowledge -p test_academy_context_language.py -v
+          python -m unittest discover -s knowledge -p test_academy_semantic_contrast.py -v
+          python -m unittest discover -s knowledge -p test_academy_concept_network.py -v
+          python -m unittest discover -s knowledge -p test_academy_concept_dialectical.py -v
+          python -m unittest discover -s knowledge -p test_academy_insight_history.py -v
+          python -m unittest discover -s knowledge -p test_academy_event_learning.py -v
+          python -m unittest discover -s knowledge -p test_academy_integrated_learning.py -v
+          python -m unittest discover -s knowledge -p test_academy_synthesis.py -v
+          python -m unittest discover -s knowledge -p test_academy_insight_evaluation.py -v
+      - name: Replay authentic literary candidates without publishing texts
+        run: |
+          set -euo pipefail
+          umask 077
+          folder="$(mktemp -d)"
+          trap 'rm -rf "$folder"' EXIT
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-filesize 64000000 --connect-timeout 15 --max-time 180 https://www.nb.no/sbfil/tekst/20230119_bokselskap.no.tar.gz --output "$folder/literature"
+          printf '%s  %s\n' '5bca77169226f9f2e9ca142cd10b7a8c39b922e43b3fd6739daba68eda00c7fb' "$folder/literature" | sha256sum --check --status
+          python knowledge/academy_literary_worksheet.py "$folder" --public-literature-probe

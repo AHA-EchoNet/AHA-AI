@@ -1,0 +1,20 @@
+{
+  "development": {
+    "total": 30,
+    "correct": 24,
+    "accepted": 7,
+    "acceptedCorrect": 7
+  },
+  "extended": {
+    "total": 159,
+    "correct": 84,
+    "accepted": 11,
+    "acceptedCorrect": 9
+  },
+  "strict": {
+    "total": 149,
+    "correct": 78,
+    "accepted": 11,
+    "acceptedCorrect": 9
+  }
+}

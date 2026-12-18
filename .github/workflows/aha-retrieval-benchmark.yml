@@ -1,0 +1,25 @@
+name: Academy retrieval benchmark
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-retrieval-benchmark.yml'
+      - 'experiments/micro-1.0/retrieval_benchmark.py'
+      - 'experiments/micro-1.0/aha_assistant.py'
+      - 'experiments/micro-1.0/role_find.py'
+      - 'experiments/micro-1.0/answer_audit.py'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare cached and uncached retrieval with synthetic fixtures
+        run: python experiments/micro-1.0/retrieval_benchmark.py

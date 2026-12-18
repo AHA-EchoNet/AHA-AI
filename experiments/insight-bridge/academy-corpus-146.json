@@ -1,0 +1,202 @@
+[
+  {
+    "path": "data/places/by/oslo/places/akerselva.json",
+    "sha": "8de29c9e7fd4bc140c62351a9019ee28e70c9bda",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/bankplassen.json",
+    "sha": "f4dac418d0a5da80ebf566b139a4b2d29b2ef4d2",
+    "test": true
+  },
+  {
+    "path": "data/places/by/oslo/places/barcode.json",
+    "sha": "ccffb49ba45db7b211fc5666f3e23f9767d0b568",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/birkelunden.json",
+    "sha": "7d612c5865b5812d4d991677783d2b05c73bcf51",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/bislett.json",
+    "sha": "bc8cab7c75dd8bb41be6fcc51516699d230086c9",
+    "test": true
+  },
+  {
+    "path": "data/places/by/oslo/places/botsparken.json",
+    "sha": "5a6b2dabefb87777a4a96a6a691cc70d7d3a70db",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/carl_berner_plass.json",
+    "sha": "5ae02306eb4e0fa58333be9c51dd04ad081e5260",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/christiania_torv.json",
+    "sha": "44a411a1d83c4bc08e6ffe09586b5770a38ec879",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/deichman_bjorvika.json",
+    "sha": "4dda1ea9d095e098c83d15c181a81a3fae2b18cc",
+    "test": true
+  },
+  {
+    "path": "data/places/by/oslo/places/gronlandsleiret.json",
+    "sha": "d94427dfeb0e1eb3116bbba0c60bda7a7ea49090",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/grorud.json",
+    "sha": "0dc6c3e1720a12598cc4ec954634964b72b858be",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/majorstuen_tbanestasjon.json",
+    "sha": "4a11cbe941fa4810dce87fbf51d93b44be76d0ef",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/markveien.json",
+    "sha": "decbb41ff153a47571e4026d889253046b448a75",
+    "test": true
+  },
+  {
+    "path": "data/places/by/oslo/places/nationaltheatret_stasjon.json",
+    "sha": "e3d8ff1e1e5180add6b5b6a6cc6e0467d4d34753",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/nydalen.json",
+    "sha": "bfc50c1949f14334a0a423f8356609f5142532ad",
+    "test": true
+  },
+  {
+    "path": "data/places/by/oslo/places/okern.json",
+    "sha": "9c9ceed6b188b3a9a2169a9439a13b024cadeb92",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/olaf_ryes_plass.json",
+    "sha": "c6d03b464f080cde7a0c632f5f56de8df87a8f3e",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/rodelokka.json",
+    "sha": "e8317e6861162702e3a6ed4465af65cadffeedc4",
+    "test": true
+  },
+  {
+    "path": "data/places/by/oslo/places/romsa\u00e5s.json",
+    "sha": "66e9b2b4bc7a8dbc5d853556a8d4735d9d856e9b",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/sagene.json",
+    "sha": "162eab19573efa47886c969c226f1905aa35d61f",
+    "test": true
+  },
+  {
+    "path": "data/places/by/oslo/places/skoyen.json",
+    "sha": "de487480c496515bbb163438a67c80d8e79b4f22",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/slottsparken.json",
+    "sha": "5b41e64f1e03196fb6cac0c749da9ea3a4a78b2f",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/sorenga.json",
+    "sha": "1b52cb002687b327fd72eff0cb558947a579b217",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/spikersuppa.json",
+    "sha": "18a6cf862e484bbca8b63aec0ecf3be3e8ced881",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/stensparken.json",
+    "sha": "3013f22c9aebb501c25a2623718a316e80b5e777",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/storgata.json",
+    "sha": "f06fc81515593a7992a69094c1475533cf810307",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/tjuvholmen.json",
+    "sha": "d9132ff2e79d4f01332bb828aa6af44b1310382e",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/torshov.json",
+    "sha": "c0467d86acd4673cc850ea81770bcd016e55b91a",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/tullin.json",
+    "sha": "458da68a6fad0194bf9575833ad2efb76cc0aed3",
+    "test": true
+  },
+  {
+    "path": "data/places/by/oslo/places/ullern.json",
+    "sha": "60717e039330c4516453f020f5fb60f746531aa5",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/ullev\u00e5l_hageby.json",
+    "sha": "67da76da04bb275c9c078c245a24d21e6038ba01",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/universitetsplassen.json",
+    "sha": "475004906c8a814aa1e652751e20225f81111176",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/vaalerenga.json",
+    "sha": "7bc816c88b846e4e6333ce20e6f5f16d50439417",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/vigelandsparken.json",
+    "sha": "fcd3ac85b248f15b805f52ad6b900b0efe387985",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/vinderen.json",
+    "sha": "ad9c0cf2d59581169110d78ddd315ea209ad5ba0",
+    "test": false
+  },
+  {
+    "path": "data/places/by/oslo/places/voienvolden.json",
+    "sha": "977418307d9fdc4644847509cd60cd201d218aa6",
+    "test": false
+  },
+  {
+    "path": "data/places/film/oslo/places/gimle_kino.json",
+    "sha": "7d5745acb579c4412a6b52eca2edacb369a81b63",
+    "test": false
+  },
+  {
+    "path": "data/places/film/oslo/places/klingenberg_kino.json",
+    "sha": "acf740de68191e63a3b213e2605461743fa0a9ed",
+    "test": false
+  },
+  {
+    "path": "data/places/film/oslo/places/saga_kino.json",
+    "sha": "b1b094727bed335230d10b3e14da14a07890faa3",
+    "test": false
+  },
+  {
+    "path": "data/places/film/oslo/places/vika_kino.json",
+    "sha": "9d8a60401067fb21c7ffa0dcc91f8329deea9d10",
+    "test": false
+  }
+]

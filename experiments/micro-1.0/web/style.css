@@ -31,3 +31,40 @@ input[type=text]{display:block;margin:.4rem 0 1rem;width:100%;border:1px solid v
 
 #dialectical-repeat[hidden],#dialectical-reading[hidden]{display:none}
 #dialectical-reading{border-left:2px solid var(--line);padding-left:.75rem;color:var(--muted);margin:.75rem 0}
+
+
+/* Academy 7.0: a single working area, touch-friendly navigation. */
+:root{--bg:#101418;--surface:#1b2228;--line:#34414b;--accent:#a8d6c5}
+[hidden]{display:none!important}
+header{padding:.65rem clamp(.85rem,4vw,2rem)}
+.header-right{display:flex;align-items:center;gap:.75rem;min-width:0}
+#clear{min-height:44px;color:var(--accent)}
+main{max-width:960px;padding:clamp(.85rem,3vw,2rem)}
+.intro .eyebrow{margin:.2rem 0;letter-spacing:.08em;text-transform:uppercase;font-size:.7rem}
+#mode{margin:.2rem 0 1rem}
+#workspace-nav{display:flex;gap:.35rem;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 0 .7rem;margin-bottom:1.5rem}
+#workspace-nav button{min-height:44px;border-color:transparent;border-radius:.5rem;flex:1 1 auto;font-weight:550;color:var(--muted)}
+#workspace-nav button[aria-pressed=true]{background:var(--surface);color:var(--accent);border-color:var(--line)}
+.workspace{min-width:0}
+#chat-welcome{padding:clamp(.75rem,4vw,2.5rem) 0}
+#chat-welcome p{max-width:60ch;color:var(--muted)}
+#conversation:empty{display:none}
+#conversation{margin:1rem 0 1.5rem}
+#ask{background:var(--surface);padding:clamp(.8rem,2.5vw,1.25rem)}
+#ask textarea{min-height:100px}
+#memory-panel,#reading-panel,#insight-panel{padding:.25rem 0;border:0;border-radius:0;margin:0 0 1.5rem}
+#dialectical-panel{margin:0 0 1.5rem}
+.memory-followup-actions button{min-height:44px;color:var(--accent)}
+button,input,textarea,select{scroll-margin-top:90px}
+#send{min-height:44px}
+@media(max-width:540px){.header-right .version{display:none}#workspace-nav button{flex:1 1 42%}#workspace-nav{margin-bottom:1rem}#chat-welcome h1{font-size:2rem}}
+
+
+/* Tablet preparation: safe-area aware spacing, no forced viewport height. */
+header{padding-top:calc(.65rem + env(safe-area-inset-top,0px));padding-left:max(.85rem,env(safe-area-inset-left,0px));padding-right:max(.85rem,env(safe-area-inset-right,0px))}
+main{padding-bottom:calc(clamp(.85rem,3vw,2rem) + env(safe-area-inset-bottom,0px))}
+textarea,input,select{font-size:16px}
+.answer-audit{margin:.6rem 0;color:var(--muted);font-size:.9rem}
+.answer-audit summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0;color:var(--accent)}
+.answer-audit p{margin:.4rem 0}
+@media(pointer:coarse){button{min-height:44px}textarea{max-height:35vh}}
