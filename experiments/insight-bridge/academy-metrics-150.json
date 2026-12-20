@@ -1,0 +1,38 @@
+{
+  "vocabulary": 2890,
+  "contexts": 4253,
+  "original": {
+    "documents": 125,
+    "tokens": 3750,
+    "known": 2814,
+    "base": 258,
+    "hits": 659,
+    "bits": 7.8629,
+    "baseBits": 8.7207
+  },
+  "extra": {
+    "documents": 326,
+    "tokens": 10778,
+    "known": 7128,
+    "base": 645,
+    "hits": 1237,
+    "bits": 8.3489,
+    "baseBits": 8.5519
+  },
+  "free": {
+    "sentences": 100,
+    "unique": 99,
+    "identical": 0,
+    "spans": 826,
+    "shared": 37,
+    "ended": 90
+  },
+  "guided": {
+    "sentences": 300,
+    "unique": 207,
+    "identical": 0,
+    "spans": 1203,
+    "shared": 0,
+    "uniqueParagraphs": 100
+  }
+}
