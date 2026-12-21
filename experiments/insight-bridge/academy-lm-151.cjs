@@ -49,7 +49,7 @@ function options(m,h){
   }
   return rows;
 }
-function sample(m,start,rng){
+function sample(m,start,rng,affinity){
   const parts=start.slice(),h=[2,...parts.map(w=>m.ids.get(w)??1)];
   let support=0,steps=0,run=0,hasVerb=parts.some(w=>finite.has(w));
   while(parts.length<=20){
@@ -73,7 +73,7 @@ function sample(m,start,rng){
       }
       if(id && depth>=3 && run>=2)continue;
       const boost=!id?Math.max(1,parts.length-5):!hasVerb&&finite.has(word)?3:1;
-      sum+=p**.95*boost*depth;
+      sum+=p**.95*boost*depth*(1+30*Math.min(2,affinity?.get(id)||0));
       choices.push([id,sum,depth]);
     }
     if(!choices.length)return null;
@@ -87,7 +87,7 @@ function sample(m,start,rng){
   }
   return null;
 }
-function generate(m,prompt,seed=151){
+function generate(m,prompt,seed=151,adjust=null,affinity=null){
   const start=lm.words(prompt);
   if(!start.length||start.length>8)return {reason:"length"};
   if(!m.ids.has(start.at(-1))||!m.rows.has(String(m.ids.get(start.at(-1)))))return {reason:"unknown"};
@@ -95,7 +95,8 @@ function generate(m,prompt,seed=151){
   for(let j=0;j<8;j++)rng();
   let best=null;
   for(let attempt=0;attempt<36;attempt++){
-    const candidate=sample(m,start,rng);
+    const candidate=sample(m,start,rng,affinity);
+    if(candidate && adjust)candidate.score+=adjust(candidate.text);
     if(candidate && (!best||candidate.score>best.score))best=candidate;
   }
   return best||{reason:"no-ending"};
