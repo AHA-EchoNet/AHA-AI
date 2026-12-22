@@ -12,7 +12,9 @@ FIELDS = {"id", "split", "category", "group", "genre", "brief", "before", "after
           "feedback", "lesson", "required_after", "training_approved"}
 
 
-def validate(data):
+def validate(data, *, train_per_category=2):
+    if type(train_per_category) is not int or train_per_category not in (2, 4):
+        raise ValueError("Unsupported curriculum size")
     if (not isinstance(data, dict) or set(data) != {"format", "mode", "status",
             "training_authorized", "independent_evaluation", "examples"}
             or data["format"] != "aha-writing-curriculum-v1"
@@ -22,8 +24,8 @@ def validate(data):
             or data["independent_evaluation"] is not False):
         raise ValueError("Synthetic pending curriculum required")
     rows = data["examples"]
-    if not isinstance(rows, list) or len(rows) != 24:
-        raise ValueError("Expected 24 authored exercises")
+    if not isinstance(rows, list) or len(rows) != (train_per_category + 1) * len(CATEGORIES):
+        raise ValueError("Unexpected authored exercise count")
     ids, groups, texts = set(), set(), set()
     coverage = Counter()
     for r in rows:
@@ -44,7 +46,7 @@ def validate(data):
                 raise ValueError("Duplicate text across exercises")
             texts.add(f)
         coverage[r["split"], r["category"]] += 1
-    if coverage != Counter({(s,c):n for s,n in (("train",2),("holdout",1)) for c in CATEGORIES}):
+    if coverage != Counter({(s,c):n for s,n in (("train",train_per_category),("holdout",1)) for c in CATEGORIES}):
         raise ValueError("Unbalanced category coverage")
     return rows
 
