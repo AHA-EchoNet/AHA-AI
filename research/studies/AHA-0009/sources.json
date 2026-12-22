@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "researchId": "AHA-0009",
   "retrievedOn": "2026-12-22",
-  "scope": "Eksplorativ kartlegging v0.3; utvalgte fulltekstseksjoner og bibliografiske sammendrag, ikke fullstendig systematisk screening.",
+  "scope": "Eksplorativ kartlegging v0.4; utvalgte fulltekstseksjoner og bibliografiske sammendrag, ikke fullstendig systematisk screening.",
   "sources": [
     {
       "sourceId": "S01",
@@ -178,6 +178,84 @@
       "url": "https://pubmed.ncbi.nlm.nih.gov/42030574/",
       "design": "Nonrandomized four-arm intervention (2026)",
       "summary": "16-week resistance exercise in adults with habitual vegan or omnivorous diets; strength improved in both, no significant musculoskeletal mass changes. Nonrandomized; not equivalence proof."
+    },
+    {
+      "sourceId": "S29",
+      "url": "https://www.nice.org.uk/guidance/ng239/chapter/recommendations",
+      "design": "Clinical guideline NICE NG239 (2024)",
+      "summary": "B12 deficiency may cause fatigue, cognitive difficulty, neuropathy and psychiatric symptoms; may occur without anemia; signs nonspecific and causes include intake and absorption."
+    },
+    {
+      "sourceId": "S30",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32483598/",
+      "design": "Systematic review/meta-analysis (2021)",
+      "summary": "13 studies, 17,809 total; depression categorical OR 2.142 (1.105–4.148), no significant continuous depression, cognitive impairment, well-being or stress differences; lower anxiety score overall, heterogeneous."
+    },
+    {
+      "sourceId": "S31",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32885996/",
+      "design": "Observational meta-analysis (2022)",
+      "summary": "13 publications, 4 cohorts and 9 cross-sectional; depression pooled effect 1.02 (0.84–1.25), anxiety 1.09 (0.71–1.68); no significant associations."
+    },
+    {
+      "sourceId": "S32",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40577090/",
+      "design": "Umbrella review (2026 volume; online earlier)",
+      "summary": "Nine eligible reviews; conflicting results, overlapping primary studies, heterogeneity, imprecise measures and observational confounding; AMSTAR2 assessment."
+    },
+    {
+      "sourceId": "S33",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/22676203/",
+      "design": "German representative survey (2012)",
+      "summary": "54 fully and 190 predominantly vegetarian, 3,872 nonvegetarians; higher psychiatric disorder prevalence, but reported diet adoption often followed disorder onset; retrospective timing."
+    },
+    {
+      "sourceId": "S34",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33805124/",
+      "design": "Taiwan Tzu Chi prospective cohort (2021)",
+      "summary": "10,577 participants, 284 incident depression diagnoses; adjusted HR 0.70 (0.52–0.93) for vegetarians; selected Buddhist cohort, residual confounding."
+    },
+    {
+      "sourceId": "S35",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35276947/",
+      "design": "Taiwan Tzu Chi prospective cohort (2022)",
+      "summary": "5,710 participants, 121 dementia diagnoses; adjusted HR 0.671 (0.452–0.996); observational, mostly lacto-ovo; overlap with S34 cohort."
+    },
+    {
+      "sourceId": "S36",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37255548/",
+      "design": "Taiwan older adult longitudinal study (2023)",
+      "summary": "1,285 participants; vegetarian diet associated with higher incident dementia, HR 1.68 (1.03–2.75); sensitivity model 1.95 (1.12–4.30); selected older population, observational."
+    },
+    {
+      "sourceId": "S37",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41109432/",
+      "design": "Cognitive outcome systematic review/meta-analysis (2025)",
+      "summary": "22 studies; each prospective pooled analysis based on two cohorts. Dementia HR for overall PDI 1.03 (0.91–1.17), healthful PDI 0.85 (0.75–0.97), unhealthful PDI 1.17 (1.03–1.33); indices do not require meat exclusion. One author disclosed dairy-industry relationships."
+    },
+    {
+      "sourceId": "S38",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/34412570/",
+      "design": "Exploratory Adventist Health Study-2 (2021)",
+      "summary": "132 older adults; no detectable differences in cognitive domains, vegetarian category includes pescatarians; dietary stability associated with memory/language."
+    },
+    {
+      "sourceId": "S39",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20389060/",
+      "design": "Worksite controlled intervention (2010)",
+      "summary": "113 employees with BMI ≥25 and/or type 2 diabetes, 22 weeks; SF-36 vitality improved in vegan instruction arm vs no instruction (p=.004). Self-reported, intervention package, not chronic fatigue diagnosis or representative sample."
+    },
+    {
+      "sourceId": "S40",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8000524/",
+      "design": "RCT systematic review/meta-analysis (2021)",
+      "summary": "16 RCTs, 6,276 participants without overt B12 deficiency or advanced neurological disorders; no evidence of cognitive or depression benefit from B12/B-complex; just one idiopathic fatigue trial."
+    },
+    {
+      "sourceId": "S41",
+      "url": "https://www.helsedirektoratet.no/rapporter/vegetar-og-vegankost-ekspertuttalelse-fra-nasjonalt-rad-for-ernaering/hva-slags-kosttilskudd-bor-gis-til-spedbarn-og-barn-som-har-et-vegetarisk-eller-vegansk-kosthold",
+      "design": "Norwegian expert guidance",
+      "summary": "B12, iodine and DHA in infancy and lactation require special attention with restrictive diets; not direct evidence of cognitive differences by diet."
     }
   ]
 }

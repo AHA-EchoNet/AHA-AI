@@ -157,6 +157,13 @@
           "report": "research/studies/AHA-0009/muscle-evidence-v03.md",
           "sources": "research/studies/AHA-0009/sources.json",
           "remaining": "Direkte tretthetsmål, nevrologi, klinisk sarkopeni, systematisk screening og uavhengig medisinsk/redaksjonell kontroll"
+        },
+        {
+          "version": "0.4",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/neuro-evidence-v04.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Langtidsutfall, fullstendig screening, direkte fatigue-data og kontroll av modeller, uavhengig medisinsk/redaksjonell vurdering"
         }
       ],
       "publications": [],
