@@ -36,7 +36,10 @@ def state_digest(model):
     h=hashlib.sha256()
     for name,value in sorted(model.state_dict().items()):
         h.update(name.encode("utf-8")+b"\0")
-        h.update(value.detach().cpu().contiguous().numpy().tobytes())
+        h.update(str(value.dtype).encode("ascii")+b"\0")
+        h.update(str(tuple(value.shape)).encode("ascii")+b"\0")
+        # Raw tensor bytes without the optional NumPy dependency.
+        h.update(bytes(value.detach().cpu().contiguous().reshape(-1).view(torch.uint8).tolist()))
     return h.hexdigest()
 
 
