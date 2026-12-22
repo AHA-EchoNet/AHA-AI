@@ -2,19 +2,24 @@
   "schemaVersion": 1,
   "researchId": "AHA-0009",
   "retrievedOn": "2026-12-22",
-  "scope": "Exploratory search; bibliographic abstracts and Norwegian guidance; not full systematic screening",
+  "scope": "Eksplorativ kartlegging v0.2; utvalgte fulltekstseksjoner og bibliografiske sammendrag, ikke fullstendig systematisk screening.",
   "sources": [
     {
       "sourceId": "S01",
       "url": "https://pubmed.ncbi.nlm.nih.gov/35010904/",
       "design": "Systematic review, 141 studies (2022)",
-      "summary": "Nutrient intake/status: B12, D, iron, zinc, iodine and calcium generally lower in plant-based groups; average protein intake within reference recommendations; other potential shortfalls among meat-eaters too."
+      "summary": "Nutrient intake/status: B12, D, iron, zinc, iodine and calcium generally lower in plant-based groups; average protein intake within reference recommendations; other potential shortfalls among meat-eaters too.",
+      "fullTextCheck": {
+        "url": "https://www.mdpi.com/2072-6643/14/1/29",
+        "sections": "2.4–2.5, 3.3.3, funding, conflicts",
+        "note": "Descriptive study means, not pooled national prevalence; both authors employed by Unilever."
+      }
     },
     {
       "sourceId": "S02",
       "url": "https://pubmed.ncbi.nlm.nih.gov/27880062/",
       "design": "Systematic review and meta-analysis (2018)",
-      "summary": "Vegetarian diets and iron status; bioavailability and lower iron stores are important. Iron stores are not equivalent to diagnosed anemia."
+      "summary": "30 studies in review; 24 cross-sectional studies pooled; ferritin mean difference −29.71 µg/L (95% CI −39.69 to −19.73). Observational association, not anemia or causal effect."
     },
     {
       "sourceId": "S03",
@@ -81,6 +86,48 @@
       "url": "https://ous-research.no/home/nsm/Projects/26453",
       "design": "Oslo University Hospital research group",
       "summary": "Describes infant B12 deficiency collaborative case-control investigation; does not establish vegetarian organ failure incidence."
+    },
+    {
+      "sourceId": "S15",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/28478387/",
+      "design": "Clinical case report (Portugal, 2017)",
+      "summary": "Severe B12 deficiency in a patient on strict vegetarian diet; pancytopenia, vision loss and multiple organ failure. Visual recovery after five months. Abstract and affiliations verified; whole case history not verified."
+    },
+    {
+      "sourceId": "S16",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/15982440/",
+      "design": "Clinical case report (2005)",
+      "summary": "Infant of strict vegan mother developed respiratory failure, profound anemia and neurological injury attributable to dietary B12 deprivation; persistent developmental delay at three years."
+    },
+    {
+      "sourceId": "S17",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36259002/",
+      "design": "Clinical case report (2022)",
+      "summary": "Adult with strict vegan diet without B12 supplements for 20 years; severe anemia, pancytopenia and neurological symptoms; rapid improvement after treatment."
+    },
+    {
+      "sourceId": "S18",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26320356/",
+      "design": "Clinical case report (Denmark, 2015)",
+      "summary": "Adult vegan with macrocytic anemia from B12 deficiency and secondary hyperparathyroidism from severe vitamin D deficiency."
+    },
+    {
+      "sourceId": "S19",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19852900/",
+      "design": "Two clinical cases (Denmark, 2009)",
+      "summary": "Two infants with B12 deficiency, anemia and developmental delay after maternal strict vegan diets. Danish Rigshospitalet in affiliation, not Norwegian Rikshospitalet."
+    },
+    {
+      "sourceId": "S20",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33803700/",
+      "design": "Norwegian cross-sectional study (2021)",
+      "summary": "191 adults: 106 vegan, 54 vegetarian, 31 pescatarian. Median iron markers in reference range; 8% of women low ferritin; no meat-eating controls. Overall diet-group comparison no significant difference."
+    },
+    {
+      "sourceId": "S21",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36165126/",
+      "design": "Norwegian cross-sectional study (2023)",
+      "summary": "115 vegan, 90 vegetarian; 14% below serum B12 221 pmol/L, none depleted by combined cB12; supplement use predicted higher B12; no meat-eating control."
     }
   ]
 }
