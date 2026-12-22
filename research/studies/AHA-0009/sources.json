@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "researchId": "AHA-0009",
   "retrievedOn": "2026-12-22",
-  "scope": "Eksplorativ kartlegging v0.4; utvalgte fulltekstseksjoner og bibliografiske sammendrag, ikke fullstendig systematisk screening.",
+  "scope": "Eksplorativ kartlegging v0.5; utvalgte fulltekstseksjoner og bibliografiske sammendrag, ikke fullstendig systematisk screening.",
   "sources": [
     {
       "sourceId": "S01",
@@ -256,6 +256,72 @@
       "url": "https://www.helsedirektoratet.no/rapporter/vegetar-og-vegankost-ekspertuttalelse-fra-nasjonalt-rad-for-ernaering/hva-slags-kosttilskudd-bor-gis-til-spedbarn-og-barn-som-har-et-vegetarisk-eller-vegansk-kosthold",
       "design": "Norwegian expert guidance",
       "summary": "B12, iodine and DHA in infancy and lactation require special attention with restrictive diets; not direct evidence of cognitive differences by diet."
+    },
+    {
+      "sourceId": "S42",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26657045/",
+      "design": "UK pooled prospective cohorts (2016)",
+      "summary": "60,310 participants; all-cause mortality HR 1.02 (0.94–1.10) for vegetarians including vegans vs regular meat eaters; no significant difference."
+    },
+    {
+      "sourceId": "S43",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23836264/",
+      "design": "Adventist Health Study-2 (2013)",
+      "summary": "73,308; all vegetarian patterns combined HR 0.88 (0.80–0.97) for all-cause mortality; vegan HR 0.85 (0.73–1.01); combined category includes fish and semi-vegetarian patterns; superseded in follow-up by S44."
+    },
+    {
+      "sourceId": "S44",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39098708/",
+      "design": "AHS-2 follow-up (2024)",
+      "summary": "88,400 participants, 12,515 deaths; age-specific vegetarian vs nonvegetarian mortality HR at 65/85: all-cause 0.89 (0.83–0.95)/0.98 (0.91–1.04); infection 0.57 (0.40–0.82)/0.90 (0.70–1.17); stroke at 85 1.17 (1.02–1.33). Overlaps S43."
+    },
+    {
+      "sourceId": "S45",
+      "url": "https://www.bmj.com/content/366/bmj.l4897",
+      "design": "EPIC-Oxford prospective cohort (2019)",
+      "summary": "48,188; vegetarian including vegan vs meat: ischemic heart disease HR 0.78 (0.70–0.87), 10 fewer per 1000 over 10 years; stroke HR 1.20 (1.02–1.40), 3 more per 1000 over 10 years."
+    },
+    {
+      "sourceId": "S46",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36030329/",
+      "design": "Prospective cohort meta-analysis (2023)",
+      "summary": "13 cohorts, 844,175; vegetarian CVD RR 0.85 (0.79–0.92), IHD 0.79 (0.71–0.88), stroke 0.90 (0.77–1.05); vegan IHD 0.82 (0.68–1.00). Moderate or serious study bias; no registered protocol."
+    },
+    {
+      "sourceId": "S47",
+      "url": "https://www.nature.com/articles/s41416-025-03327-4",
+      "design": "Cancer Risk in Vegetarians Consortium (2026), pooled prospective cohorts",
+      "summary": "Nine cohorts, 1,817,477 participants, median 16 years; vegetarian esophageal SCC HR 1.93 (1.30–2.87), vegan colorectal HR 1.40 (1.12–1.75); vegetarian colorectal HR 1.03 (0.94–1.13); other site estimates in report; 31 and 93 cases for increased risks respectively. Corrected article checked."
+    },
+    {
+      "sourceId": "S48",
+      "url": "https://www.nature.com/articles/s41416-026-03446-6",
+      "design": "Correction to S47 (April 2026)",
+      "summary": "Clarifies multiplicity procedure across 16 cancer sites and breast cancer FDR significance among vegetarians; not independent evidence."
+    },
+    {
+      "sourceId": "S49",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38291301/",
+      "design": "NIH randomized-order crossover trial, post hoc analysis (2024)",
+      "summary": "20 participants, two weeks each of vegan and ketogenic diet; different innate/adaptive immune pathways, no established clinical infection protection or impairment."
+    },
+    {
+      "sourceId": "S50",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37836549/",
+      "design": "ARIC prospective diet index study (2023)",
+      "summary": "Healthy PDI and respiratory hospitalization HR 0.86 (0.75–0.99), any infection 0.87 (0.78–0.97), highest versus lowest quintile; PDI not equivalent to vegetarian status."
+    },
+    {
+      "sourceId": "S51",
+      "url": "https://doi.org/10.1093/eurheartj/ehad211",
+      "design": "Meta-analysis of 30 RCTs (2023)",
+      "summary": "Vegetarian/vegan vs omnivorous diets, LDL difference −0.30 mmol/L (−0.40 to −0.19); biomarker not clinical event."
+    },
+    {
+      "sourceId": "S52",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6389979/",
+      "design": "EPIC-Oxford prospective study (2019)",
+      "summary": "45,314 adults; vegan diabetes hospitalization/death HR 0.53 (0.36–0.79), BMI-adjusted 0.99 (0.66–1.48); ascertainment does not capture all diabetes."
     }
   ]
 }

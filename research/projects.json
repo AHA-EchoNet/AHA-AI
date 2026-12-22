@@ -164,6 +164,13 @@
           "report": "research/studies/AHA-0009/neuro-evidence-v04.md",
           "sources": "research/studies/AHA-0009/sources.json",
           "remaining": "Langtidsutfall, fullstendig screening, direkte fatigue-data og kontroll av modeller, uavhengig medisinsk/redaksjonell vurdering"
+        },
+        {
+          "version": "0.5",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/long-term-evidence-v05.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Samlet evidensmatrise, fulltekster og systematisk screening, overlapp og rettelser, uavhengig medisinsk/redaksjonell kontroll"
         }
       ],
       "publications": [],

@@ -1,6 +1,6 @@
 # Når kjøtt velges bort: Hva viser forskningen om kroppens helse?
 
-Redaksjonelt utkast – ikke publisert. AHA Research AHA-0009 v0.4.
+Redaksjonelt utkast – ikke publisert. AHA Research AHA-0009 v0.5.
 
 Et kosthold uten kjøtt kan stille større krav til planlegging av næringsinntaket. Men spørsmålet om det gjør mennesker svakere eller sykere, viser seg å ha flere forskjellige svar, avhengig av hva forskerne måler.
 
@@ -18,8 +18,10 @@ Leger ved universitetssykehuset i Coimbra i Portugal beskrev i 2017 et tilfelle 
 
 Nervesystemet er særlig sårbart ved alvorlig B12-mangel, som kan gi hukommelsesproblemer, nummenhet og tretthet selv uten anemi. Men når forskere sammenligner kostgrupper direkte, er bildet mindre entydig. To taiwanske studier fant motsatte sammenhenger mellom vegetarisk kost og senere demens. Forskningsoversikter om depresjon spriker også, og i én tysk undersøkelse hadde mange lagt om kostholdet etter at psykiske plager oppsto. Det er derfor ikke grunnlag for å fastslå at vegetarianisme i seg selv forårsaker psykisk eller kognitiv sykdom. Det mangler gode direkte langtidsdata om kronisk tretthet i denne gjennomgangen.
 
-Andre store forskningsoversikter viser lavere observert risiko for hjerte- og karsykdommer hos personer med vegetariske kostmønstre. En ernæringsmessig risiko er derfor ikke det samme som et bevis på at alle som velger bort kjøtt, blir syke.
+Langtidsstudiene viser at risikoen avhenger av hvilket helseutfall man undersøker. I EPIC-Oxford hadde den samlede vegetar- og vegangruppen omtrent ti færre tilfeller av iskemisk hjertesykdom og tre flere slag per tusen personer over ti år enn kjøttspisere. En bredere oversikt bekreftet lavere risiko for iskemisk hjertesykdom, men ikke høyere risiko for slag samlet.
+
+En ny analyse fra 2026 av over 1,8 millioner personer fant lavere observerte rater for flere kreftformer hos vegetarianere, men høyere rate for plateepitelkreft i spiserøret. Veganere hadde høyere observert rate for tykk- og endetarmskreft; funnet bygde på 93 tilfeller og var ikke lenger statistisk signifikant da de første fire oppfølgingsårene ble utelatt. Dette skiller et viktig signal fra en sikker årsaksforklaring. Britiske dødelighetsdata viste ingen tydelig forskjell mellom vegetargruppen og regelmessige kjøttspisere, mens en nordamerikansk kohort viste lavere samlet dødelighet særlig ved yngre alder. En ernæringsmessig risiko er derfor ikke det samme som et bevis på at alle som velger bort kjøtt, blir syke.
 
 AHA Research undersøker videre forskjellen mellom vegetarisk og vegansk kost, næringstilgang og kliniske utfall i forskjellige livsfaser. Påstander om organsvikt som følge av kosthold ved Rikshospitalet er ennå ikke verifisert.
 
-Kilder: [forskningsrapport](report.md), [klinisk tilleggsrapport](clinical-evidence-v02.md), [muskel- og funksjonsrapport](muscle-evidence-v03.md), [hjerne- og funksjonsrapport](neuro-evidence-v04.md), [kilderegister](sources.json). Fulltekst og uavhengig medisinsk og redaksjonell kontroll gjenstår før publisering.
+Kilder: [forskningsrapport](report.md), [klinisk tilleggsrapport](clinical-evidence-v02.md), [muskel- og funksjonsrapport](muscle-evidence-v03.md), [hjerne- og funksjonsrapport](neuro-evidence-v04.md), [langtidsrapport](long-term-evidence-v05.md), [kilderegister](sources.json). Fulltekst og uavhengig medisinsk og redaksjonell kontroll gjenstår før publisering.
