@@ -1,5 +1,7 @@
 import unittest
-from writing_scale_training import inventory,fit_arm,run,tokenizer_for
+from unittest.mock import patch
+import torch
+from writing_scale_training import inventory,fit_arm,run,tokenizer_for,state_digest,Micro
 
 
 class WritingScaleTrainingTests(unittest.TestCase):
@@ -8,6 +10,15 @@ class WritingScaleTrainingTests(unittest.TestCase):
         self.assertEqual((len(small),len(large),len(fresh),len(examined)),(32,64,8,16))
         self.assertEqual(small,large[:32])
         self.assertFalse({r["group"] for r in large}&{r["group"] for r in fresh+examined})
+
+    def test_digest_without_numpy(self):
+        model=Micro(259,block=8,width=8,heads=2,layers=1)
+        with patch.object(torch.Tensor,"numpy",side_effect=RuntimeError("no NumPy")):
+            before=state_digest(model)
+            self.assertEqual(before,state_digest(model))
+            with torch.no_grad():
+                next(model.parameters()).view(-1)[0].add_(1)
+            self.assertNotEqual(before,state_digest(model))
 
     def test_invalid_budget(self):
         with self.assertRaises(ValueError):
