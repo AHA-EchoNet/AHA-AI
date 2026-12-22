@@ -1,12 +1,14 @@
 # Når kjøtt velges bort: Hva viser forskningen om kroppens helse?
 
-Redaksjonelt utkast – ikke publisert. AHA Research AHA-0009 v0.2.
+Redaksjonelt utkast – ikke publisert. AHA Research AHA-0009 v0.3.
 
 Et kosthold uten kjøtt kan stille større krav til planlegging av næringsinntaket. Men spørsmålet om det gjør mennesker svakere eller sykere, viser seg å ha flere forskjellige svar, avhengig av hva forskerne måler.
 
 I en stor britisk studie hadde veganere høyere registrert risiko for hoftebrudd enn kjøttspisere. Det tilsvarte rundt 15 ekstra tilfeller per tusen mennesker over ti år, mens forskjellen for vegetarianere var rundt tre. Det er viktig å understreke at forskerne observerte ulike kostgrupper over tid; de fordelte ikke mennesker tilfeldig til kostholdene.
 
-I muskelstudier har animalsk protein i noen sammenligninger gitt en liten fordel for muskelmasse. Forskerne har imidlertid ikke funnet noen tydelig samlet forskjell i styrke, og en nyere oversikt over langvarig proteintilskudd fant heller ingen statistisk signifikant forskjell i fettfri masse eller fettmasse.
+Britiske UK Biobank-data viser at veganere i ett stort utvalg i gjennomsnitt hadde mindre fettfri masse og lavere fettprosent enn regelmessige kjøttspisere. Forskjellen i fettfri masse var 1,6 kilo hos kvinner og 3,5 kilo hos menn. Veganerne var også lettere. Tallene er tverrsnittsdata og sier ikke at deltakerne var underernærte. Fettfri masse er heller ikke det samme som ren muskelmasse.
+
+I muskelstudier har animalsk protein i enkelte kontrollerte sammenligninger gitt en liten fordel for muskelmasse, særlig mot andre planteproteiner enn soya. I en undergruppe av eldre fant forskerne også en fordel for styrke i underkroppen. Samlet er styrkeforskjellen mindre tydelig. Et lite forsøk med 38 unge menn som trente i tolv uker, viste lik gjennomsnittlig økning i fettfri beinmasse hos veganere og kjøttspisere under betingelser med tilpasset proteininntak. En nyere oversikt over langvarig proteintilskudd fant heller ingen statistisk signifikant forskjell i fettfri masse eller fettmasse. Studiene sier lite om klinisk muskelsvinn eller tretthet etter flere tiår.
 
 En metaanalyse av 24 tverrsnittsstudier fant at voksne vegetarianere hadde lavere gjennomsnittlig ferritin enn kontrollgruppene. Det sier noe om jernlager, men ikke alene om sykdom. I en norsk undersøkelse av 191 voksne som spiste vegetarisk, vegansk eller pescetarisk, var medianverdiene for jernmarkørene innenfor referanseområdene. Åtte prosent av kvinnene hadde lavt ferritin. Studien manglet kjøttspisende kontrollgruppe.
 
@@ -18,4 +20,4 @@ Andre store forskningsoversikter viser lavere observert risiko for hjerte- og ka
 
 AHA Research undersøker videre forskjellen mellom vegetarisk og vegansk kost, næringstilgang og kliniske utfall i forskjellige livsfaser. Påstander om organsvikt som følge av kosthold ved Rikshospitalet er ennå ikke verifisert.
 
-Kilder: [forskningsrapport](report.md), [klinisk tilleggsrapport](clinical-evidence-v02.md), [kilderegister](sources.json). Fulltekst og uavhengig medisinsk og redaksjonell kontroll gjenstår før publisering.
+Kilder: [forskningsrapport](report.md), [klinisk tilleggsrapport](clinical-evidence-v02.md), [muskel- og funksjonsrapport](muscle-evidence-v03.md), [kilderegister](sources.json). Fulltekst og uavhengig medisinsk og redaksjonell kontroll gjenstår før publisering.

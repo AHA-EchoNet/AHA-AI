@@ -150,6 +150,13 @@
           "report": "research/studies/AHA-0009/clinical-evidence-v02.md",
           "sources": "research/studies/AHA-0009/sources.json",
           "remaining": "Komplett screening, fulltekster og uavhengig medisinsk/redaksjonell vurdering; norsk innleggelsesstatistikk ikke verifisert"
+        },
+        {
+          "version": "0.3",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/muscle-evidence-v03.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Direkte tretthetsmål, nevrologi, klinisk sarkopeni, systematisk screening og uavhengig medisinsk/redaksjonell kontroll"
         }
       ],
       "publications": [],

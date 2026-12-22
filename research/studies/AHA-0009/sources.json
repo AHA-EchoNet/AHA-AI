@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "researchId": "AHA-0009",
   "retrievedOn": "2026-12-22",
-  "scope": "Eksplorativ kartlegging v0.2; utvalgte fulltekstseksjoner og bibliografiske sammendrag, ikke fullstendig systematisk screening.",
+  "scope": "Eksplorativ kartlegging v0.3; utvalgte fulltekstseksjoner og bibliografiske sammendrag, ikke fullstendig systematisk screening.",
   "sources": [
     {
       "sourceId": "S01",
@@ -25,13 +25,21 @@
       "sourceId": "S03",
       "url": "https://pubmed.ncbi.nlm.nih.gov/39813010/",
       "design": "Meta-analysis of randomized trials (2025)",
-      "summary": "Muscle mass: SMD -0.20, 95% CI -0.37 to -0.03 for plant vs animal protein; 30 trials. Soy vs milk: no significant difference; strength and performance: no significant difference."
+      "summary": "Muscle mass: SMD -0.20, 95% CI -0.37 to -0.03 for plant vs animal protein; 30 trials. Soy vs milk: no significant difference; strength and performance: no significant difference.",
+      "fullTextCheck": {
+        "url": "https://academic.oup.com/nutritionreviews/article/83/7/e1581/7954494",
+        "note": "43 RCTs included, 30 pooled for mass; 15 low risk, 27 some concerns, 1 high risk; older-adult lower-body strength subgroup SMD −0.38 (95% CI −0.71 to −0.05); no trials tested clinical sarcopenia."
+      }
     },
     {
       "sourceId": "S04",
       "url": "https://pubmed.ncbi.nlm.nih.gov/41994089/",
       "design": "Meta-analysis of long-term supplementation RCTs (2026)",
-      "summary": "18 trials, 1,893 participants; predominantly soy protein vs animal protein; no statistically significant differences in lean mass, fat mass, strength or physical function."
+      "summary": "18 trials, 1,893 participants; predominantly soy protein vs animal protein; no statistically significant differences in lean mass, fat mass, strength or physical function.",
+      "fullTextCheck": {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13078973/",
+        "note": "At least six months of protein supplementation, not whole-diet comparison; APC supported by Danone research and innovation."
+      }
     },
     {
       "sourceId": "S05",
@@ -128,6 +136,48 @@
       "url": "https://pubmed.ncbi.nlm.nih.gov/36165126/",
       "design": "Norwegian cross-sectional study (2023)",
       "summary": "115 vegan, 90 vegetarian; 14% below serum B12 221 pmol/L, none depleted by combined cB12; supplement use predicted higher B12; no meat-eating control."
+    },
+    {
+      "sourceId": "S22",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29868910/",
+      "design": "UK Biobank cross-sectional study (2018)",
+      "summary": "Six white diet groups (418,749 participants), two British Indian groups (4,508); vegan vs regular meat-eater lower absolute lean mass (women −1.6 kg, men −3.5 kg) and fat percentage (−4.5, −4.1 percentage points); age-adjusted; BIA; only 378 white vegans."
+    },
+    {
+      "sourceId": "S23",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41643473/",
+      "design": "Matched cross-sectional study (2026)",
+      "summary": "Lightly active young women, 19 vegan reference participants; vegan group reported 44% lower protein intake, 8% lower DXA lean mass and 14–15% lower some leg-strength measures, similar grip strength; residual confounding, selection; no competing interests declared."
+    },
+    {
+      "sourceId": "S24",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33599941/",
+      "design": "Nonrandomized controlled exercise intervention (2021)",
+      "summary": "19 habitual vegan and 19 omnivorous young men; 12 weeks supervised resistance training and matched protein intake with soy/whey; leg lean mass +1.2 kg in both; no detectable between-group differences in measured training outcomes; retrospectively registered."
+    },
+    {
+      "sourceId": "S25",
+      "url": "https://doi.org/10.1186/s40798-025-00852-7",
+      "design": "Meta-analysis of 8 whole-diet RCTs (2025)",
+      "summary": "188 participants; interventions 10 days–12 weeks; upper strength SMD −0.12 (−0.50, 0.27), lower 0.18 (−0.31, 0.67), overall 0.21 (−0.16, 0.58). Four low risk, two some concerns and two high risk."
+    },
+    {
+      "sourceId": "S26",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39823484/",
+      "design": "Norwegian cross-sectional study (2025)",
+      "summary": "Agder, 165 youth aged 16–24; mean protein energy percentage vegan 13, lacto-ovo vegetarian 14, omnivore 17; group mean macronutrient proportions within NNR2023 ranges; no muscle or fatigue outcome; self-report."
+    },
+    {
+      "sourceId": "S27",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7613518/",
+      "design": "Narrative cohort-evidence review (EPIC-Oxford)",
+      "summary": "Baseline BMI lower in vegetarians (~1 kg/m²) and vegans (~2 kg/m²) than meat eaters; five-year weight change not direct evidence about lean mass or undernutrition."
+    },
+    {
+      "sourceId": "S28",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42030574/",
+      "design": "Nonrandomized four-arm intervention (2026)",
+      "summary": "16-week resistance exercise in adults with habitual vegan or omnivorous diets; strength improved in both, no significant musculoskeletal mass changes. Nonrandomized; not equivalence proof."
     }
   ]
 }
