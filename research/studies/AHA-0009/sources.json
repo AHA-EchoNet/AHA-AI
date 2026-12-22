@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "researchId": "AHA-0009",
+  "retrievedOn": "2026-12-22",
+  "scope": "Exploratory search; bibliographic abstracts and Norwegian guidance; not full systematic screening",
+  "sources": [
+    {
+      "sourceId": "S01",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35010904/",
+      "design": "Systematic review, 141 studies (2022)",
+      "summary": "Nutrient intake/status: B12, D, iron, zinc, iodine and calcium generally lower in plant-based groups; average protein intake within reference recommendations; other potential shortfalls among meat-eaters too."
+    },
+    {
+      "sourceId": "S02",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27880062/",
+      "design": "Systematic review and meta-analysis (2018)",
+      "summary": "Vegetarian diets and iron status; bioavailability and lower iron stores are important. Iron stores are not equivalent to diagnosed anemia."
+    },
+    {
+      "sourceId": "S03",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39813010/",
+      "design": "Meta-analysis of randomized trials (2025)",
+      "summary": "Muscle mass: SMD -0.20, 95% CI -0.37 to -0.03 for plant vs animal protein; 30 trials. Soy vs milk: no significant difference; strength and performance: no significant difference."
+    },
+    {
+      "sourceId": "S04",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41994089/",
+      "design": "Meta-analysis of long-term supplementation RCTs (2026)",
+      "summary": "18 trials, 1,893 participants; predominantly soy protein vs animal protein; no statistically significant differences in lean mass, fat mass, strength or physical function."
+    },
+    {
+      "sourceId": "S05",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37869973/",
+      "design": "Systematic review and meta-analysis (2024)",
+      "summary": "No significant overall athletic performance difference; aerobic estimate favored plant-based diets; strength/power estimate was inconclusive."
+    },
+    {
+      "sourceId": "S06",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33222682/",
+      "design": "EPIC-Oxford prospective cohort (2020)",
+      "summary": "Hip fracture adjusted HR: vegetarians 1.25 (1.04–1.50); vegans 2.31 (1.66–3.22); absolute excess per 1000 over 10 years: 2.9 (0.9–5.2) and 14.9 (7.9–24.5)."
+    },
+    {
+      "sourceId": "S07",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40819279/",
+      "design": "ESPGHAN position paper with systematic search (2025)",
+      "summary": "10 studies, approximately 1500 vegan children: evidence inconclusive regarding normal growth; no significant height or BMI z-score differences; monitoring recommended."
+    },
+    {
+      "sourceId": "S08",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42179288/",
+      "design": "Systematic review (2026)",
+      "summary": "31 articles; restrictive diets in complementary feeding linked to deficiencies and growth/development risks; findings vary by age and supplementation; lacto-ovo vegetarian preschoolers showed normal growth."
+    },
+    {
+      "sourceId": "S09",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35439713/",
+      "design": "Norwegian infant case-control study (2022)",
+      "summary": "85 clinically diagnosed B12-deficient infants, 252 controls; none of case mothers were vegetarian. Multiple risk factors, not a vegetarian hospitalization rate."
+    },
+    {
+      "sourceId": "S11",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39430429/",
+      "design": "Umbrella review (2024)",
+      "summary": "21 reviews; cardiovascular disease incidence RR 0.85 (0.79–0.92), cardiovascular mortality HR 0.92 (0.85–0.99), primarily observational."
+    },
+    {
+      "sourceId": "S12",
+      "url": "https://www.helsenorge.no/sykdom/blod-og-lymfe/jernmangelanemi/",
+      "design": "Norwegian clinical information",
+      "summary": "Pallor, fatigue and impaired exertion are possible anemia symptoms; not a dietary diagnosis by appearance."
+    },
+    {
+      "sourceId": "S13",
+      "url": "https://www.helsenorge.no/kosthold-og-ernaring/vegetarisk-kosthold/pass-pa-naringsstoffer-vegetar/",
+      "design": "Norwegian guidance",
+      "summary": "B12, iodine, D and particular vulnerability in pregnancy, lactation and early childhood; nutritional adequacy requires planning."
+    },
+    {
+      "sourceId": "S14",
+      "url": "https://ous-research.no/home/nsm/Projects/26453",
+      "design": "Oslo University Hospital research group",
+      "summary": "Describes infant B12 deficiency collaborative case-control investigation; does not establish vegetarian organ failure incidence."
+    }
+  ]
+}

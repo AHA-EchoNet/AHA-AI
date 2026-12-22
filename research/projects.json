@@ -126,6 +126,34 @@
       "results": [],
       "publications": [],
       "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0009",
+      "app": "AHA Research / Paradisavisa",
+      "question": "Hvordan påvirker vegetarisk og vegansk kost ernæringsstatus, kroppssammensetning, fysisk funksjon og kliniske helseutfall?",
+      "design": "knowledge_review",
+      "dataRequirement": "Publiserte forskningsoversikter, kohortstudier, kliniske forsøk, kliniske kasus og anonymiserte aggregater ved eventuell tilgang",
+      "status": "in_progress",
+      "protocol": "research/protocols/AHA-0009.md",
+      "datasets": [],
+      "results": [
+        {
+          "version": "0.1",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/report.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Fulltekstsjekk, systematisk screening og uavhengig medisinsk/redaksjonell vurdering"
+        }
+      ],
+      "publications": [],
+      "publicationStatus": "not_eligible",
+      "editorialDrafts": [
+        {
+          "outlet": "Paradisavisa",
+          "status": "not_published",
+          "path": "research/studies/AHA-0009/paradisavisa-draft.md"
+        }
+      ]
     }
   ]
 }
