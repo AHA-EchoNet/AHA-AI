@@ -36,8 +36,11 @@ def select_language(rows,limit=48):
 def language_windows(text,tok):
     ids=[BOS]+tok.encode(text)+[EOS]
     # Each next-token target occurs once; windows never join different records.
-    return [(ids[i:i+BLOCK],ids[i+1:i+BLOCK+1])
-            for i in range(0,len(ids)-1,BLOCK)]
+    # Exclude EOS from the inputs: the last (partial) block must contain
+    # exactly as many inputs as targets, even when the record is short.
+    inputs, targets = ids[:-1], ids[1:]
+    return [(inputs[i:i+BLOCK], targets[i:i+BLOCK])
+            for i in range(0, len(targets), BLOCK)]
 
 
 def optimize(model,opt,windows,steps,seed):
