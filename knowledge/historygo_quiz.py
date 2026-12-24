@@ -15,7 +15,11 @@ def candidates(doc, layout):
     result = {}
     for section in doc[layout]:
         parent = clean(section["set_id" if layout == "sets" else "card_id"])
-        title = clean(section["title"])
+        # Older canonical quiz sets have a stable set_id but no display title.
+        # Use that exact source identifier as the review label; it is not a
+        # new fact, Knowledge-ID, or synthesized title. Cards still require
+        # their explicit title, and an explicitly empty title is invalid.
+        title = parent if layout == "sets" and "title" not in section else clean(section["title"])
         for question in section["questions"]:
             key = clean(question["id"] if layout == "sets" else
                         f'{parent}:{question["number"]}')
