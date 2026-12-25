@@ -92,6 +92,34 @@ class WebTests(unittest.TestCase):
         self.assertEqual(status,200,body)
         return json.loads(body)
 
+    def test_two_concept_conversation_replays_both_or_abstains(self):
+        self._connection_fixture(concept_fixture=True)
+        q="Hva er forskjellen mellom «Måle- og prøvebeskrivelse» og «Lysenergi»?"
+        first=self._ask_dialogue(q)
+        self.assertEqual(first["status"],"grounded_comparison")
+        self.assertIsNone(first["answer"])
+        self.assertEqual([e["record_id"] for e in first["evidence"]],["synthetic-concept","synthetic-light"])
+        self.assertIn("ikke et bevis",first["evidence"][0]["quote"])
+        self.assertEqual(first["answer_audit"]["kind"],"source_comparison")
+        self.assertFalse(first["answer_audit"]["factual_truth_verified"])
+        replay=self._ask_dialogue("Vis kildene",first["dialogue"])
+        self.assertEqual(replay["evidence"],first["evidence"])
+        self.assertEqual(replay["answer_audit"]["kind"],"source_replay")
+        why=self._ask_dialogue("Hvorfor?",first["dialogue"])
+        self.assertIsNone(why["answer"])
+        self.assertIn("ikke utlede",why["message"])
+        bad={**first["dialogue"]["comparison_context"],"evidence_sha256":["0"*64,"1"*64]}
+        refused=self._ask_dialogue("Vis kildene",{"comparison_context":bad})
+        self.assertEqual(refused["evidence"],[])
+        scoped=self._ask_dialogue("Vis kildene",first["dialogue"],topic="Lysenergi")
+        self.assertEqual(scoped["evidence"],[])
+        new=self._ask_dialogue("Hva er lysenergi?",first["dialogue"])
+        self.assertEqual(new["status"],"grounded_answer")
+        missing=self._ask_dialogue("Sammenlign lysenergi og ukjent")
+        self.assertEqual(missing["status"],"not_in_source")
+        self.assertEqual(missing["evidence"],[])
+        self.assertNotIn("experimental_generation",missing)
+
     def test_semantic_followup_and_learning_plan(self):
         root,cid,path=self._connection_fixture()
         first=self._ask_dialogue("Hva bruker planter lysenergi til?")

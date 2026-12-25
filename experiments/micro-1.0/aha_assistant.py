@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens
-from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR
+from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, compare_topics
 from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
@@ -114,6 +114,17 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
     base={"question":question,"corpus_id":corpus_id,"corpus_mode":mode}
     def checked(result):
         return deepcopy({**result,"answer_audit":audit(result,rows,question,corpus_id,mode)})
+    comparison=compare_topics(rows,question,indexed_terms=indexed_terms)
+    if comparison is not None:
+        status=comparison["status"]
+        messages={
+            "compared":"Slik beskriver fagkildene de to begrepene. Kildene gir ikke i seg selv en bekreftet analyse av forskjellen.",
+            "ambiguous":"Flere fagkilder passer til minst ett begrep. Jeg kan ikke velge mellom dem sikkert.",
+            "needs_review":"Jeg kan ikke sammenligne disse begrepene sikkert. Bruk gjerne anførselstegn rundt hvert begrep.",
+            "not_in_source":"Jeg mangler en entydig fagkilde for minst ett av begrepene.",
+        }
+        return checked({**base,"status":"grounded_comparison" if status=="compared" else status,
+                       "answer":None,"evidence":comparison.get("evidence",[]),"message":messages[status]})
     grounded=find_grounded(rows,question,indexed_terms=indexed_terms)
     if grounded is not None:
         status=grounded["status"]

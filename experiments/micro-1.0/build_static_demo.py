@@ -16,7 +16,7 @@ from semantic_links import validate_links
 from study_reasoning import prerequisites
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question
-from role_find import topic_description_query, topic_description_candidate, topic_description_answer, language_query, language_candidate, generic_definition_query, extract_answer
+from role_find import topic_description_query, topic_description_candidate, topic_description_answer, language_query, language_candidate, generic_definition_query, extract_answer, COMPARISON_PREFIXES, TOPIC_PRONOUNS
 
 HERE=Path(__file__).resolve().parent
 DEMO=HERE.parents[1]/"knowledge"/"examples"/"demo.jsonl"
@@ -89,7 +89,7 @@ def source_routes(rows):
                     questions[q]=key
                     if key not in outcomes:
                         outcomes[key]={r["id"]:extract_answer(r,q) for r in rows if language_candidate(r,query)}
-    return {"questions":questions,"outcomes":outcomes}
+    return {"questions":questions,"outcomes":outcomes,"comparison_prefixes":COMPARISON_PREFIXES,"comparison_pronouns":sorted(TOPIC_PRONOUNS)}
 
 
 def study_demo(rows,corpus_id):

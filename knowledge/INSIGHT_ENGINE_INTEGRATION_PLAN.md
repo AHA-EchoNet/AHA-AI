@@ -226,3 +226,33 @@ uttrekk før, 186/186 etter, over tre spørsmålsformer og 62 begreper;
 37 begreper har komma, forbehold eller avgrensende språk. Dette er
 teknisk kildeuttrekk, ikke generell språkforståelse eller faglig
 godkjenning. Ingen korpus- eller modelltrening, ingen produksjonseksport.
+
+### Fase 7.9 – to begreper, to kontrollerte kildegrunnlag
+
+Eksplisitte «Hva er forskjellen mellom/på X og Y?» og «Sammenlign X og Y»
+bruker de eksisterende eksakte fagbeskrivelsene. Sitater rundt et begrep med
+intern «og» avgrenser det. Hver side må ha én entydig norsk fagkilde, separat
+identitet og ordrett beskrivelse; uavklart kilde, emneavgrensing, manglende
+side eller tvetydighet gir avståelse. Dette er **to kildebelagte beskrivelser**,
+ikke en bekreftet differanse, motsetning eller årsaksslutning. Det opprinnelige
+énkildekravet for direkte svar er uendret. En separat utgang i samme svaraudit
+gjenspiller begge eksakte kildesøk, sitat, kilde-ID, rekkefølge og revisjon,
+uten modelltekst. Samtalens «Vis kildene» gjenspiller begge med de samme
+fingeravtrykkene og avgrensningene; endringer gir avståelse. Oppfølgende
+«Hvorfor?» eller «Hva skiller dem?» oppfinner ingen ny påstand.
+
+Den statiske syntetiske demoen komponerer kun eksisterende genererte
+enkeltoppslag, med samme prefikser og avståelsesregler. 126 lokale
+unittest-kontroller (124 bestått, 2 eksisterende hoppet over), herunder
+HTTP-flyt, manipulasjonsforsøk, eksakt konjunksjonsavgrensing og Node-paritet.
+Nettleserregresjon er føyd til de eksisterende integrerte, statiske og offline
+Chromium/WebKit-kjøringene; lokal nettleserbinær var ikke tilgjengelig.
+
+Separat kandidatdiagnose på det eksisterende, uavklarte utdraget av fire
+History Go Fagverk-kapitler ved edb49a3d5985aae8c6895aa87128d1ffe56626a0:
+62 definisjoner, alle 3 782 ordnede par av ulike titler bevarte begge nøyaktige
+kildeidentiteter og hele definisjoner. Ingen kandidater godkjent, eksportert,
+faktaverifisert i denne puljen eller brukt til trening. Neste steg: eksisterende
+faglig godkjente kontrastrelasjoner, med egne begrunnelser og belegg for
+faktiske forskjeller, der slike finnes; ingen automatisk semantisk forbindelse
+bare fordi to definisjoner kan hentes.

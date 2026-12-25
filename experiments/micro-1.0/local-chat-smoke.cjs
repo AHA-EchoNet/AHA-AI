@@ -154,6 +154,19 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await ask("Hva brukes det til?");
       assert.equal(await $(".turn").last().locator(".grounded-answer").innerText(),
         "Svar: Til å danne sukker fra vann og karbondioksid.");
+      await ask("Hva er forskjellen mellom fotosyntese og tidevann?");
+      const conceptPair=$(".turn").last();
+      assert.equal(await conceptPair.locator(".grounded-answer").innerText(),"To faglige beskrivelser");
+      assert.deepEqual(await conceptPair.locator(".source h3").allTextContents(),["Fotosyntese","Tidevann"]);
+      assert.match(await conceptPair.locator(".answer-audit summary").innerText(),/To kildebelagte beskrivelser/);
+      assert.match(await conceptPair.innerText(),/ikke i seg selv en bekreftet analyse/);
+      await ask("Vis kildene");
+      const pairReplay=$(".turn").last();
+      assert.deepEqual(await pairReplay.locator(".source h3").allTextContents(),["Fotosyntese","Tidevann"]);
+      assert.match(await pairReplay.locator(".answer-audit summary").innerText(),/Kildegrunnlag fra tidligere svar/);
+      await ask("Sammenlign fotosyntese og ukjent");
+      assert.equal(await $(".turn").last().locator(".source").count(),0);
+      assert.match(await $(".turn").last().innerText(),/mangler en entydig fagkilde/);
       await ask("kvantebananzxyz");
       await waitText("#conversation","ingen tilstrekkelig relevant kilde");
       assert.match(await $(".answer-audit summary").last().innerText(),/Uavklart/);

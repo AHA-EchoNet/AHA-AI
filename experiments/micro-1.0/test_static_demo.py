@@ -30,6 +30,31 @@ class StaticDemoTests(unittest.TestCase):
                 build(out)
 
     @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_two_concept_static_parity(self):
+        from build_static_demo import source_routes
+        from role_find import compare_topics
+        source={"url":"https://example.invalid","revision":"demo"}
+        a=dict(id="first",kind="subject",language="nb",title="Alfa",
+               text="Dette er den første fiktive beskrivelsen.",source=source)
+        b=dict(a,id="second",title="Beta og gamma",text="Dette er den andre fiktive beskrivelsen.")
+        js="""const {findGrounded}=require(process.argv[1]);const x=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(findGrounded(x.data,x.question)));"""
+        for case in ([a,b],[a],[a,b,dict(b,id="duplicate")],[a,dict(b,kind="writing")]):
+            data=dict(mode="demo",routes=source_routes(case),rows=case)
+            for question in ("Sammenlign alfa og «Beta og gamma»",
+                "Hva er forskjellen på «Beta og gamma» og alfa?",
+                "Sammenlign alfa og beta og gamma","Sammenlign alfa og alfa",
+                "Hva er forskjellen mellom alfa og ukjent?"):
+                expected=compare_topics(case,question)
+                result=json.loads(subprocess.run(["node","-e",js,str(Path(__file__).with_name("static_demo")/"search.js")],
+                    input=json.dumps(dict(data=data,question=question)),text=True,capture_output=True,check=True).stdout)
+                self.assertEqual(result["status"],expected["status"],question)
+                if expected["status"]=="compared":
+                    self.assertEqual([x["source"]["id"] for x in result["sides"]],
+                                     [x["record_id"] for x in expected["evidence"]])
+                    self.assertEqual([x["quote"] for x in result["sides"]],
+                                     [x["quote"] for x in expected["evidence"]])
+
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
     def test_dictionary_routes_share_literal_backend_selection(self):
         from build_static_demo import source_routes
         # Isolated synthetic definitions, not actual language-register data.

@@ -134,6 +134,49 @@ class AssistantTests(unittest.TestCase):
         self.assertIsNone(ask(self.root,self.id,"Ikke forklar fotosyntese",True)["answer"])
         self.assertIsNone(ask(self.root,self.id,"Hva er det?",True)["answer"])
 
+    def test_two_concepts_require_two_unambiguous_exact_sources(self):
+        from role_find import compare_topics
+        from answer_audit import audit
+        from copy import deepcopy
+        rows,_=load_index(self.root,self.id,True)
+        first=next(r for r in rows if r["id"]=="demo-4")
+        second=dict(first,id="second",title="Respirasjon",text="Respirasjon frigjør energi fra organiske stoffer.")
+        pair=[first,second]
+        for question in ("Hva er forskjellen mellom fotosyntese og respirasjon?",
+                         "Hva er forskjellen på «Respirasjon» og «Fotosyntese»?",
+                         "Sammenlign fotosyntese og respirasjon"):
+            result=compare_topics(pair,question)
+            self.assertEqual(result["status"],"compared")
+            self.assertEqual([e["record_id"] for e in result["evidence"]],
+                ["second","demo-4"] if "«Respirasjon»" in question else ["demo-4","second"])
+            full=dict(question=question,corpus_id=self.id,corpus_mode="demo",
+                      status="grounded_comparison",answer=None,evidence=result["evidence"])
+            checked=audit(full,pair,question,self.id,"demo")
+            self.assertEqual(checked["kind"],"source_comparison")
+            self.assertTrue(checked["extraction_replayed"])
+            self.assertFalse(checked["factual_truth_verified"])
+            for mutation in (lambda r:r["evidence"].reverse(),
+                             lambda r:r["evidence"].pop(),
+                             lambda r:r.update(answer="De er motsetninger."),
+                             lambda r:r.update(experimental_generation={"status":"unverified"}),
+                             lambda r:r["evidence"][1]["citations"][0].update(revision="wrong")):
+                forged=deepcopy(full);mutation(forged)
+                with self.assertRaises(ValueError):audit(forged,pair,question,self.id,"demo")
+            with self.assertRaises(ValueError):
+                audit(full,pair+[dict(second,id="duplicate")],question,self.id,"demo")
+        query="Sammenlign fotosyntese og respirasjon"
+        self.assertEqual(compare_topics([first],query)["status"],"not_in_source")
+        self.assertEqual(compare_topics(pair+[dict(second,id="duplicate")],query)["status"],"ambiguous")
+        self.assertEqual(compare_topics([first,dict(second,text="Hypotesen er at respirasjon frigjør energi.")],query)["status"],"needs_review")
+        self.assertEqual(compare_topics([first,dict(second,kind="writing")],query)["status"],"needs_review")
+        for q in ("Sammenlign fotosyntese og fotosyntese","Sammenlign fotosyntese og det",
+                  "Sammenlign fotosyntese og respirasjon og energi","Sammenlign fotosyntese"):
+            self.assertEqual(compare_topics(pair,q)["status"],"needs_review")
+        self.assertIsNone(compare_topics(pair,"Ikke sammenlign fotosyntese og respirasjon"))
+        compound=dict(second,title="Måle- og prøvebeskrivelse")
+        self.assertEqual(compare_topics([first,compound],"Sammenlign fotosyntese og «Måle- og prøvebeskrivelse»")["status"],"compared")
+        self.assertEqual(compare_topics([first,compound],"Sammenlign fotosyntese og måle- og prøvebeskrivelse")["status"],"needs_review")
+
     def test_topic_description_competing_sources_and_audit_fail_closed(self):
         from role_find import find_grounded
         from answer_audit import audit

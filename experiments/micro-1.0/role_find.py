@@ -290,6 +290,56 @@ def scope_rows(rows, topic, *, indexed_terms=None):
     return [row for row in rows if terms <= (indexed_terms[row["id"]][0] if indexed_terms is not None else tokens(row["title"]))] if terms else rows
 
 
+COMPARISON_SELECTOR = "two-exact-topic-descriptions-v1"
+COMPARISON_PREFIXES = ("hva er forskjellen mellom", "hva er forskjellen på", "sammenlign")
+COMPARISON_START = re.compile(r"^(?:" + "|".join(COMPARISON_PREFIXES) + r")(?:\s|[?]|$)", re.IGNORECASE)
+COMPARISON_PAIR = re.compile(r'(?:«([^«»<>?\n]{1,120})»|([^«»<>?\n]{1,120}?)) og (?:«([^«»<>?\n]{1,120})»|([^«»<>?\n]{1,120}?))\??', re.IGNORECASE)
+
+
+def comparison_query(question):
+    """Return two literal titles; empty tuple means an unclear comparison.
+
+    Unquoted conjunctions in the arguments are ambiguous, so request quotes.
+    No guessing at a missing side or extrapolating a relation from overlap.
+    """
+    if not isinstance(question,str) or len(question)>2000:
+        return None
+    q=" ".join(unicodedata.normalize("NFC",question).split())
+    start=COMPARISON_START.match(q)
+    if not start:
+        return None
+    pair=COMPARISON_PAIR.fullmatch(q[start.end():].strip())
+    if not pair:
+        return ()
+    a,b=(pair[1] or pair[2]).strip().casefold(),(pair[3] or pair[4]).strip().casefold()
+    if (not a or not b or a==b or a in TOPIC_PRONOUNS or b in TOPIC_PRONOUNS
+            or (pair[2] and " og " in a) or (pair[4] and " og " in b)):
+        return ()
+    return a,b
+
+
+def compare_topics(rows, question, *, indexed_terms=None):
+    pair=comparison_query(question)
+    if pair is None:
+        return None
+    if not pair:
+        return {"status":"needs_review"}
+    sides=[]
+    for term in pair:
+        selected=find_grounded(rows, f"Forklar «{term}»", indexed_terms=indexed_terms)
+        if not selected or selected["status"]!="answered":
+            return {"status":selected["status"] if selected else "not_in_source"}
+        hit,=selected["evidence"]
+        if (selected["method"]!=TOPIC_DESCRIPTION_SELECTOR or hit["kind"]!="subject"
+                or unicodedata.normalize("NFC",hit["title"]).casefold()!=term
+                or selected["answer"]!=hit["quote"]):
+            return {"status":"needs_review"}
+        sides.append(hit)
+    if sides[0]["record_id"]==sides[1]["record_id"]:
+        return {"status":"needs_review"}
+    return {"status":"compared", "evidence":sides}
+
+
 def find_grounded(rows, question, *, indexed_terms=None):
     # The caller has verified the whole index and applied any explicit scope.
     # Do not truncate the candidate set to the first ranked excerpts.

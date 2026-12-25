@@ -1,8 +1,8 @@
 """Check source provenance and response boundaries, not factual truth."""
 from knowledge import citations
-from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query
+from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query, compare_topics
 
-STATUSES = {"grounded_answer","sources_found","no_relevant_source",
+STATUSES = {"grounded_comparison","grounded_answer","sources_found","no_relevant_source",
             "ambiguous","needs_review","not_in_source"}
 
 
@@ -33,8 +33,14 @@ def audit(result, rows, question, corpus_id, mode):
             raise ValueError("Source excerpt mismatch")
         if status == "sources_found" and quote != row["text"]:
             raise ValueError("Retrieval excerpt changed")
-    if status == "grounded_answer":
-        if len(evidence)!=1 or "experimental_generation" in result:
+    if status == "grounded_comparison":
+        selected=compare_topics(rows,question)
+        if (len(evidence)!=2 or result["answer"] is not None or "experimental_generation" in result
+                or not selected or selected["status"]!="compared" or selected["evidence"]!=evidence):
+            raise ValueError("Two-source comparison mismatch")
+        kind="source_comparison"
+    elif status == "grounded_answer":
+        if compare_topics(rows,question) is not None or len(evidence)!=1 or "experimental_generation" in result:
             raise ValueError("Grounded answer requires one source and no draft")
         hit = evidence[0]
         replay = extract_answer(by_id[hit["record_id"]], question)
@@ -62,6 +68,6 @@ def audit(result, rows, question, corpus_id, mode):
                 or type(draft.get("valid_utf8")) is not bool):
             raise ValueError("Invalid draft content")
     return dict(format="aha-answer-audit-v1",kind=kind,source_count=len(evidence),
-                source_binding_checked=True,extraction_replayed=status=="grounded_answer",
+                source_binding_checked=True,extraction_replayed=status in ("grounded_answer","grounded_comparison"),
                 factual_truth_verified=False,model_draft_verified=False,
                 synthetic_demo=mode=="demo")

@@ -8,7 +8,7 @@ from academy_hypothesis_history import _evolve
 from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
-from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query
+from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query
 
 class DialogueError(ValueError):
     pass
@@ -380,7 +380,56 @@ def _start_exercise():
     return result
 
 
+def _comparison_context(question, result, topic):
+    evidence=result.get("evidence",[])
+    audit=result.get("answer_audit",{})
+    if (result.get("status")!="grounded_comparison" or len(evidence)!=2
+            or audit.get("kind")!="source_comparison" or audit.get("extraction_replayed") is not True):
+        return None
+    return {"question":question,"scope":topic or "",
+            "evidence_sha256":[fingerprint(hit) for hit in evidence]}
+
+
+def _comparison_followup(question,context,topic,draft,search):
+    bound=context["comparison_context"]
+    if (set(context)!={"comparison_context"} or not isinstance(bound,dict)
+            or set(bound)!={"question","scope","evidence_sha256"}
+            or not isinstance(bound["question"],str) or not comparison_query(bound["question"])
+            or not isinstance(bound["scope"],str) or len(bound["scope"])>160
+            or not isinstance(bound["evidence_sha256"],list) or len(bound["evidence_sha256"])!=2
+            or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["evidence_sha256"])):
+        raise DialogueError("Invalid comparison context")
+    q=_followup(question)
+    if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
+            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"}):
+        return None
+    if (topic or "")!=bound["scope"]:
+        return _reply("Emneavgrensningen er endret. Still sammenligningsspørsmålet på nytt.",[])
+    if draft:
+        result=_reply("Slå av eksperimentell modelltekst for å se det samme kildegrunnlaget.",[])
+        result["dialogue"]=context
+        return result
+    live=search(bound["question"],topic)
+    if _comparison_context(bound["question"],live,topic)!=bound:
+        return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
+    if q in SOURCE_FOLLOWUPS:
+        message=("Dette er de samme to fagkildene. Jeg kan ikke bekrefte forfatterskapet ut fra utdragene."
+                 if q=="hvem sier det" else "Dette er de samme to kildeutdragene jeg brukte.")
+    else:
+        message="De to kildene beskriver begrepene hver for seg. Jeg kan ikke utlede en sikker tilleggspåstand fra dem alene."
+    result=_reply(message,[])
+    result["evidence"]=live["evidence"]
+    result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
+    result["dialogue"]=context
+    return result
+
+
 def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None):
+    if isinstance(context,dict) and "comparison_context" in context:
+        replay=_comparison_followup(question,context,topic,draft,search)
+        if replay is not None:
+            return replay
+        context={}
     insight_mode = None
     if isinstance(context,dict) and "insight_mode" in context:
         if set(context)!={"insight_mode"} or context["insight_mode"] not in ("dialectical","cross_domain","repeat"):
@@ -702,6 +751,9 @@ def respond(question, context, topic, draft, predict, budget, search, connection
         result = search(question, topic)
     hits = result["evidence"]
     result["dialogue"] = {}
+    comparison_bound=_comparison_context(question,result,topic)
+    if comparison_bound:
+        result["dialogue"]={"comparison_context":comparison_bound}
     if len(hits) == 1:
         hit = hits[0]
         if len(hit["title"]) <= 160:

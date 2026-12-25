@@ -72,6 +72,16 @@ function bundle(name,prefix){
       await page.locator("#send").tap();
       assert.match(await page.locator(".response").last().innerText(),/lar være å gjette/);
       assert.equal(await page.locator(".response").last().locator(".grounded-answer").count(),0);
+      await page.locator("#topic").fill("");
+      await page.locator("#question").fill("Hva er forskjellen mellom fotosyntese og tidevann?");
+      await page.locator("#send").tap();
+      const compared=page.locator(".response").last();
+      assert.equal(await compared.locator(".grounded-answer").innerText(),"To faglige beskrivelser");
+      assert.deepEqual(await compared.locator(".source h3").allTextContents(),["Fotosyntese","Tidevann"]);
+      assert.match(await compared.innerText(),/ikke en bekreftet analyse av forskjellen/);
+      await page.locator("#question").fill("Sammenlign fotosyntese og ukjent");
+      await page.locator("#send").tap();
+      assert.equal(await page.locator(".response").last().locator(".source").count(),0);
       await page.locator("#study-run").tap();
       assert.equal(await page.locator(".study-steps li").count(),3);
       assert.equal(await page.locator(".study-steps li h3").last().innerText(),"Fotosyntese");
