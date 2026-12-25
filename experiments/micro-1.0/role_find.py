@@ -5,7 +5,7 @@ import unicodedata
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question, location_question, location_mentions, location_answer, polarity_question, polarity_mentions, polarity_answer
 from role_source import cited_result
-from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text
+from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text, reviewed_polarity_entries
 
 SELECTOR = "exact-action-in-verified-index-v1"
 LOCATION_SELECTOR = "explicit-source-location-binding-v1"
@@ -252,6 +252,45 @@ def reviewed_local_paragraph(row):
         and bool(c["origin"]["local_editorial_summary"]["reviewed_questions"])
         for c in refs)
 
+
+REVIEWED_POLARITY_SELECTOR = "exact-reviewed-local-polarity-v1"
+
+def reviewed_polarity_mentions(row, question):
+    """Candidate detection includes partly annotated/competing provenance."""
+    key=reviewed_question_key(question)
+    if key is None:
+        return False
+    for ref in citations(row):
+        note=ref.get("origin",{}).get("local_editorial_summary",{})
+        entries=note.get("reviewed_polarities",[])
+        if isinstance(entries,list) and any(isinstance(x,dict) and
+                reviewed_question_key(x.get("question"))==key for x in entries):
+            return True
+    return False
+
+def reviewed_polarity_answer(row, question):
+    if not reviewed_polarity_mentions(row,question):
+        return {"status":"not_in_source"}
+    if not reviewed_local_paragraph(row) or not reviewed_paragraph_text(row["text"]):
+        return {"status":"unsupported","reason":"reviewed_polarity_requires_local_review"}
+    key=reviewed_question_key(question); matches=[]
+    for ref in citations(row):
+        local=ref["origin"]["local_editorial_summary"]
+        try:
+            entries=reviewed_polarity_entries(row["text"],local.get("reviewed_polarities"),local["reviewed_questions"])
+        except ValueError:
+            return {"status":"unsupported","reason":"reviewed_polarity_citations_disagree"}
+        selected=[(x["answer"],x["span"]) for x in entries if reviewed_question_key(x["question"])==key]
+        if len(selected)!=1:
+            return {"status":"unsupported","reason":"reviewed_polarity_citations_disagree"}
+        matches.extend(selected)
+    if not matches or len(set(matches))!=1:
+        return {"status":"unsupported","reason":"reviewed_polarity_citations_disagree"}
+    label,span=matches[0]
+    # The complete source paragraph remains evidence and is replayed on
+    # follow-up. The answer is just an editor-registered label and span.
+    return {"status":"answered","answer":label+" "+span,"quote":row["text"]}
+
 LIMIT_SELECTOR = "exact-reviewed-source-limit-v1"
 LIMIT_QUERY = re.compile(
     rf"(?:hva er begrensningen ved|hva er begrensningene ved|hva kan vi ikke slutte av) {EXACT_TERM}\??",
@@ -338,6 +377,8 @@ def polarity_candidate(row, query):
 
 def extract_answer(row, question):
     """Replay bounded language, subject, exact-topic and existing action extraction."""
+    if reviewed_polarity_mentions(row,question):
+        return reviewed_polarity_answer(row,question)
     if (polarity:=polarity_question(question)) is not None:
         return polarity_answer(row["text"],question) if polarity_candidate(row,polarity) else {"status":"not_in_source"}
     limit=limit_question(question)
@@ -454,7 +495,15 @@ def find_grounded(rows, question, *, indexed_terms=None):
     # Do not truncate the candidate set to the first ranked excerpts.
     language = language_query(question)
     reviewed=[row for row in rows if reviewed_question_match(row,question)]
-    if (polarity:=polarity_question(question)) is not None:
+    annotated=[row for row in rows if reviewed_polarity_mentions(row,question)]
+    if annotated:
+        titles={unicodedata.normalize("NFC",r["title"]).casefold() for r in annotated}
+        polarity=polarity_question(question)
+        records=[r for r in rows if r in annotated or r in reviewed
+                 or (r.get("kind")=="subject" and unicodedata.normalize("NFC",r["title"]).casefold() in titles)
+                 or (polarity and polarity_candidate(r,polarity))]
+        method=REVIEWED_POLARITY_SELECTOR
+    elif (polarity:=polarity_question(question)) is not None:
         records=[r for r in rows if polarity_candidate(r,polarity)]
         method=POLARITY_SELECTOR
     elif (limit:=limit_question(question)) is not None:
@@ -503,6 +552,8 @@ def find_grounded(rows, question, *, indexed_terms=None):
     answers,ambiguous,unsettled = [],[],[]
     for row in records:
         result = extract_answer(row, question)
+        if method==REVIEWED_POLARITY_SELECTOR and result["status"]=="not_in_source":
+            result={"status":"unsupported","reason":"competing_local_polarity_record"}
         status = result["status"]
         summary = {"record_id":row["id"],"title":row["title"],"status":status}
         if status == "answered":

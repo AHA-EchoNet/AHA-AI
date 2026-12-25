@@ -452,13 +452,22 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         const oppositeReplay=await ask("Vis kildene");
         assert.equal(await oppositeReplay.locator("article.source").count(),2);
         assert.deepEqual(await oppositeReplay.locator(".source-polarity").allTextContents(),["Kilden bekrefter","Kilden motsier"]);
+        const reviewedYes=await ask("Gjelder Oakland-studien en avgrenset observasjon?");
+        assert.equal(await reviewedYes.locator(".grounded-answer").innerText(),"Svar: Ja. Den gjelder en avgrenset observasjon.");
+        const reviewedNo=await ask("Beviser Oakland-studien at alle parker er like?");
+        assert.equal(await reviewedNo.locator(".grounded-answer").innerText(),"Svar: Nei. Det beviser ikke at alle parker er like.");
+        const reviewedUnknown=await ask("Vil parkene i en annen by være like?");
+        assert.equal(await reviewedUnknown.locator(".grounded-answer").innerText(),"Svar: Uavklart. Det beviser ikke at alle parker er like.");
+        assert.match(await reviewedUnknown.innerText(),/Uavklart betyr ikke at den er feil/);
+        const editorialReplay=await ask("Vis kilden");
+        assert.match(await editorialReplay.locator("article.source").innerText(),/Studien beskriver parker i Oakland/);
         const noScope=await ask("Har Ole en nøkkel?");
         assert.equal(await noScope.locator(".grounded-answer").count(),0);
 
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,no_model:true});
         await ctx.close();
       }
     }

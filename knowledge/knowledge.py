@@ -233,6 +233,42 @@ def reviewed_limit_text(body, limit):
     return any(limit==" ".join(sentences[-n:]) for n in (1,2) if n<len(sentences))
 
 
+REVIEWED_POLARITY_LABELS = {"Ja.", "Nei.", "Uavklart."}
+# Intentionally narrow editor-authored question contract. Never infer an
+# annotation from a question that merely shares words with this list.
+REVIEWED_POLARITY_STARTS = set("betyr deler er fant forteller garanterer gir gjelder gjorde innebærer kan mener omfatter skyldes var vil vurderer viser har hadde undersøker beviser".split())
+
+def reviewed_polarity_entries(body, entries, aliases):
+    """Validate whole-sentence evidence and explicitly registered labels.
+
+    The label is a reviewed local interpretation, not inferred factual truth.
+    The corpus has no training or redistribution approval.
+    """
+    if (not reviewed_paragraph_text(body) or not isinstance(entries,list)
+            or not 1<=len(entries)<=8 or not isinstance(aliases,list)
+            or not all(isinstance(q,str) for q in aliases)):
+        raise ValueError("Reviewed polarity requires a complete local paragraph")
+    sentences=[part+"." for part in body[:-1].split(". ")]
+    spans={" ".join(sentences[i:j]) for i in range(len(sentences))
+           for j in range(i+1,min(i+3,len(sentences))+1)}
+    seen={clean(q).casefold().removesuffix("?") for q in aliases}
+    result=[]
+    for item in entries:
+        if (not isinstance(item,dict) or set(item)!={"question","answer","span"}):
+            raise ValueError("Invalid reviewed polarity annotation")
+        q,label,span=item["question"],item["answer"],item["span"]
+        if (not isinstance(q,str) or not 12<=len(q)<=200 or clean(q)!=q
+                or not q.endswith("?") or "?" in q[:-1] or any(c in q for c in "<>\r\n")
+                or q.split()[0].casefold() not in REVIEWED_POLARITY_STARTS
+                or not isinstance(label,str) or label not in REVIEWED_POLARITY_LABELS
+                or not isinstance(span,str) or span not in spans
+                or q.casefold().removesuffix("?") in seen):
+            raise ValueError("Invalid or overlapping reviewed polarity question or evidence")
+        seen.add(q.casefold().removesuffix("?"))
+        result.append(dict(question=q,answer=label,span=span))
+    return result
+
+
 def normalize(row, *, local_retrieval=False):
     if local_retrieval:
         if (row.get('use_scope') != LOCAL_RETRIEVAL_SCOPE or
@@ -267,7 +303,7 @@ def normalize(row, *, local_retrieval=False):
         note=raw_origin["local_editorial_summary"]
         if (not local_retrieval or kind!="subject" or "local_reviewed_legacy_claims" in origin or "claim_registry" in origin
                 or not isinstance(note,dict) or not {"note_type","source_locator","source_claim_reference"} <= set(note)
-                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit"}
+                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit","reviewed_polarities"}
                 or note["note_type"]!="original_editorial_summary"
                 or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
             raise ValueError("Original editorial summary requires scoped source claim reference")
@@ -290,6 +326,10 @@ def normalize(row, *, local_retrieval=False):
             if note.get("reviewed_paragraph") is not True or not isinstance(note["reviewed_limit"],str):
                 raise ValueError("A reviewed limit requires complete reviewed source context")
             origin["local_editorial_summary"]["reviewed_limit"]=note["reviewed_limit"]
+        if "reviewed_polarities" in note:
+            if note.get("reviewed_paragraph") is not True:
+                raise ValueError("Reviewed polarity requires complete reviewed source context")
+            origin["local_editorial_summary"]["reviewed_polarities"]=note["reviewed_polarities"]
     title = clean(row['title']); content = row['content']
     qa = None
     if kind == 'language' and content.get('format') == 'definition':
@@ -315,6 +355,8 @@ def normalize(row, *, local_retrieval=False):
     local_note=origin.get("local_editorial_summary",{})
     if "reviewed_limit" in local_note and not reviewed_limit_text(body,local_note["reviewed_limit"]):
         raise ValueError("Reviewed limit must preserve one or two exact final sentences")
+    if "reviewed_polarities" in local_note:
+        local_note["reviewed_polarities"]=reviewed_polarity_entries(body,local_note["reviewed_polarities"],local_note["reviewed_questions"])
     group = clean(row['group_id']).casefold()
     fact_ids = row.get('canonical_fact_ids', [])
     if not isinstance(fact_ids, list):

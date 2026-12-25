@@ -217,3 +217,23 @@ unresolved or ambiguous records prevent this result. Follow-ups replay
 both source fingerprints; a forged context or changed evidence invalidates
 the binding. This is bounded source interpretation, not general Norwegian
 reasoning or permission to train, approve, or publish a claim.
+
+### Exact editorial yes/no/undetermined questions
+
+An existing local editorial paragraph can carry at most eight explicit
+`reviewed_polarities` entries, each with `question`, `answer` and `span`.
+The question must be a bounded registered Norwegian yes/no question and
+must not duplicate an ordinary reviewed question. The label is one of
+`Ja.`, `Nei.`, or `Uavklart.`. The span must consist of one to three
+complete contiguous sentences of the same paragraph, without rewriting
+or dropping qualifiers inside a sentence. Every citation must agree on
+the exact label and excerpt. Competing same-title records or other
+matching question records cannot be silently discarded.
+
+This is deliberately an editor-registered source interpretation: answer
+with the label and exact excerpt, retain the complete paragraph as
+evidence, and replay selection and provenance on follow-ups. In this
+route, «Uavklart» means the reviewed source does not decide the specific
+claim, not that the claim is false or necessarily unresolved in the
+world. Altered questions remain unregistered; no semantic expansion or
+model draft is implied. Local-retrieval-only rights remain unchanged.

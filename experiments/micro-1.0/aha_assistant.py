@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
-from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, LOCATION_SELECTOR, LIMIT_SELECTOR, POLARITY_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph
+from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, LOCATION_SELECTOR, LIMIT_SELECTOR, POLARITY_SELECTOR, REVIEWED_POLARITY_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph
 from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
@@ -254,6 +254,10 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
             messages["answered"]="Dette er et lokalt redaksjonelt sammendrag av den oppgitte kilden, ikke et ordrett eksternt sitat."
         if status=="answered" and grounded["method"]==LIMIT_SELECTOR:
             messages["answered"]="Dette er en uttrykkelig faglig avgrensning fra det samme redaksjonelle notatet. Hele notatet følger med som belegg."
+        if status=="answered" and grounded["method"]==REVIEWED_POLARITY_SELECTOR:
+            messages["answered"]=("Det redaksjonelt gjennomgåtte kildegrunnlaget avgjør ikke denne påstanden. Uavklart betyr ikke at den er feil."
+                                  if grounded["answer"].startswith("Uavklart. ") else
+                                  "Dette er en avgrenset tolkning av det redaksjonelt gjennomgåtte fagnotatet. Hele notatet følger som belegg, ikke en uavhengig sannhetskontroll.")
         if status=="answered" and grounded["method"]==POLARITY_SELECTOR:
             messages["answered"]={"Ja.":"Kilden bekrefter den uttrykkelig oppgitte påstanden.",
                                   "Nei.":"Kilden motsier den uttrykkelig oppgitte påstanden.",

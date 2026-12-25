@@ -145,6 +145,10 @@ class WebTests(unittest.TestCase):
             row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
             row["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon. Det beviser ikke at alle parker er like."
             row["origin"]["local_editorial_summary"]["reviewed_limit"]="Det beviser ikke at alle parker er like."
+            row["origin"]["local_editorial_summary"]["reviewed_polarities"]=[
+                dict(question="Gjelder Oakland-studien en avgrenset observasjon?",answer="Ja.",span="Den gjelder en avgrenset observasjon."),
+                dict(question="Beviser Oakland-studien at alle parker er like?",answer="Nei.",span="Det beviser ikke at alle parker er like."),
+                dict(question="Vil parkene i en annen by være like?",answer="Uavklart.",span="Det beviser ikke at alle parker er like.")]
             rows.append(row)
             other=fixture("navigation-other","Fiktiv Sandvik-studie","Hva undersøkte den fiktive Sandvik-studien?")
             other["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True

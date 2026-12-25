@@ -596,4 +596,79 @@ class ReviewedQuestionsTest(unittest.TestCase):
             st,d=post("Vis kilden",forged);self.assertEqual(st,200);self.assertFalse(d.get("evidence"))
         finally:server.shutdown();server.server_close();thread.join()
 
+    def test_editorial_polarity_records_exact_question_and_full_source(self):
+        from role_find import REVIEWED_POLARITY_SELECTOR
+        row=fixture()
+        note=row["origin"]["local_editorial_summary"]
+        body=("Byplanstudien beskriver parker og torg i en bydel. "
+              "Den undersøker ikke andre byer. Det er derfor ikke gitt at funnene gjelder andre byer.")
+        row["content"]["text"]=body;note["reviewed_paragraph"]=True
+        cases=[
+          ("Omfatter studien parker og torg i en bydel?","Ja.","Byplanstudien beskriver parker og torg i en bydel."),
+          ("Undersøker byplanstudien andre byer?","Nei.","Den undersøker ikke andre byer."),
+          ("Vil funnene gjelde en helt annen by?","Uavklart.","Det er derfor ikke gitt at funnene gjelder andre byer.")]
+        # 'Undersøker' is a Norwegian finite-verb yes/no question, not a
+        # free-form language route.
+        note["reviewed_polarities"]=[dict(question=q,answer=a,span=c) for q,a,c in cases]
+        out,cid=self.corpus([row])
+        for q,a,c in cases:
+            r=ask(out,cid,q,local_retrieval=True)
+            self.assertEqual(r["status"],"grounded_answer")
+            self.assertEqual(r["answer"],a+" "+c)
+            self.assertEqual(r["grounded"]["method"],REVIEWED_POLARITY_SELECTOR)
+            self.assertEqual(r["evidence"][0]["quote"],body)
+            self.assertFalse(r["answer_audit"]["factual_truth_verified"])
+            self.assertIsNone(ask(out,cid,q[:-1]+" i 2027?",local_retrieval=True)["answer"])
+        self.assertEqual(ask(out,cid,QUESTION,local_retrieval=True)["answer"],body)
+
+    def test_editorial_polarity_rejects_bad_annotations_and_rights(self):
+        row=fixture();body="Studien beskriver en park. Den gjelder ett sted."
+        row["content"]["text"]=body
+        note=row["origin"]["local_editorial_summary"]
+        note["reviewed_paragraph"]=True
+        good=dict(question="Gjelder studien en park?",answer="Ja.",span="Studien beskriver en park.")
+        note["reviewed_polarities"]=[good]
+        with self.assertRaises(ValueError):normalize(row)
+        for bad in [[],[good,good],[{**good,"span":"beskriver en park."}],[{**good,"answer":"Sann."}],
+                    [{**good,"question":"Hva beskriver studien?"}],[{**good,"span":body+" Ny setning."}],
+                    [{**good,"question":"Gjelder studien en park??"}],[{**good,"extra":1}]]:
+            x=copy.deepcopy(row);x["origin"]["local_editorial_summary"]["reviewed_polarities"]=bad
+            with self.subTest(bad=bad),self.assertRaises(ValueError):normalize(x,local_retrieval=True)
+        x=copy.deepcopy(row);x["origin"]["local_editorial_summary"]["reviewed_questions"]=[good["question"]]
+        with self.assertRaises(ValueError):normalize(x,local_retrieval=True)
+        x=copy.deepcopy(row);x["authorization"]["training_approved"]=True
+        with self.assertRaises(ValueError):normalize(x,local_retrieval=True)
+
+    def test_editorial_polarity_requires_all_citations_and_competing_records(self):
+        from role_find import extract_answer,find_grounded
+        from answer_audit import audit
+        one=fixture();q="Gjelder studien en park?";note=one["origin"]["local_editorial_summary"]
+        one["content"]["text"]="Studien beskriver en park. Den gjelder ett sted."
+        note["reviewed_paragraph"]=True
+        note["reviewed_polarities"]=[dict(question=q,answer="Ja.",span="Studien beskriver en park.")]
+        row=normalize(one,local_retrieval=True)
+        self.assertEqual(extract_answer(row,q)["status"],"answered")
+        for change in ("missing","label","span"):
+            x=copy.deepcopy(row);other=copy.deepcopy(x["evidence"][0])
+            entries=other["origin"]["local_editorial_summary"]
+            if change=="missing":entries.pop("reviewed_polarities")
+            elif change=="label":entries["reviewed_polarities"][0]["answer"]="Nei."
+            else:entries["reviewed_polarities"][0]["span"]="Den gjelder ett sted."
+            x["evidence"].append(other)
+            self.assertEqual(find_grounded([x],q)["status"],"needs_review")
+        other=fixture("two",TITLE)
+        two=normalize(other,local_retrieval=True)
+        self.assertEqual(find_grounded([row,two],q)["status"],"needs_review")
+        two["title"]="Fiktiv annen observasjon"
+        x=copy.deepcopy(one);x["id"]="synthetic:other";x["group_id"]="synthetic:other";x["title"]="Fiktiv annen park"
+        x["content"]["text"]="Rapporten undersøker et torg. Den undersøker ingen park."
+        e=x["origin"]["local_editorial_summary"]["reviewed_polarities"][0]
+        e.update(answer="Nei.",span="Den undersøker ingen park.")
+        other=normalize(x,local_retrieval=True)
+        self.assertEqual(find_grounded([row,other],q)["status"],"ambiguous")
+        out,cid=self.corpus([one]);res=ask(out,cid,q,local_retrieval=True)
+        forged=copy.deepcopy(res);forged["answer"]="Nei. Studien beskriver en park."
+        with self.assertRaises(ValueError):audit(forged,[row],q,cid,LOCAL_RETRIEVAL_SCOPE)
+        with self.assertRaises(ValueError):audit(res,[row,other],q,cid,LOCAL_RETRIEVAL_SCOPE)
+
 if __name__=="__main__":unittest.main()
