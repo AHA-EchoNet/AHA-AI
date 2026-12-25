@@ -32,3 +32,21 @@ train, validation, test and held-out quiz rows. The software validates
 metadata, not a person's actual authority; a real rights decision is still
 required. No deployment or training is triggered by this command. Keep all
 source snapshots and reviewed output outside the public repository.
+
+## Optional pinned Fagverk claim registry (8.2)
+
+Use the same chapter's exact claims.json snapshot from the same History Go
+revision as the source module. Pass it to the existing pending queue:
+```
+python knowledge/source_review.py prepare MODULE.json --adapter fagverk --repo Paradispartiet/History-Go --revision FULL_SHA --path data/fagverk/SUBJECT/CHAPTER/01-grunnlag.json --claim-registry CLAIMS.json --out PRIVATE/queue.json
+python knowledge/source_review.py import --fagverk-pair MODULE.json PRIVATE/queue.json CLAIMS.json --pair OTHER.json OTHER-REVIEW.json --out PRIVATE/corpus
+```
+The older pair-only workflows remain valid. A registry-enabled review must
+supply the same registry bytes again at import; its exact descriptor and
+per-paragraph registered links must match. The metadata includes the
+registered source label, publisher, URL, locator and claim ID, not external
+claim text. A concept with no claim IDs gets no invented references.
+Registered editorial status and matching section IDs are not proof that
+each sentence in a paragraph follows from each source. Reviewers still
+must examine factual accuracy, rights, privacy and canonical fact grouping
+independently. No training, redistribution or public approval is inferred.

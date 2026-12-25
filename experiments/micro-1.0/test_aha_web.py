@@ -61,7 +61,18 @@ class WebTests(unittest.TestCase):
                                   content={"text":"I denne prøven: en beskrivelse, ikke et bevis."},
                                   origin={"record_key":"concept:fixture","claim_ids":[],"trace_type":"concept_definition"}))
         if contrast_fixture:
+            registered=dict(record_key="synthetic:p1",claim_ids=["claim-test"],
+                            trace_type="claim_supported",
+                            claim_registry={"path":"data/fagverk/test/chapter/claims.json","revision":"a"*40,
+                                            "sha256":"b"*64,"chapter_id":"chapter"},
+                            registered_claim_sources=[{"claim_id":"claim-test","sources":[
+                                {"source_id":"source-test","url":"https://example.invalid/registered",
+                                 "label":"Fiktiv fagkilde","publisher":"Testinstitutt","type":"test",
+                                 "source_location":"Testavsnitt 1"}]}])
             additions.extend([
+                dict(id="synthetic-claim",title="Kildetest",content={"text":"Kildetest er en fiktiv oppgave."},
+                     source={**template["source"],"url":"https://github.com/Paradispartiet/History-Go/blob/"+"a"*40+"/data/fagverk/test/chapter/01.json",
+                             "revision":"a"*40},origin=registered),
                 dict(id="synthetic-recompute",title="Ny beregning",content={"text":"Ada gjentar beregningen med de samme dataene."}),
                 dict(id="synthetic-newstudy",title="Ny undersøkelse",content={"text":"Bo undersøker det samme spørsmålet med nye data."}),
             ])
@@ -132,6 +143,17 @@ class WebTests(unittest.TestCase):
         self.assertEqual(missing["status"],"not_in_source")
         self.assertEqual(missing["evidence"],[])
         self.assertNotIn("experimental_generation",missing)
+
+    def test_registered_claim_chain_preserved_in_source_answer_and_replay(self):
+        self._connection_fixture(contrast_fixture=True)
+        result=self._ask_dialogue("Hva er kildetest?")
+        self.assertEqual(result["status"],"grounded_answer")
+        ref=result["evidence"][0]["citations"][0]
+        self.assertEqual(ref["origin"]["registered_claim_sources"][0]["sources"][0]["url"],
+                         "https://example.invalid/registered")
+        self.assertFalse(result["answer_audit"]["factual_truth_verified"])
+        replay=self._ask_dialogue("Vis kildene",result["dialogue"])
+        self.assertEqual(replay["evidence"],result["evidence"])
 
     def test_reviewed_comparison_uses_only_bound_contrast_and_replays(self):
         root,cid,path=self._connection_fixture(contrast_fixture=True)

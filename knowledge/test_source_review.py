@@ -97,5 +97,118 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(q["excluded_candidates"],1)
 
 
+class FagverkRegistryTests(unittest.TestCase):
+    path="data/fagverk/test/chapter/01.json"
+    repo="Paradispartiet/History-Go"
+
+    def setUp(self):
+        self.doc={"sections":[{"id":"s","title":"Test","paragraphs":["Fiktivt faktum."],
+                              "paragraphClaimIds":[["c1","c2"]]}],
+                  "concepts":[{"id":"x","term":"Begrep","definition":"Fiktiv definisjon."}]}
+        self.registry={"schema":"history_go_fagverk_claim_registry_v1","chapter_id":"chapter","subject_id":"test",
+                       "sources":[{"id":"src","url":"https://example.invalid/source","label":"Fiktiv kilde",
+                                   "publisher":"Test","type":"fixture","source_location":"Del 1"}],
+                       "claims":[{"id":cid,"claim":"Fiktiv påstand "+cid,"status":"verified","used_in":["s"],
+                                  "source_ids":["src"]} for cid in ("c1","c2")]}
+
+    def raw(self):
+        return json.dumps(self.doc).encode()
+
+    def reg(self):
+        return json.dumps(self.registry).encode()
+
+    def queue(self):
+        return prepare(self.raw(),"fagverk",self.repo,REV,self.path,self.reg())
+
+    def approve(self,q,key="s:p1"):
+        q["records"][key].update(training_approved=True,redistribution_approved=True,public_content=True,
+            rights="Synthetic fixture only",reviewer="Test",group_id="test",canonical_fact_ids=["fact:1"])
+
+    def test_pending_exact_metadata_no_source_text(self):
+        q=self.queue()
+        self.assertEqual(q["claim_registry"]["path"],"data/fagverk/test/chapter/claims.json")
+        self.assertEqual(q["records"]["concept:x"]["registered_claim_sources"],[])
+        self.assertEqual([r["claim_id"] for r in q["records"]["s:p1"]["registered_claim_sources"]],["c1","c2"])
+        self.assertNotIn("Fiktiv påstand",json.dumps(q))
+        self.assertNotIn("Fiktivt faktum",json.dumps(q))
+        with self.assertRaisesRegex(ValueError,"No explicitly approved"):
+            approved_export(self.raw(),q,self.reg())
+
+    def test_explicit_approval_exact_provenance_and_normalization(self):
+        from knowledge import normalize
+        q=self.queue();self.approve(q)
+        rows=approved_export(self.raw(),q,self.reg())
+        self.assertEqual(len(rows),1)
+        ref=normalize(rows[0])["evidence"][0]["origin"]
+        self.assertEqual(ref["registered_claim_sources"],q["records"]["s:p1"]["registered_claim_sources"])
+        self.assertEqual(ref["claim_registry"],q["claim_registry"])
+        self.assertEqual(rows[0]["canonical_fact_ids"],["fact:1"])
+        self.assertNotIn("Fiktiv påstand",json.dumps(rows))
+        q=self.queue();self.approve(q,"concept:x")
+        self.assertNotIn("claim_registry",approved_export(self.raw(),q,self.reg())[0]["origin"])
+
+    def test_registry_missing_stale_and_tampered_review(self):
+        q=self.queue();self.approve(q)
+        with self.assertRaises(ValueError):
+            approved_export(self.raw(),q)
+        with self.assertRaisesRegex(ValueError,"digest mismatch"):
+            approved_export(self.raw(),q,self.reg()+b" ")
+        q["records"]["s:p1"]["registered_claim_sources"][0]["sources"][0]["url"]="https://example.invalid/forged"
+        with self.assertRaisesRegex(ValueError,"review mismatch"):
+            approved_export(self.raw(),q,self.reg())
+
+    def test_bad_registry_inputs(self):
+        cases=[
+            lambda r:r.update(chapter_id="other"),
+            lambda r:r.update(subject_id="other"),
+            lambda r:r.update(schema="other"),
+            lambda r:r["claims"][0].update(status="pending"),
+            lambda r:r["claims"][0].update(used_in=["other"]),
+            lambda r:r["claims"].pop(0),
+            lambda r:r["claims"][0].update(source_ids=["missing"]),
+            lambda r:r["claims"][0].update(source_ids=["src","src"]),
+            lambda r:r["sources"][0].update(url="https://u:p@example.invalid"),
+            lambda r:r["sources"].append(dict(r["sources"][0])),
+            lambda r:r["claims"].append(dict(r["claims"][0]))]
+        for case in cases:
+            self.setUp()
+            case(self.registry)
+            with self.subTest(case=case),self.assertRaises(ValueError):
+                self.queue()
+
+    def test_normalization_rejects_forged_origin(self):
+        from knowledge import normalize
+        from copy import deepcopy
+        q=self.queue();self.approve(q)
+        base=approved_export(self.raw(),q,self.reg())[0]
+        for change in (
+            lambda r:r["origin"]["registered_claim_sources"].pop(),
+            lambda r:r["origin"]["claim_registry"].update(revision="b"*40),
+            lambda r:r["origin"]["claim_registry"].update(path="data/fagverk/test/wrong/claims.json",chapter_id="wrong"),
+            lambda r:r["origin"]["registered_claim_sources"][0]["sources"][0].update(url="http://example.invalid"),
+            lambda r:r["origin"]["registered_claim_sources"][0]["sources"].__setitem__(0,{**r["origin"]["registered_claim_sources"][0]["sources"][0],"label":"Different label"}),
+        ):
+            row=deepcopy(base);change(row)
+            with self.assertRaises(ValueError):normalize(row)
+
+    def test_batch_passes_same_pinned_registry_without_new_gate(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            src,review,reg=(root/n for n in ("source.json","review.json","claims.json"))
+            src.write_bytes(self.raw());reg.write_bytes(self.reg())
+            q=self.queue();self.approve(q);review.write_text(json.dumps(q))
+            seen=[]
+            def freeze_check(inputs,out,demo):
+                self.assertFalse(demo)
+                rows=[json.loads(line) for line in inputs[0].read_text().splitlines()]
+                seen.extend(rows)
+                return {"test":True}
+            with patch("source_review.freeze",side_effect=freeze_check):
+                self.assertEqual(batch_import([(src,review,reg)],root/"out"),{"test":True})
+            self.assertEqual(seen[0]["origin"]["claim_registry"],q["claim_registry"])
+            with self.assertRaises(ValueError):
+                batch_import([(src,review)],root/"out")
+
+
 if __name__=="__main__":
     unittest.main()

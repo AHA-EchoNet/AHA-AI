@@ -4,9 +4,9 @@ import hashlib
 import json
 import re
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from collections import Counter
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote
 
 KINDS = {'language', 'writing', 'subject', 'place', 'quiz'}
 LANG = re.compile(r'^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$')
@@ -86,6 +86,61 @@ def reviewed_origin(kind, raw):
         origin['verified_source_urls'] = sorted(urls)
     return origin
 
+def registered_claim_origin(origin, raw, provenance):
+    """Validate provenance metadata without treating a registry as fact proof."""
+    if not ({"claim_registry","registered_claim_sources"} & raw.keys()):
+        return
+    if (origin.get("trace_type") not in ("claim_supported","legacy_claim_reference")
+            or not origin.get("claim_ids")):
+        raise ValueError("Only explicit paragraph claims have registered citations")
+    registry=raw.get("claim_registry")
+    links=raw.get("registered_claim_sources")
+    if (not isinstance(registry,dict) or set(registry)!={"path","revision","sha256","chapter_id"}
+            or not isinstance(links,list) or not links):
+        raise ValueError("Incomplete claim registry origin")
+    revision=registry["revision"]
+    path=registry["path"]
+    parts=PurePosixPath(path).parts
+    if (len(parts)!=5 or parts[:2]!=("data","fagverk") or parts[-1]!="claims.json"
+            or parts[-2]!=registry["chapter_id"] or any(x in (".","..") for x in path.split("/"))
+            or not re.fullmatch(r"[0-9a-f]{40}",revision)
+            or not re.fullmatch(r"[0-9a-f]{64}",registry["sha256"])
+            or provenance["revision"]!=revision):
+        raise ValueError("Invalid pinned claim registry descriptor")
+    prefix="https://github.com/Paradispartiet/History-Go/blob/"+revision+"/"+quote(str(PurePosixPath(path).parent),safe="/")+"/"
+    source=provenance["url"]
+    if (not source.startswith(prefix) or "/" in source[len(prefix):]
+            or not source.endswith(".json") or source==prefix+"claims.json"):
+        raise ValueError("Registry does not belong to the reviewed module")
+    claims={}
+    sources={}
+    for link in links:
+        if not isinstance(link,dict) or set(link)!={"claim_id","sources"}:
+            raise ValueError("Invalid registered claim citation")
+        cid=locator_id(link["claim_id"])
+        refs=link["sources"]
+        if cid in claims or not isinstance(refs,list) or not refs:
+            raise ValueError("Duplicate claim or missing citation")
+        items={}
+        for ref in refs:
+            fields={"source_id","url","label","publisher","type","source_location"}
+            if not isinstance(ref,dict) or set(ref)!=fields:
+                raise ValueError("Invalid registered source fields")
+            r={field:clean(ref[field]) for field in fields}
+            sid=locator_id(r["source_id"])
+            u=urlparse(r["url"])
+            if (u.scheme!="https" or not u.hostname or u.username is not None
+                    or u.password is not None or any(c.isspace() for c in r["url"])
+                    or sid in items or (sid in sources and sources[sid]!=r)):
+                raise ValueError("Invalid or conflicting registered source")
+            items[sid]=sources[sid]=r
+        claims[cid]={"claim_id":cid,"sources":[items[s] for s in sorted(items)]}
+    if set(claims)!=set(origin["claim_ids"]):
+        raise ValueError("Registered sources do not cover exact paragraph claim IDs")
+    origin.update(claim_registry=dict(registry),
+                  registered_claim_sources=[claims[s] for s in sorted(claims)])
+
+
 def citations(row):
     return row.get('evidence', [{'source': row['source']}])
 
@@ -110,7 +165,12 @@ def normalize(row):
     kind = row['kind']; language = row['language']
     if kind not in KINDS or not isinstance(language, str) or not LANG.fullmatch(language):
         raise ValueError('Unsupported kind or language')
-    origin = reviewed_origin(kind, row.get('origin', {}))
+    raw_origin=row.get('origin', {})
+    origin = reviewed_origin(kind, raw_origin)
+    if {"claim_registry","registered_claim_sources"} & raw_origin.keys():
+        if kind!="subject":
+            raise ValueError("Claim registry provenance requires a subject record")
+        registered_claim_origin(origin,raw_origin,provenance)
     title = clean(row['title']); content = row['content']
     qa = None
     if kind == 'language' and content.get('format') == 'definition':

@@ -318,9 +318,17 @@ if(contrastBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(contrastBase))throw Error("
         const noContrast=await ask("Sammenlign fotosyntese og klorofyll");
         assert.equal(await noContrast.locator(".reviewed-contrast").count(),0);
         assert.equal(await noContrast.locator("article.source").count(),2);
+        const sourced=await ask("Hva er kildetest?");
+        const registered=sourced.locator(".registered-fagverk-sources");
+        assert.equal(await registered.count(),1);
+        await registered.locator("summary").tap();
+        assert.match(await registered.innerText(),/ikke uavhengig kontrollert/);
+        assert.equal(await registered.getByRole("link",{name:"Fiktiv fagkilde · Testinstitutt"}).getAttribute("href"),
+                     "https://example.invalid/registered");
+        assert.match(await registered.innerText(),/Testavsnitt 1/);
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-        comparisonChecks.push({width,height,reviewed_contrast:true,source_spans:true,rationale_source:true,replay:true,related_not_contrast:true});
+        comparisonChecks.push({width,height,reviewed_contrast:true,source_spans:true,rationale_source:true,registered_claim_chain:true,replay:true,related_not_contrast:true});
         await ctx.close();
       }
     }

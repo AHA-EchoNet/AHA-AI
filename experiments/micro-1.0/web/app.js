@@ -138,6 +138,27 @@ function render(result,target){
         link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";
         section.append(link);
       }catch{}
+      const registered=ref.origin?.registered_claim_sources;
+      if(Array.isArray(registered)&&registered.length){
+        const details=node("details",undefined,"registered-fagverk-sources");
+        details.append(node("summary","Registrerte fagkilder for hele avsnittet"),
+          node("p","Kildene er registrert i Fagverket. De er ikke uavhengig kontrollert av dette svaret."));
+        for(const claim of registered){
+          const group=node("div",undefined,"registered-claim");
+          group.append(node("strong","Påstand "+claim.claim_id));
+          for(const source of claim.sources||[]){
+            try{
+              const u=new URL(source.url);
+              if(u.protocol!=="https:"||u.username||u.password)continue;
+              const a=node("a",source.label+" · "+source.publisher);
+              a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";
+              group.append(a,node("p",source.source_location));
+            }catch{}
+          }
+          details.append(group);
+        }
+        section.append(details);
+      }
     }
     target.append(section);
   }

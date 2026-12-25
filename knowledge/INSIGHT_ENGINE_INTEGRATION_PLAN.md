@@ -321,3 +321,46 @@ kildekøene i sju moduler fra History Go-revisjon
 edb49a3d5985aae8c6895aa87128d1ffe56626a0. Ingen ekte korpus eksportert.
 Et rent tomindeksdiagnostikum gir fire uavklarte og seks avventende par,
 ingen godkjente lenker. Dette er ikke et produksjonskorpus.
+
+### Fase 8.2 – Fagverkets registrerte fagkilder i svargrunnlaget
+
+Eksisterende source_review og History Go-adapter støtter nå en valgfri, låst
+`claims.json` fra samme fagkapittel. Samme modul, kilde-revisjon, kapittel,
+skjema og SHA-256 må samsvare ved klargjøring og godkjent import. Eksakt
+påstands-ID, registrert verified-status, used_in-seksjon og entydige
+kilde-ID-er er kontrollert. Den opprinnelige godkjenningsporten for
+kilde, personvern, rettigheter, kanoniske fakta og korpussplitt er uendret.
+Gamle køer uten påstandsregister virker fortsatt, men kan ikke smyge inn
+registrerte fagkilder uten registerbytes. Det eksporteres ikke eksterne
+påstandstekster. Begreper uten registrerte påstands-ID-er får ikke
+oppdiktet kildekjede.
+
+```sh
+python knowledge/source_review.py prepare MODUL.json --adapter fagverk --repo Paradispartiet/History-Go --revision FULL_SHA --path data/fagverk/FAG/KAPITTEL/01-grunnlag.json --claim-registry CLAIMS.json --out PRIVATE/queue.json
+python knowledge/source_review.py import --fagverk-pair MODUL.json PRIVATE/queue.json CLAIMS.json --pair OTHER.json OTHER-REVIEW.json --out PRIVATE/corpus
+```
+
+Normaliseringen bevarer registrerte kilder under den eksisterende
+opprinnelsen per Fagverk-sitat, inkludert registersti, revisjon, hash,
+påstands-ID, kilde-ID, etikett, utgiver, type, URL og kildested.
+Revisjon, kapittel, eksakt påstandsdekning, URL og konflikt mellom
+kildeidentiteter valideres. Eksisterende kildeaudit og samtalegjenspilling
+binder den komplette kildereferansen. Nettgrensesnittet viser kildene under
+en egen utfoldbar del for hele avsnittet; ingen påstand om uavhengig
+faktasannhet, ingen automatisk ekstern henting. Statiske syntetiske demoer
+fortsetter å utelate privat kilde- og gjennomgangsmetadata.
+
+22/22 faktisk låste kildeblobs kontrollert: 18 moduler, fire
+påstandsregistre fra History-Go edb49a3d5985aae8c6895aa87128d1ffe56626a0.
+234/234 avsnitt med 361 påstandsreferanser ble løst til 195 registrerte
+påstander og 126 kapittellokale kilder; 62/62 begreper forble uten
+konstruerte påstandsreferanser. 296 køoppføringer fortsatt uavklart; ingen
+godkjent eksport eller trening. Åtte reelle påstander stikkprøvekontrollert
+mot kildene hos Regjeringen, Stortinget, OECD, EU og MIT: sju støttet
+innenfor angitt avgrensning, én delvis støttet med behov for mer presis
+laboratoriekilde. Registrert used_in er en seksjonskobling, ikke bevis for
+at hver setning i hele avsnittet følger av hver enkelt påstand.
+152 lokale kontroller (150 bestått, 2 eksisterende hoppet over), inkludert
+syntetisk HTTP-svar med registrerte kilder og oppfølging, avvisning av
+endret register, manglende/dupliserte påstander, metadataforfalskning og
+uavklarte godkjenninger. Chromium/WebKit-smoke er utvidet, CI gjenstår.

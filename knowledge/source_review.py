@@ -54,11 +54,14 @@ def pending():
             "group_id":"","canonical_fact_ids":[]}
 
 
-def prepare(raw,kind,repo,revision,path):
+def prepare(raw,kind,repo,revision,path,registry_raw=None):
     source_identity(kind,repo,revision,path)
     _,_,field,layout=ADAPTERS[kind]
     entries={}
     excluded=0
+    registry=None
+    if registry_raw is not None and kind!="fagverk":
+        raise ValueError("Claim registry applies only to Fagverk")
     if kind=="writing":
         lines=raw.decode("utf-8").splitlines()
         # Suggest nonoverlapping heading-delimited ranges, not approved text.
@@ -106,20 +109,27 @@ def prepare(raw,kind,repo,revision,path):
                         "type":record["trace_type"],
                         "source_claim_ids":record["source_hints"],
                         "text_sha256":sha(record["text"].encode("utf-8"))}
+                if registry_raw is not None:
+                    registry,chains=historygo_text.registered_claim_chain(raw,path,revision,registry_raw)
+                    for key, decision in entries.items():
+                        decision["registered_claim_sources"]=chains.get(key,[])
                 # Analytical passages are explicitly excluded from the factual queue.
                 excluded=sum(s.get("paragraphTraceTypes",[]).count("analytical") for s in doc["sections"])
     return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,
             "revision":revision,"path":path,"sha256":sha(raw),
             **({"layout":layout} if layout else {}),
+            **({"claim_registry":registry} if registry is not None else {}),
             field:entries,"excluded_candidates":excluded}
 
 
-def approved_export(raw,review):
+def approved_export(raw,review,registry_raw=None):
     kind=review["adapter"]
     source_identity(kind,review["repository"],review["revision"],review["path"])
     if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
         raise ValueError("Review source mismatch")
     _,export,field,layout=ADAPTERS[kind]
+    if registry_raw is not None and kind!="fagverk":
+        raise ValueError("Claim registry applies only to Fagverk")
     if layout and review.get("layout")!=layout:
         raise ValueError("Review layout mismatch")
     selected={}
@@ -133,13 +143,15 @@ def approved_export(raw,review):
     if not selected:
         raise ValueError("No explicitly approved records")
     if kind=="fagverk":
-        expected=prepare(raw,kind,review["repository"],review["revision"],review["path"])[field]
+        expected=prepare(raw,kind,review["repository"],review["revision"],review["path"],registry_raw)[field]
         for key, decision in selected.items():
             # Older pending queues did not include this metadata. A supplied
             # trace, however, must exactly match the pinned source bytes.
             if "candidate_trace" in decision and (
                     key not in expected or decision["candidate_trace"]!=expected[key]["candidate_trace"]):
                 raise ValueError("Fagverk candidate trace mismatch: "+key)
+    if kind=="fagverk":
+        return export(raw,{**review,field:selected},registry_raw)
     return export(raw,{**review,field:selected})
 
 
@@ -152,13 +164,17 @@ def batch_import(jobs,out):
         raise FileExistsError(out)
     rows=[]
     seen=set()
-    for source,review_path in jobs:
+    for job in jobs:
+        if len(job) not in (2,3):
+            raise ValueError("Expected source/review and optional registry")
+        source,review_path=job[:2]
+        registry_raw=Path(job[2]).read_bytes() if len(job)==3 else None
         review=json.loads(Path(review_path).read_text(encoding="utf-8"))
         identity=(review["repository"],review["revision"],review["path"],review["adapter"])
         if identity in seen:
             raise ValueError("Duplicate source review")
         seen.add(identity)
-        rows.extend(approved_export(Path(source).read_bytes(),review))
+        rows.extend(approved_export(Path(source).read_bytes(),review,registry_raw))
     # Freeze checks canonical fact grouping and split separation across ALL adapters.
     import tempfile
     with tempfile.TemporaryDirectory() as temp:
@@ -177,19 +193,22 @@ def main():
     q.add_argument("--revision",required=True)
     q.add_argument("--path",required=True)
     q.add_argument("--out",type=Path,required=True)
+    q.add_argument("--claim-registry",type=Path)
     b=sub.add_parser("import")
-    b.add_argument("--pair",nargs=2,action="append",required=True,metavar=("SOURCE","REVIEW"))
+    b.add_argument("--pair",nargs=2,action="append",default=[],metavar=("SOURCE","REVIEW"))
+    b.add_argument("--fagverk-pair",nargs=3,action="append",default=[],metavar=("SOURCE","REVIEW","REGISTRY"))
     b.add_argument("--out",type=Path,required=True)
     args=p.parse_args()
     if args.command=="prepare":
-        review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path)
+        review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path,
+                       args.claim_registry.read_bytes() if args.claim_registry else None)
         with args.out.open("x",encoding="utf-8") as f:
             json.dump(review,f,ensure_ascii=False,indent=2)
             f.write("\n")
         print(json.dumps({"candidates":len(review[ADAPTERS[args.adapter][2]]),
                           "excluded":review["excluded_candidates"],"approved":0}))
     else:
-        report=batch_import(args.pair,args.out)
+        report=batch_import(args.pair+args.fagverk_pair,args.out)
         print(json.dumps({"corpus_id":report["corpus_id"],"mode":report["mode"],
                           "splits":report["splits"]},ensure_ascii=False,indent=2))
 
