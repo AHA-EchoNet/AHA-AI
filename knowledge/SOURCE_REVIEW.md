@@ -112,3 +112,25 @@ It must not be used to export the underlying external source, approve a
 full upstream claim that was only checked in part, or report open-domain
 language understanding. Synthetic regression fixtures are deliberately
 not authentic knowledge.
+
+### A complete reviewed paragraph and same-source navigation
+
+An explicit private-only editorial summary may additionally set
+`reviewed_paragraph: true` inside `local_editorial_summary` alongside
+`reviewed_questions`. The reviewed content must be one plain paragraph
+containing 2–4 complete sentences (up to 1,200 characters). The editor
+must check the whole definition, mechanism, scope and limitations against
+the stated source, not merely approve an isolated sentence. On answering,
+AHA returns the complete paragraph unchanged and replays the audited match;
+it does not silently discard qualifications. Every citation must carry
+the same local editorial paragraph review. Existing one-sentence content
+and the ordinary (non-local) source contract remain unchanged.
+
+From a verified local answer, “Vis andre notater fra samme kilde” traverses
+the existing knowledge graph using only an exact shared source URL and
+revision. The browser displays the original and associated source notes
+as provenance, not newly inferred or reviewed semantic/causal relations.
+A prior answer must replay with its exact evidence identity; forged state,
+another topic, a different source revision, or no prior source cannot
+supply the connection. A result does not authorize a training export,
+new fact, or public redistribution.

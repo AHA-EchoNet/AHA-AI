@@ -361,6 +361,12 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.equal(await replay.locator("article.source h3").innerText(),"Prøvebegrep");
         const why=await ask("Hvorfor?");
         assert.equal(await why.locator(".grounded-answer").count(),0);
+        const related=await ask("Vis andre notater fra samme kilde");
+        assert.equal(await related.locator(".grounded-answer").count(),0);
+        assert.match(await related.innerText(),/Andre notater fra samme kilde/);
+        assert.match(await related.innerText(),/Samme kilde og versjon/);
+        assert.equal(await related.locator("article.source").count(),2);
+        assert.match(await related.innerText(),/Kontrollbegrep/);
         const pair=await ask("Sammenlign Prøvebegrep og Kontrollbegrep");
         assert.equal(await pair.locator("article.source").count(),2);
         const pairReplay=await ask("Vis kildene");
@@ -368,7 +374,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,no_model:true});
         await ctx.close();
       }
     }

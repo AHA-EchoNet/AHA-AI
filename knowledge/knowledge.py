@@ -215,6 +215,12 @@ LOCAL_RETRIEVAL_SCOPE = 'local_retrieval_only'
 LOCAL_RETRIEVAL_AUTH = {'local_retrieval_approved':True,'factual_reviewed':True,
                         'training_approved':False,'redistribution_approved':False}
 
+def reviewed_paragraph_text(text):
+    """Plain, compact editor-reviewed paragraph, kept in full for local retrieval."""
+    return (isinstance(text,str) and 30<=len(text)<=1200 and
+            re.fullmatch(r"[^.!?;<>\n]+(?:\. [^.!?;<>\n]+){1,3}\.",text) is not None and
+            all(len(part.strip())>=8 for part in text[:-1].split(". ")))
+
 def normalize(row, *, local_retrieval=False):
     if local_retrieval:
         if (row.get('use_scope') != LOCAL_RETRIEVAL_SCOPE or
@@ -249,7 +255,7 @@ def normalize(row, *, local_retrieval=False):
         note=raw_origin["local_editorial_summary"]
         if (not local_retrieval or kind!="subject" or "local_reviewed_legacy_claims" in origin or "claim_registry" in origin
                 or not isinstance(note,dict) or not {"note_type","source_locator","source_claim_reference"} <= set(note)
-                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions"}
+                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph"}
                 or note["note_type"]!="original_editorial_summary"
                 or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
             raise ValueError("Original editorial summary requires scoped source claim reference")
@@ -264,6 +270,10 @@ def normalize(row, *, local_retrieval=False):
                     or len(set(q.casefold() for q in aliases))!=len(aliases)):
                 raise ValueError("Invalid individual source-reviewed questions")
             origin["local_editorial_summary"]["reviewed_questions"]=list(aliases)
+        if "reviewed_paragraph" in note:
+            if note["reviewed_paragraph"] is not True or "reviewed_questions" not in note:
+                raise ValueError("A complete locally reviewed paragraph requires reviewed questions")
+            origin["local_editorial_summary"]["reviewed_paragraph"]=True
     title = clean(row['title']); content = row['content']
     qa = None
     if kind == 'language' and content.get('format') == 'definition':
@@ -284,6 +294,8 @@ def normalize(row, *, local_retrieval=False):
         body = ''.join(quiz_parts(qa))
     else:
         body = clean(content['text'])
+    if origin.get("local_editorial_summary",{}).get("reviewed_paragraph") is True and not reviewed_paragraph_text(body):
+        raise ValueError("Reviewed local paragraph must be 2..4 complete plain sentences")
     group = clean(row['group_id']).casefold()
     fact_ids = row.get('canonical_fact_ids', [])
     if not isinstance(fact_ids, list):

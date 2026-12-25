@@ -5,7 +5,7 @@ import unicodedata
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question
 from role_source import cited_result
-from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
+from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text
 
 SELECTOR = "exact-action-in-verified-index-v1"
 
@@ -233,10 +233,32 @@ def reviewed_question_match(row,question):
         for c in refs
     )
 
+def reviewed_local_paragraph(row):
+    auth=row.get("authorization")
+    if (row.get("kind")!="subject" or row.get("language")!="nb"
+            or row.get("use_scope")!=LOCAL_RETRIEVAL_SCOPE
+            or not isinstance(auth,dict) or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
+            or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())
+            or not reviewed_concept_definition(row)):
+        return False
+    refs=citations(row)
+    return bool(refs) and all(
+        c.get("origin",{}).get("local_editorial_summary",{}).get("note_type")=="original_editorial_summary"
+        and c.get("origin",{}).get("local_editorial_summary",{}).get("source_claim_reference") in row.get("canonical_fact_ids",[])
+        and c.get("origin",{}).get("local_editorial_summary",{}).get("reviewed_paragraph") is True
+        and isinstance(c.get("origin",{}).get("local_editorial_summary",{}).get("reviewed_questions"),list)
+        and bool(c["origin"]["local_editorial_summary"]["reviewed_questions"])
+        for c in refs)
+
 def topic_description_answer(row, term):
     if not topic_description_candidate(row,term):
         return {"status":"not_in_source"}
     quote=row["text"]
+    if reviewed_local_paragraph(row):
+        if not reviewed_paragraph_text(quote) or DESCRIPTION_ATTRIBUTION.search(quote):
+            return {"status":"unsupported","reason":"topic_description_requires_review"}
+        # Preserve the complete scoped explanation, including its limitations.
+        return {"status":"answered","answer":quote,"quote":quote}
     if not isinstance(quote,str) or not 8<=len(quote)<=600 or DESCRIPTION_ATTRIBUTION.search(quote):
         return {"status":"unsupported","reason":"topic_description_requires_review"}
     if reviewed_concept_definition(row):

@@ -123,6 +123,23 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 "knowledge_connections":{"status":"metadata_only" if items else "no_connections","items":items},
                 "evidence":list(evidence.values())}
 
+    def local_source_connections(anchor_id):
+        """Navigate exact shared local source provenance. Never use semantic demo links."""
+        if not local_retrieval:
+            raise ValueError("Local-only source navigation requires local retrieval")
+        from knowledge_graph import build_graph, related
+        rows,_,_=index_cache.read(root,corpus_id,allow_demo,local_retrieval=True)
+        graph,records=build_graph(rows,local_retrieval=True)
+        hits=related(graph,records,anchor_id,limit=5,same_source_only=True)
+        items=[];evidence=[]
+        for hit in hits["related"]:
+            items.append({"title":hit["title"],"target_id":hit["record_id"],"metadata":hit["connections"]})
+            evidence.append({"record_id":hit["record_id"],"title":hit["title"],"kind":hit["kind"],"quote":hit["quote"],
+                "citations":[{"url":c["source"]["url"],"revision":c["source"]["revision"],
+                              **({"origin":c["origin"]} if "origin" in c else {})} for c in hit["evidence"]]})
+        return {"knowledge_connections":{"status":"same_source_only" if items else "no_connections","items":items},
+                "evidence":evidence}
+
     def contrast(evidence):
         """Return only the explicit reviewed contrast for the two audited endpoints."""
         if semantic_bundle is None or len(evidence)!=2:
@@ -364,7 +381,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                     try:
                         result=respond(question,dialogue,topic,draft,predict,budget,search,connections=None if local_retrieval else connections,contrast=None if local_retrieval else contrast,
                                        insight=(lambda mode,follow: conversation_preview(insight_demo_root,insight_preview,mode,follow))
-                                       if insight_preview is not None else None,source_only=local_retrieval)
+                                       if insight_preview is not None else None,source_only=local_retrieval,
+                                       local_source_connections=local_source_connections if local_retrieval else None)
                     except DialogueError:
                         return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:

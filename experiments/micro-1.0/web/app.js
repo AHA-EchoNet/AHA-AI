@@ -112,11 +112,11 @@ function render(result,target){
       for(const step of c.sequence)list.append(node("li",step.title));
       panel.append(list);
     }else if(c.items?.length){
-      panel.append(node("h3",c.status==="metadata_only"?"Felles kildemetadata":"Registrerte demoforbindelser"));
+      panel.append(node("h3",c.status==="same_source_only"?"Andre notater fra samme kilde":c.status==="metadata_only"?"Felles kildemetadata":"Registrerte demoforbindelser"));
       for(const item of c.items){
         panel.append(node("strong",item.title));
         if(item.metadata){
-          const categories=item.metadata.map(m=>m.relation==="assigned_canonical_fact"?"Samme kanoniske fakta-ID":"Samme gjennomgangsgruppe");
+          const categories=item.metadata.map(m=>m.relation==="has_source"?"Samme kilde og versjon":m.relation==="assigned_canonical_fact"?"Samme kanoniske fakta-ID":"Samme gjennomgangsgruppe");
           panel.append(node("p",categories.join(" · ")));
         }else{
           const edge=labels[item.relation]||"Registrert forbindelse";
@@ -232,7 +232,7 @@ async function init(){
     if(info.mode==="local_retrieval_only"){
       const help=$("dialogue-help");
       help.replaceChildren(node("summary","Fortsett et kildebelagt spørsmål"),
-        node("p","Spør om et begrep, sammenlign to begreper, eller følg opp med «Vis kilden». AHA kontrollerer samme kilde på nytt. Ukjente årsaker avvises; ingen modelltekst eller demoøvelse."));
+        node("p","Spør om et begrep, sammenlign to begreper, eller følg opp med «Vis kilden» eller «Vis andre notater fra samme kilde». AHA kontrollerer samme kilde på nytt. Ukjente årsaker avvises; ingen modelltekst eller demoøvelse."));
     }
     if(dialogueEnabled&&info.insight_demo_available){
       $("dialogue-help").append(node("p","Prøv «Vis en innsikt», «Vis en tverrfaglig innsikt» eller spør hva innsikten bygger på. Demokilder, ingen permanent lagring."));

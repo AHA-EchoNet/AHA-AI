@@ -82,6 +82,64 @@ class ReviewedQuestionsTest(unittest.TestCase):
         row["evidence"].pop()
         row["authorization"]["factual_reviewed"]=1
         self.assertFalse(reviewed_question_match(row,QUESTION))
+    def test_complete_reviewed_paragraph_preserves_qualifiers(self):
+        row=fixture()
+        text=("Den fiktive studien undersøker lokale parker. "
+              "Materialet gir en beskrivelse av ett sted. "
+              "Det beviser ikke at alle byer er like.")
+        row["content"]["text"]=text
+        row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        out,cid=self.corpus([row])
+        r=ask(out,cid,QUESTION,local_retrieval=True)
+        self.assertEqual(r["answer"],text)
+        self.assertEqual(r["evidence"][0]["quote"],text)
+        x=copy.deepcopy(row);x["origin"]["local_editorial_summary"].pop("reviewed_paragraph")
+        out,cid=self.corpus([x],"unapproved-paragraph")
+        self.assertEqual(ask(out,cid,QUESTION,local_retrieval=True)["status"],"needs_review")
+        for invalid in ["For kort.", "Første setning. <script>Andre setning.", "Første setning. Andre setning. Tredje setning. Fjerde setning. Femte setning."]:
+            x=copy.deepcopy(row);x["content"]["text"]=invalid
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                normalize(x,local_retrieval=True)
+
+    def test_same_source_navigation_is_exact_and_not_semantic(self):
+        from knowledge_graph import build_graph, related
+        from aha_assistant import load_index
+        one=fixture();two=fixture("two","Fiktiv annen observasjon","Hva undersøkte den andre fiktive studien?")
+        two["source"]=dict(one["source"])
+        three=fixture("three","Ny kildeversjon","Hva undersøkte den tredje fiktive studien?")
+        three["source"]={**one["source"],"revision":"other"}
+        out,cid=self.corpus([one,two,three])
+        rows,_=load_index(out,cid,local_retrieval=True)
+        with self.assertRaises(ValueError):build_graph(rows)
+        graph,records=build_graph(rows,local_retrieval=True)
+        self.assertEqual(related(graph,records,one["id"])["related"],[])
+        result=related(graph,records,one["id"],same_source_only=True)
+        self.assertEqual([x["record_id"] for x in result["related"]],[two["id"]])
+        self.assertEqual(result["related"][0]["connections"][0]["relation"],"has_source")
+        forged=copy.deepcopy(rows);forged[0]["authorization"]["training_approved"]=True
+        with self.assertRaises(ValueError):build_graph(forged,local_retrieval=True)
+        server=make_server(out,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(q,ctx=None):
+            conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                conn.request("POST","/api/ask",json.dumps({"question":q,"dialogue":ctx or {}}),
+                             headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=conn.getresponse();return r.status,json.loads(r.read())
+            finally:conn.close()
+        try:
+            st,a=post(QUESTION);self.assertEqual(st,200)
+            st,b=post("Vis andre notater fra samme kilde",a["dialogue"]);self.assertEqual(st,200)
+            self.assertIsNone(b["answer"])
+            self.assertEqual(b["dialogue"],a["dialogue"])
+            self.assertEqual(b["knowledge_connections"]["status"],"same_source_only")
+            self.assertEqual([x["target_id"] for x in b["knowledge_connections"]["items"]],[two["id"]])
+            self.assertEqual({x["record_id"] for x in b["evidence"]},{one["id"],two["id"]})
+            forged=copy.deepcopy(a["dialogue"]);forged["grounded_context"]["record_id"]=three["id"]
+            st,c=post("Vis andre notater fra samme kilde",forged);self.assertEqual(st,200)
+            self.assertFalse(c["evidence"])
+        finally:server.shutdown();server.server_close();thread.join()
+
     def test_http_source_replay_and_tampered_context(self):
         out,cid=self.corpus([fixture()])
         server=make_server(out,cid,port=0,local_retrieval=True)

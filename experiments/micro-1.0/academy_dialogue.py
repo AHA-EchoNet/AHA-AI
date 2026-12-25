@@ -445,7 +445,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast):
     return result
 
 
-def _local_retrieval_dialogue(question,context,topic,search):
+def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None):
     """Existing verified extraction/replay only; no synthetic exercises or model.
 
     Client context never supplies evidence. Only a fresh audited replay of the
@@ -471,6 +471,22 @@ def _local_retrieval_dialogue(question,context,topic,search):
         return _reply("Still et nytt fagspørsmål.",[])
     if PURPOSE_FOLLOWUP.fullmatch(follow):
         return _purpose_followup(title,topic,[],bound,False,search)
+    if follow in {"vis andre notater fra samme kilde","hva mer fra samme kilde","har du mer fra samme kilde","mer fra samme kilde"}:
+        if not bound or local_source_connections is None or (topic and topic.casefold()!=title.casefold()):
+            return _reply("Still et konkret fagspørsmål først.",[])
+        live=_replay_bound_source(bound,title,search)
+        if live is None:
+            return _reply("Jeg finner ikke igjen det samme kildegrunnlaget. Still fagspørsmålet på nytt.",[])
+        navigation=local_source_connections(bound["record_id"])
+        items=navigation["knowledge_connections"]["items"]
+        result=_reply("Her er andre gjennomgåtte notater fra akkurat samme kilde og kildeversjon. Dette viser felles kildegrunnlag, ikke en bevist faglig sammenheng."
+                      if items else "Det finnes ingen andre gjennomgåtte notater fra akkurat denne kilden og kildeversjonen.",[])
+        result.update(navigation)
+        if items:
+            # Show original anchor plus the related evidence; retain replay context.
+            result["evidence"]=live["evidence"]+result["evidence"]
+        result["dialogue"]={"title":title,"grounded_context":bound}
+        return result
     if follow in SOURCE_FOLLOWUPS|DESCRIPTION_FOLLOWUPS|MECHANISM_FOLLOWUPS:
         if not bound or (topic and topic.casefold()!=title.casefold()):
             return _reply("Still et konkret fagspørsmål først.",[])
@@ -511,11 +527,11 @@ def _local_retrieval_dialogue(question,context,topic,search):
     return result
 
 
-def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False):
+def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False, local_source_connections=None):
     if source_only:
         if draft or predict is not None or budget is not None or insight is not None or contrast is not None or connections is not None:
             raise DialogueError("Local source dialogue cannot use model, demo or unreviewed graph")
-        result=_local_retrieval_dialogue(question,context,topic,search)
+        result=_local_retrieval_dialogue(question,context,topic,search,local_source_connections)
         if result.get("dialogue")=={"turns":[]}:
             result["dialogue"]={}
         return result
