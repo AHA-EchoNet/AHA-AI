@@ -364,3 +364,80 @@ at hver setning i hele avsnittet følger av hver enkelt påstand.
 syntetisk HTTP-svar med registrerte kilder og oppfølging, avvisning av
 endret register, manglende/dupliserte påstander, metadataforfalskning og
 uavklarte godkjenninger. Chromium/WebKit-smoke er utvidet, CI gjenstår.
+
+### Felles arbeidsplan 25.12 kl. 13.13 – pilot foran nye demonstrasjoner
+
+Brukerens prioritet er både en fungerende Micro og en samlet kanonisk
+kunnskapsmotor som gjenbruker Knowledge, Fagverket og eksisterende atlas.
+Det er én felles produktmilepæl, ikke tre konkurrerende motorer. Fortsett
+P0–P6 ovenfor og mål kvalitet i en faktisk sammenhengende privat samtale.
+
+**Verifisert status:** #3 på `a65d72cedc70d04dd77a0bd733f3e4b32baaafe1`
+har 18/18 PR-kjøringer og 5/5 push-kjøringer, alle grønne (23 totalt;
+inkludert de integrerte og statiske nettleserportene). #1318 på
+`2a4b464ec0ffd87b23ea58fabe8f94cd40c4f907` har 40/40 grønne PR-kjøringer.
+Begge er åpne drafts. Grønne kontroller beviser ikke fri tekstproduksjon.
+Micro-syntesetesten har fortsatt tomme utkast.
+
+**P0 – virkelig gjenstående portfeil:** #1304 og #1318 har sammenlignet
+samme felles base `2a7c3ef7c11223a9c74da37f3564858331f1c136`; #1318 er
+79 commits foran og 2 bak #1304. De to unike #1304-committene berører
+bare `js/ahaInsightQualityGateV2.js` og dens fokuserte test. Faktiske
+Git-blobber fra begge hoder er lokalt verifisert. #1318s gjeldende gate
+feiler to av de tre nye isolerte #1304-regresjonene: den aksepterer
+begrensningsbelegg uten støttende anker, og behandler årsaksmarkør i et
+begrensningsbelegg som positivt årsaksbelegg. Rettelsen består 3/3, og
+den eldre fokuserte testen består på den gamle gate. #1304s fulle Node-jobb
+feilet på to historiske produksjonsbevis bundet til gammel gate-hash.
+Behold rettelsen som separat kandidat, prøv den i den eksisterende
+helhetlige private pilotkjeden og skaff gyldig nytt proof etter autorisert
+pilot. Ikke slå sammen eller svekk den historiske bevisporten.
+
+**P4 – faktisk ny trening:** 132 nye, originale syntetiske scenefamilier
+med 264 spørsmål, 144 train / 48 validation / 72 final holdout; seks
+resonnementsdimensjoner. Holdout er frosset før kjøring, scenegrupper er
+adskilt. Eksisterende Micro-baserte Academy Ranker (511 617 parametere)
+og trener på PyTorch 2.6.0 CPU, to frø, matchede old-only/combined armer,
+150 optimizer-steg per arm (600 totalt). Seed 42 beholdt initialvektene
+(33/72 i begge armer, 5/36 komplette kildepar). Seed 43: 34/72 til 44/72,
+4/36 til 10/36 komplette kildepar; valgt steg 25. Uten kilden 36/72,
+0/36 komplette par; gammel Academy-prøve 15/28 til 12/28 hos seed 43.
+Ikke robust; ingen vekter oppgradert. Dette måler kandidatrangering,
+ikke fri generering. Data, kjøringsrapport og diagnostiske vekter er
+beholdt privat, separat fra produksjon. Holdout skal aldri brukes til
+justering eller ny uavhengig prøve. Prioriter neste trinn parvis
+kildeavhengig læring i eksisterende modell, med train/validation og
+ny uavhengig paraphrase-test frosset før eventuell sluttevaluering.
+
+**P1/P2 – samlet kanonisk dekning:** faktisk History Go main
+`aec5bae7ea4b8bede0ce881893cea1d3895487d7` har den eksisterende Knowledge
+unit-kontrakten, stabile ID-er og Fagverk-release: 19 hovedfag og én
+spesialisering, 191 kapitler, 497 moduler, 1 473 filreferanser, ingen
+manglende obligatoriske filer ifølge release. Dette er strukturell
+inventardekning, ikke all verdens kunnskap. Aktiv EchoNet Fagverk Bridge V2
+peker på `0e693a0c489580288446c00deb6a076b12c14eb5` med 190 kapitler og
+1 310 filreferanser. Eksisterende sync-gren
+`automation/history-go-fagverk-release` ved `e55b6a1de5cc30ef34fbf8c117a528d4aaabbd6f`
+observerer `69e9ffcb0531d2ce1074dbd45332e05855570674` og matcher 20/20
+nyeste fag-digester; ingen konkurrerende sync-gren skal opprettes. Gjennomgå
+og integrer eksisterende sync-kandidat etter dens egne porter. Atlasenes
+faglige enheter skal kartlegges mot kanoniske entiteter, begreper, påstander
+og kilder; samme påstand gjenbrukes, ulik tid/metode/scope/epistemisk status
+må bevares. Ingen prosent for universell dekning eller parallell kanon.
+
+**Neste produktmål: én privat pilot med 48 nye tilfeller.** Fagområdene
+foreslås politikk, vitenskap, historie og psykologi, 12 tilfeller per fag.
+De nåværende 296 Fagverk-kandidatene dekker fire kapitler i bare to av
+fagene; historie og psykologi krever tilsvarende reell kildegjennomgang.
+Bruk eksisterende tilknytnings-, kilde-, review- og samtalemotorer; velg et
+lite rettighets-/faglig avklart sett før lokal kjøring. Per fag: direkte
+forklaringer, samme/different scope, motbelegg og alternative forklaringer,
+ukjent årsak og revidert kilde, hukommelse/oppfølging. Frys 48 nye tilfeller
+og rubric før endelig kjøring, to uavhengige blinde vurderinger og tredje
+ved uenighet som eksisterende protokoll krever. Ingen fiktiv godkjenning,
+ingen train/holdout-lekkasje, ingen ensidig produktgodkjenning fra CI.
+Gjennomfør hel samtale fra spørsmål til begrunnet ny forståelse, kildeaudit,
+eksplisitt review, hukommelse og senere revisjon; Micro-output må bedømmes
+separat fra kildeporten. Bruk Gjerde kyrkje-eksempelet først når faktiske
+kilder og deres avgrensninger er hentet; ikke anta at årstall faktisk er
+motstridende. 
