@@ -1,6 +1,6 @@
 """Check source provenance and response boundaries, not factual truth."""
 from knowledge import citations
-from role_auto import answer_unmarked
+from role_find import extract_answer, find_grounded, language_query
 
 STATUSES = {"grounded_answer","sources_found","no_relevant_source",
             "ambiguous","needs_review","not_in_source"}
@@ -37,10 +37,18 @@ def audit(result, rows, question, corpus_id, mode):
         if len(evidence)!=1 or "experimental_generation" in result:
             raise ValueError("Grounded answer requires one source and no draft")
         hit = evidence[0]
-        replay = answer_unmarked(by_id[hit["record_id"]]["text"],question)
+        replay = extract_answer(by_id[hit["record_id"]], question)
         if (replay["status"]!="answered" or replay["answer"]!=result["answer"]
                 or replay["quote"]!=hit["quote"]):
             raise ValueError("Answer extraction mismatch")
+        if language_query(question):
+            # A valid single quote is not enough if another eligible lexical
+            # record gives a competing answer. Replay the same full scope.
+            selected = find_grounded(rows, question)
+            if (not selected or selected["status"] != "answered"
+                    or selected["answer"] != result["answer"]
+                    or selected["evidence"] != evidence):
+                raise ValueError("Language answer selection mismatch")
         kind = "source_extraction"
     else:
         if result["answer"] is not None or bool(evidence)!=(status=="sources_found"):

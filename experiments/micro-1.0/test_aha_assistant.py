@@ -118,6 +118,72 @@ class AssistantTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit(bad,[row],question,self.id,"demo")
 
+    def test_explicit_language_questions_are_grounded(self):
+        for q, answer, quote in (
+                ("Hva betyr hav på engelsk?", "sea", "hav (nb) = sea (en)."),
+                ("Hva heter ordet «hav» på engelsk?", "sea", "hav (nb) = sea (en)."),
+                ("Hvordan sier man bok på engelsk?", "book", "bok (nb) = book (en).")):
+            with self.subTest(question=q):
+                r = ask(self.root, self.id, q, True, predict=lambda _: self.fail("No model"))
+                self.assertEqual((r["status"], r["answer"]), ("grounded_answer", answer))
+                self.assertEqual(r["evidence"][0]["quote"], quote)
+                self.assertTrue(r["answer_audit"]["extraction_replayed"])
+                self.assertFalse(r["answer_audit"]["factual_truth_verified"])
+                self.assertNotIn("experimental_generation", r)
+
+    def test_language_missing_direction_and_scope(self):
+        for q in ("Hva betyr hav på fransk?", "Hva betyr hav på finsk?",
+                  "Hva betyr sea på norsk?", "Hva betyr hav på norsk?",
+                  "Hva betyr himmel på engelsk?"):
+            with self.subTest(question=q):
+                r = ask(self.root, self.id, q, True, predict=lambda _: self.fail("No model"))
+                self.assertEqual(r["status"], "not_in_source")
+                self.assertFalse(r["evidence"])
+                self.assertIsNone(r["answer"])
+        self.assertIsNone(ask(self.root, self.id, "Hva betyr hav på engelsk?", True, topic="Bok")["answer"])
+        r = ask(self.root, self.id, "Hva betyr fotosyntese?", True)
+        self.assertEqual(r["status"], "sources_found")
+
+    def test_language_full_utterance_only(self):
+        for q in ("Ikke si hva hav betyr på engelsk.",
+                  "Hva betyr hav på engelsk og fransk?",
+                  "Hva betyr hav på engelsk i denne teksten?"):
+            self.assertIsNone(ask(self.root, self.id, q, True)["answer"])
+
+    def test_language_conflict_and_source_audit(self):
+        from role_find import find_grounded
+        from answer_audit import audit
+        rows, _ = load_index(self.root,self.id,True)
+        first = next(r for r in rows if r["title"] == "Hav")
+        second = dict(first, id="synthetic-competing-term", text="hav (nb) = ocean (en).")
+        q = "Hva betyr hav på engelsk?"
+        self.assertEqual(find_grounded([first,second],q)["status"], "ambiguous")
+        single = ask(self.root,self.id,q,True)
+        with self.assertRaisesRegex(ValueError, "selection mismatch"):
+            audit(single,[first,second],q,self.id,"demo")
+        bad = dict(single,answer="ocean")
+        with self.assertRaisesRegex(ValueError,"extraction mismatch"):
+            audit(bad,[first],q,self.id,"demo")
+        malformed = dict(first, id="bad",text="hav (nb) = sea (en)")
+        self.assertEqual(find_grounded([first,malformed],q)["status"],"needs_review")
+
+    def test_definition_replay_and_ambiguity(self):
+        from role_find import find_grounded
+        from answer_audit import audit
+        rows,_ = load_index(self.root,self.id,True)
+        base=next(r for r in rows if r["title"]=="Hav")
+        row=dict(base,id="fictional-definition",title="Eksempelord",text="eksempelord (nb): et fiktivt ord i en prøve.")
+        q="Hva betyr ordet eksempelord?"
+        result=find_grounded([row],q)
+        self.assertEqual(result["answer"],"et fiktivt ord i en prøve.")
+        self.assertEqual(result["evidence"][0]["quote"],row["text"])
+        out=dict(question=q,corpus_id=self.id,corpus_mode="demo",status="grounded_answer",
+                 answer=result["answer"],evidence=result["evidence"])
+        self.assertTrue(audit(out,[row],q,self.id,"demo")["extraction_replayed"])
+        second=dict(row,id="other-definition",text="eksempelord (nb): et annet fiktivt ord.")
+        self.assertEqual(find_grounded([row,second],q)["status"],"ambiguous")
+        self.assertIsNone(find_grounded([dict(row,kind="subject")],q))
+
     def test_cached_and_uncached_search_are_identical(self):
         from aha_assistant import VerifiedIndexCache
         from unittest.mock import patch
