@@ -3,8 +3,9 @@ import argparse
 import hashlib
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import quote
+from collections import Counter, defaultdict
 
 from knowledge import clean, normalize
 
@@ -44,7 +45,162 @@ def candidates(doc, layout):
     return result
 
 
+def _locked_file(root, relative, entries):
+    """Read only explicitly pinned bytes under the provided snapshot directory."""
+    if not isinstance(relative, str) or "\\" in relative or relative.startswith("/") or any(
+            part in ("", ".", "..") for part in relative.split("/")):
+        raise ValueError("Invalid canonical Knowledge snapshot path")
+    meta = entries.get(relative)
+    if not isinstance(meta, dict) or set(meta) != {"sha256", "git_blob_sha"}:
+        raise ValueError("Missing exact canonical Knowledge file lock: " + relative)
+    root = Path(root).resolve()
+    f = (root / PurePosixPath(relative)).resolve()
+    if root not in f.parents:
+        raise ValueError("Canonical Knowledge snapshot escapes root")
+    raw = f.read_bytes()
+    _verify_locked_bytes(raw, meta)
+    return json.loads(raw)
+
+
+def _verify_locked_bytes(raw, meta):
+    if (not isinstance(meta, dict) or set(meta) != {"sha256", "git_blob_sha"}
+            or not re.fullmatch(r"[0-9a-f]{64}", str(meta["sha256"]))
+            or not re.fullmatch(r"[0-9a-f]{40}", str(meta["git_blob_sha"]))):
+        raise ValueError("Invalid exact-byte snapshot lock")
+    blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+    if hashlib.sha256(raw).hexdigest() != meta["sha256"] or blob != meta["git_blob_sha"]:
+        raise ValueError("Canonical Knowledge snapshot bytes do not match lock")
+
+
+def load_canonical_snapshot(root, lock_raw, revision):
+    """Resolve all manifest-declared registries, not just the global index.
+
+    This is integrity verification against an explicit caller-pinned local
+    snapshot, not proof of independent factual review or publishing rights.
+    """
+    lock = json.loads(lock_raw)
+    if (not isinstance(lock, dict) or set(lock) != {"format", "repository", "revision", "registry_files", "quiz_files"}
+            or lock["format"] != "aha-historygo-knowledge-snapshot-v1"
+            or lock["repository"] != "Paradispartiet/History-Go"
+            or lock["revision"] != revision or not re.fullmatch(r"[0-9a-f]{40}", revision)
+            or not isinstance(lock["registry_files"], dict) or not isinstance(lock["quiz_files"], dict)):
+        raise ValueError("Canonical Knowledge snapshot revision or format mismatch")
+    entries = lock["registry_files"]
+    manifest = _locked_file(root, "knowledge_manifest.json", entries)
+    if manifest.get("schema") != "history_go_knowledge_manifest_v1":
+        raise ValueError("Unsupported canonical Knowledge manifest")
+    configs = manifest.get("runtime", {}).get("subjectCanonicalRegistries")
+    if not isinstance(configs, dict):
+        raise ValueError("Missing canonical subject registry manifest")
+    paths = {"knowledge_manifest.json", "knowledge_units.generated.json"}
+    scoped_ids = set()
+    full_subjects = set()
+    index = {}
+    for subject, config in configs.items():
+        if not isinstance(subject, str) or not re.fullmatch(r"[a-z_]+", subject) or not isinstance(config, dict):
+            raise ValueError("Invalid canonical subject registry declaration")
+        rel = config.get("knowledge_units")
+        expected = f"subjects/{subject}/knowledge_units.generated.json"
+        if rel != expected or rel in paths:
+            raise ValueError("Unexpected or duplicate subject registry path")
+        paths.add(rel)
+        unit_ids = config.get("knowledge_unit_ids")
+        if unit_ids is None:
+            full_subjects.add(subject)
+        elif (not isinstance(unit_ids, list) or not unit_ids or any(not isinstance(i, str) or not i for i in unit_ids)
+              or len(set(unit_ids)) != len(unit_ids)):
+            raise ValueError("Invalid scoped canonical Knowledge IDs")
+        else:
+            if scoped_ids.intersection(unit_ids):
+                raise ValueError("Overlapping scoped canonical Knowledge IDs")
+            scoped_ids.update(unit_ids)
+        doc = _locked_file(root, rel, entries)
+        rows = doc.get("units")
+        if (doc.get("schema") != "history_go_knowledge_unit_registry_v1" or doc.get("subject_id") != subject
+                or not isinstance(rows, list) or any(not isinstance(u, dict) or u.get("subject_id") != subject for u in rows)):
+            raise ValueError("Canonical subject registry schema or ownership mismatch")
+        if unit_ids is not None and sorted(u.get("knowledge_unit_id") for u in rows) != sorted(unit_ids):
+            raise ValueError("Scoped canonical Knowledge registry coverage mismatch")
+        _add_units(index, rows, rel)
+    if set(entries) != paths:
+        raise ValueError("Canonical Knowledge snapshot lock inventory differs from manifest")
+    global_doc = _locked_file(root, "knowledge_units.generated.json", entries)
+    rows = global_doc.get("units")
+    if (global_doc.get("schema") != "history_go_knowledge_unit_registry_v1" or not isinstance(rows, list)
+            or any(not isinstance(u, dict) or u.get("subject_id") in full_subjects
+                   or u.get("knowledge_unit_id") in scoped_ids for u in rows)):
+        raise ValueError("Global canonical Knowledge registry overlaps supplemental ownership")
+    _add_units(index, rows, "knowledge_units.generated.json")
+    reverse = defaultdict(set)
+    for uid, (unit, _) in index.items():
+        for qid in unit.get("quiz_refs", []):
+            reverse[qid].add(uid)
+    return {"revision": revision, "lock_sha256": hashlib.sha256(lock_raw).hexdigest(),
+            "registry_count": len(paths) - 1, "unit_count": len(index),
+            "index": index, "reverse": reverse, "quiz_files": lock["quiz_files"]}
+
+
+def _add_units(index, rows, registry_path):
+    for unit in rows:
+        uid = unit.get("knowledge_unit_id")
+        refs = unit.get("quiz_refs", [])
+        if (not isinstance(uid, str) or not uid.startswith("ku_") or uid in index
+                or not isinstance(refs, list) or any(not isinstance(q, str) or not q for q in refs)):
+            raise ValueError("Invalid or duplicate canonical Knowledge unit")
+        index[uid] = (unit, registry_path)
+
+
+def canonical_review_preflight(raw, path, revision, snapshot):
+    """Metadata only; flags describe identity integrity, never factual or training approval."""
+    if snapshot["revision"] != revision or path not in snapshot["quiz_files"]:
+        raise ValueError("Quiz file not present in same pinned canonical Knowledge snapshot")
+    _verify_locked_bytes(raw, snapshot["quiz_files"][path])
+    doc = json.loads(raw)
+    pending = candidates(doc, "sets")  # existing answer and source record checks
+    questions = [q for section in doc["sets"] for q in section["questions"]]
+    frequencies = Counter(q.get("quiz_id") for q in questions if isinstance(q.get("quiz_id"), str))
+    out = {}
+    for q in questions:
+        key = clean(q["id"])
+        if key not in pending:
+            raise ValueError("Quiz candidate identity mismatch")
+        quiz_id = q.get("quiz_id")
+        ids = q.get("knowledge_unit_ids")
+        primary = q.get("primary_knowledge_unit_id")
+        reasons = []
+        if not isinstance(quiz_id, str) or not quiz_id or frequencies[quiz_id] != 1:
+            reasons.append("quiz_id_missing_or_not_unique")
+        if (not isinstance(ids, list) or not ids or any(not isinstance(i, str) or not i for i in ids)
+                or len(set(ids)) != len(ids) or primary not in ids):
+            reasons.append("primary_or_unit_id_list_invalid")
+            ids = []
+        missing = [uid for uid in ids if uid not in snapshot["index"]]
+        if missing:
+            reasons.append("canonical_units_missing")
+        found = {uid: snapshot["index"][uid] for uid in ids if uid in snapshot["index"]}
+        if any(u.get("status") != "reviewed" for u, _ in found.values()):
+            reasons.append("canonical_unit_not_reviewed_upstream")
+        if any(u.get("subject_id") != q.get("categoryId") for u, _ in found.values()):
+            reasons.append("canonical_unit_subject_mismatch")
+        if isinstance(quiz_id, str) and set(ids) != snapshot["reverse"].get(quiz_id, set()):
+            reasons.append("canonical_reverse_quiz_reference_mismatch")
+        out[key] = {"quiz_id": quiz_id, "primary_knowledge_unit_id": primary,
+                    "source_knowledge_unit_ids": ids,
+                    "resolved_units": [{"knowledge_unit_id": uid, "registry_path": reg, "upstream_status": u.get("status")}
+                                       for uid, (u, reg) in found.items()],
+                    "missing_unit_ids": missing, "identity_status": "hold" if reasons else "ready_for_factual_review",
+                    "hold_reasons": reasons}
+    return {"format": "aha-historygo-quiz-canonical-preflight-v1", "revision": revision,
+            "lock_sha256": snapshot["lock_sha256"], "registry_count": snapshot["registry_count"],
+            "unit_count": snapshot["unit_count"], "questions": out,
+            "training_approved": False, "redistribution_approved": False}
+
+
 def export(raw, review):
+    # Preflight data requires a later explicit reviewed revalidation workflow.
+    # It is never an authorization to train, even if someone edits flags.
+    if "canonical_quiz_preflight" in review or any("canonical_identity" in d for d in review.get("questions", {}).values()):
+        raise ValueError("Canonical quiz preflight is pending review, not an approved corpus")
     if hashlib.sha256(raw).hexdigest() != review["sha256"]:
         raise ValueError("Source file digest differs from reviewed bytes")
     revision = review["revision"]

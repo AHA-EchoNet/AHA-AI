@@ -55,13 +55,16 @@ def pending():
             "group_id":"","canonical_fact_ids":[]}
 
 
-def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None):
+def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None,*,canonical_snapshot=None):
     source_identity(kind,repo,revision,path)
     _,_,field,layout=ADAPTERS[kind]
     entries={}
     excluded=0
     registry=None
     candidate_registry=None
+    canonical_preflight=None
+    if canonical_snapshot is not None and kind!="quiz_sets":
+        raise ValueError("Canonical Knowledge preflight applies only to quiz sets")
     if source_registry_raw is not None and (registry_raw is None or kind!="fagverk"):
         raise ValueError("Source registry requires historical Fagverk claim registry")
     if registry_raw is not None and kind!="fagverk":
@@ -104,6 +107,10 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
             candidates=(historygo_text.candidates(doc,layout) if kind in ("place","fagverk")
                         else historygo_quiz.candidates(doc,layout))
             entries={key:pending() for key in sorted(candidates)}
+            if canonical_snapshot is not None:
+                canonical_preflight=historygo_quiz.canonical_review_preflight(raw,path,revision,canonical_snapshot)
+                for key, identity in canonical_preflight.pop("questions").items():
+                    entries[key]["canonical_identity"]=identity
             if kind=="fagverk":
                 # Review metadata distinguishes a glossary definition from a
                 # paragraph with claim references. The IDs are source-local
@@ -131,6 +138,7 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
             **({"layout":layout} if layout else {}),
             **({"claim_registry":registry} if registry is not None else {}),
             **({"pending_claim_registry":candidate_registry} if candidate_registry is not None else {}),
+            **({"canonical_quiz_preflight":canonical_preflight} if canonical_preflight is not None else {}),
             field:entries,"excluded_candidates":excluded}
 
 
@@ -140,6 +148,8 @@ def approved_export(raw,review,registry_raw=None):
     if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
         raise ValueError("Review source mismatch")
     _,export,field,layout=ADAPTERS[kind]
+    if "canonical_quiz_preflight" in review or any("canonical_identity" in item for item in review[field].values()):
+        raise ValueError("Canonical quiz preflight is pending review, not an approved corpus")
     if "pending_claim_registry" in review or any("pending_claim_sources" in item for item in review[field].values()):
         raise ValueError("Pending legacy claim registry is review-only, not an approved corpus")
     if registry_raw is not None and kind!="fagverk":
@@ -253,6 +263,8 @@ def main():
     q.add_argument("--out",type=Path,required=True)
     q.add_argument("--claim-registry",type=Path)
     q.add_argument("--source-registry",type=Path)
+    q.add_argument("--canonical-snapshot",type=Path)
+    q.add_argument("--canonical-lock",type=Path)
     b=sub.add_parser("import")
     b.add_argument("--pair",nargs=2,action="append",default=[],metavar=("SOURCE","REVIEW"))
     b.add_argument("--fagverk-pair",nargs=3,action="append",default=[],metavar=("SOURCE","REVIEW","REGISTRY"))
@@ -264,9 +276,13 @@ def main():
     l.add_argument("--out",type=Path,required=True)
     args=p.parse_args()
     if args.command=="prepare":
+        if bool(args.canonical_snapshot)!=bool(args.canonical_lock):
+            p.error("Canonical snapshot directory and lock are both required")
+        canonical=historygo_quiz.load_canonical_snapshot(args.canonical_snapshot,args.canonical_lock.read_bytes(),args.revision) if args.canonical_snapshot else None
         review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path,
                        args.claim_registry.read_bytes() if args.claim_registry else None,
-                       args.source_registry.read_bytes() if args.source_registry else None)
+                       args.source_registry.read_bytes() if args.source_registry else None,
+                       canonical_snapshot=canonical)
         with args.out.open("x",encoding="utf-8") as f:
             json.dump(review,f,ensure_ascii=False,indent=2)
             f.write("\n")

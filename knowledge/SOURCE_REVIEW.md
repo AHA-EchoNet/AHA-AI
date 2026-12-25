@@ -50,3 +50,37 @@ Registered editorial status and matching section IDs are not proof that
 each sentence in a paragraph follows from each source. Reviewers still
 must examine factual accuracy, rights, privacy and canonical fact grouping
 independently. No training, redistribution or public approval is inferred.
+
+### History Go quiz sets: canonical Knowledge identity preflight
+
+When a pinned History Go quiz release is accompanied by its canonical Knowledge
+snapshot, use the existing `prepare` command with both options:
+
+```sh
+python knowledge/source_review.py prepare PATH_TO_QUIZ_JSON \
+  --adapter quiz_sets --repo Paradispartiet/History-Go \
+  --revision FULL_40_CHARACTER_SOURCE_COMMIT \
+  --path data/quiz/SUBJECT/SETS_FILE.json \
+  --canonical-snapshot PATH_TO_LOCAL_DATA_KNOWLEDGE \
+  --canonical-lock PATH_TO_SNAPSHOT_LOCK_JSON --out PENDING_REVIEW.json
+```
+
+The lock is a local, read-only integrity inventory, not a new Knowledge registry.
+It has format `aha-historygo-knowledge-snapshot-v1`, the exact repository and
+commit, `registry_files` keyed by paths relative to `data/knowledge`, and
+`quiz_files` keyed by full repository quiz paths. Each entry has the verified
+`sha256` of the exact bytes and the Git `git_blob_sha`. The preparer checks the
+actual supplied bytes against the lock; the lock itself must come from a verified
+source capture. It requires `knowledge_manifest.json`, the global unit file, and
+every `subjectCanonicalRegistries` unit file declared by that manifest.
+Full-subject and scoped supplemental ownership must not overlap the global
+registry. Do not assume the global file is the entire canonical corpus.
+
+The pending queue keeps the existing source quiz ID, primary and all Knowledge
+unit IDs, exact registry locations and upstream editorial statuses, and marks
+missing, duplicate, ambiguous or inconsistent identities as held. A ready
+identity is merely ready for factual and rights review. It does not prove truth,
+redistribution permission or model-training authorization. The existing pending
+approval flags and canonical fact-ID field remain unset; the enriched preflight
+queue is rejected by the importer until a later explicit verified approval
+workflow exists. No canonical identity is minted by the preflight.
