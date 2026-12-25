@@ -143,7 +143,7 @@ class WebTests(unittest.TestCase):
             rows=export(raw,q,None,local_retrieval=True)
             row=fixture("navigation","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
             row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
-            row["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon. Det beviser ikke at alle parker er like."
+            row["content"]["text"]="Studien beskriver parker i Oakland. Den registrerer 12 personer i et felles fiktivt prøveområde i 2020. Den gjelder en avgrenset observasjon. Det beviser ikke at alle parker er like."
             row["origin"]["local_editorial_summary"]["reviewed_limit"]="Det beviser ikke at alle parker er like."
             row["origin"]["local_editorial_summary"]["reviewed_polarities"]=[
                 dict(question="Gjelder Oakland-studien en avgrenset observasjon?",answer="Ja.",span="Den gjelder en avgrenset observasjon."),
@@ -152,13 +152,13 @@ class WebTests(unittest.TestCase):
             rows.append(row)
             other=fixture("navigation-other","Fiktiv Sandvik-studie","Hva undersøkte den fiktive Sandvik-studien?")
             other["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
-            other["content"]["text"]="Studien undersøker torg i Sandvik. Den gjelder en annen avgrenset observasjon."
+            other["content"]["text"]="Studien undersøker torg i Sandvik. Den registrerer 14 personer i et felles fiktivt prøveområde i 2020. Den gjelder en annen avgrenset observasjon."
             other["origin"]["local_editorial_summary"]["reviewed_limit"]="Den gjelder en annen avgrenset observasjon."
             rows.append(other)
             third=fixture("navigation-third","Fiktiv nyere byromstudie","Hva undersøkte den fiktive nyere byromstudien?")
             third["source"]["revision"]="test-v3"
             third["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
-            third["content"]["text"]="Den tredje studien teller parkbesøk i to perioder. Metoden er forskjellig fra de to tidligere observasjonene."
+            third["content"]["text"]="Den tredje studien registrerer 13 personer i et felles fiktivt prøveområde i 2020. Metoden er forskjellig fra de to tidligere observasjonene."
             rows.append(third)
             location=fixture("navigation-location","Fiktiv romlogg","Hva undersøker den fiktive romloggen?")
             location["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
@@ -193,7 +193,7 @@ class WebTests(unittest.TestCase):
                 "limit":"Forslaget fastslår ingen årsak i noen av de fiktive byene."}
             link["evidence_assessment"]={
                 "classification":"different_definition",
-                "observations":[{"record_id":r["id"],"statement":r["text"].split(". ")[0]+".","source_revision":"test"} for r in selected],
+                "observations":[{"record_id":r["id"],"statement":r["text"].split(". ")[1]+".","source_revision":"test"} for r in selected],
                 "comparison":"De fiktive studiene gjelder ulike typer byrom.",
                 "revision":"Bevar begge observasjonene og avgrens hvert byrom.",
                 "limit":"Dette er ikke en bekreftet påstand om de virkelige byene.",
@@ -207,6 +207,14 @@ class WebTests(unittest.TestCase):
                 "what_changes":"Ta med den tredje, avgrensede observasjonen.",
                 "what_remains":"De tidligere observasjonene bevares som separate resultater.",
                 "next_check":"Kontroller at alle observasjoner bruker sammenlignbare definisjoner."}
+            link["numeric_observations"]=[]
+            for i,obs in enumerate(link["evidence_assessment"]["observations"]+[link["evidence_update"]]):
+                import re
+                span=re.search(r"\d+ personer",obs["statement"])
+                link["numeric_observations"].append(dict(record_id=obs["record_id"],span=span[0],
+                    start=span.start(),end=span.end(),unit="people",quantity="registrerte personer",
+                    target="prøveområde, 2020",reference="felles fiktivt prøveområde",
+                    kind="measurement",method="fiktiv metode "+str(i+1),version="2020",precision="reported_point"))
             pending=root/"pending.json";raw=json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,"links":[link]},ensure_ascii=False).encode()
             pending.write_bytes(raw);pending_kwargs={"local_pending_links":pending,"local_pending_sha256":sha256(raw).hexdigest()}
 
@@ -228,7 +236,7 @@ class WebTests(unittest.TestCase):
         update=self._ask_dialogue("Hva endrer den tredje kilden?",pair["dialogue"])
         u=update["pending_evidence_update"]
         self.assertEqual(u["source_revision"],"test-v3")
-        self.assertEqual(u["statement"],"Den tredje studien teller parkbesøk i to perioder.")
+        self.assertEqual(u["statement"],"Den tredje studien registrerer 13 personer i et felles fiktivt prøveområde i 2020.")
         self.assertEqual(update["evidence"][:2],first["evidence"])
         self.assertEqual(update["evidence"][2]["record_id"],"synthetic:navigation-third")
         self.assertFalse(u["approved"]);self.assertFalse(update["truth_verified"])
@@ -250,6 +258,25 @@ class WebTests(unittest.TestCase):
             self.assertFalse(rejected["evidence"]);self.assertNotIn("pending_evidence_update",rejected)
         self.assertFalse(self._ask_dialogue("Har du en tredje kilde?",ctx,topic="annet emne")["evidence"])
         self.assertNotIn("pending_evidence_update",self._ask_dialogue("Har du en tredje kilde?"))
+
+    def test_numeric_pair_and_three_are_calculated_not_pre_written(self):
+        self._local_retrieval_fixture(navigation_fixture=True)
+        first=self._ask_dialogue("Sammenlign «Fiktiv Oakland-studie» og «Fiktiv Sandvik-studie»")
+        result=self._ask_dialogue("Regn ut forskjellen mellom kildene",first["dialogue"])
+        n=result["pending_numeric_comparison"]
+        self.assertEqual(n["pairs"][0]["absolute_difference"],"2")
+        self.assertEqual(n["pairs"][0]["unit_label"],"personer")
+        self.assertFalse(n["approved"]);self.assertFalse(result["truth_verified"])
+        self.assertFalse(result["canonical_write"]);self.assertIsNone(result["answer"])
+        self.assertEqual(result["evidence"],first["evidence"])
+        third=self._ask_dialogue("Vis den tredje kilden",result["dialogue"])
+        result=self._ask_dialogue("Sammenlign tallverdiene",third["dialogue"])
+        self.assertEqual(sorted(p["absolute_difference"] for p in result["pending_numeric_comparison"]["pairs"]),["1","1","2"])
+        self.assertEqual(result["evidence"],third["evidence"])
+        self.assertEqual(self._ask_dialogue("Vis kildene",result["dialogue"])["evidence"],third["evidence"])
+        forged={"comparison_context":dict(result["dialogue"]["comparison_context"],third_source_sha256="0"*64)}
+        self.assertNotIn("pending_numeric_comparison",self._ask_dialogue("Sammenlign tallverdiene",forged))
+        self.assertNotIn("pending_numeric_comparison",self._ask_dialogue("Sammenlign tallverdiene"))
 
     def test_explicit_local_retrieval_only_http_and_training_isolation(self):
         from aha_assistant import ask,VerifiedIndexCache

@@ -140,6 +140,14 @@ function render(result,target){
       });
       panel.append(compare);
     }
+    if(proposal.numeric_observations && result.status==="grounded_comparison"){
+      const numeric=node("button","Regn ut forskjellen mellom kildene");
+      numeric.type="button";
+      numeric.addEventListener("click",()=>{
+        if(!ready||busy||memoryBusy||insightBusy)return;
+        question.value="Regn ut forskjellen mellom kildene";question.focus();
+      });panel.append(numeric);
+    }
     if(proposal.evidence_update && result.status==="grounded_comparison"){
       const third=node("button","Se hva en tredje kilde endrer");
       third.type="button";
@@ -159,6 +167,19 @@ function render(result,target){
       panel.append(explore);
     }
     target.append(panel);
+  }
+  if(result.pending_numeric_comparison?.status==="pending_local_review"&&result.pending_numeric_comparison.approved===false){
+    const a=result.pending_numeric_comparison;
+    const panel=node("section",undefined,"source pending-numeric-comparison");
+    panel.append(node("h3","Rapporterte tall · beregnet forskjell"));
+    for(const o of a.observations){
+      panel.append(node("strong",o.title+" · "+o.source_revision),node("p",o.span+" · "+o.method+" · "+o.version),node("p","Mål: "+o.quantity+"; tid/område: "+o.target+"; referanse: "+o.reference));
+    }
+    const labels={quantity:"målt størrelse",target:"tid/område",reference:"referanse",unit:"enhet",kind:"type anslag"};
+    for(const p of a.pairs){
+      panel.append(node("strong",p.from_title+" / "+p.to_title),node("p",p.comparable?"Absolutt differanse: "+(p.approximate?"omtrent ":"")+p.absolute_difference.replace(".",",")+" "+p.unit_label:"Kan ikke regne ut differanse: ulik "+p.mismatch.map(x=>labels[x]||x).join(", ")));
+    }
+    panel.append(node("p",a.limit));target.append(panel);
   }
   if(result.pending_evidence_assessment?.status==="pending_local_review"&&result.pending_evidence_assessment.approved===false){
     const a=result.pending_evidence_assessment;
@@ -236,7 +257,7 @@ function render(result,target){
     if(panel.children.length)target.append(panel);
   }
   let sourceTarget=target;
-  if(result.evidence.length&&(localAnswer||pairLimits||(result.pending_evidence_update?.status==="pending_local_review"&&!result.source_replay_requested)||result.pending_evidence_assessment?.status==="pending_local_review"||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
+  if(result.evidence.length&&(localAnswer||pairLimits||result.pending_numeric_comparison?.status==="pending_local_review"||(result.pending_evidence_update?.status==="pending_local_review"&&!result.source_replay_requested)||result.pending_evidence_assessment?.status==="pending_local_review"||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
       &&audit?.kind==="source_replay"&&result.pending_comparison&&result.source_replay_requested===false))){
     sourceTarget=node("details",undefined,"source-details");
     sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":result.evidence.length===3?"Se de tre fagtekstene":"Se de to fagtekstene"));

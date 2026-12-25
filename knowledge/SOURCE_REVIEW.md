@@ -302,3 +302,19 @@ original two. Neither the added evidence nor the editorial update constitutes a
 new canonical fact, approved inference, model dataset, independent validation,
 or permission to make a production write. A stale source, relation, scope, or
 third-source view must cause abstention.
+
+### Local numeric comparison
+
+Existing pending semantic links may optionally bind two or three numeric observations
+to the exact full sentences in the existing pending evidence assessment/update.
+The editor explicitly identifies the exact number+unit span, quantity, target,
+reference, kind, method, version, and whether the value is rounded. This is
+**not** automatic source interpretation or independent factual verification.
+The private server computes Decimal point-value differences only for identical
+annotated quantity, target, reference, unit and kind. Different methods and
+editions are displayed, not silently treated as identical evidence. Incompatible
+pairs have no calculated difference. Percentage-point differences are labeled
+as such; rounded estimates are labeled approximate. No statistical significance,
+causality, forecast, source ranking, canonical write or training approval follows.
+The complete original notes and source identifiers are retained, and every
+follow-up replays the same pair (and third source if selected).

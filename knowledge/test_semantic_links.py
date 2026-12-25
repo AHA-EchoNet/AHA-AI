@@ -88,6 +88,39 @@ class SemanticTests(unittest.TestCase):
         other=copy.deepcopy(records);other["c"]["evidence"][0]["origin"]["local_editorial_summary"]["reviewed_paragraph"]=False
         with self.assertRaises(ValueError):pending_evidence_update(valid,{"a","b"},other,prior)
 
+    def test_numeric_observations_exact_spans_decimal_and_scope(self):
+        from semantic_links import pending_numeric_observations, numeric_comparison
+        records={k:record(k,text,"subject") for k,text in (
+            ("a","Fiktiv rapport angir 12,20 prosent ved målingen."),
+            ("b","Fiktiv rapport angir 15,75 prosent ved målingen."),
+            ("c","Fiktiv rapport angir 13,50 prosent ved målingen."))}
+        obs=[];annotations=[]
+        for rid,span in (("a","12,20 prosent"),("b","15,75 prosent"),("c","13,50 prosent")):
+            text=records[rid]["text"];start=text.index(span)
+            obs.append(dict(record_id=rid,statement=text,source_revision="demo"))
+            annotations.append(dict(record_id=rid,span=span,start=start,end=start+len(span),
+                 unit="percent",quantity="andel",target="prøve, 2020",reference="samme utvalg",
+                 kind="measurement",method="metode "+rid,version="2020",precision="rounded"))
+        assessed={"observations":obs[:2]}
+        bound=pending_numeric_observations(annotations,{"a","b"},records,assessed,obs[2])
+        result=numeric_comparison(bound)
+        self.assertEqual([p["absolute_difference"] for p in result["pairs"]],["3.55","1.30","2.25"])
+        self.assertTrue(all(p["approximate"] and p["different_methods"] for p in result["pairs"]))
+        self.assertEqual(result["pairs"][0]["unit_label"],"prosentpoeng")
+        self.assertFalse(result["approved"])
+        for key,value in (("target","annet år"),("reference","annet utvalg"),("quantity","annet mål"),("unit","percentage_points"),("kind","projection")):
+            changed=copy.deepcopy(bound);changed[0][key]=value
+            r=numeric_comparison(changed)
+            self.assertTrue(all(not p["comparable"] and "absolute_difference" not in p and key in p["mismatch"] for p in r["pairs"][:2]))
+        for field,value in (("start",annotations[0]["start"]+1),("end",annotations[0]["end"]-1),
+                            ("span","2,20 prosent"),("record_id","b"),("unit","people"),("version",""),("precision","certain")):
+            bad=copy.deepcopy(annotations);bad[0][field]=value
+            with self.assertRaises(ValueError):pending_numeric_observations(bad,{"a","b"},records,assessed,obs[2])
+        bad=copy.deepcopy(annotations);bad[0]["span"]="2,20 prosent";bad[0]["start"]+=1
+        with self.assertRaises(ValueError):pending_numeric_observations(bad,{"a","b"},records,assessed,obs[2])
+        with self.assertRaises(ValueError):pending_numeric_observations(annotations,{"a","b"},records,assessed,None)
+        with self.assertRaises(ValueError):pending_numeric_observations(annotations[:1],{"a","b"},records,assessed,None)
+
     def test_pending_investigation_is_bounded_and_not_approval(self):
         from semantic_links import pending_investigation
         from copy import deepcopy

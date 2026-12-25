@@ -3,6 +3,8 @@ import argparse
 import json
 import os
 import re
+from decimal import Decimal
+from itertools import combinations
 from urllib.parse import quote, urlparse
 from pathlib import Path
 
@@ -132,6 +134,89 @@ def pending_evidence_update(value, endpoints, records, prior):
             **{k:plain(value[k]) for k in ("comparison","what_changes","what_remains","next_check")}}
 
 
+# These are explicit editorial measurement annotations, not autonomously
+# discovered quantities. Only the arithmetic is computed by the engine.
+# Restrict numeric lexical forms and unit spellings; no implicit conversions.
+NUMERIC_UNITS={
+    "billion_people":("milliarder","milliarder mennesker"),
+    "celsius_difference":("grader","grader Celsius","°C"),
+    "km_s_mpc":("kilometer per sekund per megaparsek","km/s/Mpc"),
+    "people":("personer","mennesker"),
+    "percent":("prosent","%"),
+    "percentage_points":("prosentpoeng",),
+}
+NUMERIC_LABELS={"billion_people":"milliarder mennesker","celsius_difference":"grader Celsius",
+                "km_s_mpc":"km/s/Mpc","people":"personer","percent":"prosentpoeng","percentage_points":"prosentpoeng"}
+NUMERIC_KINDS={"projection","measurement","estimate"}
+
+def pending_numeric_observations(value, endpoints, records, assessment, update):
+    """Bind each value to the already replayed exact sentence and source.
+    The annotation defines comparability; this validates shape and arithmetic,
+    not the editor's semantic interpretation, factual truth or statistical
+    independence. No values are extracted from arbitrary unreviewed passages.
+    """
+    if not assessment or not isinstance(value,list) or len(value) not in (2,3):
+        raise ValueError("Numeric observations require existing scoped assessment")
+    expected={o["record_id"]:o for o in assessment["observations"]}
+    if len(value)==3:
+        if not update: raise ValueError("Third numeric observation requires reviewed third evidence")
+        expected[update["record_id"]]=update
+    required={"record_id","span","start","end","unit","quantity","target","reference","kind","method","version","precision"}
+    seen=set();result=[]
+    for item in value:
+        if not isinstance(item,dict) or set(item)!=required:
+            raise ValueError("Expected exact numeric annotation fields")
+        rid=item["record_id"]
+        if not isinstance(rid,str) or rid not in expected or rid in seen:
+            raise ValueError("Numeric annotation must bind each distinct source")
+        seen.add(rid);statement=expected[rid]["statement"]
+        if type(item["start"]) is not int or type(item["end"]) is not int or not 0<=item["start"]<item["end"]<=len(statement):
+            raise ValueError("Numeric span out of range")
+        span=item["span"]
+        if not isinstance(span,str) or statement[item["start"]:item["end"]]!=span or statement.count(span)!=1:
+            raise ValueError("Numeric span must bind exact unique text")
+        # Do not accept cropped digits or unit prefixes (e.g. 1 from 11).
+        start,end=item["start"],item["end"]
+        if (start and (statement[start-1].isalnum() or statement[start-1] in ".,+-−")) or (end<len(statement) and (statement[end].isalnum() or statement[end] in "+-−")):
+            raise ValueError("Numeric span must have complete token boundaries")
+        unit=item["unit"]
+        if not isinstance(unit,str) or unit not in NUMERIC_UNITS or not isinstance(item["kind"],str) or item["kind"] not in NUMERIC_KINDS or item["precision"] not in ("reported_point","rounded"):
+            raise ValueError("Unsupported reported unit or measurement kind")
+        match=re.fullmatch(r"(-?(?:0|[1-9][0-9]{0,11})(?:[,.][0-9]{1,6})?) ("+"|".join(re.escape(u) for u in NUMERIC_UNITS[unit])+")",span)
+        if not match:raise ValueError("Expected complete reported number and unit")
+        for k in ("quantity","target","reference","method","version"):
+            v=item[k]
+            if not isinstance(v,str) or not 1<=len(v)<=200 or v!=v.strip() or clean(v)!=v or any(c in v for c in "<>\r\n"):
+                raise ValueError("Explicit bounded numeric meaning and scope required")
+        # Source identity is inherited, never client-supplied.
+        result.append({**item,"value":format(Decimal(match.group(1).replace(",",".")),"f"),
+                       "statement":statement,"source_revision":expected[rid]["source_revision"],
+                       "source_urls":sorted(c["source"]["url"] for c in citations(records[rid]))})
+    if seen!=set(expected):raise ValueError("Missing exact numeric source observation")
+    return sorted(result,key=lambda x:x["record_id"])
+
+def numeric_comparison(observations):
+    """Reported point-value differences only; no uncertainty inference."""
+    if not observations or len(observations) not in (2,3):
+        return None
+    pairs=[]
+    fields=("quantity","target","reference","unit","kind")
+    for a,b in combinations(observations,2):
+        mismatch=[k for k in fields if a[k]!=b[k]]
+        item={"from":a["record_id"],"to":b["record_id"],"comparable":not mismatch,"mismatch":mismatch}
+        if not mismatch:
+            diff=Decimal(b["value"])-Decimal(a["value"])
+            # Preserve stated precision rather than inventing extra decimals.
+            item.update(signed_difference=format(diff,"f"),absolute_difference=format(abs(diff),"f"),
+                        unit=a["unit"],unit_label=({"people":"person","billion_people":"milliard mennesker","celsius_difference":"grad Celsius"}.get(a["unit"],NUMERIC_LABELS[a["unit"]]) if abs(diff)==1 else NUMERIC_LABELS[a["unit"]]),
+                        different_methods=a["method"]!=b["method"],
+                        different_versions=a["version"]!=b["version"],
+                        approximate=a["precision"]=="rounded" or b["precision"]=="rounded")
+        pairs.append(item)
+    return {"observations":observations,"pairs":pairs,"status":"pending_local_review","approved":False,
+            "limit":"Bare aritmetiske forskjeller mellom rapporterte punktverdier med samme annoterte målegrunnlag. Ulike metoder og utgaver kan gi ulike anslag. Dette viser ikke årsak, statistisk signifikans, faktisk endring eller at én kilde er riktig."}
+
+
 def _validate_links(bundle, corpus_id, records, *, pending_local):
     if (bundle["format"]!="aha-semantic-links-v1" or bundle["corpus_id"]!=corpus_id
             or not isinstance(bundle["links"],list)):
@@ -159,7 +244,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
         if pending_local:
             if (link.get("approved") is not False or link.get("reviewer")!=""
                     or relation not in SYMMETRIC
-                    or set(link)-{"investigation","evidence_assessment","evidence_update"}!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
+                    or set(link)-{"investigation","evidence_assessment","evidence_update","numeric_observations"}!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
                 raise ValueError("Expected explicitly unapproved local relation")
             for rid in (left,right):
                 row=records[rid];auth=row.get("authorization")
@@ -174,9 +259,10 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
             investigation=pending_investigation(link["investigation"]) if "investigation" in link else None
             assessment=pending_evidence_assessment(link["evidence_assessment"],{left,right},records) if "evidence_assessment" in link else None
             update=pending_evidence_update(link["evidence_update"],{left,right},records,assessment) if "evidence_update" in link else None
+            numeric=pending_numeric_observations(link["numeric_observations"],{left,right},records,assessment,update) if "numeric_observations" in link else None
             reviewer=""
         else:
-            if link.get("approved") is not True:
+            if link.get("approved") is not True or "numeric_observations" in link:
                 raise ValueError("Explicit semantic review required")
             reviewer=clean(link["reviewer"])
         rationale=clean(link["rationale"])
@@ -209,6 +295,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
                        **({"approved":False,"local_retrieval_only":True} if pending_local else {}),
                        **({"investigation":investigation} if pending_local and investigation is not None else {}),
                        **({"evidence_assessment":assessment} if pending_local and assessment is not None else {}),
+                       **({"numeric_observations":numeric} if pending_local and numeric is not None else {}),
                        **({"evidence_update":update} if pending_local and update is not None else {}),
                        **({"rationale_source_urls":rationale_sources(link["rationale_source_urls"])}
                           if "rationale_source_urls" in link else {}),

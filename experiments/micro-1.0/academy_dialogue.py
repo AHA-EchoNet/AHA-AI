@@ -424,6 +424,8 @@ def _with_pending_comparison(result,pending):
     return result
 
 
+PAIR_NUMERIC_FOLLOWUPS = {"hvor stor er tallforskjellen", "regn ut forskjellen mellom kildene", "sammenlign tallverdiene", "hvor mye skiller tallene"}
+
 PAIR_UPDATE_FOLLOWUPS = {"har du en tredje kilde", "hva endrer den tredje kilden", "vis den tredje kilden", "hva vet vi nå med den tredje kilden"}
 
 PAIR_EVIDENCE_FOLLOWUPS = {"hva er forskjellen i kildenes faktiske resultater", "hva endrer den nye kilden", "sammenlign kildenes faktiske resultater"}
@@ -470,7 +472,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         raise DialogueError("Invalid comparison context")
     q=_followup(question)
     if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
-            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS,PAIR_UPDATE_FOLLOWUPS):
+            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS,PAIR_UPDATE_FOLLOWUPS,PAIR_NUMERIC_FOLLOWUPS):
         return None
     if (topic or "")!=bound["scope"]:
         return _reply("Emneavgrensningen er endret. Still sammenligningsspørsmålet på nytt.",[])
@@ -488,6 +490,36 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         return _reply("Jeg finner ikke igjen den samme tredje kilden. Still sammenligningsspørsmålet på nytt.",[])
     # Explicit pair-only requests return to the original two-source view.
     context={"comparison_context":base_bound}
+    if q in PAIR_NUMERIC_FOLLOWUPS:
+        from semantic_links import numeric_comparison
+        proposal=live.get("pending_comparison",{})
+        evidence=live.get("evidence",[])
+        if third_hash and existing_update:
+            evidence=evidence+[existing_update["third_evidence"]]
+        wanted={h["record_id"] for h in evidence}
+        obs=[o for o in proposal.get("numeric_observations",[]) if o["record_id"] in wanted]
+        if live.get("status")!="grounded_comparison" or {o["record_id"] for o in obs}!=wanted or len(obs)!=len(evidence):
+            result=_reply("Jeg har ikke kildebundne tallverdier med eksplisitt målegrunnlag for alle disse kildene.",[])
+            result["dialogue"]={"comparison_context":bound}
+            return result
+        computed=numeric_comparison(obs)
+        titles={h["record_id"]:h["title"] for h in evidence}
+        computed["observations"]=[{**o,"title":titles[o["record_id"]]} for o in obs]
+        computed["pairs"]=[{**p,"from_title":titles[p["from"]],"to_title":titles[p["to"]]} for p in computed["pairs"]]
+        lines=[]
+        for p in computed["pairs"]:
+            if p["comparable"]:
+                lines.append(p["from_title"]+" og "+p["to_title"]+": "+("omtrent " if p["approximate"] else "")+p["absolute_difference"].replace(".",",")+" "+p["unit_label"]+".")
+            else:
+                lines.append(p["from_title"]+" og "+p["to_title"]+": ulikt målegrunnlag, ingen tallforskjell beregnet.")
+        result=_reply("Jeg kan sammenligne de registrerte punktverdiene:\n"+"\n".join(lines)+"\n"+computed["limit"],[])
+        result["evidence"]=evidence
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay","numeric_calculation":True}
+        result["pending_numeric_comparison"]=computed
+        result["truth_verified"]=False
+        result["canonical_write"]=False
+        result["dialogue"]={"comparison_context":bound}
+        return result
     if q in PAIR_UPDATE_FOLLOWUPS or (third_hash and q in SOURCE_FOLLOWUPS):
         proposal=live.get("pending_comparison",{})
         update=proposal.get("evidence_update")

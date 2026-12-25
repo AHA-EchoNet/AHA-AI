@@ -213,6 +213,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 "canonical_write":False,
                 **({"investigation":link["investigation"]} if "investigation" in link else {}),
                 **({"evidence_assessment":link["evidence_assessment"]} if "evidence_assessment" in link else {}),
+                **({"numeric_observations":link["numeric_observations"]} if "numeric_observations" in link else {}),
                 **({"evidence_update":{**update,"third_evidence":third}} if update else {})}
 
     def contrast(evidence):
