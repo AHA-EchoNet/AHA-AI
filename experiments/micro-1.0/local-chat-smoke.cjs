@@ -554,7 +554,11 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         const noScope=await ask("Har Ole en nøkkel?");
         assert.equal(await noScope.locator(".grounded-answer").count(),0);
 
-        await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
+        // The accumulated conversation can exceed WebKit's 32767-pixel
+        // screenshot limit. Capture the visible interface at this point;
+        // full individual evidence turns are captured by their own screenshot.
+        // All dialogue and layout assertions above and below remain unchanged.
+        await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png")});
         const area=await ask("Hvor stort land- og ferskvannsareal oppga SSB for Kongeriket Norge for 2018?");
         assert.equal(await area.locator(".pending-numeric-observation").count(),1);
         assert.match(await area.locator(".pending-numeric-observation").innerText(),/12 345 kvadratkilometer/);
