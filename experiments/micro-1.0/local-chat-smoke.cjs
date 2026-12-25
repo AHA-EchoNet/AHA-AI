@@ -354,7 +354,8 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
           return page.locator(".turn").last();
         };
         const definition=await ask("Hva er Prøvebegrep?");
-        assert.equal(await definition.locator(".grounded-answer").innerText(),"En fiktiv definisjon for lokal kildeprøve.");
+        assert.equal(await definition.locator(".grounded-answer").innerText(),"Svar: En fiktiv definisjon for lokal kildeprøve.");
+        await definition.locator("details.answer-audit summary").tap();
         assert.match(await definition.innerText(),/ikke modelltrening/);
         const replay=await ask("Vis kilden");
         assert.equal(await replay.locator("article.source h3").innerText(),"Prøvebegrep");
