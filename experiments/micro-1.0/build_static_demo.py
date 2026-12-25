@@ -53,6 +53,10 @@ def source_routes(rows):
             for spelling in (title,f"«{title}»"):
                 for ending in ("","?"):
                     q=f"{phrase} {spelling}{ending}"
+                    # Explicit lexical requests take priority even when a
+                    # subject happens to have the same prefixed title.
+                    if language_query(q):
+                        continue
                     term=topic_description_query(q)
                     if not term:
                         continue
@@ -66,14 +70,18 @@ def source_routes(rows):
     for title in sorted({r["title"].casefold() for r in rows if r["kind"]=="language"}):
         if not any(language_candidate(r,("definition",title,None)) for r in rows):
             continue
-        for phrase in ("hva betyr","hva betyr ordet","hva er ordet","hva er"):
+        for phrase in ("hva betyr","hva betyr ordet","hva er ordet","hva er",
+                       "hva betyr uttrykket","hva er uttrykket","hva betyr ordtaket","hva er ordtaket"):
             for spelling in (title,f"«{title}»"):
                 for ending in ("","?"):
                     q=f"{phrase} {spelling}{ending}"
                     if q in questions:
                         continue
                     query=language_query(q) or generic_definition_query(q)
-                    if not query:
+                    if not query or query!=("definition",title,None):
+                        # A prefix inside the stored title can be interpreted
+                        # as query syntax. Never bind such a query to the
+                        # wrong record; the explicitly quoted form still works.
                         continue
                     if phrase=="hva er" and any(topic_description_candidate(r,title) for r in rows):
                         continue

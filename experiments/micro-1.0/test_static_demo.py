@@ -52,6 +52,35 @@ class StaticDemoTests(unittest.TestCase):
                     self.assertEqual(result["source"]["id"],r["evidence"][0]["record_id"])
                     self.assertEqual(result["answer"],r["answer"])
 
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_explicit_expression_routes_do_not_get_shadowed(self):
+        from build_static_demo import source_routes
+        term="å samle blå prikker"
+        source={"url":"https://example.invalid","revision":"demo"}
+        word=dict(id="expression",kind="language",language="nb",title=term,
+                  text=f"{term} (nb): Et oppdiktet uttrykk.",source=source)
+        misleading=dict(id="subject",kind="subject",language="nb",title="uttrykket "+term,
+                        text="Dette er ikke selve uttrykket.",source=source)
+        prefixed=dict(word,id="prefixed",title="uttrykket "+term,
+                      text=f"uttrykket {term} (nb): En helt annen demonstrasjon.")
+        q1="Hva betyr uttrykket "+term+"?"
+        q2="Hva er uttrykket "+term+"?"
+        q3="Hva betyr «uttrykket "+term+"»?"
+        js="""const {findGrounded}=require(process.argv[1]);const x=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(findGrounded(x.data,x.question)));"""
+        for case in ([word,misleading,prefixed],[misleading],[prefixed],[word]):
+            data=dict(mode="demo",routes=source_routes(case),rows=case)
+            for question in (q1,q2,q3,"Hva betyr ordtaket «"+term+"»?"):
+                r=find_grounded(case,question)
+                result=json.loads(subprocess.run(["node","-e",js,str(Path(__file__).with_name("static_demo")/"search.js")],
+                    input=json.dumps(dict(data=data,question=question)),text=True,capture_output=True,check=True).stdout)
+                if r is None:
+                    self.assertIsNone(result,question)
+                else:
+                    self.assertEqual(result["status"],r["status"],question)
+                    if r["status"]=="answered":
+                        self.assertEqual(result["source"]["id"],r["evidence"][0]["record_id"],question)
+                        self.assertEqual(result["answer"],r["answer"],question)
+
     def test_single_file_has_only_inline_assets_and_hashed_csp(self):
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"site"

@@ -316,6 +316,28 @@ class AssistantTests(unittest.TestCase):
         self.assertIsNone(find_grounded([row],"Hva betyr «fiktiv prøve»?"))
         self.assertIsNone(find_grounded([row],"Hva er det?"))
 
+    def test_explicit_expression_questions_and_negation(self):
+        from role_find import find_grounded
+        from answer_audit import audit
+        rows,_ = load_index(self.root,self.id,True)
+        base=next(r for r in rows if r["title"]=="Hav")
+        term="å samle blå prikker"
+        meaning="Et oppdiktet uttrykk i en syntetisk prøve."
+        row=dict(base,id="synthetic-idiom",title=term,text=f"{term} (nb): {meaning}")
+        for prefix in ("Hva betyr uttrykket", "Hva betyr ordtaket", "Hva er uttrykket", "Hva er ordtaket"):
+            for name in (term,f"«{term}»"):
+                q=f"{prefix} {name}?"
+                found=find_grounded([row],q)
+                self.assertIsNotNone(found,q)
+                self.assertEqual(found["answer"],meaning)
+                response=dict(question=q,corpus_id=self.id,corpus_mode="demo",status="grounded_answer",
+                              answer=found["answer"],evidence=found["evidence"])
+                self.assertTrue(audit(response,[row],q,self.id,"demo")["extraction_replayed"])
+                conflict=dict(row,id="other-idiom",text=f"{term} (nb): En annen betydning.")
+                self.assertEqual(find_grounded([row,conflict],q)["status"],"ambiguous")
+        for altered in ("å ikke samle blå prikker","ikke å samle blå prikker","samle blå prikker"):
+            self.assertIsNone(find_grounded([row],f"Hva betyr uttrykket «{altered}»?"))
+
     def test_generic_definition_never_hides_an_exact_subject_conflict(self):
         from role_find import find_grounded
         rows,_=load_index(self.root,self.id,True)

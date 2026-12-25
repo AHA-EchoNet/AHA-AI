@@ -181,3 +181,11 @@ ordbetydning, kildereplay, avståelse fra oppdiktet årsak, ny
 oversettelse og korrekt ny kilde. Kun syntetisk nettleserfixture,
 ingen eksport av språkregisterets tekst eller automatisk
 rettighetsgodkjenning.
+
+### Fase 7.7 – uttrykk og ordtak med tydelig betydningsgrunnlag
+
+Det faktiske klisjébiblioteket på EchoNet-revisjon `c9b15a346cdb830a6a276b8406ca22cd2431a951` (blob `2cafbba12eaccde53aed9b1dcfef8e4308fcee1b`) har 1 120 utkast. Den eksisterende `source_review.prepare` finner 532 kandidater med oppgitt verifisert betydningsbelegg; 588 ekskluderes, derav 51 uten kilder. Ingen av de 1 120 har redaksjonell godkjenning, og eksisterende `approved_export` avviser den uavklarte køen. Bruksbelegg alene er ikke definisjonsbelegg. 16 utvalgte oppføringer er kontrollert mot de registrerte ordbokslenkene: tre støttet, tolv med presiseringsforslag, én holdt for avklaring av variant. Dette er avgrensede faglige forslag, ingen trenings- eller redistribusjonsgodkjenning.
+
+Den eksisterende språkspørringen oppfatter nå eksplisitt «Hva betyr uttrykket …?», «Hva betyr ordtaket …?», «Hva er uttrykket …?» og «Hva er ordtaket …?» som ordrett betydningsoppslag. Den statiske demobyggingen prioriterer samme eksplisitte rute og binder ikke prefiksord i en lagret tittel til feil oppslag. Negasjon, utelatt ord og andre ikke-eksakte varianter omtolkes ikke; det er viktig fordi registeret kan ha en benektende variant av et positivt uttrykk. Kandidatdiagnostikken mot de 532 uavklarte oppføringene ga 532/532 for den gamle enkle spørsmålsformen, 0/532 for hver av fire eksplisitte former før rettelsen, og 532/532 per form etter rettelsen (2 660/2 660 totalt). Kun teknisk uttrekk av kandidattekst i minnet, ikke faglig godkjenning eller produksjonseksport. Konflikt, revidert kilde og ufullstendig uttrykk må fortsatt håndteres av eksisterende evidensaudit. Ingen nye alias-, kilde- eller treningsregistre.
+
+35 lokale Python-tester for svarmotor og statisk demo, inklusive JS-paritet, samt 12 tester for eksisterende uttrykksadapter og kildegjennomgang, bestått. Egen syntetisk test viser at positiv betydning ikke overføres til benektet eller forkortet uttrykk.

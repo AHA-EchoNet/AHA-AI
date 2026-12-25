@@ -26,7 +26,9 @@ TRANSLATION_QUERY = re.compile(
 # Dictionary headwords may be long phrases with internal punctuation. Match
 # the complete explicitly requested headword, never infer missing words.
 EXACT_TERM = r'(?:«(?P<quoted>[^«»<>\n]{1,120})»|(?P<bare>[^«»<>\n]{1,120}?))'
-DEFINITION_QUERY = re.compile(rf"(?:hva betyr (?:ordet )?|hva er ordet ){EXACT_TERM}\??", re.IGNORECASE)
+DEFINITION_QUERY = re.compile(
+    rf"(?:hva betyr (?:(?:ordet|uttrykket|ordtaket) )?|hva er (?:ordet|uttrykket|ordtaket) ){EXACT_TERM}\??",
+    re.IGNORECASE)
 GENERIC_DEFINITION_QUERY = re.compile(rf"hva er (?:begrepet )?{EXACT_TERM}\??", re.IGNORECASE)
 TRANSLATION_ROW = re.compile(
     r"(?P<quote>(?P<term>[^()=]{1,120}) \(nb\) = "
