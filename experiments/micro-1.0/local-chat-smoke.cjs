@@ -397,11 +397,20 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         await page.waitForFunction(()=>!document.querySelector("#send").disabled);
         assert.equal(await page.locator(".turn").last().locator("article.source").count(),2);
         assert.match(await page.locator(".turn").last().innerText(),/To faglige beskrivelser/);
+        const proposal=page.locator(".turn").last().locator(".pending-comparison");
+        assert.equal(await proposal.count(),1);
+        assert.match(await proposal.innerText(),/Forslag til faglig sammenheng · ikke godkjent/);
+        assert.equal(await proposal.locator("details a").count(),2);
+        const proposedReplay=await ask("Hva skiller dem?");
+        assert.equal(await proposedReplay.locator(".pending-comparison").count(),1);
+        assert.equal(await proposedReplay.locator("article.source").count(),2);
+        assert.equal(await proposedReplay.locator(".grounded-answer").count(),0);
+        assert.match(await proposedReplay.innerText(),/ikke utledet eller godkjent/);
 
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,no_model:true});
         await ctx.close();
       }
     }

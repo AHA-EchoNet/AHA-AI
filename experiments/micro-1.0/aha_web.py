@@ -179,6 +179,33 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                                          "items":items,"approved":False},
                 "evidence":list(evidence.values()),"canonical_write":False,"truth_verified":False}
 
+    def pending_local_comparison(evidence):
+        """Return one explicitly proposed relation between two complete audited passages."""
+        from knowledge import citations
+        if len(evidence)!=2:
+            return None
+        records,links=pending_local_records()
+        ids={hit["record_id"] for hit in evidence}
+        if len(ids)!=2 or not ids<=set(records):
+            return None
+        for hit in evidence:
+            row=records[hit["record_id"]]
+            expected=[{"url":c["source"]["url"],"revision":c["source"]["revision"],
+                       **({"origin":c["origin"]} if "origin" in c else {})} for c in citations(row)]
+            if (hit["title"]!=row["title"] or hit["kind"]!=row["kind"]
+                    or hit["quote"]!=row["text"] or hit["citations"]!=expected):
+                return None
+        matches=[link for link in links if {link["from"],link["to"]}==ids]
+        # Multiple proposals for the same pair need editorial resolution;
+        # do not silently prefer any one rationale or invent a synthesis.
+        if len(matches)!=1:
+            return None
+        link=matches[0]
+        return {"status":"pending_local_review","id":link["id"],"relation":link["relation"],
+                "rationale":link["rationale"],"rationale_source_urls":link["rationale_source_urls"],
+                "evidence":link["evidence"],"approved":False,"truth_verified":False,
+                "canonical_write":False}
+
     def contrast(evidence):
         """Return only the explicit reviewed contrast for the two audited endpoints."""
         if semantic_bundle is None or len(evidence)!=2:
@@ -422,7 +449,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                                        insight=(lambda mode,follow: conversation_preview(insight_demo_root,insight_preview,mode,follow))
                                        if insight_preview is not None else None,source_only=local_retrieval,
                                        local_source_connections=local_source_connections if local_retrieval else None,
-                                       local_pending_connections=pending_local_connections if local_pending_links is not None else None)
+                                       local_pending_connections=pending_local_connections if local_pending_links is not None else None,
+                                       local_pending_comparison=pending_local_comparison if local_pending_links is not None else None)
                     except DialogueError:
                         return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:

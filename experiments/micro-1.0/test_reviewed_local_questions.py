@@ -239,8 +239,29 @@ class ReviewedQuestionsTest(unittest.TestCase):
             self.assertEqual(p["dialogue"],r["dialogue"]);self.assertEqual(p["evidence"][0],r["evidence"][0])
             forged=copy.deepcopy(r["dialogue"]);forged["grounded_context"]["record_id"]=b["id"]
             st,p=post("Vis foreslåtte faglige forbindelser",forged);self.assertEqual(st,200);self.assertFalse(p["evidence"])
+            for left,right in [(a,b),(b,a)]:
+                st,c=post(f'Sammenlign «{left["title"]}» og «{right["title"]}»')
+                self.assertEqual(st,200);self.assertEqual(c["status"],"grounded_comparison")
+                self.assertIsNone(c["answer"]);self.assertNotIn("reviewed_contrast",c)
+                prop=c["pending_comparison"]
+                self.assertEqual(prop["rationale"],link["rationale"])
+                self.assertIs(prop["approved"],False);self.assertFalse(prop["truth_verified"])
+                self.assertFalse(prop["canonical_write"]);self.assertEqual(len(c["evidence"]),2)
+                self.assertIn("pending_relation_sha256",c["dialogue"]["comparison_context"])
+                for q in ["Vis kildene","Hva skiller dem?","Hva henger dette sammen med?"]:
+                    st,d=post(q,c["dialogue"]);self.assertEqual(st,200)
+                    self.assertEqual(d["pending_comparison"],prop);self.assertEqual(d["evidence"],c["evidence"])
+                    self.assertEqual(d["dialogue"],c["dialogue"]);self.assertIsNone(d["answer"])
+                for bad in ("fake","omit","change"):
+                    tampered=copy.deepcopy(c["dialogue"]);bound=tampered["comparison_context"]
+                    if bad=="fake":bound["pending_relation_sha256"]="0"*64
+                    elif bad=="omit":bound.pop("pending_relation_sha256")
+                    else:bound["evidence_sha256"].reverse()
+                    st,d=post("Vis kildene",tampered);self.assertEqual(st,200)
+                    self.assertFalse(d["evidence"]);self.assertNotIn("pending_comparison",d)
             path.write_bytes(raw+b" ")
             st,p=post("Vis foreslåtte faglige forbindelser",r["dialogue"]);self.assertEqual(st,503)
+            st,p=post("Vis kildene",c["dialogue"]);self.assertEqual(st,503)
         finally:server.shutdown();server.server_close();thread.join()
 
     def test_same_source_navigation_is_exact_and_not_semantic(self):

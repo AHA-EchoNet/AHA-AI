@@ -102,6 +102,20 @@ function render(result,target){
       node("p","Dette er en gjennomgått demoforbindelse, ikke en uavhengig bekreftet sannhet."));
     panel.append(details);target.append(panel);
   }
+  if(result.pending_comparison?.status==="pending_local_review" && result.pending_comparison.approved===false){
+    const proposal=result.pending_comparison;
+    const panel=node("section",undefined,"source pending-comparison");
+    panel.append(node("h3","Forslag til faglig sammenheng · ikke godkjent"),node("p",proposal.rationale));
+    const details=node("details",undefined,"answer-audit");
+    details.append(node("summary","Kildegrunnlag for forslaget"));
+    for(const ref of proposal.evidence){
+      const hit=result.evidence.find(h=>h.record_id===ref.record_id);
+      if(hit)details.append(node("strong",hit.title),node("blockquote",ref.quote));
+    }
+    rationaleReferences(details,proposal.rationale_source_urls);
+    details.append(node("p","Forslaget er en redaksjonell tolkning til vurdering, ikke et verifisert svar eller en godkjent innsikt."));
+    panel.append(details);target.append(panel);
+  }
   if(result.knowledge_connections){
     const c=result.knowledge_connections;
     const panel=node("section",undefined,"source");

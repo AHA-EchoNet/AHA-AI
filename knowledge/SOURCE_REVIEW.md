@@ -161,3 +161,11 @@ symmetric proposals. During an audited source conversation, ask «Vis foreslått
 faglige forbindelser». Each proposed connection remains visibly pending; the
 user can explicitly compare the two original texts. No proposal becomes an
 approved fact, training example, permanent graph edge or canonical write.
+
+When both exact source descriptions are compared, the server may show a
+single previously registered local proposal for that pair. The original
+passages and the provisional rationale are separate. A follow-up replays
+both source hashes and the proposal hash; changing either invalidates
+the prior context. Multiple proposals for the same pair do not produce an
+automatic synthesis. The proposal carries no approval, truth or write
+authority, and remains separate from the reviewed synthetic contrast.

@@ -392,6 +392,8 @@ def _comparison_context(question, result, topic):
             "evidence_sha256":[fingerprint(hit) for hit in evidence]}
     if result.get("reviewed_contrast"):
         bound["contrast_sha256"]=fingerprint(result["reviewed_contrast"])
+    if result.get("pending_comparison"):
+        bound["pending_relation_sha256"]=fingerprint(result["pending_comparison"])
     return bound
 
 
@@ -406,11 +408,26 @@ def _with_contrast(result,contrast):
     return result
 
 
-def _comparison_followup(question,context,topic,draft,search,contrast):
+def _with_pending_comparison(result,pending):
+    audit=result.get("answer_audit",{})
+    if (pending is not None and result.get("status")=="grounded_comparison"
+            and audit.get("kind")=="source_comparison" and audit.get("extraction_replayed") is True):
+        proposal=pending(result["evidence"])
+        if proposal is not None:
+            result["pending_comparison"]=proposal
+            result["message"]="Her er de to fagtekstene og et kildebundet forslag til hvordan de henger sammen. Forslaget er ikke faglig godkjent eller en bekreftet konklusjon."
+            result["truth_verified"]=False
+            result["canonical_write"]=False
+    return result
+
+
+def _comparison_followup(question,context,topic,draft,search,contrast,pending=None):
     bound=context["comparison_context"]
     if (set(context)!={"comparison_context"} or not isinstance(bound,dict)
-            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256"}
+            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256"}
             or ("contrast_sha256" in bound and (not isinstance(bound["contrast_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["contrast_sha256"])))
+            or ("pending_relation_sha256" in bound and (pending is None or "contrast_sha256" in bound
+                 or not isinstance(bound["pending_relation_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["pending_relation_sha256"])))
             or not isinstance(bound["question"],str) or not comparison_query(bound["question"])
             or not isinstance(bound["scope"],str) or len(bound["scope"])>160
             or not isinstance(bound["evidence_sha256"],list) or len(bound["evidence_sha256"])!=2
@@ -426,12 +443,14 @@ def _comparison_followup(question,context,topic,draft,search,contrast):
         result=_reply("Slå av eksperimentell modelltekst for å se det samme kildegrunnlaget.",[])
         result["dialogue"]=context
         return result
-    live=_with_contrast(search(bound["question"],topic),contrast)
+    live=_with_pending_comparison(_with_contrast(search(bound["question"],topic),contrast),pending)
     if _comparison_context(bound["question"],live,topic)!=bound:
         return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
     if q in SOURCE_FOLLOWUPS:
         message=("Dette er de samme to fagkildene. Jeg kan ikke bekrefte forfatterskapet ut fra utdragene."
                  if q=="hvem sier det" else "Dette er de samme to kildeutdragene jeg brukte.")
+    elif live.get("pending_comparison") and q in DESCRIPTION_FOLLOWUPS.union({"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med"}):
+        message="Her er det samme kildebundne forslaget til faglig forbindelse. Jeg har ikke utledet eller godkjent en ny påstand."
     elif live.get("reviewed_contrast") and q in DESCRIPTION_FOLLOWUPS.union({"hva er forskjellen","hva skiller dem"}):
         message="Her er den samme gjennomgåtte kontrasten mellom de to demokildene; jeg har ikke utledet et nytt svar."
     else:
@@ -441,11 +460,15 @@ def _comparison_followup(question,context,topic,draft,search,contrast):
     result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
     if live.get("reviewed_contrast"):
         result["reviewed_contrast"]=live["reviewed_contrast"]
+    if live.get("pending_comparison"):
+        result["pending_comparison"]=live["pending_comparison"]
+        result["truth_verified"]=False
+        result["canonical_write"]=False
     result["dialogue"]=context
     return result
 
 
-def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None,local_pending_connections=None):
+def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None,local_pending_connections=None,local_pending_comparison=None):
     """Existing verified extraction/replay only; no synthetic exercises or model.
 
     Client context never supplies evidence. Only a fresh audited replay of the
@@ -457,7 +480,7 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
     if "comparison_context" in context:
         if not isinstance(context["comparison_context"],dict) or "contrast_sha256" in context["comparison_context"]:
             raise DialogueError("No unreviewed contrast bundle in local-only dialogue")
-        result=_comparison_followup(question,context,topic,False,search,None)
+        result=_comparison_followup(question,context,topic,False,search,None,local_pending_comparison)
         if result is not None: return result
         context={}
     if context and set(context)!={"title","grounded_context"}:
@@ -529,7 +552,7 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
                     related["dialogue"]={"title":title,"grounded_context":new_bound}
                     return related
         return _source_replay_response(title,bound,live,"Den samme kilden gir ikke et sikkert nytt svar på dette. Jeg viser belegg, ikke en oppdiktet slutning.")
-    result=search(question,topic)
+    result=_with_pending_comparison(search(question,topic),local_pending_comparison)
     result["dialogue"]={}
     pair=_comparison_context(question,result,topic)
     if pair:result["dialogue"]={"comparison_context":pair}
@@ -541,11 +564,11 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
     return result
 
 
-def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False, local_source_connections=None, local_pending_connections=None):
+def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False, local_source_connections=None, local_pending_connections=None, local_pending_comparison=None):
     if source_only:
         if draft or predict is not None or budget is not None or insight is not None or contrast is not None or connections is not None:
             raise DialogueError("Local source dialogue cannot use model, demo or unreviewed graph")
-        result=_local_retrieval_dialogue(question,context,topic,search,local_source_connections,local_pending_connections)
+        result=_local_retrieval_dialogue(question,context,topic,search,local_source_connections,local_pending_connections,local_pending_comparison)
         if result.get("dialogue")=={"turns":[]}:
             result["dialogue"]={}
         return result
