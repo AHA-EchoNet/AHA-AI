@@ -266,7 +266,8 @@ function render(result,target){
   for(const [index,hit] of result.evidence.entries()){
     const section=node("article",undefined,"source");
     const candidate=!!result.dialogue?.candidate_context;
-    section.append(node("h3",candidate?String(index+1)+". "+hit.title:hit.title));
+    if(candidate)section.append(node("p","Emne "+String(index+1),"footnote"));
+    section.append(node("h3",hit.title));
     const polarity=result.source_polarities?.find(x=>x.record_id===hit.record_id);
     if(polarity?.answer==="Ja."||polarity?.answer==="Nei.")section.append(node("strong",polarity.answer==="Ja."?"Kilden bekrefter":"Kilden motsier","source-polarity"));
     section.append(node("p",hit.quote));
