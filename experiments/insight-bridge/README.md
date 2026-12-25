@@ -2,7 +2,7 @@
 
 The canonical Insight Engine remains in EchoNetAHA/AHA-EchoNet. This
 experiment calls the real existing V2 quality gate and relation classifier
-at pinned revision 007f27cccf76a4a9aff5c49681a944009798c6d0. No upstream
+at pinned revision b9741997b7b3f53ccdd596b8233e15dcf6fa99b0. No upstream
 implementation is copied into AHA-AI. The test workflow checks out just
 the two public source files at the pinned revision, validates each Git
 blob ID, and runs original synthetic fixtures in Node. The VM is a narrow
@@ -26,10 +26,13 @@ existing SourceEvent/Signal/Insight architecture and separate activation
 gates remain unchanged. No production deployment or live storage access.
 
 Upstream:
-- https://github.com/EchoNetAHA/AHA-EchoNet/blob/007f27cccf76a4a9aff5c49681a944009798c6d0/js/ahaInsightQualityGateV2.js
-- https://github.com/EchoNetAHA/AHA-EchoNet/blob/007f27cccf76a4a9aff5c49681a944009798c6d0/js/ahaInsightRelationClassifierV2.js
-- https://github.com/EchoNetAHA/AHA-EchoNet/blob/007f27cccf76a4a9aff5c49681a944009798c6d0/docs/AHA_INSIGHT_CONTRACT.md
+- https://github.com/EchoNetAHA/AHA-EchoNet/blob/b9741997b7b3f53ccdd596b8233e15dcf6fa99b0/js/ahaInsightQualityGateV2.js
+- https://github.com/EchoNetAHA/AHA-EchoNet/blob/b9741997b7b3f53ccdd596b8233e15dcf6fa99b0/js/ahaInsightRelationClassifierV2.js
+- https://github.com/EchoNetAHA/AHA-EchoNet/blob/b9741997b7b3f53ccdd596b8233e15dcf6fa99b0/docs/AHA_INSIGHT_CONTRACT.md
 
-4.1 verification: knowledge run 48158499747 passed all 152 tests,
-including the three library readiness tests. Integrated local chat run
-48158499615 passed. New 4.2 upstream bridge tests still need CI.
+The independent canonical-quality replay additionally pins sixteen existing
+EchoNet modules, including the chat-ingest runtime required by the upstream
+model pilot. Literal differences in amount, time, scope or modality are
+review cues, not contradictions or automatically approved knowledge. The
+local Fagverk review uses exact source spans and does not write canonical
+records. New candidate integration requires commit-scoped CI.

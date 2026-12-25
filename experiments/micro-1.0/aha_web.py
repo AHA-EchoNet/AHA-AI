@@ -20,10 +20,12 @@ ASSETS={"/":("index.html","text/html; charset=utf-8"),
 MAX_BODY=16384
 
 
-def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False,*,beta_access=None,semantic_demo_bundle=None,local_retrieval=False):
+def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False,*,beta_access=None,semantic_demo_bundle=None,local_retrieval=False,local_pending_links=None,local_pending_sha256=None):
     if local_retrieval and (allow_demo or predict is not None or budget is not None or beta_access is not None or
                             insight_demo_root is not None or reading_demo or semantic_demo_bundle is not None):
         raise ValueError("Local retrieval-only corpus cannot use model, demo, or remote beta")
+    if (local_pending_links is None)!=(local_pending_sha256 is None) or (local_pending_links is not None and not local_retrieval):
+        raise ValueError("Explicit local-only pending bundle and SHA-256 required")
     if beta_access is not None and not isinstance(beta_access,PrivateBetaAccess):
         raise ValueError("Explicit private beta configuration required")
     # First remote-access pilot uses only fictional data and no model.
@@ -139,6 +141,43 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                               **({"origin":c["origin"]} if "origin" in c else {})} for c in hit["evidence"]]})
         return {"knowledge_connections":{"status":"same_source_only" if items else "no_connections","items":items},
                 "evidence":evidence}
+
+    def pending_local_records():
+        from hashlib import sha256
+        import re
+        from knowledge_graph import build_graph
+        from semantic_links import validate_pending_local_links
+        if (not isinstance(local_pending_sha256,str) or not re.fullmatch(r"[0-9a-f]{64}",local_pending_sha256)):
+            raise ValueError("Invalid local proposal digest")
+        raw=Path(local_pending_links).read_bytes()
+        if len(raw)>2_000_000 or sha256(raw).hexdigest()!=local_pending_sha256:
+            raise ValueError("Local proposal digest mismatch")
+        rows,_,_=index_cache.read(root,corpus_id,allow_demo,local_retrieval=True)
+        _,records=build_graph(rows,local_retrieval=True)
+        return records,validate_pending_local_links(json.loads(raw),corpus_id,records)
+
+    if local_pending_links is not None:
+        pending_local_records()
+
+    def pending_local_connections(anchor_id):
+        from semantic_links import neighbors
+        from knowledge import citations
+        records,links=pending_local_records()
+        hits=neighbors(links,records,anchor_id,limit=5)["connections"]
+        items=[];evidence={}
+        for hit in hits:
+            edge=hit["link"]
+            items.append({"title":hit["title"],"target_id":hit["target_id"],
+                          "relation":edge["relation"],"direction":hit["direction"],
+                          "rationale":edge["rationale"],"rationale_source_urls":edge["rationale_source_urls"],
+                          "approved":False})
+            rid=hit["target_id"];row=records[rid]
+            evidence[rid]={"record_id":rid,"title":row["title"],"kind":row["kind"],"quote":row["text"],
+                "citations":[{"url":c["source"]["url"],"revision":c["source"]["revision"],
+                              **({"origin":c["origin"]} if "origin" in c else {})} for c in citations(row)]}
+        return {"knowledge_connections":{"status":"pending_local_review" if items else "no_connections",
+                                         "items":items,"approved":False},
+                "evidence":list(evidence.values()),"canonical_write":False,"truth_verified":False}
 
     def contrast(evidence):
         """Return only the explicit reviewed contrast for the two audited endpoints."""
@@ -382,7 +421,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                         result=respond(question,dialogue,topic,draft,predict,budget,search,connections=None if local_retrieval else connections,contrast=None if local_retrieval else contrast,
                                        insight=(lambda mode,follow: conversation_preview(insight_demo_root,insight_preview,mode,follow))
                                        if insight_preview is not None else None,source_only=local_retrieval,
-                                       local_source_connections=local_source_connections if local_retrieval else None)
+                                       local_source_connections=local_source_connections if local_retrieval else None,
+                                       local_pending_connections=pending_local_connections if local_pending_links is not None else None)
                     except DialogueError:
                         return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:
@@ -404,6 +444,8 @@ def main():
     p.add_argument("--tokenizer",type=Path)
     p.add_argument("--insight-demo-root",type=Path,help="Pinned AHA-EchoNet checkout; synthetic preview only")
     p.add_argument("--semantic-demo-bundle",type=Path,help="Explicit pinned local synthetic semantic link bundle")
+    p.add_argument("--local-pending-links",type=Path,help="Explicit unapproved local editorial proposals")
+    p.add_argument("--local-pending-sha256",help="Exact SHA-256 of the local pending proposal file")
     p.add_argument("--reading-demo",action="store_true",help="Enable bounded synthetic reading lab")
     p.add_argument("--private-beta-config",type=Path,help="Opt-in synthetic-only access behind a private HTTPS proxy")
     a=p.parse_args()
@@ -425,7 +467,8 @@ def main():
             p.error("Model and corpus mismatch or demo opt-in missing")
         budget=lambda prompt:1+len(tok.encode(prompt))+16<=model.config["block"]
         predict=lambda prompt:generate(model,tok,prompt,count=16,temperature=0)
-    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo,beta_access=beta_access,semantic_demo_bundle=a.semantic_demo_bundle,local_retrieval=a.local_retrieval) as server:
+    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo,beta_access=beta_access,semantic_demo_bundle=a.semantic_demo_bundle,local_retrieval=a.local_retrieval,
+                     local_pending_links=a.local_pending_links,local_pending_sha256=a.local_pending_sha256) as server:
         print(f"AHA AI: http://127.0.0.1:{server.server_port}",flush=True)
         try:
             server.serve_forever()

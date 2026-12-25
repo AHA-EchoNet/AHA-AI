@@ -33,7 +33,7 @@ function localReview(root,h){
  validate(h);
  const base=verify(root),ctx=vm.createContext(Object.create(null),{codeGeneration:{strings:false,wasm:false}});
  ctx.window=ctx;
- for(const name of ["js/ahaInsightRelationClassifierV2.js","js/ahaDialecticalReview.js"]){
+ for(const name of ["js/ahaInsightRelationClassifierV2.js","js/ahaChatIngestRuntime.js","js/ahaDialecticalReview.js"]){
   const raw=fs.readFileSync(path.join(base,name));
   const blob=createHash("sha1").update("blob "+raw.length+"\0").update(raw).digest("hex");
   if(blob!==pin.files[name])throw Error("Canonical module changed");
@@ -49,7 +49,7 @@ function localReview(root,h){
      const sourceId="academy:"+h.case_id+":"+h.incoming.key;
      const prior={kind:"academy_analytical_statement",record_id:h.prior.key,
        origin_id:h.case_id,claim:h.prior.text,source_truth_verified:false};
-     const incoming={source_event_id:sourceId,corpus_id:null,text:h.incoming.text,
+     const incoming={source_event_id:sourceId,corpus_id:null,text:h.incoming.text,source_type:"academy_fagverk_local_review",
        source_truth_verified:false};
      const comparison={prepareCurrent(id){
        if(id!==sourceId)throw Error("Unexpected study source");

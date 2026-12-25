@@ -112,7 +112,7 @@ function render(result,target){
       for(const step of c.sequence)list.append(node("li",step.title));
       panel.append(list);
     }else if(c.items?.length){
-      panel.append(node("h3",c.status==="same_source_only"?"Andre notater fra samme kilde":c.status==="metadata_only"?"Felles kildemetadata":"Registrerte demoforbindelser"));
+      panel.append(node("h3",c.status==="pending_local_review"?"Faglige forbindelser til vurdering":c.status==="same_source_only"?"Andre notater fra samme kilde":c.status==="metadata_only"?"Felles kildemetadata":"Registrerte demoforbindelser"));
       for(const item of c.items){
         panel.append(node("strong",item.title));
         if(item.metadata){
@@ -121,8 +121,17 @@ function render(result,target){
         }else{
           const edge=labels[item.relation]||"Registrert forbindelse";
           const direction=item.direction==="incoming"?"Andre emne → dette emnet":item.direction==="outgoing"?"Dette emnet → andre emne":"Gjensidig forbindelse";
-          panel.append(node("p",edge+" · "+direction),node("p",item.rationale));
+          panel.append(node("p",c.status==="pending_local_review"?"Forslag · ikke faglig godkjent":edge+" · "+direction),node("p",item.rationale));
           rationaleReferences(panel,item.rationale_source_urls);
+          if(c.status==="pending_local_review"&&item.approved===false&&result.evidence[0]?.title){
+            const compare=node("button","Sammenlign fagtekstene");compare.type="button";
+            compare.addEventListener("click",()=>{
+              if(!ready||busy||memoryBusy||insightBusy)return;
+              question.value="Sammenlign «"+result.evidence[0].title+"» og «"+item.title+"»";
+              question.focus();
+            });
+            panel.append(compare);
+          }
         }
       }
     }
@@ -243,7 +252,7 @@ async function init(){
     if(info.mode==="local_retrieval_only"){
       const help=$("dialogue-help");
       help.replaceChildren(node("summary","Fortsett et kildebelagt spørsmål"),
-        node("p","Spør om et begrep, sammenlign to begreper, eller følg opp med «Vis kilden» eller «Vis andre notater fra samme kilde». AHA kontrollerer samme kilde på nytt. Ukjente årsaker avvises; ingen modelltekst eller demoøvelse."));
+        node("p","Spør om et begrep, sammenlign to begreper, eller følg opp med «Vis kilden» eller «Vis andre notater fra samme kilde». Dersom en lokal forslagsliste er tilkoblet, kan du be om «Vis foreslåtte faglige forbindelser». AHA kontrollerer samme kilde på nytt. Ukjente årsaker avvises; ingen modelltekst eller demoøvelse."));
     }
     if(dialogueEnabled&&info.insight_demo_available){
       $("dialogue-help").append(node("p","Prøv «Vis en innsikt», «Vis en tverrfaglig innsikt» eller spør hva innsikten bygger på. Demokilder, ingen permanent lagring."));

@@ -6,7 +6,7 @@ import re
 from urllib.parse import quote, urlparse
 from pathlib import Path
 
-from knowledge import clean, citations
+from knowledge import clean, citations, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
 from knowledge_graph import load_rows, build_graph, sha
 
 RELATIONS={"explains","example_of","prerequisite_for","contrasts_with","related_to"}
@@ -30,9 +30,20 @@ def rationale_sources(urls):
 
 
 def validate_links(bundle, corpus_id, records):
+    return _validate_links(bundle, corpus_id, records, pending_local=False)
+
+
+def validate_pending_local_links(bundle, corpus_id, records):
+    """Structural binding only; never qualifies a pending relation as reviewed."""
+    return _validate_links(bundle, corpus_id, records, pending_local=True)
+
+
+def _validate_links(bundle, corpus_id, records, *, pending_local):
     if (bundle["format"]!="aha-semantic-links-v1" or bundle["corpus_id"]!=corpus_id
             or not isinstance(bundle["links"],list)):
         raise ValueError("Semantic bundle must match the pinned corpus")
+    if pending_local and (set(bundle)!={"format","corpus_id","links"} or len(bundle["links"])>200):
+        raise ValueError("Invalid bounded local proposal bundle")
     result=[]
     ids=set()
     keys=set()
@@ -51,9 +62,26 @@ def validate_links(bundle, corpus_id, records):
         if key in keys:
             raise ValueError("Duplicate semantic relation")
         keys.add(key)
-        if link.get("approved") is not True:
-            raise ValueError("Explicit semantic review required")
-        reviewer=clean(link["reviewer"])
+        if pending_local:
+            if (link.get("approved") is not False or link.get("reviewer")!=""
+                    or relation not in SYMMETRIC
+                    or set(link)!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
+                raise ValueError("Expected explicitly unapproved local relation")
+            for rid in (left,right):
+                row=records[rid];auth=row.get("authorization")
+                if (row.get("use_scope")!=LOCAL_RETRIEVAL_SCOPE or row.get("split")!=LOCAL_RETRIEVAL_SCOPE
+                        or not isinstance(auth,dict) or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
+                        or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())
+                        or row.get("kind")!="subject"):
+                    raise ValueError("Local-only reviewed endpoints required")
+            expected_urls={c["source"]["url"] for rid in (left,right) for c in citations(records[rid])}
+            if set(rationale_sources(link["rationale_source_urls"]))!=expected_urls:
+                raise ValueError("Pending proposal must bind the exact endpoint source URLs")
+            reviewer=""
+        else:
+            if link.get("approved") is not True:
+                raise ValueError("Explicit semantic review required")
+            reviewer=clean(link["reviewer"])
         rationale=clean(link["rationale"])
         evidence=[]
         seen=set()
@@ -73,12 +101,15 @@ def validate_links(bundle, corpus_id, records):
                     or not 0<=start<end<=len(text) or text[start:end]!=ref["quote"]
                     or not ref["quote"].strip()):
                 raise ValueError("Evidence quote must match exact source span")
+            if pending_local and (start!=0 or end!=len(text)):
+                raise ValueError("Pending local proposal must preserve each complete scoped paragraph")
             evidence.append({"record_id":rid,"start":start,"end":end,"quote":ref["quote"],
                              "text_sha256":ref["text_sha256"],"citations":citations(row)})
         if seen!={left,right}:
             raise ValueError("Evidence required from both endpoints")
         result.append({"id":ident,"from":left,"to":right,"relation":relation,
                        "reviewer":reviewer,"rationale":rationale,
+                       **({"approved":False,"local_retrieval_only":True} if pending_local else {}),
                        **({"rationale_source_urls":rationale_sources(link["rationale_source_urls"])}
                           if "rationale_source_urls" in link else {}),
                        "evidence":sorted(evidence,key=lambda v:v["record_id"])})

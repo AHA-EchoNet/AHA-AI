@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
-from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, compare_topics, reviewed_local_paragraph
+from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph
 from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
@@ -125,15 +125,15 @@ def retrieve(rows, question, limit=3, *, indexed_terms=None):
 
 # Candidate navigation only. These suffixes are intentionally limited to
 # common Norwegian noun inflections and genitive; this is not a parser.
-_NAV_STOP = STOP | set("også egentlig noen noe samme andre annen annet to tre flere alle alltid aldri ikke bare omhandler handler mener undersøkte undersøker studien studie forskning forfatterne forfattere teori teorien modell modellen fant funnet viser beskriver forklaring forskjell sammenheng mellom sammen hvordan hvilken hvilke hvilken tid lenge bør må gjøre se vis si nytt mer følge henger betyr ønsket undersøke forfatter forfatteren forskjeller".split())
-_NAV_SUFFIX = ("hetene","ernes","enes","heten","ende","ers","ens","ets","ene","ane","er","en","et","s")
+_NAV_STOP = STOP | set("også egentlig noen noe samme andre annen annet to tre flere alle alltid aldri ikke bare omhandler handler mener undersøkte undersøker studien studie forskning forfatterne forfattere teori teorien modell modellen fant funnet viser beskriver forklaring forskjell sammenheng mellom sammen hvordan hvilken hvilke hvilken tid lenge bør må gjøre se vis si nytt mer følge henger betyr ønsket undersøke forfatter forfatteren forskjeller mulig mulige tilbake".split())
+_NAV_SUFFIX = ("itet","hetene","ernes","enes","heten","ende","ers","ens","ets","ene","ane","er","en","et","s")
 
 def navigation_terms(text):
     words={word for word in tokens(text) if word.isalpha() and len(word)>=4 and word not in _NAV_STOP}
     normalized=set()
     for word in words:
         for suffix in _NAV_SUFFIX:
-            if word.endswith(suffix) and len(word)-len(suffix)>=4:
+            if word.endswith(suffix) and len(word)-len(suffix)>=(6 if suffix=="itet" else 4):
                 word=word[:-len(suffix)]
                 break
         if word not in _NAV_STOP:
@@ -146,7 +146,8 @@ def local_reviewed_candidates(rows, question, limit=3):
     Match only source-scoped original paragraphs, using titles, explicit
     reviewed-question text and the source-bound paragraph. A single match
     must be unique in this eligible index and occur in title/reviewed question.
-    Candidate text and citation bytes come from the original verified record.
+    Without an anchor match, require at least two non-generic body matches,
+    including one rare word in the eligible index. Candidate text and citation bytes come from the original verified record.
     """
     q=navigation_terms(question)
     if not q:
@@ -169,10 +170,12 @@ def local_reviewed_candidates(rows, question, limit=3):
         unique=any(df[t]==1 for t in anchor_overlap)
         if not overlap or (len(overlap)<2 and not unique):
             continue
-        # A single body-only match or common generic title word is not enough.
-        if not anchor_overlap:
+        # A body-only hit may be relevant even without an exact wording
+        # match to the reviewed question. Require two distinct terms and
+        # one rare body term; never turn this into a grounded answer.
+        if not anchor_overlap and (len(overlap)<2 or not any(df[t]<=2 for t in overlap)):
             continue
-        score=sum((6 if df[t]==1 and t in anchors else 3 if t in anchors else 1)/df[t] for t in overlap)
+        score=sum((6 if df[t]==1 and t in anchors else 3 if t in anchors else 2 if df[t]<=2 else 1)/df[t] for t in overlap)
         ranked.append((score,r,overlap))
     # Navigation results intentionally have no answer, no semantic certainty,
     # and no conversation binding. The user can ask the exact reviewed topic.
@@ -200,6 +203,19 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
     comparison=compare_topics(rows,question,indexed_terms=indexed_terms)
     if comparison is not None:
         status=comparison["status"]
+        # A descriptive comparison can refer to one text that discusses
+        # both sides, rather than two literal titles. Keep quoted titles and
+        # ambiguous comparisons strict. Only suggest a single verified passage
+        # that has a distinct lexical match on each side; never infer a relation.
+        if local_retrieval and status=="not_in_source" and not any(c in question for c in ('«','»','"')):
+            pair=comparison_query(question)
+            if pair:
+                left,right=map(navigation_terms,pair)
+                hits=[h for h in local_reviewed_candidates(rows,question,limit)
+                      if set(h["matched_terms"])&(left-right) and set(h["matched_terms"])&(right-left)]
+                if len(hits)==1:
+                    return checked({**base,"status":"sources_found","answer":None,"evidence":hits,
+                                    "message":"Jeg fant en mulig fagtekst som omtaler begge sider av spørsmålet. Den er ikke en verifisert sammenligning."})
         messages={
             "compared":"Slik beskriver fagkildene de to begrepene. Kildene gir ikke i seg selv en bekreftet analyse av forskjellen.",
             "ambiguous":"Flere fagkilder passer til minst ett begrep. Jeg kan ikke velge mellom dem sikkert.",

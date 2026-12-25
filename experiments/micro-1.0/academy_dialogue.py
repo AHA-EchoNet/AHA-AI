@@ -445,7 +445,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast):
     return result
 
 
-def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None):
+def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None,local_pending_connections=None):
     """Existing verified extraction/replay only; no synthetic exercises or model.
 
     Client context never supplies evidence. Only a fresh audited replay of the
@@ -485,6 +485,20 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
         if items:
             # Show original anchor plus the related evidence; retain replay context.
             result["evidence"]=live["evidence"]+result["evidence"]
+        result["dialogue"]={"title":title,"grounded_context":bound}
+        return result
+    if follow in {"vis foreslåtte faglige forbindelser","vis forbindelser til vurdering"}:
+        if not bound or local_pending_connections is None or (topic and topic.casefold()!=title.casefold()):
+            return _reply("Jeg trenger et konkret fagspørsmål og en eksplisitt lokal forslagsliste.",[])
+        live=_replay_bound_source(bound,title,search)
+        if live is None:
+            return _reply("Jeg finner ikke igjen det samme kildegrunnlaget. Still fagspørsmålet på nytt.",[])
+        navigation=local_pending_connections(bound["record_id"])
+        items=navigation["knowledge_connections"]["items"]
+        result=_reply("Her er redaksjonelle forslag til forbindelser, bundet til de viste fagtekstene. De er ikke faglig godkjent eller et nytt sikkert svar."
+                      if items else "Ingen registrerte forslag til forbindelser for dette emnet.",[])
+        result.update(navigation)
+        if items:result["evidence"]=live["evidence"]+result["evidence"]
         result["dialogue"]={"title":title,"grounded_context":bound}
         return result
     if follow in SOURCE_FOLLOWUPS|DESCRIPTION_FOLLOWUPS|MECHANISM_FOLLOWUPS:
@@ -527,11 +541,11 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
     return result
 
 
-def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False, local_source_connections=None):
+def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False, local_source_connections=None, local_pending_connections=None):
     if source_only:
         if draft or predict is not None or budget is not None or insight is not None or contrast is not None or connections is not None:
             raise DialogueError("Local source dialogue cannot use model, demo or unreviewed graph")
-        result=_local_retrieval_dialogue(question,context,topic,search,local_source_connections)
+        result=_local_retrieval_dialogue(question,context,topic,search,local_source_connections,local_pending_connections)
         if result.get("dialogue")=={"turns":[]}:
             result["dialogue"]={}
         return result

@@ -30,12 +30,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EchoNetAHA/AHA-EchoNet
-          ref: bc0adea6350a66d89bdebced744af5e3a8c780df
+          ref: b9741997b7b3f53ccdd596b8233e15dcf6fa99b0
           path: upstream-canonical-quality
           persist-credentials: false
           sparse-checkout: |
             js/ahaDialecticalComparison.js
             js/ahaDialecticalReview.js
+            js/ahaChatIngestRuntime.js
             js/ahaDialecticalSourceBridge.js
             js/ahaInsightRelationClassifierV2.js
             js/ahaPersonalRetrieval.js

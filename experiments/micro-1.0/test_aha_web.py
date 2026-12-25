@@ -135,6 +135,7 @@ class WebTests(unittest.TestCase):
              group_id="local-control",canonical_fact_ids=["synthetic:control"])
         review.write_text(json.dumps(q))
         out=root/"local";cid=batch_local_retrieval([(src,review)],out)["corpus_id"]
+        pending_kwargs={}
         if navigation_fixture:
             from historygo_text import export
             from freeze_corpus import freeze_local_retrieval
@@ -144,12 +145,28 @@ class WebTests(unittest.TestCase):
             row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
             row["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon."
             rows.append(row)
+            other=fixture("navigation-other","Fiktiv Sandvik-studie","Hva undersøkte den fiktive Sandvik-studien?")
+            other["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+            other["content"]["text"]="Studien undersøker torg i Sandvik. Den gjelder en annen avgrenset observasjon."
+            rows.append(other)
             payload=root/"navigation-fixture.jsonl"
             payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
             out=root/"local-navigation";cid=freeze_local_retrieval([payload],out)["corpus_id"]
+            from hashlib import sha256
+            from knowledge import citations
+            frozen,_=load_index(out,cid,local_retrieval=True)
+            selected=[r for r in frozen if r["id"] in (row["id"],other["id"])]
+            assert len(selected)==2
+            link={"id":"synthetic-pending","from":row["id"],"to":other["id"],"relation":"related_to",
+                  "approved":False,"reviewer":"","rationale":"Fiktivt forslag: sammenlign to avgrensede observasjoner av byrom.",
+                  "rationale_source_urls":sorted({c["source"]["url"] for r in selected for c in citations(r)}),
+                  "evidence":[dict(record_id=r["id"],start=0,end=len(r["text"]),quote=r["text"],text_sha256=sha256(r["text"].encode()).hexdigest()) for r in selected]}
+            pending=root/"pending.json";raw=json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,"links":[link]},ensure_ascii=False).encode()
+            pending.write_bytes(raw);pending_kwargs={"local_pending_links":pending,"local_pending_sha256":sha256(raw).hexdigest()}
+
 
         self.server.shutdown();self.server.server_close();self.thread.join()
-        self.server=make_server(out,cid,port=0,local_retrieval=True)
+        self.server=make_server(out,cid,port=0,local_retrieval=True,**pending_kwargs)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
         return out,cid
 

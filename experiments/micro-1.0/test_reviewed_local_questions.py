@@ -131,6 +131,44 @@ class ReviewedQuestionsTest(unittest.TestCase):
         # Explicit topic scoping cannot be escaped by a navigation hit.
         r=ask(out,cid,"Hva sa forfatterne om Oaklands parker?",topic="Sandvik",local_retrieval=True)
         self.assertEqual(r["evidence"],[])
+    def test_rare_body_only_matches_are_candidates_not_answers(self):
+        a=fixture("one","Fiktiv målebeskrivelse","Hva viste den fiktive målebeskrivelsen?")
+        a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        a["content"]["text"]="Måleresultatet er knyttet til en kalibreringsreferanse. Dokumentasjonen omfatter en usikkerhetsvurdering."
+        b=fixture("two","Fiktiv byundersøkelse","Hva viste den fiktive byundersøkelsen?")
+        b["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        b["content"]["text"]="Byundersøkelsen gjelder to parker i en by. Det er en avgrenset observasjon."
+        root,cid=self.corpus([a,b])
+        q="Hvorfor knyttes måleresultatet til en kalibreringsreferanse?"
+        r=ask(root,cid,q,local_retrieval=True)
+        self.assertEqual(r["status"],"sources_found")
+        self.assertIsNone(r["answer"])
+        self.assertEqual([h["record_id"] for h in r["evidence"]],[a["id"]])
+        self.assertFalse(r["answer_audit"]["extraction_replayed"])
+        # A single rare body term is not enough, even if it resembles a title.
+        q="Hva med kalibreringsreferanse?"
+        self.assertEqual(ask(root,cid,q,local_retrieval=True)["evidence"],[])
+        self.assertEqual(ask(root,cid,"Hvorfor knyttes måleresultatet til en kalibreringsreferanse?",topic="byundersøkelse",local_retrieval=True)["evidence"],[])
+
+    def test_descriptive_comparison_can_suggest_one_passage_without_a_relation(self):
+        row=fixture("one","Fiktive metoder for dyrking","Hva beskriver dyrkingsstudien?")
+        row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        row["content"]["text"]="Forskeren måler spiringen og teller røttene. De to målingene beskriver forskjellige egenskaper."
+        other=fixture("two","Fiktiv studie av belysning","Hva beskriver lysstudien?")
+        other["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        other["content"]["text"]="Forskeren måler lyset. Resultatet gjelder lysforhold i drivhuset."
+        out,cid=self.corpus([row,other])
+        q="Hva er forskjellen på å måle spiringen og å telle røttene?"
+        r=ask(out,cid,q,local_retrieval=True)
+        self.assertEqual(r["status"],"sources_found")
+        self.assertIsNone(r["answer"])
+        self.assertEqual([h["title"] for h in r["evidence"]],[row["title"]])
+        self.assertEqual(r["answer_audit"]["kind"],"source_candidates")
+        for q in ['Sammenlign «å måle spiringen» og «å telle røttene»',
+                  "Hva er forskjellen på spiringen og teleskopet?"]:
+            r=ask(out,cid,q,local_retrieval=True)
+            self.assertIsNone(r["answer"]);self.assertEqual(r["evidence"],[])
+
     def test_novel_navigation_never_binds_dialogue(self):
         a=fixture("one","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
         a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
@@ -154,6 +192,55 @@ class ReviewedQuestionsTest(unittest.TestCase):
             st,r=post("Forklar "+a["title"])
             self.assertEqual(st,200);self.assertEqual(r["status"],"grounded_answer")
             self.assertTrue(r["dialogue"])
+        finally:server.shutdown();server.server_close();thread.join()
+
+    def test_pending_local_links_are_explicitly_unapproved_and_source_bound(self):
+        from hashlib import sha256
+        from knowledge import citations
+        from semantic_links import validate_links,validate_pending_local_links
+        from aha_assistant import load_index
+        a=fixture("one","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
+        b=fixture("two","Fiktiv Sandvik-studie","Hva undersøkte den fiktive Sandvik-studien?")
+        for row,place in [(a,"Oakland"),(b,"Sandvik")]:
+            row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+            row["content"]["text"]="Studien beskriver parker i "+place+". Den gjelder en avgrenset observasjon."
+        out,cid=self.corpus([a,b]);rows,_=load_index(out,cid,local_retrieval=True);by={r["id"]:r for r in rows}
+        link={"id":"synthetic-proposal","from":a["id"],"to":b["id"],"relation":"related_to",
+              "approved":False,"reviewer":"","rationale":"Fiktivt forslag: begge beskriver parker.",
+              "rationale_source_urls":sorted({c["source"]["url"] for r in rows for c in citations(r)}),
+              "evidence":[dict(record_id=r["id"],start=0,end=len(r["text"]),quote=r["text"],text_sha256=sha256(r["text"].encode()).hexdigest()) for r in rows]}
+        bundle={"format":"aha-semantic-links-v1","corpus_id":cid,"links":[link]}
+        with self.assertRaises(ValueError):validate_links(bundle,cid,by)
+        checked=validate_pending_local_links(bundle,cid,by);self.assertIs(checked[0]["approved"],False)
+        for mutate in [lambda x:x["links"][0].update(approved=True),lambda x:x["links"][0]["evidence"][0].update(start=1),
+                       lambda x:x["links"][0].update(rationale_source_urls=["https://example.invalid/other"]),
+                       lambda x:x["links"][0].update(reviewer="claimed reviewer")]:
+            altered=copy.deepcopy(bundle);mutate(altered)
+            with self.assertRaises(ValueError):validate_pending_local_links(altered,cid,by)
+        path=self.root/"proposed.json";raw=json.dumps(bundle,ensure_ascii=False).encode();path.write_bytes(raw);digest=sha256(raw).hexdigest()
+        with self.assertRaises(ValueError):make_server(out,cid,port=0,local_retrieval=True,local_pending_links=path,local_pending_sha256="0"*64)
+        server=make_server(out,cid,port=0,local_retrieval=True,local_pending_links=path,local_pending_sha256=digest)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(q,ctx=None):
+            conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                conn.request("POST","/api/ask",json.dumps({"question":q,"dialogue":ctx or {}}),
+                             headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=conn.getresponse();return r.status,json.loads(r.read())
+            finally:conn.close()
+        try:
+            st,r=post("Vis foreslåtte faglige forbindelser");self.assertEqual(st,200);self.assertFalse(r["evidence"])
+            st,r=post("Forklar "+a["title"]);self.assertEqual(st,200)
+            st,p=post("Vis foreslåtte faglige forbindelser",r["dialogue"]);self.assertEqual(st,200)
+            self.assertIsNone(p["answer"]);self.assertFalse(p["truth_verified"]);self.assertFalse(p["canonical_write"])
+            self.assertEqual(p["knowledge_connections"]["status"],"pending_local_review")
+            self.assertEqual(p["knowledge_connections"]["items"][0]["target_id"],b["id"])
+            self.assertIs(p["knowledge_connections"]["items"][0]["approved"],False)
+            self.assertEqual(p["dialogue"],r["dialogue"]);self.assertEqual(p["evidence"][0],r["evidence"][0])
+            forged=copy.deepcopy(r["dialogue"]);forged["grounded_context"]["record_id"]=b["id"]
+            st,p=post("Vis foreslåtte faglige forbindelser",forged);self.assertEqual(st,200);self.assertFalse(p["evidence"])
+            path.write_bytes(raw+b" ")
+            st,p=post("Vis foreslåtte faglige forbindelser",r["dialogue"]);self.assertEqual(st,503)
         finally:server.shutdown();server.server_close();thread.join()
 
     def test_same_source_navigation_is_exact_and_not_semantic(self):

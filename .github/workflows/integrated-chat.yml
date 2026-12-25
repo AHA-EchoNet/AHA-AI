@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EchoNetAHA/AHA-EchoNet
-          ref: 007f27cccf76a4a9aff5c49681a944009798c6d0
+          ref: b9741997b7b3f53ccdd596b8233e15dcf6fa99b0
           path: upstream-insight
           persist-credentials: false
           sparse-checkout: |

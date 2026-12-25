@@ -383,10 +383,25 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         await page.waitForFunction(()=>!document.querySelector("#send").disabled);
         assert.equal(await page.locator(".turn").last().locator(".grounded-answer").innerText(),
           "Svar: Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon.");
+        const pending=await ask("Vis foreslåtte faglige forbindelser");
+        assert.equal(await pending.locator(".grounded-answer").count(),0);
+        assert.match(await pending.innerText(),/Faglige forbindelser til vurdering/);
+        assert.match(await pending.innerText(),/ikke faglig godkjent/);
+        assert.match(await pending.innerText(),/Fiktiv Sandvik-studie/);
+        assert.equal(await pending.locator("article.source").count(),2);
+        const pendingTurnCount=await page.locator(".turn").count();
+        await pending.getByRole("button",{name:"Sammenlign fagtekstene"}).tap();
+        assert.equal(await page.locator("#question").inputValue(),"Sammenlign «Fiktiv Oakland-studie» og «Fiktiv Sandvik-studie»");
+        assert.equal(await page.locator(".turn").count(),pendingTurnCount);
+        await page.locator("#send").tap();
+        await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+        assert.equal(await page.locator(".turn").last().locator("article.source").count(),2);
+        assert.match(await page.locator(".turn").last().innerText(),/To faglige beskrivelser/);
+
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,no_model:true});
         await ctx.close();
       }
     }

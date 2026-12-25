@@ -5,10 +5,10 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const crypto=require("node:crypto");
-const REVISION="007f27cccf76a4a9aff5c49681a944009798c6d0";
+const REVISION="b9741997b7b3f53ccdd596b8233e15dcf6fa99b0";
 const MODULES=[
   ["js/ahaInsightQualityGateV2.js","77eef58bd7d1ce3f8e12e8af861fec627a56bd91"],
-  ["js/ahaInsightRelationClassifierV2.js","4c7123db394162157bfbc425670abf7298db25eb"]
+  ["js/ahaInsightRelationClassifierV2.js","3adaf9728210ed1e7387c3a5985843124fc5193d"]
 ];
 const sha256=text=>crypto.createHash("sha256").update(text,"utf8").digest("hex");
 function blobId(raw){
@@ -87,7 +87,12 @@ function evaluateInternal(root,input,includeSignals){
       left_id:p.left_id,right_id:p.right_id,relation:p.relation,confidence:p.confidence
     })),signals:relations.pairs.map(p=>({left_id:p.left_id,right_id:p.right_id,
       overlap:p.features.semantic_score,polarity_conflict:p.features.polarity_conflict,
-      direction_conflict:p.features.direction_conflict,causal_conflict:p.features.causal_conflict
+      direction_conflict:p.features.direction_conflict,causal_conflict:p.features.causal_conflict,
+      literal_quantity_change:p.features.literal_quantity_change,
+      literal_time_change:p.features.literal_time_change,
+      literal_scope_change:p.features.literal_scope_change,
+      literal_status_change:p.features.literal_status_change,
+      literal_changes_are_verified_conflicts:false
     }))});
   })()`,ctx,{timeout:2000});
   const {signals,...result}=JSON.parse(output);

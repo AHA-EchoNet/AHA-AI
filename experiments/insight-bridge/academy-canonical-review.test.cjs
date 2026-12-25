@@ -74,3 +74,28 @@ test("private output and bound decision file, no overwrite",()=>{
   assert.throws(()=>run(root,input,sha(raw),out,d));
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test("actual canonical document binds literal source spans, never a verified claim",()=>{
+ const h=fixture();
+ const repeated="Den fiktive gruppen registrerte 24 besøk torsdag.";
+ h.incoming.text=repeated+" "+repeated+" En annen måling var ikke tilgjengelig.";
+ h.incoming.sha256=sha(h.incoming.text);
+ const api=localReview(root,h),p=api.prepare().prepared.packets[0];
+ const context=p.source_claim_context;
+ assert.equal(context.status,"literal_claim_inventory");
+ assert.equal(context.semantic_identity_verified,false);
+ const claims=context.claims.filter(c=>c.text===repeated);
+ assert.equal(claims.length,2);
+ for(const c of claims)assert.equal(h.incoming.text.slice(c.start_utf16,c.end_utf16),c.text);
+ const d=decision(h);d.incoming_quote=repeated;
+ assert.throws(()=>api.prepare(d),/ambiguous source quote/);
+ const chosen=claims[1],anchor={claim_id:chosen.id,source_text_hash:context.source_text_hash,start_utf16:chosen.start_utf16,end_utf16:chosen.end_utf16};
+ const result=api.prepare({...d,incoming_anchor:anchor});
+ assert.equal(result.draft.source_anchor.selection_method,"explicit_literal_span");
+ assert.equal(result.draft.source_anchor.start_utf16,chosen.start_utf16);
+ assert.equal(result.draft.source_anchor.interpretation_verified,false);
+ assert.equal(result.draft.truth_verified,false);
+ assert.equal(result.draft.revision_allowed,false);
+ for(const wrong of [{...anchor,source_text_hash:"0".repeat(64)},{...anchor,start_utf16:anchor.start_utf16+1},{...anchor,claim_id:"wrong"}])
+   assert.throws(()=>api.prepare({...d,incoming_anchor:wrong}),/Invalid or stale source quote anchor/);
+});
