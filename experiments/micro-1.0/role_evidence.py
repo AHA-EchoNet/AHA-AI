@@ -206,6 +206,111 @@ def location_answer(scene,question):
     return {"status":"answered","answer":value[0].upper()+value[1:]+".","quote":e["quote"]}
 
 
+# Bounded source-scoped yes/no/unknown. A lack of evidence is never a negative
+# fact. This extends the existing reader and selection/audit contract, not
+# the controlled observation parser or a second knowledge engine.
+_POLAR_SUBJECT=rf"(?P<subject>{LOCATION_NAME_PART}(?: {LOCATION_NAME_PART}){{0,2}}|[a-zæøåéèäöü]+)"
+_POLAR_VALUE=r"(?P<value>[^\W\d_]+(?:[ -][^\W\d_]+){0,3}?)"
+_POLAR_SCOPE=r"(?i:ifølge (?:kilden|teksten|loggen|notatet|oversikten|listen|lista))"
+_POLAR_PRED=r"(?P<predicate>er|har)"
+_POLAR_Q=tuple(re.compile(p) for p in (
+    rf"(?P<predicate>[Ee]r|[Hh]ar) {_POLAR_SUBJECT} {_POLAR_VALUE} {_POLAR_SCOPE}\??",
+    rf"{_POLAR_SCOPE}, (?P<predicate>[Ee]r|[Hh]ar) {_POLAR_SUBJECT} {_POLAR_VALUE}\??",
+    rf"(?P<predicate>[Hh]ar) {_POLAR_SUBJECT} (?i:med seg) {_POLAR_VALUE} {_POLAR_SCOPE}\??",
+    rf"(?P<predicate>[Hh]ar) {_POLAR_SUBJECT} {_POLAR_VALUE} (?i:med seg) {_POLAR_SCOPE}\??",
+))
+_POLAR_BLOCKED=set("ikke aldri ingen intet ingenting bare både enten eller og men hvis dersom kanskje muligens angivelig trolig visstnok sannsynligvis mulig kan kunne skal skulle vil ville må måtte bør burde egentlig nå akkurat snart tidligere senere før etter i på ved under over med seg der her alltid ofte sjelden delvis så vidt".split())
+_POLAR_PRONOUN=set("jeg du han hun hen den det de vi dere noen alle hvem hva denne dette dette den".split())
+_POLAR_STMT=tuple((kind,re.compile(p)) for kind,p in (
+    ("fact",rf"(?:Notatet (?:sier|opplyser|bekrefter) at |Loggen (?:sier|opplyser|bekrefter) at )?{_POLAR_SUBJECT} {_POLAR_PRED}(?P<negative> ikke)? {_POLAR_VALUE}"),
+    ("fact",rf"{_POLAR_SUBJECT} (?P<predicate>har)(?P<negative> ikke)? med seg {_POLAR_VALUE}"),
+    ("fact",rf"{_POLAR_SUBJECT} (?P<predicate>har)(?P<negative> ikke)? {_POLAR_VALUE} med seg"),
+    ("unknown",rf"Det er (?:uavklart|ukjent|ikke avklart|ikke oppgitt) om {_POLAR_SUBJECT} {_POLAR_PRED} {_POLAR_VALUE}"),
+    ("unknown",rf"Om {_POLAR_SUBJECT} {_POLAR_PRED} {_POLAR_VALUE}, er (?:uavklart|ukjent|ikke avklart|ikke oppgitt)"),
+    ("unknown",rf"(?:Notatet|Loggen|Listen|Oversikten) (?:avklarer|avgjør) ikke om {_POLAR_SUBJECT} {_POLAR_PRED} {_POLAR_VALUE}"),
+))
+# Only a narrow recognizable synthetic heading can be skipped. A source
+# sentence with potentially relevant content must never be ignored.
+_POLAR_HEADER=re.compile(r"(?:Fiktiv|Tenkt|Oppdiktet) (?:logg|notat|liste|oversikt|pakkeliste|romlogg) fra "+LOCATION_NAME_PART+r"\.")
+
+
+def _polar_terms(subject,predicate,value):
+    subj=subject.casefold()
+    words=value.casefold().split()
+    if subj in _POLAR_PRONOUN or not words or set(re.split(r"[ -]+",value.casefold()))&_POLAR_BLOCKED:
+        return None
+    # A marked scope is not a request for real-time or unsourced whereabouts.
+    if predicate.casefold()=="er" and words[0] in {"en","ei","et","den","det"}:
+        return None
+    if predicate.casefold()=="har":
+        # Keep possession questions separate from arbitrary perfect-tense
+        # action or subordinate clauses. Bare nouns may be asked as one word.
+        if (words[0] in {"en","ei","et","den","det"} and len(words)<2) or (words[0] not in {"en","ei","et","den","det"} and len(words)>1):
+            return None
+    return subj,predicate.casefold(),value.casefold()
+
+
+def polarity_question(question):
+    if not isinstance(question,str) or len(question)>2000:
+        return None
+    q=" ".join(unicodedata.normalize("NFC",question).split())
+    matches=[]
+    for regex in _POLAR_Q:
+        m=regex.fullmatch(q)
+        if m:
+            parsed=_polar_terms(m["subject"],m["predicate"],m["value"])
+            if parsed is not None:matches.append(parsed)
+    # Alternative word order may overlap, but never accept competing parses.
+    unique=list(dict.fromkeys(matches))
+    return unique[0] if len(unique)==1 else None
+
+
+def polarity_mentions(text, query):
+    if not isinstance(text,str) or query is None:
+        return False
+    return location_mentions(text,query[0])
+
+
+def _polarity_clause(sentence):
+    entries=[]
+    for kind,regex in _POLAR_STMT:
+        m=regex.fullmatch(sentence[:-1])
+        if m:
+            key=_polar_terms(m["subject"],m["predicate"],m["value"])
+            if key is not None:
+                label="Uavklart." if kind=="unknown" else "Nei." if m.groupdict().get("negative") else "Ja."
+                entries.append((key,label))
+    entries=list(dict.fromkeys(entries))
+    return entries[0] if len(entries)==1 else None
+
+
+def polarity_answer(scene,question):
+    query=polarity_question(question)
+    if query is None:
+        return {"status":"unsupported","reason":"explicit_source_scope_required"}
+    if not isinstance(scene,str) or len(scene)>4096 or not polarity_mentions(scene,query):
+        return {"status":"not_in_source"}
+    if not _LOCATION_SENTENCES.fullmatch(scene):
+        return {"status":"unsupported","reason":"source_polarity_requires_complete_clauses"}
+    parts=[x.strip() for x in re.findall(r"[^.!?\n]+\.",scene)]
+    if parts and _POLAR_HEADER.fullmatch(parts[0]):parts=parts[1:]
+    if not 1<=len(parts)<=2:
+        return {"status":"unsupported","reason":"source_polarity_scope_requires_review"}
+    entries=[_polarity_clause(s) for s in parts]
+    if any(e is None for e in entries):
+        return {"status":"unsupported","reason":"source_polarity_requires_review"}
+    # Partial name matching does not bind an identity.
+    if any(e[0][0]!=query[0] and location_mentions(e[0][0],query[0]) for e in entries):
+        return {"status":"unsupported","reason":"person_identity_requires_review"}
+    matches=[(e[1],s) for e,s in zip(entries,parts) if e[0]==query]
+    if not matches:
+        return {"status":"not_in_source"}
+    if len(matches)!=1:
+        return {"status":"ambiguous","quotes":[q for _,q in matches]}
+    answer,quote=matches[0]
+    return {"status":"answered","answer":answer,"quote":quote}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--scene",required=True)

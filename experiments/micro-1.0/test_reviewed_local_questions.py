@@ -101,6 +101,146 @@ class ReviewedQuestionsTest(unittest.TestCase):
             with self.subTest(invalid=invalid),self.assertRaises(ValueError):
                 normalize(x,local_retrieval=True)
 
+    def test_explicit_polarity_requires_literal_source_and_scope(self):
+        from role_evidence import polarity_answer,polarity_question
+        cases=[
+            ("Mina har et kart. Nora har ikke et kart.","Har Mina et kart ifølge kilden?","Ja.","Mina har et kart."),
+            ("Mina har et kart. Nora har ikke et kart.","Har Nora et kart ifølge kilden?","Nei.","Nora har ikke et kart."),
+            ("Mina har med seg et kart. Nora har et kompass.","Har Mina med seg et kart ifølge teksten?","Ja.","Mina har med seg et kart."),
+            ("Mina har ikke et kart med seg. Nora har et kart.","Har Mina et kart med seg ifølge notatet?","Nei.","Mina har ikke et kart med seg."),
+            ("Det er uavklart om Mina har et kart. Nora har et kart.","Har Mina et kart ifølge kilden?","Uavklart.","Det er uavklart om Mina har et kart."),
+            ("Prøven er varm. Døren er ikke åpen.","Er prøven varm ifølge teksten?","Ja.","Prøven er varm."),
+            ("Prøven er varm. Døren er ikke åpen.","Er døren åpen ifølge teksten?","Nei.","Døren er ikke åpen."),
+            ("Om prøven er varm, er uavklart. Døren er åpen.","Er prøven varm ifølge loggen?","Uavklart.","Om prøven er varm, er uavklart."),
+            ("Notatet bekrefter at Mina har et kart. Nora har et kompass.","Ifølge notatet, har Mina et kart?","Ja.","Notatet bekrefter at Mina har et kart."),
+            ("Loggen avgjør ikke om Mina har et kart. Nora har et kart.","Har Mina et kart ifølge loggen?","Uavklart.","Loggen avgjør ikke om Mina har et kart.")]
+        for scene,q,a,quote in cases:
+            with self.subTest(q=q,scene=scene):
+                actual=polarity_answer(scene,q)
+                self.assertEqual(actual,{"status":"answered","answer":a,"quote":quote})
+        bad=[
+            ("Nora har et kart.","Har Mina et kart ifølge teksten?"),
+            ("Mina har et kompass.","Har Mina et kart ifølge teksten?"),
+            ("Mina har et kart. Mina har ikke et kart.","Har Mina et kart ifølge teksten?"),
+            ("Mina har et kart. Mina har et kart.","Har Mina et kart ifølge teksten?"),
+            ("Mina Olsen har et kart.","Har Mina et kart ifølge teksten?"),
+            ("Mina har ikke bare et kart.","Har Mina et kart ifølge teksten?"),
+            ("Mina har kanskje et kart.","Har Mina et kart ifølge teksten?"),
+            ("Mina hadde et kart i går.","Har Mina et kart ifølge teksten?"),
+            ("Mina har et kart. Det var bare en hypotese.","Har Mina et kart ifølge teksten?"),
+            ("Mina har et kart.","Har Mina et kart?"),
+            ("Mina har et kart.","Har Mina ikke et kart ifølge teksten?"),
+            ("Mina har et kart.","Har Mina et kart akkurat nå ifølge teksten?"),
+            ("Mina har et kart.","Har Mina et kart og et kompass ifølge teksten?"),
+            ("Prøven er varm dersom lyset er på.","Er prøven varm ifølge teksten?"),
+            ("Prøven er kanskje varm.","Er prøven varm ifølge teksten?"),
+            ("Prøven er varm i dag.","Er prøven varm ifølge teksten?"),
+            ("Prøven er varm. Døren er varm. Lampen er varm.","Er prøven varm ifølge teksten?"),
+            ("Det er uavklart om prøven er varm. Prøven er varm.","Er prøven varm ifølge teksten?"),
+            ("Mina har lukket døren.","Har Mina lukket døren ifølge teksten?"),
+            ("Mina har et kart.","Har hun et kart ifølge teksten?")]
+        for scene,q in bad:
+            with self.subTest(q=q,scene=scene):
+                self.assertNotIn("answer",polarity_answer(scene,q))
+        self.assertIsNone(polarity_question("Er Mina i lesesalen ifølge kilden?"))
+
+    def test_polarity_http_source_binding_unknown_conflict_and_replay(self):
+        from role_find import POLARITY_SELECTOR
+        a=fixture("state1","Fiktiv pakkeliste","Hva noterte den fiktive pakkelisten?")
+        a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        a["content"]["text"]="Mina har et kart. Nora har ikke et kart."
+        e=fixture("state2","Fiktivt prøvenotat","Hva viser det fiktive prøvenotatet?")
+        e["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        e["content"]["text"]="Prøven er varm. Det er ukjent om lampen er tent."
+        out,cid=self.corpus([a,e])
+        for q,answer,quote in [("Har Mina et kart ifølge kilden?","Ja.","Mina har et kart."),("Har Nora et kart ifølge kilden?","Nei.","Nora har ikke et kart."),("Er lampen tent ifølge teksten?","Uavklart.","Det er ukjent om lampen er tent.")]:
+            r=ask(out,cid,q,local_retrieval=True)
+            self.assertEqual(r["status"],"grounded_answer")
+            self.assertEqual(r["grounded"]["method"],POLARITY_SELECTOR)
+            self.assertEqual(r["answer"],answer)
+            self.assertEqual(r["evidence"][0]["quote"],quote)
+            self.assertTrue(r["answer_audit"]["extraction_replayed"])
+            self.assertFalse(r["answer_audit"]["factual_truth_verified"])
+        b=fixture("state3","Fiktiv reiseliste","Hva noterte den andre pakkelisten?")
+        b["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        b["content"]["text"]="Mina har ikke et kart. Kari har et kart."
+        root,cid2=self.corpus([a,b],"conflict")
+        q="Har Mina et kart ifølge kilden?"
+        opposed=ask(root,cid2,q,local_retrieval=True)
+        self.assertEqual(opposed["status"],"grounded_conflict")
+        self.assertIsNone(opposed["answer"])
+        self.assertEqual(opposed["source_polarities"],[{"record_id":a["id"],"answer":"Ja."},{"record_id":b["id"],"answer":"Nei."}])
+        self.assertEqual(opposed["answer_audit"]["kind"],"source_conflict")
+        self.assertFalse(opposed["answer_audit"]["factual_truth_verified"])
+        from aha_assistant import load_index
+        from answer_audit import audit
+        rows,mode=load_index(root,cid2,local_retrieval=True)
+        tampered=copy.deepcopy(opposed);tampered["source_polarities"][0]["answer"]="Nei."
+        with self.assertRaises(ValueError):audit(tampered,rows,q,cid2,mode)
+        self.assertEqual(ask(root,cid2,q,topic=a["title"],local_retrieval=True)["answer"],"Ja.")
+        d=fixture("third","Fiktiv tredje oversikt","Hva undersøkte den tredje studien?")
+        d["content"]["text"]="Det er ukjent om Mina har et kart. Jon har et kart."
+        d["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        third,cid3=self.corpus([a,b,d],"three")
+        self.assertEqual(ask(third,cid3,q,local_retrieval=True)["status"],"ambiguous")
+        # Nonidentical title which contains all scope words remains ambiguous
+        # instead of hiding a competing source.
+        overlapping=copy.deepcopy(b);overlapping["title"]="Fiktiv annen pakkeliste"
+        overlap,cid4=self.corpus([a,overlapping],"overlap")
+        self.assertEqual(ask(overlap,cid4,q,topic=a["title"],local_retrieval=True)["status"],"grounded_conflict")
+        server=make_server(out,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(q,ctx=None,topic=None):
+            conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                body={"question":q,"dialogue":ctx or {}}
+                if topic:body["topic"]=topic
+                conn.request("POST","/api/ask",json.dumps(body),headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=conn.getresponse();return r.status,json.loads(r.read())
+            finally:conn.close()
+        try:
+            for q,expected in [("Har Mina et kart ifølge kilden?","Ja."),("Har Nora et kart ifølge kilden?","Nei."),("Er lampen tent ifølge teksten?","Uavklart.")]:
+                st,r=post(q);self.assertEqual(st,200);self.assertEqual(r["answer"],expected)
+                self.assertTrue(r["dialogue"])
+                st,b=post("Vis kilden",r["dialogue"]);self.assertEqual(st,200);self.assertEqual(r["evidence"],b["evidence"])
+                forged=copy.deepcopy(r["dialogue"]);forged["grounded_context"]["evidence_sha256"]="1"*64
+                st,b=post("Vis kilden",forged);self.assertEqual(st,200);self.assertFalse(b["evidence"])
+            for q in ["Har Mina et kart?","Har Mina en nøkkel ifølge kilden?","Har Mina et kart akkurat nå?","Er lampen ikke tent ifølge kilden?"]:
+                st,r=post(q);self.assertEqual(st,200);self.assertIsNone(r["answer"])
+            st,b=post("Har Mina et kart ifølge kilden?",topic=e["title"]);self.assertEqual(st,200);self.assertIsNone(b["answer"])
+        finally:server.shutdown();server.server_close();thread.join()
+
+    def test_opposed_polarity_http_replays_same_two_sources_and_abstains(self):
+        a=fixture("positive","Fiktiv grønn logg","Hva viser grønn logg?")
+        b=fixture("negative","Fiktiv rød logg","Hva viser rød logg?")
+        for row,text in [(a,"Linn har en nøkkel. Ole har en nøkkel."),(b,"Linn har ikke en nøkkel. Jon har en nøkkel.")]:
+            row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True;row["content"]["text"]=text
+        root,cid=self.corpus([a,b]);server=make_server(root,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(q,ctx=None,topic=None):
+            c=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                payload={"question":q,"dialogue":ctx or {}}
+                if topic:payload["topic"]=topic
+                c.request("POST","/api/ask",json.dumps(payload),headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=c.getresponse();return r.status,json.loads(r.read())
+            finally:c.close()
+        try:
+            st,r=post("Har Linn en nøkkel ifølge kilden?");self.assertEqual(st,200);self.assertEqual(r["status"],"grounded_conflict")
+            self.assertIsNone(r["answer"]);self.assertIn("comparison_context",r["dialogue"])
+            for q in ("Vis kildene","Hva skiller dem?","Hvorfor?"):
+                st,b=post(q,r["dialogue"]);self.assertEqual(st,200)
+                self.assertIsNone(b["answer"]);self.assertEqual(b["source_polarities"],r["source_polarities"])
+                self.assertEqual(b["evidence"],r["evidence"]);self.assertEqual(b["dialogue"],r["dialogue"])
+                self.assertFalse(b["answer_audit"]["factual_truth_verified"])
+            for mutation in ("question","digest","order"):
+                forged=copy.deepcopy(r["dialogue"]);state=forged["comparison_context"]
+                if mutation=="question":state["question"]="Har Ole en nøkkel ifølge kilden?"
+                elif mutation=="digest":state["evidence_sha256"][0]="0"*64
+                else:state["evidence_sha256"].reverse()
+                st,b=post("Vis kildene",forged);self.assertEqual(st,200);self.assertFalse(b["evidence"]);self.assertNotIn("source_polarities",b)
+        finally:server.shutdown();server.server_close();thread.join()
+
     def test_reviewed_limit_exact_suffix_and_source_replay(self):
         from role_find import LIMIT_SELECTOR, reviewed_limit_answer
         from answer_audit import audit

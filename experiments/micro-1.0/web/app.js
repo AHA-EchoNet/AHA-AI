@@ -32,8 +32,9 @@ function render(result,target){
     answer.append(node("strong","Svar: "),node("span",result.answer));target.append(answer);
   }else if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
   if(result.status==="grounded_comparison") target.append(node("h3","To faglige beskrivelser","grounded-answer"));
+  if(result.status==="grounded_conflict") target.append(node("h3","Ulike kildeutsagn","grounded-answer"));
   if(audit?.format==="aha-answer-audit-v1"&&audit.source_binding_checked===true&&audit.factual_truth_verified===false){
-    const labels={source_extraction:"Svar fra kildeutdrag",source_comparison:"To kildebelagte beskrivelser",source_replay:"Kildegrunnlag fra tidligere svar",source_candidates:"Mulige kilder – ikke et ferdig svar",abstention:"Uavklart – ingen sikker konklusjon"};
+    const labels={source_extraction:"Svar fra kildeutdrag",source_comparison:"To kildebelagte beskrivelser",source_conflict:"Motsatte registrerte utsagn",source_replay:"Kildegrunnlag fra tidligere svar",source_candidates:"Mulige kilder – ikke et ferdig svar",abstention:"Uavklart – ingen sikker konklusjon"};
     const panel=node("details",undefined,"answer-audit");
     panel.append(node("summary",labels[audit.kind]||"Kildekontroll"),
       node("p","Kildeidentitet og tekstutdrag er kontrollert mot det låste registeret."),
@@ -164,7 +165,10 @@ function render(result,target){
   }
   for(const hit of result.evidence){
     const section=node("article",undefined,"source");
-    section.append(node("h3",hit.title),node("p",hit.quote));
+    section.append(node("h3",hit.title));
+    const polarity=result.source_polarities?.find(x=>x.record_id===hit.record_id);
+    if(polarity?.answer==="Ja."||polarity?.answer==="Nei.")section.append(node("strong",polarity.answer==="Ja."?"Kilden bekrefter":"Kilden motsier","source-polarity"));
+    section.append(node("p",hit.quote));
     if(result.status==="sources_found"&&audit?.local_retrieval_only===true
         &&hit.citations.length&&hit.citations.every(ref=>ref.origin?.local_editorial_summary?.reviewed_paragraph===true)){
       const choose=node("button","Spør om emnet");

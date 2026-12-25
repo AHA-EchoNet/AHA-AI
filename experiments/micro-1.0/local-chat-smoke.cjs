@@ -438,10 +438,27 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         const liveLocation=await ask("Hvor er Mina akkurat nå?");
         assert.equal(await liveLocation.locator(".grounded-answer").count(),0);
 
+        const negative=await ask("Har Ole en nøkkel ifølge kilden?");
+        assert.equal(await negative.locator(".grounded-answer").innerText(),"Svar: Nei.");
+        assert.match(await negative.innerText(),/Kilden motsier/);
+        const unknown=await ask("Har Rune et kart ifølge kilden?");
+        assert.equal(await unknown.locator(".grounded-answer").innerText(),"Svar: Uavklart.");
+        assert.match(await unknown.innerText(),/uttrykkelig at dette er uavklart/);
+        const opposed=await ask("Har Linn en nøkkel ifølge kilden?");
+        assert.equal(await opposed.locator(".grounded-answer").innerText(),"Ulike kildeutsagn");
+        assert.match(await opposed.innerText(),/kan ikke avgjøre hvilken som er riktig/);
+        assert.equal(await opposed.locator("article.source").count(),2);
+        assert.deepEqual(await opposed.locator(".source-polarity").allTextContents(),["Kilden bekrefter","Kilden motsier"]);
+        const oppositeReplay=await ask("Vis kildene");
+        assert.equal(await oppositeReplay.locator("article.source").count(),2);
+        assert.deepEqual(await oppositeReplay.locator(".source-polarity").allTextContents(),["Kilden bekrefter","Kilden motsier"]);
+        const noScope=await ask("Har Ole en nøkkel?");
+        assert.equal(await noScope.locator(".grounded-answer").count(),0);
+
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,no_model:true});
         await ctx.close();
       }
     }

@@ -154,6 +154,14 @@ class WebTests(unittest.TestCase):
             location["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
             location["content"]["text"]="Mina er i lesesalen. Nora er i verkstedet."
             rows.append(location)
+            for suffix,title,text in [
+                ("polarity-positive","Fiktiv grønn nøkkellogg","Linn har en nøkkel. Ole har ikke en nøkkel."),
+                ("polarity-negative","Fiktiv rød nøkkellogg","Linn har ikke en nøkkel. Ada har en nøkkel."),
+                ("polarity-unknown","Fiktiv kartoversikt","Det er uavklart om Rune har et kart. Lise har et kart.")]:
+                state=fixture(suffix,title,"Hva viser "+title+"?")
+                state["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+                state["content"]["text"]=text
+                rows.append(state)
             payload=root/"navigation-fixture.jsonl"
             payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
             out=root/"local-navigation";cid=freeze_local_retrieval([payload],out)["corpus_id"]

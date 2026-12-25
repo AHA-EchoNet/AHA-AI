@@ -8,7 +8,7 @@ from academy_hypothesis_history import _evolve
 from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
-from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, LIMIT_SELECTOR, location_question, limit_question
+from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, LIMIT_SELECTOR, location_question, limit_question, polarity_question
 
 class DialogueError(ValueError):
     pass
@@ -65,11 +65,11 @@ def _grounded_context(question,result):
     audit=result.get("answer_audit",{})
     reviewed_question=(audit.get("local_retrieval_only") is True
                        and result.get("grounded",{}).get("method")==REVIEWED_QUESTION_SELECTOR)
-    if (not (subject_query(question) or topic_description_query(question) or language_query(question) or generic_definition_query(question) or location_question(question) or limit_question(question) or reviewed_question)
+    if (not (subject_query(question) or topic_description_query(question) or language_query(question) or generic_definition_query(question) or location_question(question) or limit_question(question) or polarity_question(question) or reviewed_question)
         or result.get("status")!="grounded_answer"
         or len(hits)!=1 or not isinstance(hits[0],dict)
         or (hits[0].get("kind") not in ("subject","writing","language") and not
-            (hits[0].get("kind")=="place" and location_question(question)))
+            (hits[0].get("kind")=="place" and (location_question(question) or polarity_question(question))))
         or not isinstance(result.get("answer"),str) or not result["answer"].strip()
         or audit.get("source_binding_checked") is not True or audit.get("extraction_replayed") is not True):
         return None
@@ -85,7 +85,7 @@ def _validate_grounded_context(bound, *, local_reviewed_question=False):
         or not isinstance(bound["record_id"],str) or not 1<=len(bound["record_id"])<=200
         or not isinstance(bound["evidence_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["evidence_sha256"])):
         raise DialogueError("Invalid grounded follow-up state")
-    if not (local_reviewed_question or subject_query(bound["question"]) or topic_description_query(bound["question"]) or language_query(bound["question"]) or generic_definition_query(bound["question"]) or location_question(bound["question"]) or limit_question(bound["question"])):
+    if not (local_reviewed_question or subject_query(bound["question"]) or topic_description_query(bound["question"]) or language_query(bound["question"]) or generic_definition_query(bound["question"]) or location_question(bound["question"]) or limit_question(bound["question"]) or polarity_question(bound["question"])):
         raise DialogueError("Invalid grounded question")
 
 
@@ -387,8 +387,8 @@ def _start_exercise():
 def _comparison_context(question, result, topic):
     evidence=result.get("evidence",[])
     audit=result.get("answer_audit",{})
-    if (result.get("status")!="grounded_comparison" or len(evidence)!=2
-            or audit.get("kind")!="source_comparison" or audit.get("extraction_replayed") is not True):
+    if ((result.get("status"),audit.get("kind")) not in {("grounded_comparison","source_comparison"),("grounded_conflict","source_conflict")}
+            or len(evidence)!=2 or audit.get("extraction_replayed") is not True):
         return None
     bound={"question":question,"scope":topic or "",
             "evidence_sha256":[fingerprint(hit) for hit in evidence]}
@@ -430,7 +430,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
             or ("contrast_sha256" in bound and (not isinstance(bound["contrast_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["contrast_sha256"])))
             or ("pending_relation_sha256" in bound and (pending is None or "contrast_sha256" in bound
                  or not isinstance(bound["pending_relation_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["pending_relation_sha256"])))
-            or not isinstance(bound["question"],str) or not comparison_query(bound["question"])
+            or not isinstance(bound["question"],str) or not (comparison_query(bound["question"]) or polarity_question(bound["question"]))
             or not isinstance(bound["scope"],str) or len(bound["scope"])>160
             or not isinstance(bound["evidence_sha256"],list) or len(bound["evidence_sha256"])!=2
             or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["evidence_sha256"])):
@@ -448,7 +448,9 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     live=_with_pending_comparison(_with_contrast(search(bound["question"],topic),contrast),pending)
     if _comparison_context(bound["question"],live,topic)!=bound:
         return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
-    if q in SOURCE_FOLLOWUPS:
+    if live.get("status")=="grounded_conflict":
+        message="Dette er de samme to kildeoppføringene med motsatte utsagn. Jeg har ikke grunnlag for å avgjøre hvilken som er riktig."
+    elif q in SOURCE_FOLLOWUPS:
         message=("Dette er de samme to fagkildene. Jeg kan ikke bekrefte forfatterskapet ut fra utdragene."
                  if q=="hvem sier det" else "Dette er de samme to kildeutdragene jeg brukte.")
     elif live.get("pending_comparison") and q in DESCRIPTION_FOLLOWUPS.union({"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med"}):
@@ -460,6 +462,8 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     result=_reply(message,[])
     result["evidence"]=live["evidence"]
     result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
+    if live.get("status")=="grounded_conflict":
+        result["source_polarities"]=live["source_polarities"]
     if live.get("reviewed_contrast"):
         result["reviewed_contrast"]=live["reviewed_contrast"]
     if live.get("pending_comparison"):

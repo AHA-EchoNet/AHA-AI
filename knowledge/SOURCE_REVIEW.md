@@ -198,3 +198,22 @@ fingerprint and replays the limit extraction. Unannotated sources, multiple
 source contexts and changed/forged bindings do not produce new assertions.
 This is a bounded editorial source reflection, not a generated inference,
 independent truth verification, or permission to train on the note.
+
+### Explicit source-scoped polarity and disagreement
+
+The existing source reader can answer narrowly scoped Norwegian yes/no
+questions about a literal possession or property recorded in the source.
+It distinguishes affirmative, explicitly negative, and explicitly unresolved
+statements. Absence of a matching statement is not negation or uncertainty.
+The exact identified subject, object or property and complete declaration
+must agree; unsupported conditions, partial identities and competing
+contexts cause abstention. No claim about a current real-world state follows.
+
+When exactly two otherwise admissible source records explicitly give
+opposite answers to the same scoped question, the reader displays both
+source statements with separate support and opposition labels, without
+choosing one or pretending that the sources are independent. Additional
+unresolved or ambiguous records prevent this result. Follow-ups replay
+both source fingerprints; a forged context or changed evidence invalidates
+the binding. This is bounded source interpretation, not general Norwegian
+reasoning or permission to train, approve, or publish a claim.

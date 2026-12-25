@@ -3,12 +3,13 @@ import re
 import unicodedata
 
 from role_auto import answer_unmarked
-from role_evidence import FORM, parse_question, location_question, location_mentions, location_answer
+from role_evidence import FORM, parse_question, location_question, location_mentions, location_answer, polarity_question, polarity_mentions, polarity_answer
 from role_source import cited_result
 from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text
 
 SELECTOR = "exact-action-in-verified-index-v1"
 LOCATION_SELECTOR = "explicit-source-location-binding-v1"
+POLARITY_SELECTOR = "explicit-source-polarity-binding-v1"
 
 LANGUAGE_SELECTOR = "exact-language-in-verified-index-v1"
 LANGUAGE_NAMES = {"engelsk": "en", "tysk": "de", "fransk": "fr", "spansk": "es",
@@ -331,8 +332,14 @@ def location_candidate(row, query):
             and location_mentions(row.get("text"),query[1]))
 
 
+def polarity_candidate(row, query):
+    return row.get("kind") in ("subject","writing","place") and row.get("language")=="nb" and polarity_mentions(row.get("text"),query)
+
+
 def extract_answer(row, question):
     """Replay bounded language, subject, exact-topic and existing action extraction."""
+    if (polarity:=polarity_question(question)) is not None:
+        return polarity_answer(row["text"],question) if polarity_candidate(row,polarity) else {"status":"not_in_source"}
     limit=limit_question(question)
     if limit is not None:
         return reviewed_limit_answer(row,limit)
@@ -437,12 +444,20 @@ def compare_topics(rows, question, *, indexed_terms=None):
     return {"status":"compared", "evidence":sides}
 
 
+def _exact_evidence_hit(row,result):
+    hit=cited_result(row,result,{"record_id":row["id"],"kind":row["kind"]})
+    return {"record_id":hit["record_id"],"title":hit["title"],"kind":hit["kind"],"quote":hit["quote"],"citations":hit["citations"]}
+
+
 def find_grounded(rows, question, *, indexed_terms=None):
     # The caller has verified the whole index and applied any explicit scope.
     # Do not truncate the candidate set to the first ranked excerpts.
     language = language_query(question)
     reviewed=[row for row in rows if reviewed_question_match(row,question)]
-    if (limit:=limit_question(question)) is not None:
+    if (polarity:=polarity_question(question)) is not None:
+        records=[r for r in rows if polarity_candidate(r,polarity)]
+        method=POLARITY_SELECTOR
+    elif (limit:=limit_question(question)) is not None:
         records=[row for row in rows if topic_description_candidate(row,limit)]
         method=LIMIT_SELECTOR
     elif reviewed:
@@ -499,6 +514,15 @@ def find_grounded(rows, question, *, indexed_terms=None):
     base = {"method":method,"scanned_records":len(rows),"action_candidates":len(records)}
     candidates = [s for _,_,s in answers] + ambiguous + unsettled
     preview = sorted(candidates,key=lambda s:s["record_id"])[:8]
+    # Two opposite explicit answers to the same scoped question can be
+    # displayed as recorded disagreement. Their real-world scopes and
+    # independence are not established. Do not adjudicate or generalize.
+    if (method==POLARITY_SELECTOR and len(answers)==2 and not ambiguous and not unsettled
+            and {result["answer"] for _,result,_ in answers}=={"Ja.","Nei."}):
+        ordered=sorted(answers,key=lambda a:0 if a[1]["answer"]=="Ja." else 1)
+        hits=[_exact_evidence_hit(row,res) for row,res,_ in ordered]
+        labels=[{"record_id":row["id"],"answer":res["answer"]} for row,res,_ in ordered]
+        return {**base,"status":"conflict","answer":None,"evidence":hits,"polarities":labels}
     if len(answers)>1 or ambiguous:
         return {**base,"status":"ambiguous","candidates":preview}
     if unsettled:
@@ -506,8 +530,4 @@ def find_grounded(rows, question, *, indexed_terms=None):
     if not answers:
         return {**base,"status":"not_in_source","candidates":[]}
     row,result,_ = answers[0]
-    evidence = cited_result(row,result,{"record_id":row["id"],"kind":row["kind"]})
-    return {**base,"status":"answered","answer":result["answer"],
-            "evidence":[{"record_id":evidence["record_id"],"title":evidence["title"],
-                         "kind":evidence["kind"],"quote":evidence["quote"],
-                         "citations":evidence["citations"]}]}
+    return {**base,"status":"answered","answer":result["answer"],"evidence":[_exact_evidence_hit(row,result)]}
