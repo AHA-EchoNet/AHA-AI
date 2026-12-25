@@ -204,7 +204,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
         return {"status":"pending_local_review","id":link["id"],"relation":link["relation"],
                 "rationale":link["rationale"],"rationale_source_urls":link["rationale_source_urls"],
                 "evidence":link["evidence"],"approved":False,"truth_verified":False,
-                "canonical_write":False}
+                "canonical_write":False,
+                **({"investigation":link["investigation"]} if "investigation" in link else {})}
 
     def contrast(evidence):
         """Return only the explicit reviewed contrast for the two audited endpoints."""

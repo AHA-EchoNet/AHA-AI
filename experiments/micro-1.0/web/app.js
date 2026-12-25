@@ -129,7 +129,31 @@ function render(result,target){
     }
     rationaleReferences(details,proposal.rationale_source_urls);
     details.append(node("p","Forslaget er en redaksjonell tolkning til vurdering, ikke et verifisert svar eller en godkjent innsikt."));
-    panel.append(details);target.append(panel);
+    panel.append(details);
+    if(proposal.investigation && result.status==="grounded_comparison"){
+      const explore=node("button","Undersøk alternative forklaringer");
+      explore.type="button";
+      explore.addEventListener("click",()=>{
+        if(!ready||busy||memoryBusy||insightBusy)return;
+        question.value="Hvilke alternative forklaringer kan vi undersøke?";
+        question.focus();
+      });
+      panel.append(explore);
+    }
+    target.append(panel);
+  }
+  if(result.pending_investigation?.status==="pending_local_review"&&result.pending_investigation.approved===false){
+    const investigation=result.pending_investigation;
+    const panel=node("section",undefined,"source pending-investigation");
+    panel.append(node("h3","To mulige forklaringer · hypotetisk undersøkelse"),
+      node("p",investigation.scenario));
+    for(const [i,a] of investigation.alternatives.entries()){
+      panel.append(node("strong","Mulighet "+(i+1)+": "+a.hypothesis),node("p","Undersøk: "+a.observation));
+    }
+    panel.append(node("h4","Slik kan forklaringene skilles"),node("p",investigation.discriminator),
+      node("h4","Hva vi fortsatt ikke vet"),node("p",investigation.limit),
+      node("p","Redaksjonelt forslag, ikke faglig godkjent eller bekreftet konklusjon."));
+    target.append(panel);
   }
   if(result.knowledge_connections){
     const c=result.knowledge_connections;
@@ -167,7 +191,7 @@ function render(result,target){
     if(panel.children.length)target.append(panel);
   }
   let sourceTarget=target;
-  if(result.evidence.length&&(localAnswer||pairLimits||(audit?.local_retrieval_only===true
+  if(result.evidence.length&&(localAnswer||pairLimits||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
       &&audit?.kind==="source_replay"&&result.pending_comparison&&result.source_replay_requested===false))){
     sourceTarget=node("details",undefined,"source-details");
     sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":"Se de to fagtekstene"));

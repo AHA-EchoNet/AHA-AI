@@ -416,6 +416,18 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.equal(await proposal.count(),1);
         assert.match(await proposal.innerText(),/Forslag til faglig sammenheng · ikke godkjent/);
         assert.equal(await proposal.locator("details a").count(),2);
+        await proposal.getByRole("button",{name:"Undersøk alternative forklaringer"}).tap();
+        assert.equal(await page.locator("#question").inputValue(),"Hvilke alternative forklaringer kan vi undersøke?");
+        await page.locator("#send").tap();
+        await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+        const investigation=page.locator(".turn").last();
+        assert.equal(await investigation.locator(".pending-investigation").count(),1);
+        assert.match(await investigation.locator(".pending-investigation").innerText(),/åpningstidene/);
+        assert.match(await investigation.locator(".pending-investigation").innerText(),/transportmuligheter/);
+        assert.match(await investigation.locator(".pending-investigation").innerText(),/Slik kan forklaringene skilles/);
+        assert.match(await investigation.locator(".pending-investigation").innerText(),/ikke faglig godkjent/);
+        assert.equal(await investigation.locator("details.source-details").getAttribute("open"),null);
+        assert.equal(await investigation.locator("article.source").count(),2);
         const proposedReplay=await ask("Hva skiller dem?");
         assert.equal(await proposedReplay.locator(".pending-comparison").count(),1);
         assert.equal(await proposedReplay.locator("article.source").count(),2);
@@ -482,7 +494,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,no_model:true});
         await ctx.close();
       }
     }

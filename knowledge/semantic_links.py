@@ -38,6 +38,28 @@ def validate_pending_local_links(bundle, corpus_id, records):
     return _validate_links(bundle, corpus_id, records, pending_local=True)
 
 
+def pending_investigation(value):
+    """Validate an explicitly hypothetical editorial analysis, never a source claim."""
+    if not isinstance(value,dict) or set(value)!={"scenario","alternatives","discriminator","limit"}:
+        raise ValueError("Invalid local investigation shape")
+    def plain(text):
+        if (not isinstance(text,str) or not 20<=len(text)<=700 or text!=text.strip()
+                or any(c in text for c in "<>\n\r") or clean(text)!=text):
+            raise ValueError("Expected bounded original editorial text")
+        return text
+    alternatives=value["alternatives"]
+    if not isinstance(alternatives,list) or len(alternatives)!=2:
+        raise ValueError("Exactly two possible explanations required")
+    for item in alternatives:
+        if not isinstance(item,dict) or set(item)!={"hypothesis","observation"}:
+            raise ValueError("Invalid hypothetical alternative")
+        plain(item["hypothesis"]);plain(item["observation"])
+    if len({a["hypothesis"].casefold() for a in alternatives})!=2 or len({a["observation"].casefold() for a in alternatives})!=2:
+        raise ValueError("Two distinct alternatives and observations required")
+    return {"scenario":plain(value["scenario"]),"alternatives":alternatives,
+            "discriminator":plain(value["discriminator"]),"limit":plain(value["limit"])}
+
+
 def _validate_links(bundle, corpus_id, records, *, pending_local):
     if (bundle["format"]!="aha-semantic-links-v1" or bundle["corpus_id"]!=corpus_id
             or not isinstance(bundle["links"],list)):
@@ -65,7 +87,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
         if pending_local:
             if (link.get("approved") is not False or link.get("reviewer")!=""
                     or relation not in SYMMETRIC
-                    or set(link)!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
+                    or set(link)-{"investigation"}!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
                 raise ValueError("Expected explicitly unapproved local relation")
             for rid in (left,right):
                 row=records[rid];auth=row.get("authorization")
@@ -77,6 +99,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
             expected_urls={c["source"]["url"] for rid in (left,right) for c in citations(records[rid])}
             if set(rationale_sources(link["rationale_source_urls"]))!=expected_urls:
                 raise ValueError("Pending proposal must bind the exact endpoint source URLs")
+            investigation=pending_investigation(link["investigation"]) if "investigation" in link else None
             reviewer=""
         else:
             if link.get("approved") is not True:
@@ -110,6 +133,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
         result.append({"id":ident,"from":left,"to":right,"relation":relation,
                        "reviewer":reviewer,"rationale":rationale,
                        **({"approved":False,"local_retrieval_only":True} if pending_local else {}),
+                       **({"investigation":investigation} if pending_local and investigation is not None else {}),
                        **({"rationale_source_urls":rationale_sources(link["rationale_source_urls"])}
                           if "rationale_source_urls" in link else {}),
                        "evidence":sorted(evidence,key=lambda v:v["record_id"])})

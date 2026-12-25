@@ -29,6 +29,26 @@ def fixture():
 
 
 class SemanticTests(unittest.TestCase):
+    def test_pending_investigation_is_bounded_and_not_approval(self):
+        from semantic_links import pending_investigation
+        from copy import deepcopy
+        valid={"scenario":"Et hypotetisk forsøk gir ulike resultater.",
+               "alternatives":[{"hypothesis":"Forskjellen kan skyldes tidspunktet.","observation":"Sammenlign samme metode på ulike tidspunkt."},
+                               {"hypothesis":"Forskjellen kan skyldes arbeidsmåten.","observation":"Sammenlign ulike metoder samtidig."}],
+               "discriminator":"Varier de to faktorene uavhengig av hverandre.",
+               "limit":"Dette er mulige forklaringer, ingen er bekreftet."}
+        self.assertEqual(pending_investigation(valid),valid)
+        for field in ("scenario","alternatives","discriminator","limit"):
+            bad=deepcopy(valid);bad.pop(field)
+            with self.assertRaises(ValueError):pending_investigation(bad)
+        for value in ("for kort", "<script>Fiktiv skadelig tekst</script>", "A"*701):
+            bad=deepcopy(valid);bad["limit"]=value
+            with self.assertRaises(ValueError):pending_investigation(bad)
+        bad=deepcopy(valid);bad["alternatives"][1]=deepcopy(bad["alternatives"][0])
+        with self.assertRaises(ValueError):pending_investigation(bad)
+        bad=deepcopy(valid);bad["approved"]=True
+        with self.assertRaises(ValueError):pending_investigation(bad)
+
     def test_connections_and_evidence(self):
         records,bundle=fixture()
         links=validate_links(bundle,CID,records)

@@ -252,3 +252,21 @@ is meant, or a polarity conflict cannot yield a new combined claim.
 The two limits state what the notes do not establish; they are not an inferred
 alternative explanation, a validated causal conclusion, or a change to the
 canonical corpus. No new source permissions or model training are granted.
+
+
+### Proposed alternative explanations, bound to a reviewed pair
+
+An existing *pending* local semantic link may optionally contain an
+`investigation` object with a bounded original hypothetical scenario, exactly
+two distinct alternatives and the observations that would support investigating
+each, a discriminating comparison, and an explicit limit. This is an editorial
+research proposal, not a source quotation, approved relationship, or inferred
+causal claim. It does not grant rights or training permission.
+
+In the existing comparison conversation, users can select "Undersøk alternative
+forklaringer" or ask "Hvilke alternative forklaringer kan vi undersøke?".
+The service replays both exact frozen source records, scope and the complete
+pending relation fingerprint. It returns the explicitly authored proposal only,
+separately from evidence and with both passages available. Missing, ambiguous,
+changed or forged relations do not produce an investigation. No free-form model
+generation or canonical write is involved.

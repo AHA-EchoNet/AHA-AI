@@ -424,6 +424,8 @@ def _with_pending_comparison(result,pending):
     return result
 
 
+PAIR_INVESTIGATION_FOLLOWUPS = {"hvilke alternative forklaringer kan vi undersøke", "hva bør vi undersøke for å skille forklaringene", "undersøk alternative forklaringer"}
+
 PAIR_LIMIT_FOLLOWUPS = {"vis begrensningene i begge kildene", "hva kan vi ikke slutte av disse to kildene",
                         "hvilke begrensninger har de to kildene"}
 
@@ -462,7 +464,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         raise DialogueError("Invalid comparison context")
     q=_followup(question)
     if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
-            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS):
+            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS):
         return None
     if (topic or "")!=bound["scope"]:
         return _reply("Emneavgrensningen er endret. Still sammenligningsspørsmålet på nytt.",[])
@@ -473,6 +475,21 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     live=_with_pending_comparison(_with_contrast(search(bound["question"],topic),contrast),pending)
     if _comparison_context(bound["question"],live,topic)!=bound:
         return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
+    if q in PAIR_INVESTIGATION_FOLLOWUPS:
+        proposal=live.get("pending_comparison",{})
+        investigation=proposal.get("investigation")
+        if live.get("status")!="grounded_comparison" or not investigation:
+            result=_reply("Jeg har ikke et kildebundet redaksjonelt forslag til alternative forklaringer for akkurat denne sammenligningen.",[])
+            result["dialogue"]=context
+            return result
+        result=_reply("Her er et konkret, hypotetisk undersøkelsesopplegg basert på de to fagnotatene. Det er et redaksjonelt forslag til vurdering, ikke en bekreftet forklaring.",[])
+        result["evidence"]=live["evidence"]
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
+        result["pending_investigation"]={**investigation,"relation_id":proposal["id"],"status":"pending_local_review","approved":False}
+        result["truth_verified"]=False
+        result["canonical_write"]=False
+        result["dialogue"]=context
+        return result
     if q in PAIR_LIMIT_FOLLOWUPS:
         limits=_pair_limits(live["evidence"]) if live.get("status")=="grounded_comparison" else None
         if limits is None:

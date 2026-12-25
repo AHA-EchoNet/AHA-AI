@@ -179,6 +179,13 @@ class WebTests(unittest.TestCase):
                   "approved":False,"reviewer":"","rationale":"Fiktivt forslag: sammenlign to avgrensede observasjoner av byrom.",
                   "rationale_source_urls":sorted({c["source"]["url"] for r in selected for c in citations(r)}),
                   "evidence":[dict(record_id=r["id"],start=0,end=len(r["text"]),quote=r["text"],text_sha256=sha256(r["text"].encode()).hexdigest()) for r in selected]}
+            link["investigation"]={
+                "scenario":"To hypotetiske byrom har ulikt antall besøkende.",
+                "alternatives":[
+                    {"hypothesis":"Forskjellen kan skyldes åpningstidene.","observation":"Registrer besøk under de samme åpningstidene."},
+                    {"hypothesis":"Forskjellen kan skyldes ulike transportmuligheter.","observation":"Registrer tilgjengelig transport under samme tidsrom."}],
+                "discriminator":"Sammenlign observasjoner under like betingelser før årsaker vurderes.",
+                "limit":"Forslaget fastslår ingen årsak i noen av de fiktive byene."}
             pending=root/"pending.json";raw=json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,"links":[link]},ensure_ascii=False).encode()
             pending.write_bytes(raw);pending_kwargs={"local_pending_links":pending,"local_pending_sha256":sha256(raw).hexdigest()}
 
