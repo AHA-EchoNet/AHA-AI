@@ -169,3 +169,13 @@ both source hashes and the proposal hash; changing either invalidates
 the prior context. Multiple proposals for the same pair do not produce an
 automatic synthesis. The proposal carries no approval, truth or write
 authority, and remains separate from the reviewed synthetic contrast.
+
+### Explicit source-bound named location
+The existing verified extraction route now accepts a narrowly bounded, literal
+location statement about a named subject when the question explicitly refers
+to the source text, log or list. It replays the exact supporting sentence;
+it does not infer a current position, address, route or identity from a
+similar name. A room label requires recorded room context, and an assignment
+must not be interpreted as observed physical presence. Conflicting or partial
+names, unsupported qualifiers, unexplained extra sentences and multiple
+candidate records trigger abstention. No model-generated claim is approved.

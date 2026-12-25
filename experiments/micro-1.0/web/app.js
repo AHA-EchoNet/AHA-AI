@@ -25,9 +25,13 @@ function node(tag,text,cls){
 }
 function render(result,target){
   target.replaceChildren();
-  if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
-  if(result.status==="grounded_comparison") target.append(node("h3","To faglige beskrivelser","grounded-answer"));
   const audit=result.answer_audit;
+  const localAnswer=result.status==="grounded_answer"&&audit?.local_retrieval_only===true;
+  if(localAnswer){
+    const answer=node("div",undefined,"grounded-answer local-answer");
+    answer.append(node("strong","Svar: "),node("span",result.answer));target.append(answer);
+  }else if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
+  if(result.status==="grounded_comparison") target.append(node("h3","To faglige beskrivelser","grounded-answer"));
   if(audit?.format==="aha-answer-audit-v1"&&audit.source_binding_checked===true&&audit.factual_truth_verified===false){
     const labels={source_extraction:"Svar fra kildeutdrag",source_comparison:"To kildebelagte beskrivelser",source_replay:"Kildegrunnlag fra tidligere svar",source_candidates:"Mulige kilder – ikke et ferdig svar",abstention:"Uavklart – ingen sikker konklusjon"};
     const panel=node("details",undefined,"answer-audit");
@@ -151,6 +155,13 @@ function render(result,target){
     }
     if(panel.children.length)target.append(panel);
   }
+  let sourceTarget=target;
+  if(result.evidence.length&&(localAnswer||(audit?.local_retrieval_only===true
+      &&audit?.kind==="source_replay"&&result.pending_comparison&&result.source_replay_requested===false))){
+    sourceTarget=node("details",undefined,"source-details");
+    sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":"Se de to fagtekstene"));
+    target.append(sourceTarget);
+  }
   for(const hit of result.evidence){
     const section=node("article",undefined,"source");
     section.append(node("h3",hit.title),node("p",hit.quote));
@@ -200,7 +211,7 @@ function render(result,target){
         section.append(details);
       }
     }
-    target.append(section);
+    sourceTarget.append(section);
   }
   if(result.review){
     const panel=node("details",undefined,"answer-audit");
@@ -264,6 +275,10 @@ async function init(){
     dialogueEnabled=info.dialogue_enabled===true;
     $("dialogue-help").hidden=!dialogueEnabled;
     if(info.mode==="local_retrieval_only"){
+      $("chat-intro").textContent="Spør om fag og begreper. AHA viser hva de gjennomgåtte kildene kan fortelle, og skiller sikre oppslag fra forbindelsesforslag.";
+      $("question-note").textContent="Still et spørsmål til de lokale fagtekstene. Du kan følge opp med nye spørsmål eller be om kilden.";
+      $("question").placeholder="Hva vil du forstå?";
+      $("topic").placeholder="F.eks. tittelen på en fagtekst";
       const help=$("dialogue-help");
       help.replaceChildren(node("summary","Fortsett et kildebelagt spørsmål"),
         node("p","Spør om et begrep, sammenlign to begreper, eller følg opp med «Vis kilden» eller «Vis andre notater fra samme kilde». Dersom en lokal forslagsliste er tilkoblet, kan du be om «Vis foreslåtte faglige forbindelser». AHA kontrollerer samme kilde på nytt. Ukjente årsaker avvises; ingen modelltekst eller demoøvelse."));

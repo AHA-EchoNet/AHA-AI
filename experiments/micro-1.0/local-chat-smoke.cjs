@@ -347,6 +347,9 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         await page.waitForFunction(()=>!document.querySelector("#send").disabled);
         assert.match(await page.locator("#mode").textContent(),/Lokalt kildeoppslag/);
         assert.ok(!(await page.locator("#draft-option").isVisible()));
+        assert.match(await page.locator("#question-note").innerText(),/lokale fagtekstene/);
+        assert.equal(await page.locator("#question").getAttribute("placeholder"),"Hva vil du forstå?");
+        assert.doesNotMatch(await page.locator("#question-note").innerText(),/husker du om/);
         const ask=async text=>{
           await page.locator("#question").fill(text);
           await page.locator("#send").tap();
@@ -355,6 +358,11 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         };
         const definition=await ask("Hva er Prøvebegrep?");
         assert.equal(await definition.locator(".grounded-answer").innerText(),"Svar: En fiktiv definisjon for lokal kildeprøve.");
+        assert.equal(await definition.locator(".local-answer").count(),1);
+        assert.equal(await definition.locator("details.source-details").count(),1);
+        assert.equal(await definition.locator("details.source-details").getAttribute("open"),null);
+        await definition.locator("details.source-details summary").tap();
+        assert.ok(await definition.locator("article.source").isVisible());
         await definition.locator("details.answer-audit summary").tap();
         assert.match(await definition.innerText(),/ikke modelltrening/);
         const replay=await ask("Vis kilden");
@@ -406,11 +414,27 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.equal(await proposedReplay.locator("article.source").count(),2);
         assert.equal(await proposedReplay.locator(".grounded-answer").count(),0);
         assert.match(await proposedReplay.innerText(),/ikke utledet eller godkjent/);
+        assert.equal(await proposedReplay.locator("details.source-details").getAttribute("open"),null);
+        await proposedReplay.locator("details.source-details summary").tap();
+        assert.ok(await proposedReplay.locator("article.source").first().isVisible());
+        const explicitSources=await ask("Vis kildene");
+        assert.equal(await explicitSources.locator("details.source-details").count(),0);
+        assert.ok(await explicitSources.locator("article.source").first().isVisible());
+
+        const binding=await ask("Hvor er Mina ifølge kilden?");
+        assert.equal(await binding.locator(".grounded-answer").innerText(),"Svar: I lesesalen.");
+        assert.match(await binding.innerText(),/ikke en bekreftet nåværende posisjon/);
+        assert.equal(await binding.locator("details.source-details").getAttribute("open"),null);
+        const bindingSource=await ask("Vis kilden");
+        assert.match(await bindingSource.locator("article.source").innerText(),/Mina er i lesesalen/);
+        assert.doesNotMatch(await bindingSource.locator("article.source").innerText(),/Nora er i verkstedet/);
+        const liveLocation=await ask("Hvor er Mina akkurat nå?");
+        assert.equal(await liveLocation.locator(".grounded-answer").count(),0);
 
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,no_model:true});
         await ctx.close();
       }
     }

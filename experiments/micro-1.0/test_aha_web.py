@@ -149,6 +149,10 @@ class WebTests(unittest.TestCase):
             other["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
             other["content"]["text"]="Studien undersøker torg i Sandvik. Den gjelder en annen avgrenset observasjon."
             rows.append(other)
+            location=fixture("navigation-location","Fiktiv romlogg","Hva undersøker den fiktive romloggen?")
+            location["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+            location["content"]["text"]="Mina er i lesesalen. Nora er i verkstedet."
+            rows.append(location)
             payload=root/"navigation-fixture.jsonl"
             payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
             out=root/"local-navigation";cid=freeze_local_retrieval([payload],out)["corpus_id"]

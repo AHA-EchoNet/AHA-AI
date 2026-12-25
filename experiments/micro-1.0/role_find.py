@@ -3,11 +3,12 @@ import re
 import unicodedata
 
 from role_auto import answer_unmarked
-from role_evidence import FORM, parse_question
+from role_evidence import FORM, parse_question, location_question, location_mentions, location_answer
 from role_source import cited_result
 from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text
 
 SELECTOR = "exact-action-in-verified-index-v1"
+LOCATION_SELECTOR = "explicit-source-location-binding-v1"
 
 LANGUAGE_SELECTOR = "exact-language-in-verified-index-v1"
 LANGUAGE_NAMES = {"engelsk": "en", "tysk": "de", "fransk": "fr", "spansk": "es",
@@ -292,6 +293,11 @@ def mechanism_question_from_topic(title,quote):
     return query if subject_query(query) else None
 
 
+def location_candidate(row, query):
+    return (row.get("kind") in ("subject","writing","place") and row.get("language")=="nb"
+            and location_mentions(row.get("text"),query[1]))
+
+
 def extract_answer(row, question):
     """Replay bounded language, subject, exact-topic and existing action extraction."""
     if reviewed_question_match(row,question):
@@ -324,6 +330,8 @@ def extract_answer(row, question):
     subject = subject_query(question)
     if subject:
         return subject_answer(row, subject)
+    if (location:=location_question(question)) is not None:
+        return location_answer(row["text"],question) if location_candidate(row,location) else {"status":"not_in_source"}
     description=topic_description_query(question)
     if description:
         return topic_description_answer(row,description)
@@ -415,6 +423,9 @@ def find_grounded(rows, question, *, indexed_terms=None):
     elif (subject := subject_query(question)):
         records = [row for row in rows if subject_candidate(row, subject, indexed_terms)]
         method = SUBJECT_SELECTOR
+    elif (location:=location_question(question)) is not None:
+        records=[row for row in rows if location_candidate(row,location)]
+        method=LOCATION_SELECTOR
     elif (description := topic_description_query(question)) or generic_definition_query(question):
         records=[row for row in rows if description and topic_description_candidate(row,description)]
         if records:

@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
-from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph
+from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, LOCATION_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph
 from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
@@ -248,6 +248,8 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
         if local_retrieval and status=="answered" and any(
                 c.get("origin",{}).get("local_editorial_summary") for h in grounded.get("evidence",[]) for c in h.get("citations",[])):
             messages["answered"]="Dette er et lokalt redaksjonelt sammendrag av den oppgitte kilden, ikke et ordrett eksternt sitat."
+        if status=="answered" and grounded["method"]==LOCATION_SELECTOR:
+            messages["answered"]="Dette er den uttrykkelige plasseringen i kildeteksten, ikke en bekreftet nåværende posisjon."
         return checked({**base,"status":"grounded_answer" if status=="answered" else status,
                 "answer":grounded.get("answer"),"evidence":grounded.get("evidence",[]),
                 "grounded":grounded,"message":messages[status]})

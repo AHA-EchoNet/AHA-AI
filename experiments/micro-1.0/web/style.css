@@ -72,3 +72,9 @@ textarea,input,select{font-size:16px}
 .reviewed-contrast h3{font-size:1rem;margin:.25rem 0;color:var(--accent)}
 .reviewed-contrast p{margin:.5rem 0}
 .reviewed-contrast blockquote{margin:.25rem 0 .8rem;padding-left:.65rem;border-left:1px solid var(--line);white-space:pre-wrap}
+
+.local-answer{font-size:1rem;line-height:1.65;color:var(--text);font-weight:400}
+.local-answer strong{color:var(--accent);font-weight:650}
+.source-details{margin:.8rem 0;overflow-wrap:anywhere}
+.source-details summary{min-height:44px;cursor:pointer;padding:.6rem 0;color:var(--accent)}
+.source-details .source{margin:.6rem 0 1rem}

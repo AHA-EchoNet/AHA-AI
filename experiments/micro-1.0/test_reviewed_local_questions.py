@@ -169,6 +169,56 @@ class ReviewedQuestionsTest(unittest.TestCase):
             r=ask(out,cid,q,local_retrieval=True)
             self.assertIsNone(r["answer"]);self.assertEqual(r["evidence"],[])
 
+    def test_explicit_named_location_binding_and_full_source_audit(self):
+        a=fixture("loc1","Fiktiv første romlogg","Hva undersøkte den første fiktive romloggen?")
+        a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        a["content"]["text"]="Mina er i lesesalen. Nora er i verkstedet."
+        b=fixture("loc2","Fiktiv annen romlogg","Hva undersøkte den andre fiktive romloggen?")
+        b["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        b["content"]["text"]="Mina er i arkivet. Nora er i galleriet."
+        q="Hvor er Mina ifølge kilden?"
+        out,cid=self.corpus([a])
+        r=ask(out,cid,q,local_retrieval=True)
+        self.assertEqual(r["status"],"grounded_answer")
+        self.assertEqual(r["answer"],"I lesesalen.")
+        self.assertEqual(r["evidence"][0]["quote"],"Mina er i lesesalen.")
+        self.assertEqual(r["grounded"]["method"],"explicit-source-location-binding-v1")
+        self.assertTrue(r["answer_audit"]["extraction_replayed"])
+        self.assertIn("ikke en bekreftet nåværende posisjon",r["message"])
+        for phrase in ["Hvor er Mina akkurat nå?","Hvor er Mina?","Hvor bor Mina?",
+                       "Hvor er Min ifølge kilden?","Hvilket rom er Mina i ifølge loggen?"]:
+            self.assertIsNone(ask(out,cid,phrase,local_retrieval=True)["answer"])
+        out2,cid2=self.corpus([a,b],"location-ambiguous")
+        self.assertEqual(ask(out2,cid2,q,local_retrieval=True)["status"],"ambiguous")
+        self.assertEqual(ask(out2,cid2,q,topic=a["title"],local_retrieval=True)["answer"],"I lesesalen.")
+        b["content"]["text"]="Mina kan være i arkivet. Nora er i galleriet."
+        out3,cid3=self.corpus([a,b],"location-needs-review")
+        self.assertEqual(ask(out3,cid3,q,local_retrieval=True)["status"],"needs_review")
+
+    def test_location_dialogue_replays_exact_source_not_a_live_position(self):
+        row=fixture("loc1","Fiktiv romlogg","Hva undersøkte den fiktive romloggen?")
+        row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        row["content"]["text"]="Mina er i lesesalen. Nora er i verkstedet."
+        out,cid=self.corpus([row]);srv=make_server(out,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=srv.serve_forever,daemon=True);thread.start()
+        def post(q,ctx=None):
+            c=http.client.HTTPConnection("127.0.0.1",srv.server_port,timeout=5)
+            try:
+                c.request("POST","/api/ask",json.dumps({"question":q,"dialogue":ctx or {}}),
+                          headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=c.getresponse();return r.status,json.loads(r.read())
+            finally:c.close()
+        try:
+            st,r=post("Hvor er Mina ifølge kilden?");self.assertEqual(st,200)
+            self.assertEqual(r["answer"],"I lesesalen.");self.assertTrue(r["dialogue"]["grounded_context"])
+            st,b=post("Vis kilden",r["dialogue"]);self.assertEqual(st,200)
+            self.assertEqual(b["evidence"],r["evidence"]);self.assertIsNone(b["answer"])
+            forged=copy.deepcopy(r["dialogue"]);forged["grounded_context"]["question"]="Hvor er Nora ifølge kilden?"
+            st,b=post("Vis kilden",forged);self.assertEqual(st,200);self.assertFalse(b["evidence"])
+            st,b=post("Hvor er Mina akkurat nå?",r["dialogue"]);self.assertEqual(st,200);self.assertIsNone(b["answer"])
+            st,b=post("Hvor er Nora ifølge kilden?",r["dialogue"]);self.assertEqual(st,200);self.assertEqual(b["answer"],"I verkstedet.")
+        finally:srv.shutdown();srv.server_close();thread.join()
+
     def test_novel_navigation_never_binds_dialogue(self):
         a=fixture("one","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
         a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
