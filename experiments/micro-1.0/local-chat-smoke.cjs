@@ -449,7 +449,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.match(await third.locator(".pending-evidence-update").innerText(),/fortsatt gjelder/);
         assert.match(await third.locator(".pending-evidence-update").innerText(),/ikke en godkjent konklusjon/);
         assert.equal(await third.locator("article.source").count(),3);
-        assert.match(await third.locator("details.source-details summary").innerText(),/tre fagtekster/);
+        assert.equal(await third.locator("details.source-details summary").innerText(),"Se de tre fagtekstene");
         assert.equal(await third.locator(".grounded-answer").count(),0);
         const threeSources=await ask("Vis kildene");
         assert.equal(await threeSources.locator("article.source").count(),3);
