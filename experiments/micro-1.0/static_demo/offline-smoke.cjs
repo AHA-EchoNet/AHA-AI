@@ -27,11 +27,11 @@ if(!file||!["chromium","webkit"].includes(engine)||!shots)throw Error("Usage: FI
       await page.getByRole("button",{name:"Hvem lukket?",exact:true}).tap();
       assert.equal(await page.locator(".grounded-answer").last().innerText(),"Svar: Rune");
       await page.locator("#topic").fill("");
-      await page.locator("#question").fill("Hva er forskjellen mellom fotosyntese og tidevann?");
+      await page.locator("#question").fill("Hva er forskjellen mellom fotosyntese og «Vann og karbondioksid»?");
       await page.locator("#send").tap();
       const compared=page.locator(".response").last();
       assert.equal(await compared.locator(".grounded-answer").innerText(),"To faglige beskrivelser");
-      assert.deepEqual(await compared.locator(".source h3").allTextContents(),["Fotosyntese","Tidevann"]);
+      assert.deepEqual(await compared.locator(".source h3").allTextContents(),["Fotosyntese","Vann og karbondioksid"]);
       assert.match(await compared.innerText(),/ikke en bekreftet analyse av forskjellen/);
       await page.locator("#question").fill("Sammenlign fotosyntese og ukjent");
       await page.locator("#send").tap();

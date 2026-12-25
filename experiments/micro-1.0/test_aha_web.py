@@ -45,7 +45,7 @@ class WebTests(unittest.TestCase):
         headers.update(extra or {})
         return self.request("POST","/api/ask",json.dumps(data),headers)
 
-    def _connection_fixture(self, *, bundle=True, duplicate_title=False, concept_fixture=False):
+    def _connection_fixture(self, *, bundle=True, duplicate_title=False, concept_fixture=False,contrast_fixture=False):
         from knowledge_graph import sha
         raw = [json.loads(line) for line in DEMO.read_text().splitlines() if line.strip()]
         template = next(r for r in raw if r["id"]=="demo-4")
@@ -60,6 +60,11 @@ class WebTests(unittest.TestCase):
             additions.append(dict(id="synthetic-concept",title="Måle- og prøvebeskrivelse",
                                   content={"text":"I denne prøven: en beskrivelse, ikke et bevis."},
                                   origin={"record_key":"concept:fixture","claim_ids":[],"trace_type":"concept_definition"}))
+        if contrast_fixture:
+            additions.extend([
+                dict(id="synthetic-recompute",title="Ny beregning",content={"text":"Ada gjentar beregningen med de samme dataene."}),
+                dict(id="synthetic-newstudy",title="Ny undersøkelse",content={"text":"Bo undersøker det samme spørsmålet med nye data."}),
+            ])
         raw.extend(dict(template,**change) for change in additions)
         fixture = Path(self.temp.name)/"connections.jsonl"
         fixture.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in raw))
@@ -75,11 +80,18 @@ class WebTests(unittest.TestCase):
                     "approved":True,"reviewer":"Synthetic test fixture","rationale":rationale,
                     "evidence":[ref(left),ref(right)]}
         path=Path(self.temp.name)/"links.json"
-        path.write_text(json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,
-            "links":[edge("light-first","synthetic-light","demo-4","prerequisite_for",
+        links=[edge("light-first","synthetic-light","demo-4","prerequisite_for",
                           "Syntetisk læringssti: lysenergi før fotosyntese."),
                      edge("chlorophyll","demo-4","synthetic-chlorophyll","related_to",
-                          "Syntetisk forbindelse mellom lysopptak og prosessen.")]},ensure_ascii=False))
+                          "Syntetisk forbindelse mellom lysopptak og prosessen.")]
+        if contrast_fixture:
+            distinction=edge("data-distinction","synthetic-newstudy","synthetic-recompute","contrasts_with",
+                             "I den fiktive øvelsen gjenbruker Ada dataene, mens Bo samler nye data.")
+            for ref_item,term in zip(distinction["evidence"],("nye data","samme dataene")):
+                start=ref_item["quote"].index(term)
+                ref_item.update(start=start,end=start+len(term),quote=term)
+            links.append(distinction)
+        path.write_text(json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,"links":links},ensure_ascii=False))
         self.server.shutdown();self.server.server_close();self.thread.join()
         self.server=make_server(root,cid,True,port=0,semantic_demo_bundle=path if bundle else None)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
@@ -119,6 +131,71 @@ class WebTests(unittest.TestCase):
         self.assertEqual(missing["status"],"not_in_source")
         self.assertEqual(missing["evidence"],[])
         self.assertNotIn("experimental_generation",missing)
+
+    def test_reviewed_comparison_uses_only_bound_contrast_and_replays(self):
+        root,cid,path=self._connection_fixture(contrast_fixture=True)
+        result=self._ask_dialogue("Hva er forskjellen mellom ny beregning og ny undersøkelse?")
+        c=result["reviewed_contrast"]
+        self.assertEqual(c["status"],"reviewed_demo_contrast")
+        self.assertEqual(c["link_id"],"data-distinction")
+        self.assertEqual(c["relation"],"contrasts_with")
+        self.assertFalse(c["truth_verified"])
+        self.assertIsNone(result["answer"])
+        self.assertFalse(result["answer_audit"]["factual_truth_verified"])
+        self.assertEqual([r["quote"] for r in c["evidence"]],["samme dataene","nye data"])
+        self.assertEqual([r["record_id"] for r in c["evidence"]],["synthetic-recompute","synthetic-newstudy"])
+        self.assertEqual([r["record_id"] for r in result["evidence"]],["synthetic-recompute","synthetic-newstudy"])
+        reverse=self._ask_dialogue("Sammenlign ny undersøkelse og ny beregning")
+        self.assertEqual([r["quote"] for r in reverse["reviewed_contrast"]["evidence"]],["nye data","samme dataene"])
+        self.assertEqual(reverse["reviewed_contrast"]["rationale"],c["rationale"])
+        for q in ("Vis kildene","Hva skiller dem?","Hvorfor?"):
+            replay=self._ask_dialogue(q,result["dialogue"])
+            self.assertEqual(replay["reviewed_contrast"],c)
+            self.assertEqual(replay["evidence"],result["evidence"])
+            self.assertIsNone(replay["answer"])
+        wrong=dict(result["dialogue"]["comparison_context"],contrast_sha256="0"*64)
+        declined=self._ask_dialogue("Vis kildene",{"comparison_context":wrong})
+        self.assertEqual(declined["evidence"],[])
+        self.assertNotIn("reviewed_contrast",declined)
+        unrelated=self._ask_dialogue("Sammenlign fotosyntese og klorofyll")
+        self.assertEqual(unrelated["status"],"grounded_comparison")
+        self.assertNotIn("reviewed_contrast",unrelated)
+        # A different server session has the same corpus but no authorized link.
+        self.server.shutdown();self.server.server_close();self.thread.join()
+        self.server=make_server(root,cid,True,port=0)
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
+        stale=self._ask_dialogue("Hva skiller dem?",result["dialogue"])
+        self.assertEqual(stale["evidence"],[])
+        self.assertNotIn("reviewed_contrast",stale)
+        fresh=self._ask_dialogue("Sammenlign ny beregning og ny undersøkelse")
+        self.assertEqual(fresh["status"],"grounded_comparison")
+        self.assertNotIn("reviewed_contrast",fresh)
+        self.assertNotIn("contrast_sha256",fresh["dialogue"]["comparison_context"])
+
+    def test_comparison_rejects_unapproved_stale_or_duplicate_links(self):
+        from copy import deepcopy
+        root,cid,path=self._connection_fixture(contrast_fixture=True)
+        bundle=json.loads(path.read_text())
+        changes=(
+            lambda b:b["links"][-1].update(approved=False),
+            lambda b:b["links"][-1]["evidence"][0].update(text_sha256="0"*64),
+            lambda b:b["links"][-1]["evidence"][0].update(quote="invented evidence"),
+            lambda b:b["links"].append(dict(b["links"][-1],id="duplicate-contrast")),
+            lambda b:b.update(corpus_id="0"*64),
+        )
+        for change in changes:
+            forged=deepcopy(bundle);change(forged)
+            path.write_text(json.dumps(forged))
+            with self.assertRaises(ValueError):
+                make_server(root,cid,True,port=0,semantic_demo_bundle=path)
+        path.write_text(json.dumps(bundle))
+
+    def test_comparison_never_unfreezes_evaluation_group(self):
+        result=self._ask_dialogue("Hva er forskjellen mellom fotosyntese og tidevann?")
+        self.assertEqual(result["status"],"not_in_source")
+        self.assertEqual(result["evidence"],[])
+        self.assertNotIn("reviewed_contrast",result)
+        self.assertEqual(result["dialogue"],{})
 
     def test_semantic_followup_and_learning_plan(self):
         root,cid,path=self._connection_fixture()
@@ -546,4 +623,17 @@ class WebTests(unittest.TestCase):
 
 
 if __name__=="__main__":
-    unittest.main()
+    import sys
+    if sys.argv[1:]==["--comparison-smoke-server"]:
+        fixture=WebTests()
+        fixture.setUp()
+        try:
+            fixture._connection_fixture(contrast_fixture=True)
+            print(f"http://127.0.0.1:{fixture.server.server_port}",flush=True)
+            # Serve exactly the synthetic test fixture until the existing
+            # workflow terminates this process.
+            threading.Event().wait()
+        finally:
+            fixture.tearDown()
+    else:
+        unittest.main()

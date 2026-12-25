@@ -256,3 +256,38 @@ faktaverifisert i denne puljen eller brukt til trening. Neste steg: eksisterende
 faglig godkjente kontrastrelasjoner, med egne begrunnelser og belegg for
 faktiske forskjeller, der slike finnes; ingen automatisk semantisk forbindelse
 bare fordi to definisjoner kan hentes.
+
+### Fase 8.0 – gjennomgått begrepsforskjell, med separat beleggsbinding
+
+Nettleserporten fra 7.9 avdekket at den nye testen feilaktig forutsatte at
+Tidevann inngikk i den låste søkeindeksen. Begrepet er i den separate
+evalueringsgruppen; at motoren ikke svarte var korrekt. Det integrerte
+smokescenariet verifiserer nå eksplisitt denne avståelsen, statiske og offline
+scenarier bruker de reelt søkbare begrepene Fotosyntese og Vann og karbondioksid.
+Det låste opprinnelige korpuset, splitt og modellgrunnlaget er uendret.
+En separat kortlivet syntetisk testserver i eksisterende integrert
+Chromium/WebKit-jobb kontrollerer den positive to-kilders flyten.
+
+Eksisterende `semantic_links.validate_links` og kildeindeks brukes til å
+hente nøyaktig én eksplisitt gjennomgått `contrasts_with`-forbindelse mellom
+de to kilde-ID-ene, etter ny kontroll av indeks, hele sitater og revisjoner.
+De to tekstspennene og redaksjonell begrunnelse vises separat fra den
+ordrette kildeekstraksjonen, markert som gjennomgått demoforbindelse, ikke
+faktaverifisert modelltekst. En vanlig `related_to`-forbindelse eller delt
+metadata er ikke nok. Oppfølging gjenspiller også fingeravtrykket av
+kontrasten; tilbaketrukket eller endret belegg gir avståelse. Kun eksplisitt
+lokal syntetisk gjennomgangsbunt er aktivert, ikke en produksjonsgraf.
+
+129 lokale tester, 127 bestått og 2 eksisterende hoppet over. Det omfatter
+HTTP, Node/static-paritet og avvisning av uautoriserte, dupliserte, utdaterte
+og feilbundne relasjoner. Egen loopback-test av den nye testserveren og den
+faktisk bygde statiske indeksens nye positive par består. Utvidede
+nettlesertester avventer GitHub; lokal nettleserbinær mangler.
+
+Privat redaksjonell gjennomgang av fem faktiske begrepspar i de fire tidligere
+låste Fagverk-kapitlene: NASEM-spesifikke reproducibility/replicability er en
+reell begrepskontrast med samme kontra nye data; kalibrering/måleusikkerhet
+krever definisjonspresisering med VIM 2.39/2.26. Kalibrering/sporbarhet og
+sporbarhet/usikkerhet er beslektede, ikke motsetninger. Negativ parlamentarisme
+er en variant av parlamentarisme, ikke dens motsetning. Behold alle fem som
+utkast; ingen kanoniske eller treningsdata er godkjent.

@@ -68,3 +68,7 @@ textarea,input,select{font-size:16px}
 .answer-audit summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0;color:var(--accent)}
 .answer-audit p{margin:.4rem 0}
 @media(pointer:coarse){button{min-height:44px}textarea{max-height:35vh}}
+.reviewed-contrast{border-left:2px solid var(--accent);padding:.15rem 1rem;margin:1rem 0;overflow-wrap:anywhere}
+.reviewed-contrast h3{font-size:1rem;margin:.25rem 0;color:var(--accent)}
+.reviewed-contrast p{margin:.5rem 0}
+.reviewed-contrast blockquote{margin:.25rem 0 .8rem;padding-left:.65rem;border-left:1px solid var(--line);white-space:pre-wrap}

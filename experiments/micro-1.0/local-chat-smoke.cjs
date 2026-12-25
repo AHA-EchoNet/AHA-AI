@@ -3,9 +3,10 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {chromium,webkit}=require("playwright");
-const [base,engine,shots]=process.argv.slice(2);
+const [base,engine,shots,contrastBase]=process.argv.slice(2);
 if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(engine)||!shots)
-  throw Error("Usage: LOOPBACK_URL ENGINE SHOTS");
+  throw Error("Usage: LOOPBACK_URL ENGINE SHOTS [COMPARISON_FIXTURE_LOOPBACK_URL]");
+if(contrastBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(contrastBase))throw Error("Invalid comparison fixture address");
 (async()=>{
   const browser=await ({chromium,webkit}[engine]).launch();
   const checks=[];
@@ -155,15 +156,12 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.equal(await $(".turn").last().locator(".grounded-answer").innerText(),
         "Svar: Til å danne sukker fra vann og karbondioksid.");
       await ask("Hva er forskjellen mellom fotosyntese og tidevann?");
+      // Tidevann is in a held-out evaluation group, not retrieval. Never
+      // promote it merely so a positive browser test can pass.
       const conceptPair=$(".turn").last();
-      assert.equal(await conceptPair.locator(".grounded-answer").innerText(),"To faglige beskrivelser");
-      assert.deepEqual(await conceptPair.locator(".source h3").allTextContents(),["Fotosyntese","Tidevann"]);
-      assert.match(await conceptPair.locator(".answer-audit summary").innerText(),/To kildebelagte beskrivelser/);
-      assert.match(await conceptPair.innerText(),/ikke i seg selv en bekreftet analyse/);
-      await ask("Vis kildene");
-      const pairReplay=$(".turn").last();
-      assert.deepEqual(await pairReplay.locator(".source h3").allTextContents(),["Fotosyntese","Tidevann"]);
-      assert.match(await pairReplay.locator(".answer-audit summary").innerText(),/Kildegrunnlag fra tidligere svar/);
+      assert.equal(await conceptPair.locator(".grounded-answer").count(),0);
+      assert.equal(await conceptPair.locator(".source").count(),0);
+      assert.match(await conceptPair.innerText(),/mangler en entydig fagkilde/);
       await ask("Sammenlign fotosyntese og ukjent");
       assert.equal(await $(".turn").last().locator(".source").count(),0);
       assert.match(await $(".turn").last().innerText(),/mangler en entydig fagkilde/);
@@ -282,7 +280,48 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       checks.push({width,height,reading_demo:true,insight_demo:true,knowledge:true,abstention:true,experimental_draft:true,explicit_memory_confirmation:true,correction:true,contextual_followup:true,workspace_navigation:true,answer_audit:true,history:true,forget:true,clear:true,no_external_requests:true,no_browser_storage:true});
       await ctx.close();
     }
-    const report={engine,checks};
+    // Separate disposable synthetic fixture: the original pinned model and
+    // evaluation split above stay untouched. Same real /api/ask and web UI.
+    const comparisonChecks=[];
+    if(contrastBase){
+      for(const [width,height] of [[390,844],[820,1180],[1180,820]]){
+        const ctx=await browser.newContext({viewport:{width,height},hasTouch:true});
+        const page=await ctx.newPage(),errors=[],external=[];
+        await ctx.route("**/*",route=>{
+          if(new URL(route.request().url()).origin!==contrastBase){external.push(route.request().url());return route.abort();}
+          return route.continue();
+        });
+        page.on("pageerror",e=>errors.push(String(e)));
+        await page.goto(contrastBase);
+        await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+        const ask=async text=>{
+          await page.locator("#question").fill(text);
+          await page.locator("#send").tap();
+          await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+          return page.locator(".turn").last();
+        };
+        const pair=await ask("Hva er forskjellen mellom ny beregning og ny undersøkelse?");
+        assert.equal(await pair.locator(".grounded-answer").innerText(),"To faglige beskrivelser");
+        assert.deepEqual(await pair.locator("article.source h3").allTextContents(),["Ny beregning","Ny undersøkelse"]);
+        const contrast=pair.locator(".reviewed-contrast");
+        assert.match(await contrast.innerText(),/Ada dataene, mens Bo samler nye data/);
+        await contrast.locator("summary").tap();
+        assert.deepEqual(await contrast.locator("blockquote").allTextContents(),["samme dataene","nye data"]);
+        assert.match(await contrast.innerText(),/ikke en uavhengig bekreftet sannhet/);
+        const replay=await ask("Vis kildene");
+        assert.deepEqual(await replay.locator("article.source h3").allTextContents(),["Ny beregning","Ny undersøkelse"]);
+        assert.match(await replay.locator(".reviewed-contrast").innerText(),/Ada dataene, mens Bo samler nye data/);
+        await page.screenshot({path:path.join(shots,"comparison-"+engine+"-"+width+".png"),fullPage:true});
+        const noContrast=await ask("Sammenlign fotosyntese og klorofyll");
+        assert.equal(await noContrast.locator(".reviewed-contrast").count(),0);
+        assert.equal(await noContrast.locator("article.source").count(),2);
+        assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+        comparisonChecks.push({width,height,reviewed_contrast:true,source_spans:true,replay:true,related_not_contrast:true});
+        await ctx.close();
+      }
+    }
+    const report={engine,checks,comparisonChecks};
     fs.writeFileSync(path.join(shots,"report.json"),JSON.stringify(report,null,2)+"\n");
     console.log(JSON.stringify(report));
   }finally{await browser.close();}

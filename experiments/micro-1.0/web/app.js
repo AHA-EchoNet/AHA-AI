@@ -75,6 +75,20 @@ function render(result,target){
     panel.append(node("p","Ikke lagret som en godkjent innsikt.","insight-audit"));
     target.append(panel);
   }
+  if(result.reviewed_contrast?.status==="reviewed_demo_contrast"){
+    const c=result.reviewed_contrast;
+    const panel=node("section",undefined,"reviewed-contrast");
+    panel.append(node("h3","Gjennomgått forskjell · demo"),node("p",c.rationale));
+    const details=node("details",undefined,"answer-audit");
+    details.append(node("summary","Belegg for forskjellen"));
+    for(const ref of c.evidence){
+      const hit=result.evidence.find(h=>h.record_id===ref.record_id);
+      if(hit)details.append(node("strong",hit.title),node("blockquote",ref.quote));
+    }
+    details.append(node("p","Registrert begrunnelse: "+c.reviewer),
+      node("p","Dette er en gjennomgått demoforbindelse, ikke en uavhengig bekreftet sannhet."));
+    panel.append(details);target.append(panel);
+  }
   if(result.knowledge_connections){
     const c=result.knowledge_connections;
     const panel=node("section",undefined,"source");

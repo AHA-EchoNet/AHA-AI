@@ -386,14 +386,29 @@ def _comparison_context(question, result, topic):
     if (result.get("status")!="grounded_comparison" or len(evidence)!=2
             or audit.get("kind")!="source_comparison" or audit.get("extraction_replayed") is not True):
         return None
-    return {"question":question,"scope":topic or "",
+    bound={"question":question,"scope":topic or "",
             "evidence_sha256":[fingerprint(hit) for hit in evidence]}
+    if result.get("reviewed_contrast"):
+        bound["contrast_sha256"]=fingerprint(result["reviewed_contrast"])
+    return bound
 
 
-def _comparison_followup(question,context,topic,draft,search):
+def _with_contrast(result,contrast):
+    # Keep the reviewed rationale separate from the extraction audit. Nothing
+    # generated from the two descriptions is treated as source text.
+    if contrast is not None and result.get("status")=="grounded_comparison":
+        reviewed=contrast(result["evidence"])
+        if reviewed is not None:
+            result["reviewed_contrast"]=reviewed
+            result["message"]="De to fagkildene har en eksplisitt gjennomgått kontrast i demomaterialet. Begrunnelsen er ikke uavhengig faktaverifisert."
+    return result
+
+
+def _comparison_followup(question,context,topic,draft,search,contrast):
     bound=context["comparison_context"]
     if (set(context)!={"comparison_context"} or not isinstance(bound,dict)
-            or set(bound)!={"question","scope","evidence_sha256"}
+            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256"}
+            or ("contrast_sha256" in bound and (not isinstance(bound["contrast_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["contrast_sha256"])))
             or not isinstance(bound["question"],str) or not comparison_query(bound["question"])
             or not isinstance(bound["scope"],str) or len(bound["scope"])>160
             or not isinstance(bound["evidence_sha256"],list) or len(bound["evidence_sha256"])!=2
@@ -409,24 +424,28 @@ def _comparison_followup(question,context,topic,draft,search):
         result=_reply("Slå av eksperimentell modelltekst for å se det samme kildegrunnlaget.",[])
         result["dialogue"]=context
         return result
-    live=search(bound["question"],topic)
+    live=_with_contrast(search(bound["question"],topic),contrast)
     if _comparison_context(bound["question"],live,topic)!=bound:
         return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
     if q in SOURCE_FOLLOWUPS:
         message=("Dette er de samme to fagkildene. Jeg kan ikke bekrefte forfatterskapet ut fra utdragene."
                  if q=="hvem sier det" else "Dette er de samme to kildeutdragene jeg brukte.")
+    elif live.get("reviewed_contrast") and q in DESCRIPTION_FOLLOWUPS.union({"hva er forskjellen","hva skiller dem"}):
+        message="Her er den samme gjennomgåtte kontrasten mellom de to demokildene; jeg har ikke utledet et nytt svar."
     else:
-        message="De to kildene beskriver begrepene hver for seg. Jeg kan ikke utlede en sikker tilleggspåstand fra dem alene."
+        message="Jeg kan ikke utlede en sikker tilleggspåstand fra disse to kildene alene."
     result=_reply(message,[])
     result["evidence"]=live["evidence"]
     result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
+    if live.get("reviewed_contrast"):
+        result["reviewed_contrast"]=live["reviewed_contrast"]
     result["dialogue"]=context
     return result
 
 
-def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None):
+def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None):
     if isinstance(context,dict) and "comparison_context" in context:
-        replay=_comparison_followup(question,context,topic,draft,search)
+        replay=_comparison_followup(question,context,topic,draft,search,contrast)
         if replay is not None:
             return replay
         context={}
@@ -751,6 +770,7 @@ def respond(question, context, topic, draft, predict, budget, search, connection
         result = search(question, topic)
     hits = result["evidence"]
     result["dialogue"] = {}
+    result=_with_contrast(result,contrast)
     comparison_bound=_comparison_context(question,result,topic)
     if comparison_bound:
         result["dialogue"]={"comparison_context":comparison_bound}

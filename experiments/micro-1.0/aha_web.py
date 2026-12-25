@@ -118,6 +118,40 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 "knowledge_connections":{"status":"metadata_only" if items else "no_connections","items":items},
                 "evidence":list(evidence.values())}
 
+    def contrast(evidence):
+        """Return only the explicit reviewed contrast for the two audited endpoints."""
+        if semantic_bundle is None or len(evidence)!=2:
+            return None
+        from knowledge_graph import build_graph
+        from semantic_links import validate_links
+        from knowledge import citations
+        rows,_,_=index_cache.read(root,corpus_id,allow_demo)
+        _,records=build_graph(rows)
+        ids=[hit["record_id"] for hit in evidence]
+        if len(set(ids))!=2:
+            return None
+        # Bind the current complete definitions, not merely titles or metadata.
+        for hit in evidence:
+            row=records.get(hit["record_id"])
+            if row is None or row["title"]!=hit["title"] or row["text"]!=hit["quote"]:
+                return None
+            expected=[{"url":r["source"]["url"],"revision":r["source"]["revision"],
+                       **({"origin":r["origin"]} if "origin" in r else {})} for r in citations(row)]
+            if hit["citations"]!=expected:
+                return None
+        links=validate_links(semantic_bundle,corpus_id,records)
+        matches=[edge for edge in links if edge["relation"]=="contrasts_with"
+                 and {edge["from"],edge["to"]}==set(ids)]
+        if len(matches)!=1:
+            return None
+        edge,=matches
+        refs={r["record_id"]:r for r in edge["evidence"]}
+        return {"status":"reviewed_demo_contrast","link_id":edge["id"],
+                "relation":edge["relation"],"rationale":edge["rationale"],"reviewer":edge["reviewer"],
+                "evidence":[{"record_id":rid,"start":refs[rid]["start"],"end":refs[rid]["end"],
+                             "quote":refs[rid]["quote"],"text_sha256":refs[rid]["text_sha256"]}
+                            for rid in ids],"truth_verified":False}
+
     sessions=MemorySessions()
     def clear_memory():
         for _,memory in sessions.sessions.values():
@@ -321,7 +355,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 else:
                     from academy_dialogue import respond, DialogueError
                     try:
-                        result=respond(question,dialogue,topic,draft,predict,budget,search,connections=connections,
+                        result=respond(question,dialogue,topic,draft,predict,budget,search,connections=connections,contrast=contrast,
                                        insight=(lambda mode,follow: conversation_preview(insight_demo_root,insight_preview,mode,follow))
                                        if insight_preview is not None else None)
                     except DialogueError:
