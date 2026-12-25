@@ -408,6 +408,17 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         const limitReplay=await ask("Vis kilden");
         assert.match(await limitReplay.locator("article.source").innerText(),/Studien beskriver parker i Oakland/);
         assert.match(await limitReplay.locator("article.source").innerText(),/Det beviser ikke at alle parker er like/);
+        const anchoredComparison=await ask("Hvordan skiller dette seg fra Sandvik?");
+        assert.equal(await anchoredComparison.locator(".pending-comparison").count(),1);
+        assert.deepEqual(await anchoredComparison.locator("article.source h3").allTextContents(),["Fiktiv Oakland-studie","Fiktiv Sandvik-studie"]);
+        assert.match(await anchoredComparison.innerText(),/ikke en faglig godkjent konklusjon/);
+        await anchoredComparison.screenshot({path:path.join(shots,"anchored-comparison-"+engine+"-"+width+".png")});
+        const anchoredReplay=await ask("Vis kildene");
+        assert.deepEqual(await anchoredReplay.locator("article.source h3").allTextContents(),["Fiktiv Oakland-studie","Fiktiv Sandvik-studie"]);
+        const fragmentComparison=await ask("Hva er forskjellen på Oakland og Sandvik?");
+        assert.equal(await fragmentComparison.locator(".pending-comparison").count(),1);
+        assert.deepEqual(await fragmentComparison.locator("article.source h3").allTextContents(),["Fiktiv Oakland-studie","Fiktiv Sandvik-studie"]);
+        await ask("Hva undersøkte den fiktive Oakland-studien?");
         const pending=await ask("Vis foreslåtte faglige forbindelser");
         assert.equal(await pending.locator(".grounded-answer").count(),0);
         assert.match(await pending.innerText(),/Faglige forbindelser til vurdering/);
@@ -580,7 +591,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         await selectedThird.screenshot({path:path.join(shots,"natural-selected-pair-"+engine+"-"+width+".png")});
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,natural_numeric_pair:true,natural_third_pair:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,natural_numeric_pair:true,natural_third_pair:true,anchored_comparison:true,fragment_comparison:true,no_model:true});
         await ctx.close();
       }
     }

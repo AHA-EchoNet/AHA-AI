@@ -216,6 +216,11 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 **({"numeric_observations":link["numeric_observations"]} if "numeric_observations" in link else {}),
                 **({"evidence_update":{**update,"third_evidence":third}} if update else {})}
 
+    def pending_pair_query(left, right, anchor_id=None):
+        from semantic_links import resolve_pending_pair
+        records, links = pending_local_records()
+        return resolve_pending_pair(records, links, left, right, anchor_id=anchor_id)
+
     def contrast(evidence):
         """Return only the explicit reviewed contrast for the two audited endpoints."""
         if semantic_bundle is None or len(evidence)!=2:
@@ -553,7 +558,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                                        if insight_preview is not None else None,source_only=local_retrieval,
                                        local_source_connections=local_source_connections if local_retrieval else None,
                                        local_pending_connections=pending_local_connections if local_pending_links is not None else None,
-                                       local_pending_comparison=pending_local_comparison if local_pending_links is not None else None)
+                                       local_pending_comparison=pending_local_comparison if local_pending_links is not None else None,
+                                       local_pending_pair_query=pending_pair_query if local_pending_links is not None else None)
                     except DialogueError:
                         return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:

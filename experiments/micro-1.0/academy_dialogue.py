@@ -727,7 +727,40 @@ def _choose_local_candidate(question,context,topic,search):
     return described
 
 
-def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None,local_pending_connections=None,local_pending_comparison=None):
+# A small, explicit conversational reference form. The target is not an
+# arbitrary topic guess: it must resolve to an audited existing linked source.
+ANCHOR_COMPARISON = re.compile(
+    r"(?:sammenlign (?:dette|det|denne kilden|denne fagteksten) med|"
+    r"hvordan skiller (?:dette|det|denne kilden) seg fra|"
+    r"hva er forskjellen (?:på|mellom) (?:dette|det|denne kilden) og) "
+    r"(?:«([^«»<>?]{1,120})»|([^«»<>?]{1,120}))\??", re.IGNORECASE)
+
+
+def _replay_resolved_pair(question, proposal, search, pending, anchored_hit=None):
+    if not proposal or pending is None:
+        return None
+    exact = proposal["exact_question"]
+    live = _with_pending_comparison(search(exact, None), pending)
+    hits = live.get("evidence", [])
+    relation = live.get("pending_comparison", {})
+    if (live.get("status") != "grounded_comparison"
+            or [h.get("record_id") for h in hits] != proposal["record_ids"]
+            or relation.get("id") != proposal["link_id"]
+            or anchored_hit is not None and fingerprint(hits[0]) != fingerprint(anchored_hit)):
+        return None
+    bound = _comparison_context(exact, live, None)
+    if bound is None or "pending_relation_sha256" not in bound:
+        return None
+    # Expose the resolved headings so the user can tell exactly which
+    # meaning was selected. The existing relation remains pending review.
+    live["question"] = question
+    live["dialogue"] = {"comparison_context": bound}
+    live["message"] = (f"Jeg sammenligner «{proposal['titles'][0]}» og «{proposal['titles'][1]}». "
+                       +relation["rationale"]+" Dette er et kildebundet redaksjonelt forslag, ikke en faglig godkjent konklusjon.")
+    return live
+
+
+def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None,local_pending_connections=None,local_pending_comparison=None,local_pending_pair_query=None):
     """Existing verified extraction/replay only; no synthetic exercises or model.
 
     Client context never supplies evidence. Only a fresh audited replay of the
@@ -753,6 +786,21 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
         if not isinstance(title,str) or not title or len(title)>160:
             raise DialogueError("Invalid local source title")
         _validate_grounded_context(bound,local_reviewed_question=True)
+    anchor_request = ANCHOR_COMPARISON.fullmatch(" ".join(question.split()))
+    if anchor_request:
+        if (not bound or local_pending_pair_query is None or local_pending_comparison is None
+                or topic and topic.casefold() != title.casefold()):
+            return _reply("Still et konkret fagspørsmål før du sammenligner med «dette».", [])
+        live = _replay_bound_source(bound, title, search)
+        if live is None:
+            return _reply("Jeg finner ikke igjen det samme kildegrunnlaget. Still fagspørsmålet på nytt.", [])
+        target = (anchor_request.group(1) or anchor_request.group(2)).strip()
+        proposal = local_pending_pair_query(None, target, bound["record_id"])
+        pair = _replay_resolved_pair(question, proposal, search, local_pending_comparison, live["evidence"][0])
+        if pair is not None:
+            return pair
+        return _source_replay_response(title, bound, live,
+            "Jeg finner ikke én entydig, registrert faglig forbindelse til det du navnga. Bruk en mer presis tittel.")
     if follow in {"nytt tema","ny påstand"}:
         return _reply("Still et nytt fagspørsmål.",[])
     if PURPOSE_FOLLOWUP.fullmatch(follow):
@@ -831,6 +879,15 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
                     return related
         return _source_replay_response(title,bound,live,"Den samme kilden gir ikke et sikkert nytt svar på dette. Jeg viser belegg, ikke en oppdiktet slutning.")
     result=_with_pending_comparison(search(question,topic),local_pending_comparison)
+    # A failed exact-title lookup may be resolved via two unambiguous
+    # literal title fragments in an existing validated relation.
+    args = comparison_query(question)
+    if (not topic and args and local_pending_pair_query is not None
+            and result.get("status") not in ("grounded_answer", "grounded_comparison", "grounded_conflict")):
+        proposal = local_pending_pair_query(*args)
+        pair = _replay_resolved_pair(question, proposal, search, local_pending_comparison)
+        if pair is not None:
+            return pair
     result["dialogue"]={}
     pair=_comparison_context(question,result,topic)
     if pair:result["dialogue"]={"comparison_context":pair}
@@ -848,11 +905,11 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
     return result
 
 
-def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False, local_source_connections=None, local_pending_connections=None, local_pending_comparison=None):
+def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False, local_source_connections=None, local_pending_connections=None, local_pending_comparison=None, local_pending_pair_query=None):
     if source_only:
         if draft or predict is not None or budget is not None or insight is not None or contrast is not None or connections is not None:
             raise DialogueError("Local source dialogue cannot use model, demo or unreviewed graph")
-        result=_local_retrieval_dialogue(question,context,topic,search,local_source_connections,local_pending_connections,local_pending_comparison)
+        result=_local_retrieval_dialogue(question,context,topic,search,local_source_connections,local_pending_connections,local_pending_comparison,local_pending_pair_query)
         if result.get("dialogue")=={"turns":[]}:
             result["dialogue"]={}
         return result

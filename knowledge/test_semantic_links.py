@@ -29,6 +29,30 @@ def fixture():
 
 
 class SemanticTests(unittest.TestCase):
+    def test_pending_pair_resolves_only_unambiguous_title_fragments(self):
+        from semantic_links import resolve_pending_pair
+        records = {k: {"id": k, "title": title, "kind": kind} for k,title,kind in [
+            ("a","Fiktiv Oakland-studie","subject"),
+            ("b","Fiktiv Sandvik-studie","subject"),
+            ("c","Fiktiv Sandvik-dagbok","writing"),
+            ("d","Fiktiv lesesal","subject")]}
+        links = [{"id":"link-test","from":"a","to":"b"}]
+        result = resolve_pending_pair(records,links,"Oakland","Sandvik")
+        self.assertEqual(result["record_ids"],["a","b"])
+        self.assertEqual(result["exact_question"],"Sammenlign «Fiktiv Oakland-studie» og «Fiktiv Sandvik-studie»")
+        self.assertEqual(resolve_pending_pair(records,links,None,"Sandvik",anchor_id="a"),result)
+        for a,b in [("Fiktiv","Sandvik"),("Oakland","studie"),("Oakland","lesesal"),
+                    ("Oakland i 2026","Sandvik"),("Oakland?","Sandvik"),("Oakland","Oakland")]:
+            self.assertIsNone(resolve_pending_pair(records,links,a,b),(a,b))
+        self.assertIsNone(resolve_pending_pair(records,links,"Oakland","Sandvik",anchor_id="a"))
+        self.assertIsNone(resolve_pending_pair(records,links,None,"Sandvik",anchor_id="unknown"))
+        self.assertIsNone(resolve_pending_pair(records,links+[{**links[0],"id":"duplicate"}],"Oakland","Sandvik"))
+        records["e"]={"id":"e","title":"Fiktiv Sandvik-kartlegging","kind":"subject"}
+        self.assertIsNone(resolve_pending_pair(records,links,"Oakland","Sandvik"))
+        self.assertIsNotNone(resolve_pending_pair(records,links,"Oakland","Fiktiv Sandvik-studie"))
+        records["e"]["title"]="Fiktiv Sandvik-studie"
+        self.assertIsNone(resolve_pending_pair(records,links,"Oakland","Fiktiv Sandvik-studie"))
+
     def test_evidence_assessment_binds_exact_full_sentences_and_revisions(self):
         from semantic_links import pending_evidence_assessment
         records={k:{"id":k,"title":k,"kind":"subject","text":text,

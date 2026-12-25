@@ -481,3 +481,60 @@ def main():
 
 if __name__=="__main__":
     main()
+
+
+def resolve_pending_pair(records, links, left, right, *, anchor_id=None):
+    """Resolve explicit title fragments over the entire audited source index.
+
+    Return only one existing proposed relation. This is selection, not
+    inference: no synonyms, free-text keywords, or hidden title registry.
+    Exact matches win; otherwise a contiguous title fragment must identify
+    precisely one subject in the complete index. A frozen anchor can supply
+    the first source ID but never bypasses live pair replay in dialogue.
+    """
+    import re
+    import unicodedata
+
+    def normalize(text):
+        return tuple(re.findall(r"[a-zæøå0-9]+", unicodedata.normalize("NFC", text).casefold()))
+
+    def match(term):
+        if not isinstance(term, str) or not 1 <= len(term) <= 120:
+            return None
+        phrase = normalize(term)
+        if not phrase or (len(phrase) == 1 and len(phrase[0]) < 4):
+            return None
+        exact = [rid for rid, row in records.items()
+                 if row["kind"] == "subject" and row["title"].casefold() == term.casefold()]
+        if exact:
+            return exact[0] if len(exact) == 1 else None
+        # Punctuation is accepted only in an exact registered title, not
+        # silently discarded from a potentially scope-changing fragment.
+        if re.search(r"[^\w\s–—-]", term):
+            return None
+        hits = []
+        for rid, row in records.items():
+            if row["kind"] != "subject":
+                continue
+            title = normalize(row["title"])
+            if any(title[i:i+len(phrase)] == phrase for i in range(len(title)-len(phrase)+1)):
+                hits.append(rid)
+        return hits[0] if len(hits) == 1 else None
+
+    if anchor_id is not None:
+        if left is not None or anchor_id not in records or records[anchor_id]["kind"] != "subject":
+            return None
+        a = anchor_id
+    else:
+        a = match(left)
+    b = match(right)
+    if a is None or b is None or a == b:
+        return None
+    matches = [link for link in links if {link["from"], link["to"]} == {a, b}]
+    if len(matches) != 1:
+        return None
+    titles = [records[rid]["title"] for rid in (a, b)]
+    if any(not 1 <= len(t) <= 120 or re.search(r"[«»<>?\n]", t) for t in titles):
+        return None
+    return {"record_ids": [a, b], "titles": titles, "link_id": matches[0]["id"],
+            "exact_question": "Sammenlign «" + titles[0] + "» og «" + titles[1] + "»"}

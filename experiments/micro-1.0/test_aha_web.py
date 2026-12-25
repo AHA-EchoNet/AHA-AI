@@ -255,6 +255,32 @@ class WebTests(unittest.TestCase):
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
         return out,cid
 
+    def test_local_source_pair_natural_fragments_and_anchored_followup(self):
+        self._local_retrieval_fixture(navigation_fixture=True)
+        pair=self._ask_dialogue("Hva er forskjellen på Oakland og Sandvik?")
+        self.assertEqual(pair["status"],"grounded_comparison")
+        self.assertEqual(pair["pending_comparison"]["id"],"synthetic-pending")
+        self.assertIn("Fiktiv Oakland-studie",pair["message"])
+        self.assertFalse(pair["truth_verified"]);self.assertFalse(pair["canonical_write"])
+        anchor=self._ask_dialogue("Hva undersøkte den fiktive Oakland-studien?")
+        self.assertEqual(anchor["status"],"grounded_answer")
+        for q in ["Sammenlign dette med Sandvik","Hvordan skiller dette seg fra Sandvik?",
+                  "Hva er forskjellen mellom dette og «Fiktiv Sandvik-studie»?"]:
+            follow=self._ask_dialogue(q,anchor["dialogue"])
+            self.assertEqual(follow["evidence"],pair["evidence"])
+            self.assertEqual(follow["pending_comparison"],pair["pending_comparison"])
+            self.assertEqual(self._ask_dialogue("Vis kildene",follow["dialogue"])["evidence"],pair["evidence"])
+            self.assertEqual(self._ask_dialogue("Hvilke alternative forklaringer kan vi undersøke?",follow["dialogue"])["pending_investigation"]["relation_id"],"synthetic-pending")
+        forged=copy.deepcopy(anchor["dialogue"])
+        forged["grounded_context"]["evidence_sha256"]="0"*64
+        self.assertNotIn("pending_comparison",self._ask_dialogue("Sammenlign dette med Sandvik",forged))
+        for q in ["Sammenlign dette med Sandvik","Sammenlign Oakland og fiktiv",
+                  "Sammenlign Oakland og romlogg","Sammenlign Oakland og Sandvik i 2026"]:
+            self.assertNotIn("pending_comparison",self._ask_dialogue(q))
+        wrong=self._ask_dialogue("Sammenlign dette med romlogg",anchor["dialogue"])
+        self.assertEqual(wrong["evidence"],anchor["evidence"])
+        self.assertNotIn("pending_comparison",wrong)
+
     def test_scoped_numeric_source_question_preserves_source_and_bounded_status(self):
         self._local_retrieval_fixture(navigation_fixture=True)
         q="Hvor stort land- og ferskvannsareal oppga SSB for Kongeriket Norge for 2018?"
