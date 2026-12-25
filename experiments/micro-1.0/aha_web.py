@@ -451,7 +451,69 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                                predict=predict if draft else None,token_budget=budget,topic=scope,
                                index_cache=index_cache,local_retrieval=local_retrieval)
                 selected=None
-                if local_retrieval and local_pending_links is not None:
+                natural_pair=None
+                if local_retrieval and local_pending_links is not None and not topic:
+                    from numeric_query import comparison_intent,linked_comparison
+                    if comparison_intent(question) is not None:
+                        records,links=pending_local_records()
+                        natural_pair=linked_comparison(question,links)
+                        if natural_pair:
+                            # Preserve any independently verified answer. For a
+                            # numeric question with two exact linked sources,
+                            # use the existing comparison and follow-up path.
+                            baseline=search(question,topic)
+                            if baseline.get("status") in ("grounded_answer","grounded_conflict"):
+                                natural_pair=None
+                            elif baseline.get("status")=="grounded_comparison" and {h["record_id"] for h in baseline.get("evidence",[])}!=set(natural_pair["record_ids"]):
+                                natural_pair=None
+                        if natural_pair:
+                            from academy_dialogue import respond
+                            titles=[records[r]["title"] for r in natural_pair["base_record_ids"]]
+                            exact="Sammenlign «"+titles[0]+"» og «"+titles[1]+"»"
+                            def compare_replay(q,ctx):
+                                return respond(q,ctx,None,False,None,None,search,source_only=True,local_pending_comparison=pending_local_comparison)
+                            pair=compare_replay(exact,{})
+                            proposal=pair.get("pending_comparison",{})
+                            if (pair.get("status")!="grounded_comparison" or proposal.get("id")!=natural_pair["link_id"]
+                                    or {h["record_id"] for h in pair.get("evidence",[])}!=set(natural_pair["base_record_ids"])):
+                                natural_pair=None
+                            else:
+                                ctx=pair["dialogue"]
+                                if natural_pair["requires_third"]:
+                                    from academy_dialogue import fingerprint
+                                    update=compare_replay("Hva endrer den tredje kilden?",ctx)
+                                    hits={h["record_id"]:h for h in update.get("evidence",[])}
+                                    if not set(natural_pair["record_ids"])<=set(hits) or len(hits)!=3:
+                                        natural_pair=None
+                                    else:
+                                        ctx=update["dialogue"]
+                                        ctx={"comparison_context":{**ctx["comparison_context"],
+                                            "selected_observation_ids":natural_pair["record_ids"],
+                                            "selected_source_sha256":[fingerprint(hits[r]) for r in natural_pair["record_ids"]]}}
+                                computed=compare_replay("Regn ut forskjellen mellom kildene",ctx) if natural_pair else {}
+                                data=computed.get("pending_numeric_comparison",{})
+                                if len(data.get("pairs",[]))!=1 or data.get("approved") is not False:
+                                    natural_pair=None
+                                else:
+                                    p=data["pairs"][0]
+                                    observations={o["record_id"]:o for o in data["observations"]}
+                                    first,second=observations[p["from"]],observations[p["to"]]
+                                    prefix=natural_pair["intent"].get("conditional") or ""
+                                    if p["comparable"]:
+                                        from decimal import Decimal
+                                        d=Decimal(p["signed_difference"])
+                                        bigger=second if d>0 else first
+                                        delta=("omtrent " if p["approximate"] else "")+p["absolute_difference"].replace(".",",")+" "+p["unit_label"]
+                                        relation=("De to rapporterte punktverdiene er like." if d==0 else
+                                                  f"«{bigger['title']}» har den høyeste rapporterte verdien. Forskjellen er {delta}.")
+                                        limit=("Det viser en forskjell mellom tabellene, ikke i seg selv en fysisk endring i areal." if first["unit"]=="square_kilometer" else
+                                               "Dette er ulike fremskrivinger, ikke en observert fremtidig befolkningsendring." if first["kind"]=="projection" else
+                                               "Dette er forskjellen mellom oppgitte punktverdier, ikke en konklusjon om metode, signifikans eller årsak.")
+                                        message=f"{prefix}«{first['title']}» oppgir {first['span']}; «{second['title']}» oppgir {second['span']}. {relation} {limit}"
+                                    else:
+                                        message=f"{prefix}Kildene oppgir {first['span']} og {second['span']}, men med ulikt sammenligningsgrunnlag. Jeg kan ikke beregne en sammenlignbar differanse."
+                                    result={**computed,"question":question,"message":message+" Talltolkningen avventer uavhengig faglig godkjenning.","pending_numeric_query":natural_pair}
+                if not natural_pair and local_retrieval and local_pending_links is not None:
                     from numeric_query import identify,observation
                     if identify(question) is not None:
                         records,links=pending_local_records()
@@ -475,11 +537,11 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                         limit=("Verdien gjelder det spesifiserte kartgrunnlaget, ikke alene en fysisk endring i landarealet." if o["unit"]=="square_kilometer" else "Det er en fremskriving under de oppgitte forutsetningene, ikke det fremtidige observerte folketallet." if o["kind"]=="projection" else
                                "Det er en kildeavgrenset punktverdi, ikke bevis for at anslaget er entydig eller uten usikkerhet.")
                         result=dict(status="dialogue",question=question,answer=None,evidence=hits,
-                            message=f"{selected['intent'].get('conditional') or ''}{label}{o['span']} er den rapporterte verdien for {o['quantity']} ({o['target']}). Metode: {o['method']}, {o['version']}. Referanse: {o['reference']}. {limit} Den numeriske tolkningen avventer uavhengig faglig godkjenning.",
+                            message=f"{selected['intent'].get('conditional') or ''}«{row['title']}» oppgir {label.lower()}{o['span']}. Tallet gjelder {o['target']}. Målegrunnlag: {o['reference']}. Metode: {o['method']} ({o['version']}). {limit} Talltolkningen avventer uavhengig faglig godkjenning.",
                             answer_audit={**replay["answer_audit"],"kind":"source_observation"},
                             dialogue={"title":row["title"],"grounded_context":bound},pending_numeric_observation=selected,
                             canonical_write=False,truth_verified=False)
-                if selected:
+                if natural_pair or selected:
                     pass
                 elif dialogue is None:
                     result=search(question,topic)

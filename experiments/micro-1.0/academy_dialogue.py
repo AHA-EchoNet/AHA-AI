@@ -424,7 +424,7 @@ def _with_pending_comparison(result,pending):
     return result
 
 
-PAIR_NUMERIC_FOLLOWUPS = {"hvor stor er tallforskjellen", "regn ut forskjellen mellom kildene", "sammenlign tallverdiene", "hvor mye skiller tallene"}
+PAIR_NUMERIC_FOLLOWUPS = {"hvor stor er tallforskjellen", "regn ut forskjellen mellom kildene", "sammenlign tallverdiene", "hvor mye skiller tallene", "hva er differansen", "hvor stor er forskjellen i tallene", "hva er den numeriske forskjellen", "hvor mye større", "hvor mye lavere", "hvor mye mindre", "hvor mye høyere"}
 
 PAIR_UPDATE_FOLLOWUPS = {"har du en tredje kilde", "hva endrer den tredje kilden", "vis den tredje kilden", "hva vet vi nå med den tredje kilden"}
 
@@ -459,12 +459,18 @@ def _pair_limits(evidence):
 def _comparison_followup(question,context,topic,draft,search,contrast,pending=None):
     bound=context["comparison_context"]
     if (set(context)!={"comparison_context"} or not isinstance(bound,dict)
-            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256","third_source_sha256"}
+            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256"}
             or ("contrast_sha256" in bound and (not isinstance(bound["contrast_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["contrast_sha256"])))
             or ("pending_relation_sha256" in bound and (pending is None or "contrast_sha256" in bound
                  or not isinstance(bound["pending_relation_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["pending_relation_sha256"])))
             or ("third_source_sha256" in bound and ("pending_relation_sha256" not in bound
                  or not isinstance(bound["third_source_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["third_source_sha256"])))
+            or (("selected_observation_ids" in bound or "selected_source_sha256" in bound) and (
+                 "third_source_sha256" not in bound or not isinstance(bound.get("selected_observation_ids"),list)
+                 or len(bound["selected_observation_ids"])!=2 or any(not isinstance(x,str) or not x for x in bound["selected_observation_ids"])
+                 or len(set(bound["selected_observation_ids"]))!=2
+                 or not isinstance(bound.get("selected_source_sha256"),list) or len(bound["selected_source_sha256"])!=2
+                 or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["selected_source_sha256"])))
             or not isinstance(bound["question"],str) or not (comparison_query(bound["question"]) or polarity_question(bound["question"]))
             or not isinstance(bound["scope"],str) or len(bound["scope"])>160
             or not isinstance(bound["evidence_sha256"],list) or len(bound["evidence_sha256"])!=2
@@ -481,20 +487,60 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         result["dialogue"]=context
         return result
     live=_with_pending_comparison(_with_contrast(search(bound["question"],topic),contrast),pending)
-    base_bound={k:v for k,v in bound.items() if k!="third_source_sha256"}
+    base_bound={k:v for k,v in bound.items() if k not in {"third_source_sha256","selected_observation_ids","selected_source_sha256"}}
     if _comparison_context(bound["question"],live,topic)!=base_bound:
         return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
     third_hash=bound.get("third_source_sha256")
     existing_update=live.get("pending_comparison",{}).get("evidence_update")
     if third_hash and (not existing_update or fingerprint(existing_update["third_evidence"])!=third_hash):
         return _reply("Jeg finner ikke igjen den samme tredje kilden. Still sammenligningsspørsmålet på nytt.",[])
+    # A natural query may select exactly two of the three already validated
+    # observations. Bind the actual source passages and keep their order; do
+    # not silently widen the user's selection or use the base pair's rationale.
+    selected_evidence=None
+    if "selected_observation_ids" in bound:
+        all_evidence=live["evidence"]+[existing_update["third_evidence"]]
+        by={h["record_id"]:h for h in all_evidence}
+        if not set(bound["selected_observation_ids"])<=set(by):
+            return _reply("Jeg finner ikke igjen de to valgte kildene.",[])
+        selected_evidence=[by[r] for r in bound["selected_observation_ids"]]
+        if [fingerprint(h) for h in selected_evidence]!=bound["selected_source_sha256"]:
+            return _reply("Jeg finner ikke igjen de to valgte kildenes tekstgrunnlag.",[])
+        if q in SOURCE_FOLLOWUPS:
+            result=_reply("Her er kildegrunnlaget for akkurat de to valgte tallene.",[])
+            result["evidence"]=selected_evidence
+            result["answer_audit"]={**live["answer_audit"],"kind":"source_replay","source_count":2}
+            result["source_replay_requested"]=True
+            result["truth_verified"]=False
+            result["canonical_write"]=False
+            result["dialogue"]={"comparison_context":bound}
+            return result
+        if q in PAIR_UPDATE_FOLLOWUPS:
+            omitted=[h for h in all_evidence if h["record_id"] not in set(bound["selected_observation_ids"])]
+            if len(omitted)!=1:
+                return _reply("Jeg finner ikke igjen den utelatte kilden.",[])
+            result=_reply(f"I den samme registrerte kildegruppen finnes også «{omitted[0]['title']}». Her er alle tre kildeutsagnene. Det er ikke en ny uavhengig godkjenning eller en konklusjon om årsak.",[])
+            result["evidence"]=all_evidence
+            result["answer_audit"]={**live["answer_audit"],"kind":"source_replay","source_count":3,"third_source_replayed":True}
+            result["truth_verified"]=False
+            result["canonical_write"]=False
+            result["dialogue"]={"comparison_context":{**base_bound,"third_source_sha256":third_hash}}
+            return result
+        if q in {"hva er forskjellen","hva skiller dem"}:
+            q="regn ut forskjellen mellom kildene"
+        elif q not in PAIR_NUMERIC_FOLLOWUPS:
+            result=_reply("Dette er et avgrenset tallpar. Jeg kan vise de to kildene eller regne ut differansen. Be om en tredje kilde hvis du vil se hele kildegruppen.",[])
+            result["dialogue"]={"comparison_context":bound}
+            return result
     # Explicit pair-only requests return to the original two-source view.
     context={"comparison_context":base_bound}
     if q in PAIR_NUMERIC_FOLLOWUPS:
         from semantic_links import numeric_comparison
         proposal=live.get("pending_comparison",{})
         evidence=live.get("evidence",[])
-        if third_hash and existing_update:
+        if selected_evidence is not None:
+            evidence=selected_evidence
+        elif third_hash and existing_update:
             evidence=evidence+[existing_update["third_evidence"]]
         wanted={h["record_id"] for h in evidence}
         obs=[o for o in proposal.get("numeric_observations",[]) if o["record_id"] in wanted]
@@ -514,7 +560,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
                 lines.append(p["from_title"]+" og "+p["to_title"]+": ulikt målegrunnlag, ingen tallforskjell beregnet.")
         result=_reply("Jeg kan sammenligne de registrerte punktverdiene:\n"+"\n".join(lines)+"\n"+computed["limit"],[])
         result["evidence"]=evidence
-        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay","numeric_calculation":True}
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay","numeric_calculation":True,"source_count":len(evidence)}
         result["pending_numeric_comparison"]=computed
         result["truth_verified"]=False
         result["canonical_write"]=False

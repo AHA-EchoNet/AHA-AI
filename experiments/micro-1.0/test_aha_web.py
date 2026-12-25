@@ -1,4 +1,5 @@
 import http.client
+import copy
 import os
 import json
 import shutil
@@ -173,7 +174,7 @@ class WebTests(unittest.TestCase):
                 state["content"]["text"]=text
                 rows.append(state)
             area_rows=[]
-            for version,value in [("2018","12 345"),("2026","12 000")]:
+            for version,value in [("2018","12 345"),("2026","12 000"),("2022","12 200")]:
                 area=fixture("synthetic-area-"+version,"Fiktiv arealtabell "+version,
                     "Hva viser den fiktive arealtabellen "+version+"?")
                 area["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
@@ -222,7 +223,8 @@ class WebTests(unittest.TestCase):
                     start=span.start(),end=span.end(),unit="people",quantity="registrerte personer",
                     target="prøveområde, 2020",reference="felles fiktivt prøveområde",
                     kind="measurement",method="fiktiv metode "+str(i+1),version="2020",precision="reported_point"))
-            area_selected=[r for r in frozen if r["id"] in {a["id"] for a in area_rows}]
+            area_selected=[r for r in frozen if r["id"] in {a["id"] for a in area_rows[:2]}]
+            area_third=next(r for r in frozen if r["id"]==area_rows[2]["id"])
             assert len(area_selected)==2
             area_link={"id":"synthetic-area-link","from":area_rows[0]["id"],"to":area_rows[1]["id"],
                 "relation":"related_to","approved":False,"reviewer":"","rationale":"To rent syntetiske tabellverdier.",
@@ -232,8 +234,13 @@ class WebTests(unittest.TestCase):
                 "observations":[dict(record_id=r["id"],statement=r["text"].split(". ")[1]+".",source_revision="test") for r in area_selected],
                 "comparison":"Testtabellene viser ulike fiktive verdier.","revision":"Behold begge testverdier.",
                 "limit":"Ingen reelle tall eller fysisk endring påstås.","next_check":"Kontroller enhet og periode."}
+            area_link["evidence_update"]={"record_id":area_third["id"],"statement":area_third["text"].split(". ")[1]+".",
+                "source_revision":"test","text_sha256":sha256(area_third["text"].encode()).hexdigest(),
+                "source_urls":[c["source"]["url"] for c in citations(area_third)],
+                "comparison":"En tredje rent syntetisk tabellverdi.","what_changes":"Behold også den tredje testverdien.",
+                "what_remains":"De opprinnelige to verdiene er uendret.","next_check":"Kontroller målegrunnlag og tabellår."}
             area_link["numeric_observations"]=[]
-            for obs in area_link["evidence_assessment"]["observations"]:
+            for obs in area_link["evidence_assessment"]["observations"]+[area_link["evidence_update"]]:
                 span=re.search(r"\d+ \d{3} kvadratkilometer",obs["statement"]);version=obs["record_id"][-4:]
                 area_link["numeric_observations"].append(dict(record_id=obs["record_id"],span=span[0],start=span.start(),end=span.end(),
                     unit="square_kilometer",quantity="rapportert areal av land og ferskvann",target="Kongeriket Norge",
@@ -269,6 +276,40 @@ class WebTests(unittest.TestCase):
         delta=self._ask_dialogue("Regn ut forskjellen mellom kildene",pair["dialogue"])
         self.assertEqual(delta["pending_numeric_comparison"]["pairs"][0]["absolute_difference"],"345")
         self.assertFalse(delta["pending_numeric_comparison"]["approved"])
+
+    def test_natural_numeric_pair_reuses_exact_pending_dialogue(self):
+        self._local_retrieval_fixture(navigation_fixture=True)
+        q="Hvor mye lavere var arealtallet til SSB for Kongeriket Norge i 2026 enn i 2018?"
+        r=self._ask_dialogue(q)
+        self.assertIsNone(r["answer"]);self.assertFalse(r["truth_verified"])
+        self.assertEqual(r["pending_numeric_query"]["link_id"],"synthetic-area-link")
+        self.assertEqual(r["pending_numeric_comparison"]["pairs"][0]["absolute_difference"],"345")
+        self.assertIn("Fiktiv arealtabell 2018» har den høyeste",r["message"])
+        # A false direction presupposition must not reverse the source values.
+        reverse=self._ask_dialogue(q.replace("lavere","høyere"))
+        self.assertIn("Fiktiv arealtabell 2018» har den høyeste",reverse["message"])
+        again=self._ask_dialogue("Hvor mye lavere?",r["dialogue"])
+        self.assertEqual(again["pending_numeric_comparison"],r["pending_numeric_comparison"])
+        replay=self._ask_dialogue("Vis kildene",r["dialogue"])
+        self.assertEqual(replay["evidence"],r["evidence"])
+        bad=self._ask_dialogue(q.replace("Kongeriket Norge","Fastlands-Norge"))
+        self.assertNotIn("pending_numeric_query",bad)
+
+    def test_natural_third_pair_replays_only_selected_two(self):
+        self._local_retrieval_fixture(navigation_fixture=True)
+        q="Hvor mye lavere var arealtallet til SSB for Kongeriket Norge i 2022 enn i 2018?"
+        r=self._ask_dialogue(q)
+        self.assertTrue(r["pending_numeric_query"]["requires_third"])
+        self.assertEqual(r["pending_numeric_comparison"]["pairs"][0]["absolute_difference"],"145")
+        self.assertEqual({h["title"] for h in r["evidence"]},{"Fiktiv arealtabell 2018","Fiktiv arealtabell 2022"})
+        src=self._ask_dialogue("Vis kildene",r["dialogue"])
+        self.assertEqual(src["evidence"],r["evidence"])
+        again=self._ask_dialogue("Hvor mye lavere?",r["dialogue"])
+        self.assertEqual(again["pending_numeric_comparison"],r["pending_numeric_comparison"])
+        forged=copy.deepcopy(r["dialogue"]);forged["comparison_context"]["selected_source_sha256"].reverse()
+        self.assertFalse(self._ask_dialogue("Vis kildene",forged)["evidence"])
+        all_three=self._ask_dialogue("Hva endrer den tredje kilden?",r["dialogue"])
+        self.assertEqual(len(all_three["evidence"]),3)
 
     def test_third_evidence_updates_exact_prior_pair_without_inventing_approval(self):
         self._local_retrieval_fixture(navigation_fixture=True)

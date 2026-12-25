@@ -63,8 +63,8 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
     registry=None
     candidate_registry=None
     canonical_preflight=None
-    if canonical_snapshot is not None and kind!="quiz_sets":
-        raise ValueError("Canonical Knowledge preflight applies only to quiz sets")
+    if canonical_snapshot is not None and kind not in ("quiz_sets","fagverk"):
+        raise ValueError("Canonical Knowledge preflight applies only to quiz sets or strict Fagverk Biology")
     if source_registry_raw is not None and (registry_raw is None or kind!="fagverk"):
         raise ValueError("Source registry requires historical Fagverk claim registry")
     if registry_raw is not None and kind!="fagverk":
@@ -83,6 +83,36 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                 "start_line":start+1,"end_line":end,"passage_sha256":sha(excerpt.encode("utf-8"))}
     else:
         doc=json.loads(raw)
+        if kind=="fagverk" and doc.get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:
+            if registry_raw is None or source_registry_raw is not None:
+                raise ValueError("Strict Biology review requires exactly its pinned subject source registry")
+            descriptor,records=historygo_text.strict_biology_pending(raw,path,revision,registry_raw)
+            if canonical_snapshot is not None:
+                if canonical_snapshot.get("revision")!=revision:
+                    raise ValueError("Strict Biology canonical snapshot revision mismatch")
+                # Same authoritative snapshot loader as quiz preflight. This
+                # is exact existing claim identity, not new IDs or semantics.
+                import unicodedata
+                def exact(value):return unicodedata.normalize("NFC",str(value).strip())
+                existing={}
+                for uid,(unit,registry_path) in canonical_snapshot["index"].items():
+                    existing.setdefault(exact(unit["canonical_claim"]),[]).append({"knowledge_unit_id":uid,
+                        "subject_id":unit["subject_id"],"registry_path":registry_path,"upstream_status":unit.get("status")})
+                claims={row["id"]:row["claim"] for row in doc["verifiedClaims"]}
+                for cid,record in records.items():
+                    matches=existing.get(exact(claims[cid]),[])
+                    record["canonical_identity_preflight"]={"status":"exact_existing_claim_candidates" if matches else "no_exact_existing_claim",
+                        "existing_matches":sorted(matches,key=lambda x:x["knowledge_unit_id"]),
+                        "canonical_id_allocated":False,"approved":False}
+                descriptor["canonical_snapshot"]={"revision":revision,"lock_sha256":canonical_snapshot["lock_sha256"],
+                    "registry_count":canonical_snapshot["registry_count"],"unit_count":canonical_snapshot["unit_count"]}
+            return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
+                    "path":path,"sha256":sha(raw),"layout":layout,
+                    "strict_biology_review":descriptor,
+                    "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
+                    "excluded_candidates":descriptor["questions_held"]+descriptor["cases_held"]}
+        if canonical_snapshot is not None and kind=="fagverk":
+            raise ValueError("Canonical snapshot supported only for strict Biology Fagverk")
         if kind=="language":
             if doc["schema_version"]!=1 or not isinstance(doc["entries"],list):
                 raise ValueError("Unsupported dictionary schema")
@@ -148,6 +178,8 @@ def approved_export(raw,review,registry_raw=None):
     if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
         raise ValueError("Review source mismatch")
     _,export,field,layout=ADAPTERS[kind]
+    if "strict_biology_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA):
+        raise ValueError("Strict Biology review is pending; no corpus import")
     if "canonical_quiz_preflight" in review or any("canonical_identity" in item for item in review[field].values()):
         raise ValueError("Canonical quiz preflight is pending review, not an approved corpus")
     if "pending_claim_registry" in review or any("pending_claim_sources" in item for item in review[field].values()):
@@ -225,6 +257,8 @@ def batch_local_retrieval(jobs,out):
         if (review.get("format")!="aha-pending-review-v1" or review.get("adapter")!="fagverk"
                 or review.get("layout")!="fagverk" or review.get("sha256")!=sha(raw)):
             raise ValueError("Unsupported local retrieval review")
+        if "strict_biology_review" in review or json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:
+            raise ValueError("Strict Biology pending review cannot activate local retrieval")
         expected=prepare(raw,"fagverk",review["repository"],review["revision"],review["path"],reg,source_reg)
         if (review.get("claim_registry")!=expected.get("claim_registry")
                 or review.get("pending_claim_registry")!=expected.get("pending_claim_registry")):

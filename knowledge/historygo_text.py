@@ -71,6 +71,116 @@ def candidates(doc, layout):
     return result
 
 
+
+STRICT_BIOLOGY_SCHEMA="history_go_fagverk_biologi_strict_domain_v1"
+STRICT_BIOLOGY_REGISTRY="data/fag/natur/biologi/source_registry_v1.json"
+
+def strict_biology_pending(raw,path,revision,registry_raw):
+    """Inventory the existing strict Biology domain layout, for editorial review only.
+
+    Its source registry is subject-wide and the upstream 'verified' result is
+    NOT independent support or an approval to answer/train. This lane cannot
+    be converted to a local corpus by toggling the older approval fields.
+    """
+    parts=PurePosixPath(path).parts
+    if (len(parts)!=5 or parts[:4]!=("data","fagverk","natur","biologi")
+            or not re.fullmatch(r"[0-9a-f]{40}",revision)
+            or not parts[-1].endswith(".json") or registry_raw is None):
+        raise ValueError("Pinned strict Biology chapter and source registry required")
+    doc=json.loads(raw);registry=json.loads(registry_raw)
+    if not isinstance(doc,dict) or not isinstance(registry,dict) or not isinstance(doc.get("id"),str):
+        raise ValueError("Expected strict Biology chapter and source registry objects")
+    if (doc.get("schema")!=STRICT_BIOLOGY_SCHEMA or doc.get("subject_id")!="natur"
+            or doc.get("canonical_subcategory_id")!="biologi"
+            or doc.get("source_registry")!=STRICT_BIOLOGY_REGISTRY
+            or doc.get("id")+".json"!=parts[-1] or doc.get("chapter_id")!=doc.get("id")
+            or registry.get("schema")!="history_go_biologi_source_registry_v1"
+            or registry.get("owner_subject_id")!="natur" or registry.get("canonical_subcategory_id")!="biologi"):
+        raise ValueError("Strict Biology schema, owner, registry or path mismatch")
+    def rows(value,what):
+        if not isinstance(value,list) or not value or any(not isinstance(x,dict) for x in value):
+            raise ValueError("Expected nonempty "+what)
+        return value
+    def distinct_ids(values,what):
+        if (not isinstance(values,list) or not values or any(not isinstance(x,str) or not x.strip() or x!=x.strip() for x in values)
+                or len(set(values))!=len(values)):
+            raise ValueError("Invalid or duplicate "+what)
+        return values
+    def index(items,what):
+        index={}
+        for x in rows(items,what):
+            key=x.get("id")
+            if not isinstance(key,str) or not key or key!=key.strip() or key in index:
+                raise ValueError("Missing or duplicate "+what+" ID")
+            index[key]=x
+        return index
+    src=index(registry["sources"],"source")
+    for sid,r in src.items():
+        u=r.get("url")
+        if not isinstance(u,str):raise ValueError("Source URL missing")
+        parsed=urlparse(u)
+        if parsed.scheme!="https" or not parsed.hostname or parsed.username is not None or parsed.password is not None or any(c.isspace() for c in u):
+            raise ValueError("Unsafe strict Biology source URL")
+        for field in ("label","publisher","type","source_location"):
+            if not isinstance(r.get(field),str) or not r[field].strip():
+                raise ValueError("Missing strict Biology source metadata")
+    claims=index(doc["verifiedClaims"],"claim")
+    topics=index(doc["source_first"]["topic_briefs"],"topic")
+    declared_sources=set(distinct_ids(doc["source_first"]["source_ids"],"chapter source references"))
+    if not declared_sources<=set(src):raise ValueError("Unresolved chapter source reference")
+    declared=set()
+    for tid,v in topics.items():
+        ids=set(distinct_ids(v["planned_claim_ids"],"planned claim references"))
+        if ids&declared or not ids<=set(claims) or any(claims[c].get("topic_id")!=tid for c in ids):
+            raise ValueError("Strict Biology planned claim assignment mismatch")
+        declared|=ids
+    if declared!=set(claims):raise ValueError("Missing strict Biology planned claims")
+    result={};seen_sections=set()
+    for module in index(doc["modules"],"module").values():
+        for section in rows(module["sections"],"section"):
+            sid=section.get("id")
+            if sid in seen_sections or sid not in topics:raise ValueError("Unexpected or duplicate Biology section")
+            seen_sections.add(sid)
+            if clean(section.get("title"))!=clean(topics[sid].get("title")):raise ValueError("Biology topic/section title mismatch")
+            for p in rows(section["paragraphs"],"paragraph"):
+                cid=p.get("claim_id")
+                if not isinstance(cid,str) or cid not in claims or cid in result:raise ValueError("Unresolved or duplicate Biology paragraph claim")
+                c=claims[cid]
+                source_ids=distinct_ids(c["source_ids"],"claim source references")
+                if (c.get("topic_id")!=sid or set(distinct_ids(p["source_ids"],"paragraph source references"))!=set(source_ids)
+                       or not set(source_ids)<=declared_sources):raise ValueError("Biology claim/paragraph/source mismatch")
+                # Preserve upstream's status as metadata. It does not approve access.
+                if c.get("status")!="verified":raise ValueError("Only upstream registered claim status accepted in pinned inventory")
+                text=plain(p["text"]);claim_text=plain(c["claim"])
+                if not text or not claim_text:raise ValueError("Empty strict Biology content")
+                bound_sources=[{"source_id":x,"url":src[x]["url"],
+                                **{k:src[x][k] for k in ("label","publisher","type","source_location")}}
+                               for x in sorted(source_ids)]
+                result[cid]={"title":clean(section["title"]),"candidate_trace":{"type":"strict_biology_paragraph",
+                          "source_claim_ids":[cid],"text_sha256":hashlib.sha256(text.encode()).hexdigest(),
+                          "claim_sha256":hashlib.sha256(claim_text.encode()).hexdigest()},
+                    "source_topic_id":sid,"upstream_claim_status":c["status"],
+                    "pending_claim_sources":[{"claim_id":cid,"sources":bound_sources,
+                                             "issues":["independent_factual_review_required","canonical_identity_not_approved","rights_not_approved"]}]}
+    if set(result)!=set(claims) or seen_sections!=set(topics):raise ValueError("Incomplete strict Biology paragraph inventory")
+    questions=index(doc["assessment"]["questions"],"question");cases=index(doc["assessment"]["caseTasks"],"case")
+    distribution={}
+    for q in questions.values():
+        choices=q.get("choices");ix=q.get("correctIndex")
+        if (not isinstance(choices,list) or len(choices)!=4 or any(not isinstance(v,str) or not v.strip() for v in choices)
+                or type(ix) is not int or not 0<=ix<len(choices) or q.get("topic_id") not in topics):
+            raise ValueError("Malformed strict Biology question")
+        distribution[str(ix)]=distribution.get(str(ix),0)+1
+    for case in cases.values():
+        if not set(distinct_ids(case["source_ids"],"case source references"))<=declared_sources:
+            raise ValueError("Unresolved strict Biology case source")
+    desc={"schema":STRICT_BIOLOGY_SCHEMA,"path":STRICT_BIOLOGY_REGISTRY,"revision":revision,
+          "sha256":hashlib.sha256(registry_raw).hexdigest(),"chapter_id":doc["id"],
+          "source_registry_size":len(src),"topic_count":len(topics),"claim_count":len(result),
+          "questions_held":len(questions),"cases_held":len(cases),"answer_distribution":distribution,
+          "review_only":True,"local_retrieval_allowed":False,"training_allowed":False,"canonical_write":False}
+    return desc,result
+
 def registered_claim_chain(raw, path, revision, registry_raw):
     """Resolve only source-local claim references in the pinned chapter registry.
 
@@ -235,6 +345,9 @@ def pending_registry_chain(raw, path, revision, registry_raw, source_registry_ra
 
 
 def export(raw, review, registry_raw=None, *, local_retrieval=False, source_registry_raw=None):
+    parsed=json.loads(raw)
+    if isinstance(parsed,dict) and parsed.get("schema")==STRICT_BIOLOGY_SCHEMA:
+        raise ValueError("Strict Biology inventory is not an approved corpus")
     pending="pending_claim_registry" in review or any("pending_claim_sources" in item for item in review["records"].values())
     if pending and not local_retrieval:
         raise ValueError("Pending legacy claim registry is review-only")
@@ -251,7 +364,7 @@ def export(raw, review, registry_raw=None, *, local_retrieval=False, source_regi
         raise ValueError("Expected pinned revision and supported source path")
     url = ("https://github.com/Paradispartiet/History-Go/blob/"
            + revision + "/" + quote(path, safe="/"))
-    available = candidates(json.loads(raw), layout)
+    available = candidates(parsed, layout)
     registry,chains=None,{}
     pending_desc,pending_chains=None,{}
     if pending:

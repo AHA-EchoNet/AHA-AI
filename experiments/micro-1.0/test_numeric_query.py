@@ -1,6 +1,6 @@
 """Synthetic metadata tests; no real private corpus/annotations in the repository."""
 import copy,unittest
-from numeric_query import identify,observation
+from numeric_query import identify,observation,comparison_intent,linked_comparison
 
 def item(rid,method,quantity,target,kind,unit,version,reference):
  return dict(record_id=rid,method=method,quantity=quantity,target=target,kind=kind,unit=unit,version=version,reference=reference)
@@ -53,4 +53,33 @@ class NumericIntentTests(unittest.TestCase):
   self.assertIsNotNone(observation(q,LINKS))
   bad=copy.deepcopy(LINKS);x=copy.deepcopy(bad[0]["numeric_observations"][2]);x["record_id"]="other";bad.append({"numeric_observations":[x]})
   self.assertIsNone(observation(q,bad))
+
+class PairIntentTests(unittest.TestCase):
+ def fixture(self):
+  obs={o["record_id"]:o for o in LINKS[0]["numeric_observations"]}
+  return [{"id":"area","from":"area-2018","to":"area-2026","numeric_observations":[obs["area-2018"],obs["area-2026"]]},
+          {"id":"projection","from":"population-2022","to":"population-2024","numeric_observations":[obs["population-2022"],obs["population-2024"]]},
+          {"id":"expansion","from":"planck","to":"shoes","numeric_observations":[obs["planck"],obs["shoes"]]}]
+ def test_natural_pair_scope_and_editions(self):
+  for q,l in [
+    ("Hvor mye lavere var arealtallet til SSB for Kongeriket Norge i 2026 enn i 2018?","area"),
+    ("Hva er forskjellen mellom FNs 2022- og 2024-framskriving for verdens folketall i 2100?","projection"),
+    ("Hvor mye skilte FNs framskrivinger fra 2024 og 2022 for verdens folketall ved slutten av dette århundret?","projection"),
+    ("Hva er forskjellen i beregnet Hubblekonstant fra Planck i 2020 og SH0ES i 2022?","expansion"),
+    ("Sammenlign de to rapporterte Hubbleverdiene fra Planck og SH0ES.","expansion")]:
+   with self.subTest(q=q):
+    p=linked_comparison(q,self.fixture());self.assertIsNotNone(p);self.assertEqual(p["link_id"],l);self.assertFalse(p["approved"])
+ def test_scope_mismatch_and_duplicate_links_never_select(self):
+  fs=self.fixture()
+  for q in [
+   "Hvor mye lavere var land- og ferskvannsarealet for Fastlands-Norge ifølge SSB i 2026 enn 2018?",
+   "Hva er forskjellen mellom FNs 2022- og 2024-framskriving for verdens folketall i 2050?",
+   "Hva er forskjellen i beregnet Hubblekonstant fra Planck i 2022 og SH0ES i 2020?",
+   "Hvor mye fysisk mindre ble Norge ifølge SSB i 2026 enn i 2018?",
+   "Hvor mye lavere var land- og ferskvannsarealet for Kongeriket Norge ifølge SSB i 2026 enn 2018 og hvorfor?"]:
+   with self.subTest(q=q):self.assertIsNone(linked_comparison(q,fs))
+  q="Hvor stor forskjell er det mellom SSBs arealtall for Kongeriket Norge i 2018 og 2026?"
+  dup=copy.deepcopy(fs[0]);dup["id"]="duplicate-proposal"
+  self.assertIsNone(linked_comparison(q,fs+[dup]))
+
 if __name__=="__main__":unittest.main()

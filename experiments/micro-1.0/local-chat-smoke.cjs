@@ -561,9 +561,26 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         const areaDelta=await ask("Regn ut forskjellen mellom kildene");
         assert.match(await areaDelta.locator(".pending-numeric-comparison").innerText(),/345 kvadratkilometer/);
         await areaDelta.screenshot({path:path.join(shots,"numeric-comparison-"+engine+"-"+width+".png")});
+        const naturalPair=await ask("Hvor mye lavere var arealtallet til SSB for Kongeriket Norge i 2026 enn i 2018?");
+        assert.match(await naturalPair.locator(".pending-numeric-comparison").innerText(),/345 kvadratkilometer/);
+        assert.match(await naturalPair.innerText(),/Fiktiv arealtabell 2018» har den høyeste rapporterte verdien/);
+        assert.equal(await naturalPair.locator(".grounded-answer").count(),0);
+        await naturalPair.screenshot({path:path.join(shots,"natural-numeric-pair-"+engine+"-"+width+".png")});
+        const naturalPairReplay=await ask("Vis kildene");
+        assert.deepEqual(await naturalPairReplay.locator("article.source h3").allTextContents(),["Fiktiv arealtabell 2018","Fiktiv arealtabell 2026"]);
+        const naturalAgain=await ask("Hvor mye lavere?");
+        assert.match(await naturalAgain.locator(".pending-numeric-comparison").innerText(),/345 kvadratkilometer/);
+        const selectedThird=await ask("Hvor mye lavere var arealtallet til SSB for Kongeriket Norge i 2022 enn i 2018?");
+        assert.match(await selectedThird.locator(".pending-numeric-comparison").innerText(),/145 kvadratkilometer/);
+        assert.deepEqual(await selectedThird.locator("article.source h3").allTextContents(),["Fiktiv arealtabell 2018","Fiktiv arealtabell 2022"]);
+        const selectedReplay=await ask("Vis kildene");
+        assert.deepEqual(await selectedReplay.locator("article.source h3").allTextContents(),["Fiktiv arealtabell 2018","Fiktiv arealtabell 2022"]);
+        const selectedAgain=await ask("Hvor mye lavere?");
+        assert.match(await selectedAgain.locator(".pending-numeric-comparison").innerText(),/145 kvadratkilometer/);
+        await selectedThird.screenshot({path:path.join(shots,"natural-selected-pair-"+engine+"-"+width+".png")});
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,natural_numeric_pair:true,natural_third_pair:true,no_model:true});
         await ctx.close();
       }
     }
