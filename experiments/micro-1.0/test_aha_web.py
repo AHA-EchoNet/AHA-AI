@@ -153,6 +153,7 @@ class WebTests(unittest.TestCase):
             other=fixture("navigation-other","Fiktiv Sandvik-studie","Hva undersøkte den fiktive Sandvik-studien?")
             other["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
             other["content"]["text"]="Studien undersøker torg i Sandvik. Den gjelder en annen avgrenset observasjon."
+            other["origin"]["local_editorial_summary"]["reviewed_limit"]="Den gjelder en annen avgrenset observasjon."
             rows.append(other)
             location=fixture("navigation-location","Fiktiv romlogg","Hva undersøker den fiktive romloggen?")
             location["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True

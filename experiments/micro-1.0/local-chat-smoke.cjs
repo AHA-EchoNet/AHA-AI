@@ -428,6 +428,21 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.equal(await explicitSources.locator("details.source-details").count(),0);
         assert.ok(await explicitSources.locator("article.source").first().isVisible());
 
+        const pairLimits=await ask("Vis begrensningene i begge kildene");
+        assert.equal(await pairLimits.locator(".pair-limits").count(),1);
+        assert.deepEqual(await pairLimits.locator(".pair-limits strong").allTextContents(),["Fiktiv Oakland-studie","Fiktiv Sandvik-studie"]);
+        assert.match(await pairLimits.locator(".pair-limits").innerText(),/Det beviser ikke at alle parker er like/);
+        assert.match(await pairLimits.locator(".pair-limits").innerText(),/Den gjelder en annen avgrenset observasjon/);
+        assert.match(await pairLimits.locator(".pair-limits").innerText(),/ikke i seg selv grunnlag/);
+        assert.equal(await pairLimits.locator("details.source-details").getAttribute("open"),null);
+        await pairLimits.locator("details.source-details summary").tap();
+        assert.equal(await pairLimits.locator("article.source").count(),2);
+        const missingLimits=await ask("Sammenlign Prøvebegrep og Kontrollbegrep");
+        assert.equal(await missingLimits.locator("article.source").count(),2);
+        const unavailable=await ask("Vis begrensningene i begge kildene");
+        assert.equal(await unavailable.locator(".pair-limits").count(),0);
+        assert.match(await unavailable.innerText(),/ikke to eksplisitt gjennomgåtte/);
+
         const binding=await ask("Hvor er Mina ifølge kilden?");
         assert.equal(await binding.locator(".grounded-answer").innerText(),"Svar: I lesesalen.");
         assert.match(await binding.innerText(),/ikke en bekreftet nåværende posisjon/);
@@ -467,7 +482,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,no_model:true});
         await ctx.close();
       }
     }

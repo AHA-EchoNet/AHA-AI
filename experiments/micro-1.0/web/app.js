@@ -44,7 +44,17 @@ function render(result,target){
     if(audit.local_retrieval_only)panel.append(node("p","Kilde godkjent bare til lokalt oppslag, ikke modelltrening."));
     target.append(panel);
   }
-  target.append(node("p",result.message));
+  const pairLimits=audit?.local_retrieval_only===true&&audit?.kind==="source_replay"&&
+    Array.isArray(result.reviewed_pair_limits)&&result.reviewed_pair_limits.length===2;
+  if(pairLimits){
+    const panel=node("section",undefined,"source pair-limits");
+    panel.append(node("h3","Hva kildene ikke avgjør"));
+    for(const limit of result.reviewed_pair_limits){
+      panel.append(node("strong",limit.title),node("p",limit.limit));
+    }
+    panel.append(node("p","Avgrensningene gir ikke i seg selv grunnlag for en ny felles konklusjon."));
+    target.append(panel);
+  }else target.append(node("p",result.message));
   if(result.status==="routing_guidance"&&result.intent?.route==="memory_confirm"){
     target.closest(".turn").classList.add("memory-suggestion");
     const choice=node("button","Hent fra samtalehukommelsen");choice.type="button";
@@ -157,7 +167,7 @@ function render(result,target){
     if(panel.children.length)target.append(panel);
   }
   let sourceTarget=target;
-  if(result.evidence.length&&(localAnswer||(audit?.local_retrieval_only===true
+  if(result.evidence.length&&(localAnswer||pairLimits||(audit?.local_retrieval_only===true
       &&audit?.kind==="source_replay"&&result.pending_comparison&&result.source_replay_requested===false))){
     sourceTarget=node("details",undefined,"source-details");
     sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":"Se de to fagtekstene"));

@@ -325,6 +325,26 @@ class ReviewedQuestionsTest(unittest.TestCase):
             self.assertIsNone(ambiguous["answer"])
         finally:server.shutdown();server.server_close();thread.join()
 
+    def test_pair_limits_require_both_exact_reviewed_sources(self):
+        from academy_dialogue import _pair_limits
+        def hit(key, title, text, limit):
+            return dict(record_id=key,title=title,quote=text,citations=[dict(origin=dict(
+                local_editorial_summary=dict(reviewed_paragraph=True,reviewed_limit=limit)))])
+        a=hit("a","Park","Parken er undersøkt i april. Det fastslår ikke forholdene i juli.","Det fastslår ikke forholdene i juli.")
+        b=hit("b","Torg","Torget er undersøkt på hverdager. Helgens aktivitet er ikke målt.","Helgens aktivitet er ikke målt.")
+        self.assertEqual(_pair_limits([a,b]),[dict(record_id="a",title="Park",limit="Det fastslår ikke forholdene i juli."),dict(record_id="b",title="Torg",limit="Helgens aktivitet er ikke målt.")])
+        self.assertIsNone(_pair_limits([a,a]))
+        self.assertIsNone(_pair_limits([a]))
+        from copy import deepcopy
+        for change in ("missing","truncated","unreviewed","conflicting"):
+            bad=deepcopy(b)
+            m=bad["citations"][0]["origin"]["local_editorial_summary"]
+            if change=="missing": m.pop("reviewed_limit")
+            if change=="truncated": m["reviewed_limit"]="Aktivitet er ikke målt."
+            if change=="unreviewed": m["reviewed_paragraph"]=False
+            if change=="conflicting": bad["citations"].append(dict(origin=dict(local_editorial_summary=dict(reviewed_paragraph=True,reviewed_limit="Annen setning."))))
+            self.assertIsNone(_pair_limits([a,bad]),change)
+
     def test_novel_formulation_suggests_subject_without_answer(self):
         a=fixture("one","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
         a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True

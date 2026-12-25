@@ -237,3 +237,18 @@ route, «Uavklart» means the reviewed source does not decide the specific
 claim, not that the claim is false or necessarily unresolved in the
 world. Altered questions remain unregistered; no semantic expansion or
 model draft is implied. Local-retrieval-only rights remain unchanged.
+
+### Explicit comparison of two reviewed limitations
+
+After an audited comparison of two local subject notes, ask
+`Vis begrensningene i begge kildene` or
+`Hva kan vi ikke slutte av disse to kildene?`.
+The existing comparison replay verifies both exact evidence fingerprints and
+the topic scope. The response returns both separately attributed limits only
+if every citation in each note agrees on its exact reviewed suffix. The
+original full evidence remains available in the existing source details.
+A missing or conflicting limit, altered context, ambiguity about which source
+is meant, or a polarity conflict cannot yield a new combined claim.
+The two limits state what the notes do not establish; they are not an inferred
+alternative explanation, a validated causal conclusion, or a change to the
+canonical corpus. No new source permissions or model training are granted.

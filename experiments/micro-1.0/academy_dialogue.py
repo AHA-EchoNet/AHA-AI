@@ -8,6 +8,7 @@ from academy_hypothesis_history import _evolve
 from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
+from knowledge import reviewed_paragraph_text, reviewed_limit_text
 from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, REVIEWED_POLARITY_SELECTOR, LIMIT_SELECTOR, location_question, limit_question, polarity_question
 
 class DialogueError(ValueError):
@@ -423,6 +424,30 @@ def _with_pending_comparison(result,pending):
     return result
 
 
+PAIR_LIMIT_FOLLOWUPS = {"vis begrensningene i begge kildene", "hva kan vi ikke slutte av disse to kildene",
+                        "hvilke begrensninger har de to kildene"}
+
+def _pair_limits(evidence):
+    # Both complete paragraphs were independently replayed by the retrieval
+    # layer. The client cannot provide a limit, and a partial pair is not
+    # presented as a complete comparison.
+    limits=[]
+    if len(evidence)!=2 or evidence[0].get("record_id")==evidence[1].get("record_id"):
+        return None
+    for hit in evidence:
+        quote=hit.get("quote")
+        citations=hit.get("citations",[])
+        if not reviewed_paragraph_text(quote) or not citations:
+            return None
+        meta=[c.get("origin",{}).get("local_editorial_summary",{}) for c in citations]
+        values=[m.get("reviewed_limit") for m in meta]
+        if not all(m.get("reviewed_paragraph") is True for m in meta):
+            return None
+        if not all(reviewed_limit_text(quote,x) for x in values) or len(set(values))!=1:
+            return None
+        limits.append(dict(record_id=hit["record_id"],title=hit["title"],limit=values[0]))
+    return limits
+
 def _comparison_followup(question,context,topic,draft,search,contrast,pending=None):
     bound=context["comparison_context"]
     if (set(context)!={"comparison_context"} or not isinstance(bound,dict)
@@ -437,7 +462,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         raise DialogueError("Invalid comparison context")
     q=_followup(question)
     if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
-            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"}):
+            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS):
         return None
     if (topic or "")!=bound["scope"]:
         return _reply("Emneavgrensningen er endret. Still sammenligningsspørsmålet på nytt.",[])
@@ -448,6 +473,22 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     live=_with_pending_comparison(_with_contrast(search(bound["question"],topic),contrast),pending)
     if _comparison_context(bound["question"],live,topic)!=bound:
         return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
+    if q in PAIR_LIMIT_FOLLOWUPS:
+        limits=_pair_limits(live["evidence"]) if live.get("status")=="grounded_comparison" else None
+        if limits is None:
+            result=_reply("Jeg har ikke to eksplisitt gjennomgåtte kildebegrensninger og kan derfor ikke sammenfatte dem som et par.",[])
+            result["dialogue"]=context
+            return result
+        result=_reply("De to fagnotatene avgrenser ulike påstander:\n"+"\n".join(
+            x["title"]+": "+x["limit"] for x in limits)+
+            "\nDisse avgrensningene gir ikke i seg selv grunnlag for en ny felles konklusjon.",[])
+        result["evidence"]=live["evidence"]
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
+        result["reviewed_pair_limits"]=limits
+        result["canonical_write"]=False
+        result["truth_verified"]=False
+        result["dialogue"]=context
+        return result
     if live.get("status")=="grounded_conflict":
         message="Dette er de samme to kildeoppføringene med motsatte utsagn. Jeg har ikke grunnlag for å avgjøre hvilken som er riktig."
     elif q in SOURCE_FOLLOWUPS:
