@@ -5,14 +5,20 @@ const {evaluate}=require("./insight-bridge.cjs");
 const {createHash}=require("node:crypto");
 const hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 const ID=/^[a-z][a-z0-9-]{0,79}$/;
+const MODALITIES=new Set(["reported_observation","secondary_report","hypothesis","normative_claim","unresolved"]);
 function exact(o,keys){
   if(!o||typeof o!=="object"||Array.isArray(o)||JSON.stringify(Object.keys(o).sort())!==JSON.stringify(keys.slice().sort()))throw Error("Unexpected fields");
 }
 function identifier(s){if(typeof s!=="string"||!ID.test(s))throw Error("Invalid semantic identifier");return s;}
 function annotation(a){
-  exact(a,["claim","subject","predicate","context","conditions","quantifier","polarity"]);
+  // Optional controlled labels extend the existing annotation contract. This
+  // does not assign canonical identities or infer epistemic status from text.
+  const base=["claim","subject","predicate","context","conditions","quantifier","polarity"];
+  exact(a,base.concat(["object","modality"].filter(k=>a&&Object.hasOwn(a,k))));
   if(typeof a.claim!=="string"||!a.claim.trim()||a.claim.length>1500)throw Error("Invalid claim");
   for(const k of ["subject","predicate","context"])identifier(a[k]);
+  if(Object.hasOwn(a,"object"))identifier(a.object);
+  if(Object.hasOwn(a,"modality")&&!MODALITIES.has(a.modality))throw Error("Invalid epistemic modality");
   if(!Array.isArray(a.conditions)||a.conditions.length>12||new Set(a.conditions).size!==a.conditions.length)throw Error("Invalid conditions");
   a.conditions.forEach(identifier);
   if(!["all","some","unspecified"].includes(a.quantifier)||typeof a.polarity!=="boolean")throw Error("Invalid quantifier or polarity");
@@ -22,10 +28,18 @@ function covers(a,b){return a.conditions.every(c=>b.conditions.includes(c));}
 function compare(left,right){
   const a=annotation(left),b=annotation(right);
   let relation,question;
-  if(a.subject!==b.subject||a.predicate!==b.predicate){
-    relation="different_propositions";question="Are these actually about the same property of the same subject?";
+  if(a.subject!==b.subject||a.predicate!==b.predicate||(a.object&&b.object&&a.object!==b.object)){
+    relation="different_propositions";question="Are these actually about the same subject, property and object?";
+  }else if(Boolean(a.object)!==Boolean(b.object)){
+    relation="unresolved_object";question="Can the missing object be linked to the same source-bound proposition?";
   }else if(a.context!==b.context){
     relation="context_difference";question="What differs between the contexts, and can the principle transfer?";
+  }else if(a.modality==="unresolved"||b.modality==="unresolved"||Boolean(a.modality)!==Boolean(b.modality)){
+    relation="unresolved_epistemic_status";question="Is each statement an observation, a report, a hypothesis or a norm?";
+  }else if(a.modality!==b.modality){
+    relation="different_epistemic_status";question="What kind of evidence could connect these different epistemic claims?";
+  }else if(a.modality&&a.modality!=="reported_observation"){
+    relation="unverified_epistemic_level";question="Which original observations or other appropriate evidence could test these statements?";
   }else if(a.polarity===b.polarity){
     relation="compatible_polarity";question="Does the new claim add a condition, mechanism or genuinely new understanding?";
   }else if(a.quantifier==="unspecified"||b.quantifier==="unspecified"){
@@ -38,7 +52,7 @@ function compare(left,right){
     relation="unresolved_scope";question="Can the scopes overlap, or does a narrower claim leave room for the other?";
   }
   return {relation,question,annotations_verified:false,contradiction_verified:false,
-    assumptions:["Canonical subject, predicate and context IDs are correctly assigned.",
+    assumptions:["Supplied subject, predicate, object (when present), context and epistemic labels are correctly assigned.",
       "Conditions are conjunctive and scope containment is meaningful.",
       "The quantified scope is nonempty and both propositions retain their stated polarity."],
     revision_allowed:false};

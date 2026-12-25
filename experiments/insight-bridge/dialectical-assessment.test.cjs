@@ -47,6 +47,37 @@ for(const [name,a,b,expected] of cases)test(name,()=>{
   assert.equal(result.revision_allowed,false);
   assert.equal(JSON.stringify([a,b]),before);
 });
+test("explicit objects distinguish different propositions despite opposing polarity",()=>{
+  const a=p("Skolen sendte kartet.",{subject:"skolen",predicate:"sendte",context:"utsending",object:"kartet",modality:"reported_observation"});
+  const b=p("Skolen sendte ikke fakturaen.",{subject:"skolen",predicate:"sendte",context:"utsending",object:"fakturaen",modality:"reported_observation",polarity:false});
+  assert.equal(compare(a,b).relation,"different_propositions");
+  assert.equal(compare(b,a).relation,"different_propositions");
+  const missing={...b};delete missing.object;
+  assert.equal(compare(a,missing).relation,"unresolved_object");
+});
+test("hypotheses, secondary reports and measured observations are not interchangeable",()=>{
+  const base=p("Kildens utsagn.",{object:"resultat",subject:"prove"});
+  const observation={...base,modality:"reported_observation"};
+  const hypothesis={...base,modality:"hypothesis",polarity:false};
+  assert.equal(compare(observation,hypothesis).relation,"different_epistemic_status");
+  assert.equal(compare(observation,{...base,modality:"secondary_report",polarity:false}).relation,"different_epistemic_status");
+  assert.equal(compare(hypothesis,{...hypothesis,polarity:true}).relation,"unverified_epistemic_level");
+  assert.equal(compare(observation,{...base,polarity:false}).relation,"unresolved_epistemic_status");
+  assert.equal(compare(observation,{...base,modality:"unresolved",polarity:false}).relation,"unresolved_epistemic_status");
+  const r=compare(observation,{...observation,polarity:false});
+  assert.equal(r.relation,"conditional_conflict");assert.equal(r.contradiction_verified,false);
+  assert.equal(r.annotations_verified,false);assert.equal(r.revision_allowed,false);
+});
+test("explicit observation still respects time/context and quantified scope",()=>{
+  const a=p("Alle målinger i januar.",{object:"besok",modality:"reported_observation",context:"januar"});
+  const b=p("Ingen målinger i februar.",{object:"besok",modality:"reported_observation",context:"februar",polarity:false});
+  assert.equal(compare(a,b).relation,"context_difference");
+  const c={...b,context:"januar",quantifier:"unspecified"};
+  assert.equal(compare(a,c).relation,"unresolved_quantifier");
+  assert.throws(()=>compare(a,{...c,object:"ikke gyldig id"}),/identifier/);
+  assert.throws(()=>compare(a,{...c,modality:"definitely_true"}),/modality/);
+  assert.throws(()=>compare(a,{...c,automatic_truth:true}),/fields/);
+});
 function integrated(){
   const f=fixture().fixture;
   const a=f.sources[0],b=f.sources[1];
@@ -91,4 +122,17 @@ test("reject fabricated evidence and invalid semantic annotations",()=>{
 test("duplicate source cannot independently challenge itself",()=>{
   const input=integrated();input.incoming_candidate_id=input.prior_candidate_id;input.incoming=structuredClone(input.prior);
   assert.throws(()=>assess(root,input),/Distinct sources/);
+});
+
+test("integrated local review binds extended annotations to exact candidate evidence",()=>{
+  const h=integrated();
+  h.prior.object="fritekst";h.prior.modality="hypothesis";
+  h.incoming.object="fritekst";h.incoming.modality="reported_observation";
+  const r=assess(root,h);
+  assert.equal(r.prior.annotation.object,"fritekst");
+  assert.equal(r.incoming.annotation.modality,"reported_observation");
+  assert.equal(r.assessment.relation,"context_difference");
+  assert.equal(r.assessment.annotations_verified,false);
+  assert.equal(r.truth_verified,false);
+  assert.throws(()=>assess(root,{...h,prior:{...h.prior,claim:h.prior.claim+" endret"}}),/exact candidate/);
 });
