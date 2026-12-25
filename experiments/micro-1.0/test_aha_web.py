@@ -44,6 +44,120 @@ class WebTests(unittest.TestCase):
         headers.update(extra or {})
         return self.request("POST","/api/ask",json.dumps(data),headers)
 
+    def _connection_fixture(self, *, bundle=True, duplicate_title=False):
+        from knowledge_graph import sha
+        raw = [json.loads(line) for line in DEMO.read_text().splitlines() if line.strip()]
+        template = next(r for r in raw if r["id"]=="demo-4")
+        additions = [
+            dict(id="synthetic-light",title="Lysenergi",content={"text":"Lysenergi er energi som overføres med lys."}),
+            dict(id="synthetic-chlorophyll",title="Klorofyll",content={"text":"Klorofyll absorberer lys."}),
+        ]
+        if duplicate_title:
+            additions.append(dict(id="synthetic-duplicate",title="Fotosyntese",
+                                  content={"text":"En separat fiktiv oppføring med samme tittel."}))
+        raw.extend(dict(template,**change) for change in additions)
+        fixture = Path(self.temp.name)/"connections.jsonl"
+        fixture.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in raw))
+        root=Path(self.temp.name)/"graph-corpus"
+        cid=freeze([fixture],root,demo=True)["corpus_id"]
+        rows,_=load_index(root,cid,True)
+        by_id={r["id"]:r for r in rows}
+        def ref(rid):
+            text=by_id[rid]["text"]
+            return dict(record_id=rid,start=0,end=len(text),quote=text,text_sha256=sha(text.encode()))
+        def edge(ident,left,right,relation,rationale):
+            return {"id":ident,"from":left,"to":right,"relation":relation,
+                    "approved":True,"reviewer":"Synthetic test fixture","rationale":rationale,
+                    "evidence":[ref(left),ref(right)]}
+        path=Path(self.temp.name)/"links.json"
+        path.write_text(json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,
+            "links":[edge("light-first","synthetic-light","demo-4","prerequisite_for",
+                          "Syntetisk læringssti: lysenergi før fotosyntese."),
+                     edge("chlorophyll","demo-4","synthetic-chlorophyll","related_to",
+                          "Syntetisk forbindelse mellom lysopptak og prosessen.")]},ensure_ascii=False))
+        self.server.shutdown();self.server.server_close();self.thread.join()
+        self.server=make_server(root,cid,True,port=0,semantic_demo_bundle=path if bundle else None)
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
+        self.thread.start()
+        return root,cid,path
+
+    def _ask_dialogue(self, question, context=None, topic=None):
+        status,_,body=self.post({"question":question,"dialogue":context or {},
+                                 **({"topic":topic} if topic else {})})
+        self.assertEqual(status,200,body)
+        return json.loads(body)
+
+    def test_semantic_followup_and_learning_plan(self):
+        root,cid,path=self._connection_fixture()
+        first=self._ask_dialogue("Hva bruker planter lysenergi til?")
+        self.assertEqual(first["answer"],"Til å danne sukker fra vann og karbondioksid.")
+        self.assertEqual(first["dialogue"],{"title":"Fotosyntese"})
+        result=self._ask_dialogue("Hva henger dette sammen med?",first["dialogue"])
+        conn=result["knowledge_connections"]
+        self.assertEqual(conn["status"],"reviewed_connections")
+        self.assertEqual({i["title"] for i in conn["items"]},{"Lysenergi","Klorofyll"})
+        self.assertEqual({i["direction"] for i in conn["items"]},{"incoming","symmetric"})
+        self.assertFalse(result["truth_verified"])
+        self.assertIsNone(result["answer"])
+        self.assertEqual({e["record_id"] for e in result["evidence"]},
+                         {"demo-4","synthetic-light","synthetic-chlorophyll"})
+        self.assertEqual(result["dialogue"],{"title":"Fotosyntese","connection_mode":"related"})
+        follow=self._ask_dialogue("Hva bygger du det på?",result["dialogue"])
+        self.assertEqual(follow["evidence"],result["evidence"])
+        self.assertIn("kildegrunnlaget",follow["message"])
+        plan=self._ask_dialogue("Hva bør jeg lære først?",result["dialogue"])
+        self.assertEqual([p["title"] for p in plan["knowledge_connections"]["sequence"]],
+                         ["Lysenergi","Fotosyntese"])
+        self.assertEqual({e["record_id"] for e in plan["evidence"]},{"demo-4","synthetic-light"})
+        follow_plan=self._ask_dialogue("Vis kilden",plan["dialogue"])
+        self.assertEqual(follow_plan["evidence"],plan["evidence"])
+        self.assertEqual(follow_plan["knowledge_connections"],plan["knowledge_connections"])
+        new=self._ask_dialogue("Hva betyr hav på engelsk?",plan["dialogue"])
+        self.assertEqual(new["dialogue"],{"title":"Hav"})
+        # A related_to edge is not a prerequisite, and no transitive assertion is returned.
+        no=self._ask_dialogue("Hva bør jeg lære først?",{"title":"Klorofyll"})
+        self.assertEqual(no["knowledge_connections"]["status"],"no_documented_prerequisites")
+        self.assertFalse(no["evidence"])
+
+    def test_metadata_not_semantic_fallback_or_forged_anchor(self):
+        self._connection_fixture(bundle=False)
+        result=self._ask_dialogue("Hva henger dette sammen med?",{"title":"Fotosyntese"})
+        self.assertEqual(result["knowledge_connections"]["status"],"metadata_only")
+        self.assertTrue(all("metadata" in item and "relation" not in item
+                            for item in result["knowledge_connections"]["items"]))
+        self.assertIsNone(result["answer"])
+        for title in ("Ukjent tittel","Bok"):
+            r=self._ask_dialogue("Hva henger dette sammen med?",{"title":title})
+            self.assertFalse(r["evidence"])
+        for context,topic in (({},None),({"title":"Fotosyntese"},"Bok")):
+            r=self._ask_dialogue("Hva henger dette sammen med?",context,topic)
+            self.assertFalse(r["evidence"])
+            self.assertNotIn("knowledge_connections",r)
+        self.assertEqual(self.post({"question":"Hva henger dette sammen med?",
+                                    "dialogue":{"title":"Fotosyntese","links":[]}})[0],400)
+        for invalid in ({"connection_mode":"plan"},{"title":"Fotosyntese","connection_mode":"invented"}):
+            self.assertEqual(self.post({"question":"Vis kilden","dialogue":invalid})[0],400)
+
+    def test_ambiguous_title_never_selects_connection(self):
+        self._connection_fixture(duplicate_title=True)
+        result=self._ask_dialogue("Hva henger dette sammen med?",{"title":"Fotosyntese"})
+        self.assertFalse(result["evidence"])
+        self.assertNotIn("knowledge_connections",result)
+
+    def test_graph_bundle_and_index_fail_closed(self):
+        root,cid,path=self._connection_fixture()
+        wrong=json.loads(path.read_text())
+        wrong["links"][0]["approved"]=False
+        path.write_text(json.dumps(wrong))
+        with self.assertRaises(ValueError):
+            make_server(root,cid,True,port=0,semantic_demo_bundle=path)
+        # Server has a verified snapshot of the local bundle; every lookup rechecks index bytes.
+        index=root/"retrieval"/"search.jsonl"
+        index.write_bytes(index.read_bytes()+b" ")
+        status,_,body=self.post({"question":"Hva henger dette sammen med?","dialogue":{"title":"Fotosyntese"}})
+        self.assertEqual(status,503)
+        self.assertEqual(set(json.loads(body)),{"error"})
+
     def test_page_and_assets(self):
         status,headers,body=self.request("GET","/")
         self.assertEqual(status,200)

@@ -51,6 +51,31 @@ function render(result,target){
     for(const candidate of result.grounded.candidates) list.append(node("li",candidate.title));
     target.append(list);
   }
+  if(result.knowledge_connections){
+    const c=result.knowledge_connections;
+    const panel=node("section",undefined,"source");
+    const labels={explains:"Forklarer",example_of:"Eksempel på",prerequisite_for:"Forutsetning for",contrasts_with:"Står i kontrast til",related_to:"Knyttet til"};
+    if(c.sequence?.length){
+      panel.append(node("h3","Registrert læringsrekkefølge"));
+      const list=node("ol");
+      for(const step of c.sequence)list.append(node("li",step.title));
+      panel.append(list);
+    }else if(c.items?.length){
+      panel.append(node("h3",c.status==="metadata_only"?"Felles kildemetadata":"Registrerte demoforbindelser"));
+      for(const item of c.items){
+        panel.append(node("strong",item.title));
+        if(item.metadata){
+          const categories=item.metadata.map(m=>m.relation==="assigned_canonical_fact"?"Samme kanoniske fakta-ID":"Samme gjennomgangsgruppe");
+          panel.append(node("p",categories.join(" · ")));
+        }else{
+          const edge=labels[item.relation]||"Registrert forbindelse";
+          const direction=item.direction==="incoming"?"Andre emne → dette emnet":item.direction==="outgoing"?"Dette emnet → andre emne":"Gjensidig forbindelse";
+          panel.append(node("p",edge+" · "+direction),node("p",item.rationale));
+        }
+      }
+    }
+    if(panel.children.length)target.append(panel);
+  }
   for(const hit of result.evidence){
     const section=node("article",undefined,"source");
     section.append(node("h3",hit.title),node("p",hit.quote));

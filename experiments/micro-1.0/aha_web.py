@@ -20,7 +20,7 @@ ASSETS={"/":("index.html","text/html; charset=utf-8"),
 MAX_BODY=16384
 
 
-def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False,*,beta_access=None):
+def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False,*,beta_access=None,semantic_demo_bundle=None):
     if beta_access is not None and not isinstance(beta_access,PrivateBetaAccess):
         raise ValueError("Explicit private beta configuration required")
     # First remote-access pilot uses only fictional data and no model.
@@ -43,6 +43,79 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
     if reading_demo and (mode!="demo" or not allow_demo):
         raise ValueError("Reading lab is synthetic-demo-only")
     dialogue_enabled=beta_access is None and allow_demo and mode=="demo"
+    # Only explicit local synthetic fixtures may supply reviewed relations here.
+    # A browser cannot submit a link bundle or approve a new link.
+    if semantic_demo_bundle is not None and not dialogue_enabled:
+        raise ValueError("Semantic dialogue requires local synthetic demo")
+    semantic_bundle = None
+    if semantic_demo_bundle is not None:
+        from knowledge_graph import build_graph
+        from semantic_links import validate_links
+        semantic_bundle = json.loads(Path(semantic_demo_bundle).read_text(encoding="utf-8"))
+        _, records = build_graph(index_cache.read(root,corpus_id,allow_demo)[0])
+        validate_links(semantic_bundle,corpus_id,records)
+
+    def connections(title, learning_plan):
+        from knowledge_graph import build_graph, related
+        from semantic_links import validate_links, neighbors
+        from study_reasoning import prerequisites
+        from knowledge import citations
+        rows,_,_ = index_cache.read(root,corpus_id,allow_demo)
+        graph,records = build_graph(rows)
+        matches = [r for r in rows if r["title"] == title]
+        base = dict(status="dialogue",answer=None,evidence=[],dialogue={},
+                    canonical_write=False,truth_verified=False)
+        if len(matches)!=1:
+            return {**base,"message":"Jeg finner ikke én entydig kilde til dette emnet. Skriv navnet på emnet."}
+        anchor = matches[0]["id"]
+        base["dialogue"] = {"title":title,"connection_mode":"plan" if learning_plan else "related"}
+        links = validate_links(semantic_bundle,corpus_id,records) if semantic_bundle is not None else []
+        evidence = {}
+        def include(rid,quote):
+            row = records[rid]
+            if not quote or quote not in row["text"]:
+                raise ValueError("Connection quote does not match source")
+            evidence[(rid,quote)] = {"record_id":rid,"title":row["title"],"kind":row["kind"],"quote":quote,
+                "citations":[{"url":c["source"]["url"],"revision":c["source"]["revision"],
+                              **({"origin":c["origin"]} if "origin" in c else {})} for c in citations(row)]}
+        if learning_plan:
+            plan = prerequisites(links,records,anchor,max_depth=4)
+            if plan["status"] != "documented_plan":
+                return {**base,"message":f"Jeg har ingen entydig, registrert læringsrekkefølge for «{title}».",
+                        "knowledge_connections":{"status":plan["status"],"items":[]}}
+            # Do not show a partial or unbounded plan.
+            if len(plan["sequence"])>10 or len(plan["evidence"])>10:
+                return {**base,"message":"Læringsrekkefølgen er større enn denne demoen kan vise.",
+                        "knowledge_connections":{"status":"display_limit","items":[]}}
+            for edge in plan["evidence"]:
+                for ref in edge["evidence"]:
+                    include(ref["record_id"],ref["quote"])
+            return {**base,"message":"Dette er en registrert læringsrekkefølge i demomaterialet, ikke en fullstendig fagplan.",
+                    "knowledge_connections":{"status":"documented_plan","items":[],
+                                             "sequence":plan["sequence"]},
+                    "evidence":list(evidence.values())}
+        hits = neighbors(links,records,anchor,limit=5)["connections"]
+        items=[]
+        for hit in hits:
+            edge=hit["link"]
+            items.append({"title":hit["title"],"target_id":hit["target_id"],"relation":edge["relation"],
+                          "direction":hit["direction"],"rationale":edge["rationale"],
+                          "reviewer":edge["reviewer"]})
+            for ref in edge["evidence"]:
+                include(ref["record_id"],ref["quote"])
+        if items:
+            return {**base,"message":"Her er eksplisitt registrerte forbindelser i demomaterialet. De er ikke nye eller uavhengig bekreftede fakta.",
+                    "knowledge_connections":{"status":"reviewed_connections","items":items},
+                    "evidence":list(evidence.values())}
+        metadata=related(graph,records,anchor,limit=5)["related"]
+        for hit in metadata:
+            items.append({"title":hit["title"],"target_id":hit["record_id"],"metadata":hit["connections"]})
+            include(hit["record_id"],hit["quote"])
+        return {**base,"message":("Disse kildene deler registrert fag- eller gjennomgangsmetadata. Det er ikke en verifisert faglig eller årsaksmessig sammenheng."
+                                    if items else f"Jeg finner ingen registrerte forbindelser for «{title}» i demomaterialet."),
+                "knowledge_connections":{"status":"metadata_only" if items else "no_connections","items":items},
+                "evidence":list(evidence.values())}
+
     sessions=MemorySessions()
     def clear_memory():
         for _,memory in sessions.sessions.values():
@@ -246,7 +319,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 else:
                     from academy_dialogue import respond, DialogueError
                     try:
-                        result=respond(question,dialogue,topic,draft,predict,budget,search)
+                        result=respond(question,dialogue,topic,draft,predict,budget,search,connections=connections)
                     except DialogueError:
                         return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:
@@ -266,6 +339,7 @@ def main():
     p.add_argument("--checkpoint",type=Path)
     p.add_argument("--tokenizer",type=Path)
     p.add_argument("--insight-demo-root",type=Path,help="Pinned AHA-EchoNet checkout; synthetic preview only")
+    p.add_argument("--semantic-demo-bundle",type=Path,help="Explicit pinned local synthetic semantic link bundle")
     p.add_argument("--reading-demo",action="store_true",help="Enable bounded synthetic reading lab")
     p.add_argument("--private-beta-config",type=Path,help="Opt-in synthetic-only access behind a private HTTPS proxy")
     a=p.parse_args()
@@ -285,7 +359,7 @@ def main():
             p.error("Model and corpus mismatch or demo opt-in missing")
         budget=lambda prompt:1+len(tok.encode(prompt))+16<=model.config["block"]
         predict=lambda prompt:generate(model,tok,prompt,count=16,temperature=0)
-    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo,beta_access=beta_access) as server:
+    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo,beta_access=beta_access,semantic_demo_bundle=a.semantic_demo_bundle) as server:
         print(f"AHA AI: http://127.0.0.1:{server.server_port}",flush=True)
         try:
             server.serve_forever()

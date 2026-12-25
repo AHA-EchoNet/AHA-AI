@@ -264,7 +264,7 @@ def _start_exercise():
     return result
 
 
-def respond(question, context, topic, draft, predict, budget, search):
+def respond(question, context, topic, draft, predict, budget, search, connections=None):
     if isinstance(context,dict) and "exercise" in context:
         from academy_context_129 import ask as exercise_ask
         if set(context) - {"exercise","observations"}:
@@ -313,12 +313,16 @@ def respond(question, context, topic, draft, predict, budget, search):
                 result["message"] = f"{entry.person} {verb} at {entry.value} (utsagn {entry.number})."
                 _compare_opinion(result,entry,sources,draft,predict,budget)
         return result
-    if not isinstance(context, dict) or set(context) - {"turns", "title", "cause_text", "parked"}:
+    if not isinstance(context, dict) or set(context) - {"turns", "title", "cause_text", "parked", "connection_mode"}:
         raise DialogueError("Invalid dialogue")
     turns, title = context.get("turns", []), context.get("title")
     if (not isinstance(turns, list) or len(turns) > 8 or (title is not None and
             (not isinstance(title, str) or not title or len(title) > 160 or turns))):
         raise DialogueError("Invalid dialogue state")
+    connection_mode = context.get("connection_mode")
+    if ("connection_mode" in context and (connection_mode not in ("related","plan")
+            or not title or turns or "cause_text" in context or "parked" in context)):
+        raise DialogueError("Invalid knowledge connection context")
     parsed = [_parse(t) for t in turns]
     if len({p[3::2] for p in parsed}) > 1:
         raise DialogueError("Mixed observations")
@@ -349,6 +353,8 @@ def respond(question, context, topic, draft, predict, budget, search):
         if prior and old["venue"] != venue:
             others[old["venue"]] = prior
         state = dict(context, cause_text=text)
+        if state.pop("connection_mode",None):
+            state.pop("title",None)
         state.pop("parked", None)
         if others:
             state["parked"] = others
@@ -431,6 +437,18 @@ def respond(question, context, topic, draft, predict, budget, search):
                 return _reply("Åtte observasjoner er lagret i fanen. Skriv «Ny påstand» for å starte på nytt.", turns)
             turns = turns + [question.strip()]
         return _review(turns, draft, predict, budget)
+    if q in {"hva henger dette sammen med", "hva henger det sammen med",
+             "hvilke begreper henger sammen med dette", "hvilke emner er knyttet til dette",
+             "vis kunnskapsforbindelsene", "hva bør jeg lære først"}:
+        if not title or turns or prior or parked or (topic and topic.casefold() != title.casefold()):
+            return _reply("Hvilket emne mener du? Still et konkret fagspørsmål først.", turns)
+        if draft:
+            result = _reply("Slå av eksperimentell modelltekst for å undersøke kunnskapsforbindelser.", [])
+            result["dialogue"] = {"title": title}
+            return result
+        if connections is None:
+            return _reply("Kunnskapsforbindelser er ikke aktivert i denne samtalen.", [])
+        return connections(title, q == "hva bør jeg lære først")
     if PLACE_FOLLOWUP.fullmatch(q):
         if draft:
             result = _reply("Slå av eksperimentell modelltekst for denne kildeoppfølgingen.", turns)
@@ -438,6 +456,17 @@ def respond(question, context, topic, draft, predict, budget, search):
                 result["dialogue"] = {"title": title}
             return result
         return _place_followup(title, topic, turns, search)
+    if connection_mode and q in {"hva bygger du det på","hva er kilden","vis kilden","hvem sier det"}:
+        if (topic and topic.casefold()!=title.casefold()) or connections is None:
+            return _reply("Hvilket emne mener du? Still et konkret fagspørsmål.", [])
+        if draft:
+            result=_reply("Slå av eksperimentell modelltekst for å se kildegrunnlaget.", [])
+            result["dialogue"]={"title":title,"connection_mode":connection_mode}
+            return result
+        result=connections(title,connection_mode=="plan")
+        if result["evidence"]:
+            result["message"]="Her er kildegrunnlaget for de registrerte demoforbindelsene. " + result["message"]
+        return result
     if q in FOLLOW:
         if turns and not topic:
             return _review(turns, draft, predict, budget, q)

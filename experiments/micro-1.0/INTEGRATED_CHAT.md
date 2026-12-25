@@ -4,8 +4,9 @@
 
 The 4.0 local chat combines the Knowledge Engine, bounded Intent Engine,
 explicit Memory Engine and optional source-conditioned Micro draft.
-Knowledge Graph, semantic links and reasoning remain separate tools
-and the fixed study demo; they are not unrestricted chat reasoning.
+Knowledge Graph, semantic links and study reasoning also support bounded
+follow-ups in the local synthetic dialogue (see below). They are not
+unrestricted chat reasoning or a source of newly inferred facts.
 The static browser prototype is separate from this Python server.
 
 ## Test with a fresh synthetic corpus
@@ -31,3 +32,26 @@ deletion or session reset, so stale confirmation buttons are not retained.
 No physical iPad test, account persistence, reviewed training corpus,
 independent final evaluation or deployment. 4.0 is an integrated alpha,
 not a production beta. New browser workflow still needs to pass.
+
+
+## Bounded knowledge connections in local dialogue
+
+After one unambiguous source answer, ask «Hva henger dette sammen med?» or
+«Hva bør jeg lære først?». The local chat rechecks the frozen retrieval index,
+uses the existing graph and, when explicitly configured, the semantic link and
+study reasoning engines. Graph metadata shares a review group or canonical fact
+ID; that is NOT proof of a semantic or causal association. A semantic connection
+must come from a validated existing bundle for that exact corpus. Directed
+prerequisites alone form a documented learning sequence. A follow-up «Hva bygger
+du det på?» replays the relation/learning-plan source evidence for that anchor.
+Ambiguous anchors, absent evidence, invalid/stale bundles and cycles do not
+produce a factual answer. No external inference or model is invoked.
+
+For a local synthetic fixture only, optionally add
+`--semantic-demo-bundle /path/to/links.json` to the source-only command. The
+file must be an `aha-semantic-links-v1` bundle pinned to the frozen corpus ID,
+with approved synthetic fixture links, exact spans/hashes from both endpoints,
+and explicit reviewer and rationale. The browser cannot upload or approve
+links. Without a bundle, only metadata candidates are shown with an explicit
+warning; no registered learning sequence is invented. Private beta cannot
+activate this option. No real links or corpus are approved by these tests.
