@@ -1,5 +1,6 @@
 """10.9. Test single-factor explanations, never infer a cause from association."""
 from collections import defaultdict
+from itertools import combinations
 from copy import deepcopy
 
 from academy_evidence_revision import replay
@@ -80,6 +81,38 @@ def _alternative(factor, observations):
                 missing=missing, next_check=(f"Dokumenter {label} for manglende observasjoner. "
                                              if missing else "") + question,
                 cause_verified=False)
+
+
+def compare_contexts(observations):
+    """Compare opposed outcomes only under explicitly recorded conditions.
+
+    Different origin is not a different time or method. Missing context cannot
+    establish comparability. The receipt concerns labels, never actual truth,
+    causal effect or the independence of observations.
+    """
+    if not isinstance(observations, (list,tuple)) or len(observations)>64:
+        raise ValueError("Invalid observation inventory")
+    pairs=[]
+    for left,right in combinations(observations,2):
+        if left["polarity"]==right["polarity"]:
+            continue
+        different=[k for k in ("period","method") if k in left and k in right and left[k]!=right[k]]
+        missing=[k for k in ("period","method") if k not in left or k not in right]
+        same=[k for k in ("period","method") if k in left and k in right and left[k]==right[k]]
+        status=("different_recorded_conditions" if different else
+                "context_unresolved" if missing else "same_recorded_conditions")
+        pairs.append(dict(first=deepcopy(left["ref"]),second=deepcopy(right["ref"]),
+                          status=status,different=different,missing=missing,same=same))
+    counts={k:sum(p["status"]==k for p in pairs) for k in
+            ("different_recorded_conditions","context_unresolved","same_recorded_conditions")}
+    if not pairs:
+        status="no_opposite_outcomes"
+    elif len([v for v in counts.values() if v])>1:
+        status="mixed_comparability"
+    else:
+        status=next(k for k,v in counts.items() if v)
+    return dict(status=status,counts=counts,pairs=pairs,context_verified=False,
+                contradiction_verified=False,cause_verified=False)
 
 
 def _synthesis(observations):

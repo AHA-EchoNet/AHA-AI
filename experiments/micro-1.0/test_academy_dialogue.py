@@ -195,6 +195,44 @@ class DialogueTests(unittest.TestCase):
         self.assertIn(A, self.ask("Vis kilden")["message"])
         self.assertFalse(self.prompts)
 
+    def test_distinct_period_method_are_not_called_contradiction(self):
+        self.ask(A)
+        r=self.ask(B)
+        comparison=r["review"]["context_comparison"]
+        self.assertEqual(comparison["status"],"different_recorded_conditions")
+        self.assertEqual(comparison["pairs"][0]["different"],["period","method"])
+        self.assertFalse(comparison["contradiction_verified"])
+        self.assertIn("ikke nødvendigvis en motsetning",r["message"])
+        self.assertNotIn("Kildene er uenige",r["message"])
+        self.assertEqual(r["review"]["sources"],[A,B])
+
+    def test_same_labels_unknown_and_mixed_contexts(self):
+        self.ask(A)
+        r=self.ask("Kilde B (morgen, måling): Prøven er ikke varm.")
+        self.assertEqual(r["review"]["context_comparison"]["status"],"same_recorded_conditions")
+        self.assertIn("mulig motsetning",r["message"])
+        r=self.ask("Kilde C (kveld, måling): Prøven er ikke varm.")
+        self.assertEqual(r["review"]["context_comparison"]["status"],"mixed_comparability")
+        self.assertEqual(r["review"]["context_comparison"]["counts"]["same_recorded_conditions"],1)
+        self.ask("Ny påstand")
+        self.ask("Kilde A: Prøven er varm.")
+        r=self.ask("Kilde B: Prøven er ikke varm.")
+        self.assertEqual(r["review"]["context_comparison"]["status"],"context_unresolved")
+        self.assertIn("sammenlignbare",r["message"])
+        self.assertFalse(r["review"]["context_comparison"]["context_verified"])
+
+    def test_other_subject_and_property_never_become_counterevidence(self):
+        self.ask(A)
+        r=self.ask("Kilde C: Vannet er kaldt.")
+        self.assertIn("det gjelder «vannet», ikke «prøven»",r["message"])
+        self.assertIn("egenskapen er «kaldt», ikke «varm»",r["message"])
+        self.assertIn("ikke direkte motbelegg",r["message"])
+        self.assertEqual(r["dialogue"]["turns"],[A])
+        r=self.ask("Kilde C: Prøven er kald.")
+        self.assertIn("egenskapen er «kald», ikke «varm»",r["message"])
+        self.assertNotIn("det gjelder",r["message"])
+        self.assertEqual(r["dialogue"]["turns"],[A])
+
     def test_no_majority(self):
         self.ask(A)
         self.ask(B)

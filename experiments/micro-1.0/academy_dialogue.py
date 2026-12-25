@@ -116,6 +116,8 @@ def _review(turns, draft, predict, budget, follow=""):
         frames.append(dict(sequence=count, through=count, tracks=tracks,
                            head=fingerprint(data), report=report))
     analysis = _synthesis(rows)
+    from academy_review_explanations import compare_contexts
+    context_review = compare_contexts(rows)
     review = analyze(frames)
     tasks = plan_checks(frames)["tasks"]
     names = {"origin": "kildeopphav", "period": "tidsrom", "method": "metode"}
@@ -129,10 +131,23 @@ def _review(turns, draft, predict, budget, follow=""):
         return ", ".join(values[:-1]) + " og " + values[-1] if len(values)>1 else values[0]
 
     if yes and no:
-        message = (f"Kildene er uenige om «{claim}». {joined([x.upper() for x in yes])} støtter påstanden, "
-                   f"mens {joined([x.upper() for x in no])} taler mot den. " + analysis["synthesis"])
+        context_messages = {
+            "different_recorded_conditions": "De motsatte utfallene gjelder ulike registrerte tidsrom eller metoder. Det er ikke nødvendigvis en motsetning.",
+            "context_unresolved": "Vi mangler tidsrom eller metode for å avgjøre om utfallene er sammenlignbare.",
+            "same_recorded_conditions": "Det er rapportert motsatte utfall ved samme registrerte tidsrom og metode. Det er en mulig motsetning som bør undersøkes.",
+            "mixed_comparability": "Sammenlignbarheten varierer mellom parene.",
+        }
+        if context_review["status"] == "mixed_comparability":
+            details=[]
+            for k in ("same_recorded_conditions","different_recorded_conditions","context_unresolved"):
+                if context_review["counts"][k]:
+                    details.append(context_messages[k])
+            context_messages["mixed_comparability"] += " " + " ".join(details)
+        message = (f"Kildene rapporterer ulike utfall om «{claim}». {joined([x.upper() for x in yes])} støtter påstanden, "
+                   f"mens {joined([x.upper() for x in no])} taler mot den. " +
+                   context_messages[context_review["status"]] + " " + analysis["synthesis"])
         if receipt["within_origin_conflicts"]:
-            message += " Samme kilde har gitt begge utfall. Kontroller originalen."
+            message += " Samme kilde har rapportert begge utfall. Kontroller originalen og betingelsene."
         if model["missing"]:
             message += " Tidsrom eller metode mangler for noen av observasjonene."
         elif model["next_observation"]:
@@ -181,7 +196,7 @@ def _review(turns, draft, predict, budget, follow=""):
             message = tasks[0]["check"] + " " + message
     result = _reply(message, turns)
     result["review"] = dict(status=receipt["status"], sources=turns, changes=changes, hypotheses=model["hypotheses"],
-                            next_observation=model["next_observation"], missing=model["missing"])
+                            next_observation=model["next_observation"], missing=model["missing"], context_comparison=context_review)
     if draft and yes and no:
         # Short, explicitly opted-in prompt. No memory, previous questions or raw chat log.
         prompt = f"{subject} er {prop}. {subject} er ikke {prop}. Hva bør vi teste?"
@@ -463,7 +478,14 @@ def respond(question, context, topic, draft, predict, budget, search, connection
             return _reply(HELP, turns)
         row = _parse(question)
         if parsed and row[3::2] != parsed[0][3::2]:
-            return _reply("Dette gjelder en annen påstand. Skriv «Ny påstand» først.", turns)
+            prior, fresh = parsed[0], row
+            differences=[]
+            if prior[3]!=fresh[3]:
+                differences.append(f"det gjelder «{fresh[3]}», ikke «{prior[3]}»")
+            if prior[5]!=fresh[5]:
+                differences.append(f"egenskapen er «{fresh[5]}», ikke «{prior[5]}»")
+            return _reply("Dette gjelder en annen påstand: " + " og ".join(differences) +
+                          ". Det er ikke direkte motbelegg for den første. Skriv «Ny påstand» for å vurdere den separat.",turns)
         if row not in parsed:
             if len(turns) == 8:
                 return _reply("Åtte observasjoner er lagret i fanen. Skriv «Ny påstand» for å starte på nytt.", turns)
