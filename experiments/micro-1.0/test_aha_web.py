@@ -87,6 +87,7 @@ class WebTests(unittest.TestCase):
         if contrast_fixture:
             distinction=edge("data-distinction","synthetic-newstudy","synthetic-recompute","contrasts_with",
                              "I den fiktive øvelsen gjenbruker Ada dataene, mens Bo samler nye data.")
+            distinction["rationale_source_urls"]=["https://example.invalid/synthetic-distinction"]
             for ref_item,term in zip(distinction["evidence"],("nye data","samme dataene")):
                 start=ref_item["quote"].index(term)
                 ref_item.update(start=start,end=start+len(term),quote=term)
@@ -139,6 +140,7 @@ class WebTests(unittest.TestCase):
         self.assertEqual(c["status"],"reviewed_demo_contrast")
         self.assertEqual(c["link_id"],"data-distinction")
         self.assertEqual(c["relation"],"contrasts_with")
+        self.assertEqual(c["rationale_source_urls"],["https://example.invalid/synthetic-distinction"])
         self.assertFalse(c["truth_verified"])
         self.assertIsNone(result["answer"])
         self.assertFalse(result["answer_audit"]["factual_truth_verified"])
@@ -172,12 +174,30 @@ class WebTests(unittest.TestCase):
         self.assertNotIn("reviewed_contrast",fresh)
         self.assertNotIn("contrast_sha256",fresh["dialogue"]["comparison_context"])
 
+    def test_reviewed_comparison_source_reference_change_requires_new_question(self):
+        root,cid,path=self._connection_fixture(contrast_fixture=True)
+        result=self._ask_dialogue("Sammenlign ny beregning og ny undersøkelse")
+        bundle=json.loads(path.read_text())
+        bundle["links"][-1]["rationale_source_urls"]=["https://example.invalid/revised-source"]
+        path.write_text(json.dumps(bundle))
+        self.server.shutdown();self.server.server_close();self.thread.join()
+        self.server=make_server(root,cid,True,port=0,semantic_demo_bundle=path)
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
+        replay=self._ask_dialogue("Vis kildene",result["dialogue"])
+        self.assertEqual(replay["evidence"],[])
+        self.assertNotIn("reviewed_contrast",replay)
+        fresh=self._ask_dialogue("Sammenlign ny beregning og ny undersøkelse")
+        self.assertEqual(fresh["reviewed_contrast"]["rationale_source_urls"],
+                         ["https://example.invalid/revised-source"])
+
     def test_comparison_rejects_unapproved_stale_or_duplicate_links(self):
         from copy import deepcopy
         root,cid,path=self._connection_fixture(contrast_fixture=True)
         bundle=json.loads(path.read_text())
         changes=(
             lambda b:b["links"][-1].update(approved=False),
+            lambda b:b["links"][-1].update(rationale_source_urls=["javascript:alert(1)"]),
+            lambda b:b["links"][-1].update(rationale_source_urls=["https://user:secret@example.invalid/"]),
             lambda b:b["links"][-1]["evidence"][0].update(text_sha256="0"*64),
             lambda b:b["links"][-1]["evidence"][0].update(quote="invented evidence"),
             lambda b:b["links"].append(dict(b["links"][-1],id="duplicate-contrast")),

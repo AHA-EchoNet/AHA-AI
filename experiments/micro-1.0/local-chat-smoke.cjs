@@ -307,6 +307,9 @@ if(contrastBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(contrastBase))throw Error("
         assert.match(await contrast.innerText(),/Ada dataene, mens Bo samler nye data/);
         await contrast.locator("summary").tap();
         assert.deepEqual(await contrast.locator("blockquote").allTextContents(),["samme dataene","nye data"]);
+        const rationaleLink=contrast.getByRole("link",{name:"Begrunnelsens kilde · example.invalid"});
+        assert.equal(await rationaleLink.getAttribute("href"),"https://example.invalid/synthetic-distinction");
+        assert.ok(await rationaleLink.isVisible());
         assert.match(await contrast.innerText(),/ikke en uavhengig bekreftet sannhet/);
         const replay=await ask("Vis kildene");
         assert.deepEqual(await replay.locator("article.source h3").allTextContents(),["Ny beregning","Ny undersøkelse"]);
@@ -317,7 +320,7 @@ if(contrastBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(contrastBase))throw Error("
         assert.equal(await noContrast.locator("article.source").count(),2);
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-        comparisonChecks.push({width,height,reviewed_contrast:true,source_spans:true,replay:true,related_not_contrast:true});
+        comparisonChecks.push({width,height,reviewed_contrast:true,source_spans:true,rationale_source:true,replay:true,related_not_contrast:true});
         await ctx.close();
       }
     }

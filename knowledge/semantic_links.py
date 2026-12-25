@@ -1,6 +1,9 @@
 """Reviewed semantic connections between frozen AHA retrieval records."""
 import argparse
 import json
+import os
+import re
+from urllib.parse import quote, urlparse
 from pathlib import Path
 
 from knowledge import clean, citations
@@ -8,6 +11,22 @@ from knowledge_graph import load_rows, build_graph, sha
 
 RELATIONS={"explains","example_of","prerequisite_for","contrasts_with","related_to"}
 SYMMETRIC={"contrasts_with","related_to"}
+
+
+def rationale_sources(urls):
+    if not isinstance(urls,list) or not urls or len(urls)>20:
+        raise ValueError("Expected 1..20 rationale source URLs")
+    result=[]
+    for url in urls:
+        url=clean(url)
+        parsed=urlparse(url)
+        if (parsed.scheme!="https" or not parsed.hostname or parsed.username is not None
+                or parsed.password is not None or any(c.isspace() for c in url)):
+            raise ValueError("Invalid rationale source URL")
+        result.append(url)
+    if len(set(result))!=len(result):
+        raise ValueError("Duplicate rationale source URL")
+    return sorted(result)
 
 
 def validate_links(bundle, corpus_id, records):
@@ -60,8 +79,116 @@ def validate_links(bundle, corpus_id, records):
             raise ValueError("Evidence required from both endpoints")
         result.append({"id":ident,"from":left,"to":right,"relation":relation,
                        "reviewer":reviewer,"rationale":rationale,
+                       **({"rationale_source_urls":rationale_sources(link["rationale_source_urls"])}
+                          if "rationale_source_urls" in link else {}),
                        "evidence":sorted(evidence,key=lambda v:v["record_id"])})
     return sorted(result,key=lambda v:v["id"])
+
+
+def fagverk_contrast_proposals(packet, corpus_id, records):
+    """Bind explicitly proposed contrasts to exact reviewed retrieval records.
+
+    Only the existing source review/freeze path can supply records. No source
+    admission, new relation inference, or semantic/rights approval is done
+    here. An absent or changed endpoint stays unresolved, including holdouts.
+    The pending bundle deliberately cannot pass validate_links.
+    """
+    if (packet.get("status") != "review_proposals_only"
+            or packet.get("approved") is not False
+            or not isinstance(packet.get("pairs"), list)
+            or not re.fullmatch(r"[0-9a-f]{40}", packet.get("source_revision", ""))
+            or not re.fullmatch(r"[0-9a-f]{64}", corpus_id)):
+        raise ValueError("Expected explicitly pending, pinned Fagverk proposals")
+    from source_review import source_identity
+    revision = packet["source_revision"]
+    outcomes, links, seen = [], [], set()
+    for proposal in packet["pairs"]:
+        titles, endpoints = proposal["titles"], proposal["endpoints"]
+        if (proposal.get("approved") is not False or not isinstance(titles, list)
+                or len(titles) != 2 or not isinstance(endpoints, list)
+                or len(endpoints) != 2):
+            raise ValueError("Expected two explicitly unapproved endpoints")
+        if proposal["classification"] not in (
+                "contrast_candidate", "hold_definition_revision",
+                "related_to_candidate", "related_to_hold"):
+            raise ValueError("Unknown proposal classification")
+        refs = []
+        for title, endpoint in zip(titles, endpoints):
+            path, key = endpoint["path"], endpoint["record_key"]
+            source_identity("fagverk", "Paradispartiet/History-Go", revision, path)
+            if (endpoint["source_revision"] != revision
+                    or not re.fullmatch(r"concept:[^\s]+", key)
+                    or not re.fullmatch(r"[0-9a-f]{64}", endpoint["sha256"])
+                    or clean(title) != title):
+                raise ValueError("Invalid pinned Fagverk concept")
+            refs.append((path,key,endpoint["sha256"],title))
+        identity = tuple(sorted((path,key) for path,key,_,_ in refs))
+        if identity[0] == identity[1] or identity in seen:
+            raise ValueError("Repeated or reflexive proposal")
+        seen.add(identity)
+        info = {"titles": titles, "classification": proposal["classification"],
+                "endpoints": endpoints}
+        if proposal["classification"] != "contrast_candidate":
+            # Even a related_to_candidate might have an unresolved definition.
+            # Never silently treat it as a contrast or ready for approval.
+            outcomes.append({**info, "status": "held_not_contrast"})
+            continue
+        rationale = clean(proposal["rationale_proposal"])
+        urls = rationale_sources(proposal["source_urls"])
+        bound, reasons = [], []
+        for path,key,digest,title in refs:
+            url = ("https://github.com/Paradispartiet/History-Go/blob/"
+                   + revision + "/" + quote(path,safe="/"))
+            # Exact citation including origin survives the existing duplicate
+            # consolidation. Never map a title or approximate text to a record.
+            matches = []
+            for rid,row in records.items():
+                if (row["kind"] != "subject" or row.get("split") != "train"
+                        or row["title"] != title or sha(row["text"].encode()) != digest):
+                    continue
+                for ref in citations(row):
+                    source, origin = ref["source"], ref.get("origin",{})
+                    if (source["url"] == url and source["revision"] == revision
+                            and origin.get("record_key") == key
+                            and origin.get("trace_type") == "concept_definition"
+                            and origin.get("claim_ids") == []
+                            and clean(source.get("rights",""))
+                            and clean(source.get("reviewer",""))):
+                        matches.append(rid)
+                        break
+            if len(matches) != 1:
+                reasons.append({"record_key":key,"status":(
+                    "not_in_exact_reviewed_retrieval" if not matches else "ambiguous")})
+                continue
+            bound.append(matches[0])
+        if reasons or len(set(bound)) != 2:
+            outcomes.append({**info,"status":"unresolved",
+                             "reasons":reasons or [{"status":"same_retrieval_record"}]})
+            continue
+        left,right = sorted(bound)
+        link_id = "fagverk-contrast:" + sha(json.dumps(
+            [revision,identity],ensure_ascii=False,separators=(",",":")).encode())
+        evidence = [{"record_id":rid,"start":0,"end":len(records[rid]["text"]),
+                     "quote":records[rid]["text"],
+                     "text_sha256":sha(records[rid]["text"].encode())}
+                    for rid in (left,right)]
+        links.append({"id":link_id,"from":left,"to":right,"relation":"contrasts_with",
+                      "approved":False,"reviewer":"","rationale":rationale,
+                      "rationale_source_urls":urls,"evidence":evidence})
+        outcomes.append({**info,"status":"bound_pending_semantic_review","link_id":link_id,
+                         "source_urls":urls,"review_note":clean(proposal["review_note"])})
+    return {"format":"aha-fagverk-contrast-preflight-v1","corpus_id":corpus_id,
+            "outcomes":outcomes,"approved":0,"canonical_write":False,
+            "pending_bundle":{"format":"aha-semantic-links-v1","corpus_id":corpus_id,
+                              "links":sorted(links,key=lambda v:v["id"])}}
+
+
+def prepare_fagverk(root,corpus_id,packet):
+    rows,mode=load_rows(root,corpus_id,allow_demo=False)
+    if mode!="reviewed":
+        raise ValueError("Reviewed retrieval corpus required")
+    _,records=build_graph(rows)
+    return fagverk_contrast_proposals(packet,corpus_id,records)
 
 
 def neighbors(links,records,record_id,limit=20):
@@ -103,13 +230,25 @@ def main():
     p.add_argument("corpus_id")
     p.add_argument("bundle",type=Path)
     p.add_argument("--record")
+    p.add_argument("--prepare-fagverk", action="store_true",
+                   help="Bind pending Fagverk proposals to a reviewed retrieval corpus; never approve")
     p.add_argument("--allow-demo",action="store_true")
     p.add_argument("--out",type=Path)
     a=p.parse_args()
-    result=run(a.corpus,a.corpus_id,json.loads(a.bundle.read_text(encoding="utf-8")),
-               a.record,a.allow_demo)
+    bundle=json.loads(a.bundle.read_text(encoding="utf-8"))
+    if a.prepare_fagverk:
+        if a.allow_demo or a.record is not None or not a.out:
+            p.error("Preparation requires a reviewed corpus and new private output path")
+        result=prepare_fagverk(a.corpus,a.corpus_id,bundle)
+    else:
+        result=run(a.corpus,a.corpus_id,bundle,a.record,a.allow_demo)
     if a.out:
-        with a.out.open("x",encoding="utf-8") as f:
+        # Preflight includes exact private source spans. Never print them.
+        if a.prepare_fagverk:
+            f=os.fdopen(os.open(a.out,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w",encoding="utf-8")
+        else:
+            f=a.out.open("x",encoding="utf-8")
+        with f:
             json.dump(result,f,ensure_ascii=False,indent=2)
             f.write("\n")
     else:

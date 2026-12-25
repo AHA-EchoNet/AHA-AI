@@ -102,7 +102,9 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
             edge=hit["link"]
             items.append({"title":hit["title"],"target_id":hit["target_id"],"relation":edge["relation"],
                           "direction":hit["direction"],"rationale":edge["rationale"],
-                          "reviewer":edge["reviewer"]})
+                          "reviewer":edge["reviewer"],
+                          **({"rationale_source_urls":edge["rationale_source_urls"]}
+                             if "rationale_source_urls" in edge else {})})
             for ref in edge["evidence"]:
                 include(ref["record_id"],ref["quote"])
         if items:
@@ -148,6 +150,8 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
         refs={r["record_id"]:r for r in edge["evidence"]}
         return {"status":"reviewed_demo_contrast","link_id":edge["id"],
                 "relation":edge["relation"],"rationale":edge["rationale"],"reviewer":edge["reviewer"],
+                **({"rationale_source_urls":edge["rationale_source_urls"]}
+                   if "rationale_source_urls" in edge else {}),
                 "evidence":[{"record_id":rid,"start":refs[rid]["start"],"end":refs[rid]["end"],
                              "quote":refs[rid]["quote"],"text_sha256":refs[rid]["text_sha256"]}
                             for rid in ids],"truth_verified":False}

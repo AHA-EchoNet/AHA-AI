@@ -75,6 +75,17 @@ function render(result,target){
     panel.append(node("p","Ikke lagret som en godkjent innsikt.","insight-audit"));
     target.append(panel);
   }
+  function rationaleReferences(target, urls){
+    for(const value of urls||[]){
+      try{
+        const url=new URL(value);
+        if(url.protocol!=="https:"||url.username||url.password)continue;
+        const link=node("a","Begrunnelsens kilde · "+url.hostname);
+        link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";
+        target.append(link);
+      }catch{}
+    }
+  }
   if(result.reviewed_contrast?.status==="reviewed_demo_contrast"){
     const c=result.reviewed_contrast;
     const panel=node("section",undefined,"reviewed-contrast");
@@ -85,6 +96,7 @@ function render(result,target){
       const hit=result.evidence.find(h=>h.record_id===ref.record_id);
       if(hit)details.append(node("strong",hit.title),node("blockquote",ref.quote));
     }
+    rationaleReferences(details,c.rationale_source_urls);
     details.append(node("p","Registrert begrunnelse: "+c.reviewer),
       node("p","Dette er en gjennomgått demoforbindelse, ikke en uavhengig bekreftet sannhet."));
     panel.append(details);target.append(panel);
@@ -109,6 +121,7 @@ function render(result,target){
           const edge=labels[item.relation]||"Registrert forbindelse";
           const direction=item.direction==="incoming"?"Andre emne → dette emnet":item.direction==="outgoing"?"Dette emnet → andre emne":"Gjensidig forbindelse";
           panel.append(node("p",edge+" · "+direction),node("p",item.rationale));
+          rationaleReferences(panel,item.rationale_source_urls);
         }
       }
     }

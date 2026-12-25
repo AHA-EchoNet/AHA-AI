@@ -291,3 +291,33 @@ krever definisjonspresisering med VIM 2.39/2.26. Kalibrering/sporbarhet og
 sporbarhet/usikkerhet er beslektede, ikke motsetninger. Negativ parlamentarisme
 er en variant av parlamentarisme, ikke dens motsetning. Behold alle fem som
 utkast; ingen kanoniske eller treningsdata er godkjent.
+
+### Fase 8.1 – bind faglig relasjonsutkast til eksisterende kildegjennomgang
+
+Gjennomgangen av faktisk PR-tre og dokumentasjon viser at
+`source_review` og `freeze_corpus` allerede er opptaksporten for
+Fagverket, mens `semantic_links` har separat eksplisitt relasjonsgodkjenning.
+Det undersøkte repoet inneholder ikke et godkjent reelt korpus eller et
+godkjent reelt relasjonsregister. Ikke forveksle kildesjekket ordlyd,
+kilde- og rettighetsgodkjenning eller faglig vurdering av en relasjon.
+
+Eksisterende `semantic_links.py --prepare-fagverk` kan nå binde et privat
+kontrastutkast til den faktiske, låste, gjennomgåtte søkeindeksen.
+Nøyaktig kilde/revisjon, postnøkkel, type, heltekst-hash og tittel må
+samsvare; tvetydighet, endring, fravær og holdout avvises. Bevarer
+opprinnelig kilde også ved sammenslått identisk tekst. Uavklarte eller
+beslektede, ikke kontrastive par blir liggende. Den nye utgangen er en
+privat kladd med `approved:false`, aldri en aktiv relasjonsbunt. Etter
+separat reell semantisk og rettighetsvurdering brukes den opprinnelige
+link-validatoren. Kildereferanser for begrunnelsen holdes adskilt fra
+endepunktenes kildebelegg, valideres som HTTPS og videreføres i den
+syntetiske samtalen. Endret begrunnelseskilde gjør tidligere
+samtalekontekst utdatert. Ingen nye modell-, trenings- eller publiseringsløp.
+
+Ti private faglige parforslag, fem fra forrige etappe og fem nye fra DFØ,
+Stortinget, MIT og norsk lovforarbeid: fire kontrastkandidater, seks hold.
+20/20 endepunktreferanser verifisert mot de faktiske eksisterende uavklarte
+kildekøene i sju moduler fra History Go-revisjon
+edb49a3d5985aae8c6895aa87128d1ffe56626a0. Ingen ekte korpus eksportert.
+Et rent tomindeksdiagnostikum gir fire uavklarte og seks avventende par,
+ingen godkjente lenker. Dette er ikke et produksjonskorpus.

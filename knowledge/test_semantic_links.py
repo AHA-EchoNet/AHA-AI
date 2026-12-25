@@ -72,6 +72,17 @@ class SemanticTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_links(bundle,CID,records)
 
+    def test_optional_rationale_sources_preserved_and_validated(self):
+        records,bundle=fixture()
+        bundle["links"][0]["rationale_source_urls"]=["https://example.invalid/b","https://example.invalid/a"]
+        self.assertEqual(validate_links(bundle,CID,records)[0]["rationale_source_urls"],
+                         ["https://example.invalid/a","https://example.invalid/b"])
+        for bad in ([],["https://example.invalid/a"]*2,["javascript:alert(1)"],
+                    ["https://someone:secret@example.invalid/"], "https://example.invalid/a"):
+            bundle["links"][0]["rationale_source_urls"]=bad
+            with self.assertRaises(ValueError):
+                validate_links(bundle,CID,records)
+
     def test_order_is_stable(self):
         records,bundle=fixture()
         expected=validate_links(bundle,CID,records)
@@ -79,3 +90,147 @@ class SemanticTests(unittest.TestCase):
         for link in bundle["links"]:
             link["evidence"].reverse()
         self.assertEqual(validate_links(bundle,CID,records),expected)
+
+
+class FagverkProposalTests(unittest.TestCase):
+    def setUp(self):
+        from hashlib import sha256
+        self.rev = "b"*40
+        self.records = {}
+        self.endpoints = []
+        for rid,title,text in [("r1","A","Den første fiktive definisjonen."),
+                               ("r2","B","Den andre fiktive definisjonen.")]:
+            path="data/fagverk/test/"+rid+".json"
+            key="concept:"+rid
+            source={"url":"https://github.com/Paradispartiet/History-Go/blob/"+self.rev+"/"+path,
+                    "revision":self.rev,"rights":"synthetic test only","reviewer":"Test reviewer"}
+            self.records[rid]={"id":rid,"kind":"subject","split":"train","title":title,
+                               "text":text,"source":source,"group_id":"test",
+                               "canonical_fact_ids":["synthetic-"+rid],
+                               "evidence":[{"source":source,"origin":{"record_key":key,
+                                "trace_type":"concept_definition","claim_ids":[]}}]}
+            self.endpoints.append({"path":path,"record_key":key,
+                                   "sha256":sha256(text.encode()).hexdigest(),
+                                   "source_revision":self.rev})
+        self.packet={"status":"review_proposals_only","approved":False,
+                     "source_revision":self.rev,"pairs":[{"titles":["A","B"],
+                       "endpoints":self.endpoints,"classification":"contrast_candidate",
+                       "rationale_proposal":"Fiktiv forskjell.","review_note":"Test only.",
+                       "source_urls":["https://example.invalid/test"],"approved":False}]}
+
+    def prepare(self):
+        from semantic_links import fagverk_contrast_proposals
+        return fagverk_contrast_proposals(self.packet,CID,self.records)
+
+    def test_exact_origin_pending_not_runtime(self):
+        report=self.prepare()
+        self.assertEqual(report["approved"],0)
+        self.assertFalse(report["canonical_write"])
+        self.assertEqual(report["outcomes"][0]["status"],"bound_pending_semantic_review")
+        bundle=report["pending_bundle"]
+        self.assertEqual(len(bundle["links"]),1)
+        with self.assertRaisesRegex(ValueError,"Explicit semantic review"):
+            validate_links(bundle,CID,self.records)
+        # Explicit human decision is separate, and the original validator
+        # still checks both exact spans. Test authorization is fictional.
+        bundle["links"][0].update(approved=True,reviewer="Synthetic reviewer")
+        validated=validate_links(bundle,CID,self.records)
+        self.assertEqual(len(validated),1)
+        self.assertEqual(validated[0]["rationale_source_urls"],["https://example.invalid/test"])
+
+    def test_absent_heldout_and_changed_text(self):
+        for change in ("absent","holdout","text","title","revision","key","trace","url"):
+            with self.subTest(change=change):
+                self.setUp()
+                row=self.records["r2"]
+                if change=="absent": del self.records["r2"]
+                if change=="holdout": row["split"]="test"
+                if change=="text": row["text"]+=" Endret."
+                if change=="title": row["title"]="C"
+                if change=="revision": row["evidence"][0]["source"]["revision"]="c"*40
+                if change=="key": row["evidence"][0]["origin"]["record_key"]="concept:wrong"
+                if change=="trace": row["evidence"][0]["origin"]["trace_type"]="claim_supported"
+                if change=="url": row["evidence"][0]["source"]["url"]="https://example.invalid"
+                report=self.prepare()
+                self.assertEqual(report["outcomes"][0]["status"],"unresolved")
+                self.assertEqual(report["pending_bundle"]["links"],[])
+
+    def test_related_and_holds_do_not_become_contrast(self):
+        for label in ("hold_definition_revision","related_to_candidate","related_to_hold"):
+            self.packet["pairs"][0]["classification"]=label
+            report=self.prepare()
+            self.assertEqual(report["outcomes"][0]["status"],"held_not_contrast")
+            self.assertEqual(report["pending_bundle"]["links"],[])
+
+    def test_deduplicated_record_by_exact_citation(self):
+        row=self.records.pop("r2")
+        row["id"]="canonical-id"
+        row["source"]={"url":"https://example.invalid/other","revision":"other"}
+        self.records[row["id"]]=row
+        # Exact source was preserved as an additional citation.
+        report=self.prepare()
+        self.assertEqual(report["outcomes"][0]["status"],"bound_pending_semantic_review")
+        self.assertEqual(report["pending_bundle"]["links"][0]["from"],"canonical-id")
+
+    def test_ambiguous_and_duplicate_are_not_admitted(self):
+        duplicate=copy.deepcopy(self.records["r2"])
+        duplicate["id"]="duplicate"
+        self.records["duplicate"]=duplicate
+        self.assertEqual(self.prepare()["outcomes"][0]["reasons"][0]["status"],"ambiguous")
+        proposal=copy.deepcopy(self.packet["pairs"][0])
+        proposal["titles"].reverse()
+        proposal["endpoints"].reverse()
+        self.packet["pairs"].append(proposal)
+        with self.assertRaisesRegex(ValueError,"Repeated"):
+            self.prepare()
+
+    def test_no_forged_approval_or_unpinned_origin(self):
+        for change in ("approved","revision","sha","path","http"):
+            with self.subTest(change=change):
+                self.setUp()
+                if change=="approved": self.packet["pairs"][0]["approved"]=True
+                if change=="revision": self.endpoints[0]["source_revision"]="c"*40
+                if change=="sha": self.endpoints[0]["sha256"]="bad"
+                if change=="path": self.endpoints[0]["path"]="data/fagverk/../other.json"
+                if change=="http": self.packet["pairs"][0]["source_urls"]=["http://example.invalid"]
+                with self.assertRaises(ValueError):
+                    self.prepare()
+
+    def test_cli_reads_frozen_retrieval_only_and_keeps_private(self):
+        import json, os, subprocess, sys, tempfile
+        from pathlib import Path
+        from semantic_links import prepare_fagverk
+        from knowledge_graph import sha
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            (root/"retrieval").mkdir()
+            raw=("".join(json.dumps(row,ensure_ascii=False)+"\n"
+                         for row in self.records.values())).encode()
+            (root/"retrieval/search.jsonl").write_bytes(raw)
+            manifest={"format":"aha-corpus-v1","mode":"reviewed","files":{
+                "retrieval/search.jsonl":{"sha256":sha(raw),"bytes":len(raw)}}}
+            def pin():
+                data=json.dumps(manifest).encode()
+                (root/"manifest.json").write_bytes(data)
+                cid=sha(data)
+                (root/"manifest.sha256").write_text(cid+"\n")
+                return cid
+            cid=pin()
+            packet=root/"proposals.json"
+            packet.write_text(json.dumps(self.packet))
+            out=root/"pending.json"
+            cmd=[sys.executable,str(Path(__file__).with_name("semantic_links.py")),
+                 str(root),cid,str(packet),"--prepare-fagverk","--out",str(out)]
+            r=subprocess.run(cmd,capture_output=True,text=True)
+            self.assertEqual(r.returncode,0,r.stderr)
+            self.assertEqual(r.stdout,"")
+            self.assertEqual(out.stat().st_mode & 0o777,0o600)
+            self.assertEqual(json.loads(out.read_text())["approved"],0)
+            self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
+            self.assertFalse((root/"evaluation").exists())
+            with self.assertRaises(ValueError):
+                prepare_fagverk(root,"d"*64,self.packet)
+            manifest["mode"]="demo"
+            demo=pin()
+            with self.assertRaises(ValueError):
+                prepare_fagverk(root,demo,self.packet)
