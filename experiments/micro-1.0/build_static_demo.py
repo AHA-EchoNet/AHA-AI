@@ -16,6 +16,7 @@ from semantic_links import validate_links
 from study_reasoning import prerequisites
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question
+from role_find import topic_description_query, topic_description_candidate, topic_description_answer
 
 HERE=Path(__file__).resolve().parent
 DEMO=HERE.parents[1]/"knowledge"/"examples"/"demo.jsonl"
@@ -45,6 +46,20 @@ def source_routes(rows):
                     by_record[row["id"]]={k:result[k] for k in
                                            ("status","answer","quote","reason") if k in result}
                 outcomes[key]=by_record
+    # Exact topic descriptions are derived from the same verified extraction
+    # at build time. The browser does not reimplement the source grammar.
+    for title in sorted({r["title"].casefold() for r in rows if r["kind"] in ("subject","writing")}):
+        for phrase in ("hva er","forklar","kan du forklare","fortell om","kan du fortelle om","hva vet vi om"):
+            for ending in ("","?"):
+                q=f"{phrase} {title}{ending}"
+                term=topic_description_query(q)
+                if not term:
+                    continue
+                key=f"topic:{term}"
+                questions[q]=key
+                if key not in outcomes:
+                    outcomes[key]={r["id"]:topic_description_answer(r,term) for r in rows
+                                   if topic_description_candidate(r,term)}
     return {"questions":questions,"outcomes":outcomes}
 
 

@@ -130,8 +130,68 @@ def subject_answer(row, query):
     answer = ("Til " if kind == "purpose" else "Gjennom ") + tail
     return {"status": "answered", "answer": answer, "quote": quote}
 
+TOPIC_DESCRIPTION_SELECTOR = "exact-topic-description-in-verified-index-v1"
+TOPIC_DESCRIPTION_QUERY = re.compile(
+    rf"(?:hva er|forklar|kan du forklare|fortell om|kan du fortelle om|hva vet vi om) (?:begrepet )?{QUOTED_TERM}\??",
+    re.IGNORECASE)
+TOPIC_DESCRIPTION_KINDS = {"subject", "writing"}
+TOPIC_PRONOUNS = {"det", "den", "dette", "de", "disse", "dette emnet", "temaet", "emnet"}
+DESCRIPTION_ATTRIBUTION=re.compile(
+    r"^(?:hypotesen er at|antakelsen er at|det er uklart om|ifølge)\b|"
+    r"\b(?:hevder|påstår|avviser|benekter) at\b",re.IGNORECASE)
+
+
+def topic_description_query(question):
+    """Explicit request for one exact titled descriptive source, not free synthesis."""
+    if not isinstance(question, str) or len(question) > 2000:
+        return None
+    q = " ".join(unicodedata.normalize("NFC", question).split())
+    match = TOPIC_DESCRIPTION_QUERY.fullmatch(q)
+    if not match:
+        return None
+    term = (match["quoted"] or match["bare"]).casefold()
+    return term if term not in TOPIC_PRONOUNS else None
+
+
+def topic_description_candidate(row, term):
+    return (row.get("kind") in TOPIC_DESCRIPTION_KINDS and row.get("language")=="nb"
+            and isinstance(row.get("title"),str)
+            and unicodedata.normalize("NFC",row["title"]).casefold()==term)
+
+
+def topic_description_answer(row, term):
+    if not topic_description_candidate(row,term):
+        return {"status":"not_in_source"}
+    quote=row["text"]
+    if (not isinstance(quote,str) or not 8<=len(quote)<=600 or
+            not SENTENCE.fullmatch(quote) or QUALIFIER.search(quote)
+            or DESCRIPTION_ATTRIBUTION.search(quote) or "," in quote):
+        return {"status":"unsupported","reason":"topic_description_requires_review"}
+    # This is exactly one source's explicit description. We do not assert that
+    # it is complete, a formal definition, or independently verified truth.
+    return {"status":"answered","answer":quote,"quote":quote}
+
+
+def mechanism_question_from_topic(title,quote):
+    """Project an exact explicit mechanism sentence into the existing question grammar.
+
+    No causal inference: the effect named in the source must be the exact topic,
+    and subject_answer will still replay the complete relation on verified retrieval.
+    """
+    if not isinstance(title,str) or not isinstance(quote,str) or not SENTENCE.fullmatch(quote):
+        return None
+    if QUALIFIER.search(quote) or DESCRIPTION_ATTRIBUTION.search(quote) or "," in quote:
+        return None
+    match=re.fullmatch(rf"(?P<actor>{TERM}) bidrar til (?P<effect>{re.escape(title)}) gjennom .+\.",
+                       quote,re.IGNORECASE)
+    if not match:
+        return None
+    query=f"Hvordan bidrar {match['actor']} til {match['effect']}?"
+    return query if subject_query(query) else None
+
+
 def extract_answer(row, question):
-    """Replay bounded language, subject and existing action extraction."""
+    """Replay bounded language, subject, exact-topic and existing action extraction."""
     query = language_query(question)
     if query:
         kind, term, target = query
@@ -158,6 +218,9 @@ def extract_answer(row, question):
     subject = subject_query(question)
     if subject:
         return subject_answer(row, subject)
+    description=topic_description_query(question)
+    if description:
+        return topic_description_answer(row,description)
     return answer_unmarked(row["text"], question)
 
 
@@ -189,6 +252,11 @@ def find_grounded(rows, question, *, indexed_terms=None):
     elif (subject := subject_query(question)):
         records = [row for row in rows if subject_candidate(row, subject, indexed_terms)]
         method = SUBJECT_SELECTOR
+    elif (description := topic_description_query(question)):
+        records=[row for row in rows if topic_description_candidate(row,description)]
+        if not records:
+            return None  # keep existing candidate retrieval for other titles/kinds
+        method=TOPIC_DESCRIPTION_SELECTOR
     else:
         parsed = parse_question(question)
         if parsed is None:

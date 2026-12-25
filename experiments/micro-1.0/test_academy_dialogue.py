@@ -91,8 +91,117 @@ class DialogueTests(unittest.TestCase):
         first = self.ask("Hva er fotosyntese?")
         self.assertIn("lysenergi", first["evidence"][0]["quote"])
         next_turn = self.ask("Hva bygger du det på?")
-        self.assertEqual(first["evidence"], next_turn["evidence"])
+        self.assertEqual(first["status"],"grounded_answer")
+        # The direct answer uses audited extraction, the source-list follow-up
+        # uses lexical retrieval. Ranking metadata can differ; attribution cannot.
+        for key in ("record_id","title","kind","quote","citations"):
+            self.assertEqual(first["evidence"][0][key],next_turn["evidence"][0][key])
         self.assertTrue(next_turn["answer_audit"]["source_binding_checked"])
+
+    def test_topic_description_followup_is_an_audited_answer(self):
+        for q in ("Forklar mer","Kan du forklare litt mer?","Hva vet vi om dette?","Fortell mer"):
+            with self.subTest(q=q):
+                first=self.ask("Hva er fotosyntese?")
+                self.assertEqual(first["status"],"grounded_answer")
+                following=self.ask(q)
+                self.assertEqual(following["status"],"grounded_answer")
+                self.assertEqual(following["answer"],first["answer"])
+                self.assertEqual(following["evidence"],first["evidence"])
+                self.assertTrue(following["answer_audit"]["extraction_replayed"])
+                self.assertFalse(following["answer_audit"]["factual_truth_verified"])
+                self.assertFalse(self.prompts)
+
+    def test_mechanism_followup_reuses_the_verified_relation(self):
+        from academy_dialogue import respond
+        from aha_assistant import ask
+        from knowledge import split_for
+        import copy
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            rows=[json.loads(line) for line in DEMO.read_text(encoding="utf8").splitlines()]
+            source=copy.deepcopy(next(r for r in rows if r["id"]=="demo-4"))
+            group=next(g for i in range(100) if split_for(g:=f"mechanism74:{i}")=="train")
+            source.update(id="demo-mechanism74",title="Køavvikling",group_id=group,
+                content={"text":"Skiltene bidrar til køavvikling gjennom tydelig veiledning."})
+            records=root/"synthetic.jsonl"
+            records.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in [*rows,source]))
+            corpus=root/"corpus"
+            cid=freeze([records],corpus,demo=True)["corpus_id"]
+            def search(q,scope):
+                return ask(corpus,cid,q,True,topic=scope)
+            for q in ("Hvorfor?","Hvordan skjer det?","Hvordan virker det?"):
+                with self.subTest(q=q):
+                    first=respond("Hva er køavvikling?",{},None,False,None,None,search)
+                    self.assertEqual(first["status"],"grounded_answer")
+                    following=respond(q,first["dialogue"],None,False,None,None,search)
+                    self.assertEqual((following["status"],following["answer"]),
+                        ("grounded_answer","Gjennom tydelig veiledning."))
+                    self.assertEqual(following["evidence"],first["evidence"])
+                    self.assertFalse(following["answer_audit"]["factual_truth_verified"])
+        self.ask("Hva er fotosyntese?")
+        no_cause=self.ask("Hvorfor?")
+        self.assertIsNone(no_cause["answer"])
+        self.assertIn("ikke en entydig",no_cause["message"])
+
+    def test_instrument_purpose_followup_is_replayed_from_the_same_source(self):
+        first=self.ask("Hva bruker planter til å danne sukker fra vann og karbondioksid?")
+        self.assertEqual(first["answer"],"Lysenergi.")
+        self.assertIn("grounded_context",self.state)
+        for q in ("Hva brukes det til?","Og hva brukes dette til?","Hva bruker de det til?"):
+            with self.subTest(q=q):
+                following=self.ask(q)
+                self.assertEqual((following["status"],following["answer"]),
+                  ("grounded_answer","Til å danne sukker fra vann og karbondioksid."))
+                self.assertEqual(following["evidence"],first["evidence"])
+                self.assertTrue(following["answer_audit"]["extraction_replayed"])
+                self.assertFalse(self.prompts)
+
+    def test_instrument_followup_rejects_forged_missing_or_wrong_topic_state(self):
+        first=self.ask("Hva bruker planter til å danne sukker fra vann og karbondioksid?")
+        saved=self.state
+        forged={**saved,"grounded_context":{**saved["grounded_context"],"evidence_sha256":"0"*64}}
+        self.state=forged
+        r=self.ask("Hva brukes det til?")
+        self.assertIsNone(r["answer"]);self.assertFalse(r["evidence"])
+        self.assertIn("samme kildegrunnlaget",r["message"])
+        self.state=saved
+        r=self.ask("Hva brukes det til?",topic="Bok")
+        self.assertIsNone(r["answer"]);self.assertFalse(r["evidence"])
+        self.state=saved
+        r=self.ask("Hva brukes det til?",draft=True)
+        self.assertIsNone(r["answer"]);self.assertIn("Slå av",r["message"]);self.assertFalse(self.prompts)
+        self.state=saved
+        self.ask("Hvor ligger Akershus festning?")
+        self.assertNotIn("grounded_context",self.state)
+        self.assertIsNone(self.ask("Hva brukes det til?")["answer"])
+        self.state={**saved,"grounded_context":{**saved["grounded_context"],"extra":True}}
+        self.ask("Hva brukes det til?",expected=400)
+
+    def test_instrument_followup_refuses_changed_verified_source_revision(self):
+        from academy_dialogue import respond
+        from aha_assistant import ask
+        import copy
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            rows=[json.loads(line) for line in DEMO.read_text(encoding="utf8").splitlines()]
+            def make(name,changed):
+                data=copy.deepcopy(rows)
+                if changed:
+                    row=next(x for x in data if x["id"]=="demo-4")
+                    row["source"]["revision"]="demo-new-revision"
+                path=root/(name+".jsonl")
+                path.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in data))
+                folder=root/name
+                commit=freeze([path],folder,demo=True)["corpus_id"]
+                return lambda q,scope:ask(folder,commit,q,True,topic=scope)
+            previous=make("old",False)
+            latest=make("new",True)
+            first=respond("Hva bruker planter til å danne sukker fra vann og karbondioksid?",
+                          {},None,False,None,None,previous)
+            self.assertEqual(first["answer"],"Lysenergi.")
+            result=respond("Hva brukes det til?",first["dialogue"],None,False,None,None,latest)
+            self.assertIsNone(result["answer"]);self.assertFalse(result["evidence"])
+            self.assertIn("samme kildegrunnlaget",result["message"])
 
     def test_place_followups_retain_exact_sources(self):
         for q in ("Og hvilken by er det?", "Hvor ligger det?",

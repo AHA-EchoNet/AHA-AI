@@ -30,9 +30,11 @@ function findGrounded(data,question,topic=""){
   validate(data,question);
   const q=question.trim().toLowerCase().replace(/\s+/g," ");
   if(!data.routes||!Object.hasOwn(data.routes.questions,q))return null;
-  const outcomes=data.routes.outcomes[data.routes.questions[q]];
+  const key=data.routes.questions[q];
+  const outcomes=data.routes.outcomes[key];
   const rows=scoped(data.rows,topic);
   const candidates=rows.filter(row=>Object.hasOwn(outcomes,row.id)).map(row=>({row,...outcomes[row.id]}));
+  if(key.startsWith("topic:")&&!candidates.length)return null;
   const clear=candidates.filter(entry=>entry.status==="answered");
   const possible=candidates.filter(entry=>entry.status!=="not_in_source");
   const titles=[...possible].sort((a,b)=>a.row.id<b.row.id?-1:a.row.id>b.row.id?1:0)

@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens
-from role_find import find_grounded, scope_rows
+from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR
 from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
@@ -123,6 +123,8 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
             "needs_review":"Minst én mulig kilde er uklar. Jeg svarer ikke uten tydelig støtte.",
             "not_in_source":"Jeg fant ikke støtte for et svar i dette kildesøket.",
         }
+        if status=="answered" and grounded["method"]==TOPIC_DESCRIPTION_SELECTOR:
+            messages["answered"]="Dette er fagkildens egen beskrivelse av emnet."
         return checked({**base,"status":"grounded_answer" if status=="answered" else status,
                 "answer":grounded.get("answer"),"evidence":grounded.get("evidence",[]),
                 "grounded":grounded,"message":messages[status]})

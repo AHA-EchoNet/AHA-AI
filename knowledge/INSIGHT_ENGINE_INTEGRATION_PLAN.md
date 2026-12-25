@@ -96,3 +96,26 @@ evaluering og ingen effekt på Micro-svarmodellen er dokumentert.
 Neste arbeid: kildepresis flerords- og rolleannotasjon med eksplisitt
 modalitet/negasjon/attribution og eksisterende premisslærer, uten å bruke de
 fryste utfordringstilfellene som treningsdata. Vurder ord og kildested separat.
+
+### Fase 7.4 – direkte fagbeskrivelser og sammenhengende kildeoppfølging
+
+En eksakt, entydig emnetittel fra én godkjent norsk fag- eller skrivekilde kan
+nå besvares med kildens egen komplette, avgrensede beskrivelse ved «hva er»,
+«forklar» og «hva vet vi om». Det er en kildeekstraksjon, ikke en automatisk
+kollektiv syntese eller et sannhetsbevis. Mulige konkurrerende kilder,
+ufullstendige setninger, forbehold eller eksplisitt hypotesetilskrivning gir
+avståelse/review. Samme eksisterende answer-audit gjenspiller kildevalg,
+sitat og svar. Statisk demovisning avleder sine endelige, begrensede ruter fra
+samme Python-regel ved bygging; ingen ny nettlesermotor.
+
+Samtalelaget kan gjenbruke en tidligere kildebelagt instrumentopplysning til
+«Hva brukes det til?» innen den eksisterende formålsgrammatikken. Klientens
+samtaletilstand inneholder bare det tidligere verifiserbare spørsmålet,
+kilde-ID og fingeravtrykk av belegget; dette er en hint, ikke autorisasjon.
+Begge uttrekk gjenspilles mot gjeldende oppslagsindeks og eksakt kilde,
+inkludert revisjon. Endret belegg/tema avviser uten modellgjetning.
+«Hvorfor?» og «Hvordan skjer det?» kan få ut den eksisterende uttrykkelige
+bidrar-til/gjennom-mekanismen når emnet er den eksakte effekten i samme
+kilde. Manglende uttrykkelig mekanisme merkes, ikke oppfinnes.
+
+Ingen produksjonskunnskap er endret, ingen ekstern modell er brukt.

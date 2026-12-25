@@ -8,6 +8,7 @@ from academy_hypothesis_history import _evolve
 from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
+from role_find import subject_query, mechanism_question_from_topic
 
 class DialogueError(ValueError):
     pass
@@ -17,7 +18,9 @@ TERM = r"[a-zæøå][a-zæøå0-9-]{0,30}"
 STATEMENT = re.compile(
     rf"kilde ({TERM})(?: \(({TERM}), ({TERM})\))?: ({TERM}) er (ikke )?({TERM})[.]?")
 FOLLOW = {"hvem sier det", "hva endret seg", "hvilke regler falt bort", "hva bygger du det på", "hva er kilden", "vis kilden", "forklar mer",
-          "hva vet vi", "hvorfor", "hva bør vi teste", "hva bør vi undersøke"}
+          "hva vet vi", "hvorfor", "hva bør vi teste", "hva bør vi undersøke",
+          "fortell mer", "hva vet vi om dette", "hva vet vi om det",
+          "hvorfor skjer det", "hvordan skjer det", "hvordan virker det"}
 HELP = "Prøv «Kilde A: Prøven er varm.» eller «Kilde B (kveld, måling): Prøven er ikke varm.»"
 
 
@@ -35,6 +38,8 @@ def _followup(text):
         ("hva bør vi teste", r"hvordan (?:kan|bør|skal) (?:vi|jeg) (?:teste|undersøke) (?:det|dette)"),
         ("hva bør vi teste", r"(?:hva gjør vi (?:nå|videre)|hva (?:er|blir) neste (?:steg|skritt)|hva foreslår du(?: nå)?)"),
         ("hva endret seg", r"(?:hva (?:har endret|forandret) seg|hva er endret)(?: nå)?"),
+        ("forklar mer", r"(?:kan du |vil du )?forklar(?:e)? (?:litt )?mer(?: om (?:det|dette))?"),
+        ("fortell mer", r"(?:kan du |vil du )?fortell(?:e)? (?:litt )?mer(?: om (?:det|dette))?"),
     )
     return next((intent for intent, regex in forms if re.fullmatch(regex, value)), value)
 
@@ -44,6 +49,64 @@ def _followup(text):
 PLACE_FOLLOWUP = re.compile(
     r"(?:og )?(?:hvor ligger (?:det|den|stedet)|"
     r"hvilken by (?:er (?:det|den|stedet)(?: i)?|ligger (?:det|den|stedet) i))")
+
+
+PURPOSE_FOLLOWUP = re.compile(
+    r"(?:og )?(?:hva brukes (?:det|den|dette) til|hva bruker de (?:det|den|dette) til)")
+DESCRIPTION_FOLLOWUPS={"forklar mer","fortell mer","hva vet vi","hva vet vi om dette","hva vet vi om det"}
+MECHANISM_FOLLOWUPS={"hvorfor","hvorfor skjer det","hvordan skjer det","hvordan virker det"}
+
+
+def _instrument_context(question,result):
+    """Store only the small replayable query and exact evidence fingerprint."""
+    parsed=subject_query(question)
+    hits=result.get("evidence",[])
+    if (not parsed or parsed[0]!="instrument" or result.get("status")!="grounded_answer"
+        or len(hits)!=1 or not isinstance(hits[0],dict) or hits[0].get("kind")!="subject"
+        or not isinstance(result.get("answer"),str) or not re.fullmatch(r"[^\W\d_]+(?:-[^\W\d_]+)*\.",result.get("answer") or "")):
+        return None
+    hit=hits[0]
+    if not isinstance(hit.get("record_id"),str) or not hit["record_id"]:
+        return None
+    return {"question":question,"record_id":hit["record_id"],"evidence_sha256":fingerprint(hit)}
+
+
+def _validate_instrument_context(bound):
+    if (not isinstance(bound,dict) or set(bound)!={"question","record_id","evidence_sha256"}
+        or not isinstance(bound["question"],str) or not 1<=len(bound["question"])<=2000
+        or not isinstance(bound["record_id"],str) or not 1<=len(bound["record_id"])<=200
+        or not isinstance(bound["evidence_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["evidence_sha256"])):
+        raise DialogueError("Invalid grounded follow-up state")
+    parsed=subject_query(bound["question"])
+    if not parsed or parsed[0]!="instrument":
+        raise DialogueError("Invalid grounded instrument question")
+
+
+def _purpose_followup(title,topic,turns,bound,draft,search):
+    if not title or not bound or turns or (topic and topic.casefold()!=title.casefold()):
+        return _reply("Hva brukes hva til? Skriv hvilket begrep eller virkemiddel du mener.",turns)
+    if draft:
+        result=_reply("Slå av eksperimentell modelltekst for denne kildeoppfølgingen.",[])
+        result["dialogue"]={"title":title,"grounded_context":bound}
+        return result
+    # Client state is only a hint. Re-run the verified extraction against the
+    # live exact title and fail closed if the old source or quote changed.
+    before=search(bound["question"],title)
+    hits=before.get("evidence",[])
+    if (_instrument_context(bound["question"],before)!=bound or len(hits)!=1
+            or hits[0].get("title")!=title):
+        return _reply("Jeg finner ikke igjen det samme kildegrunnlaget. Still spørsmålet på nytt.",[])
+    parsed=subject_query(bound["question"])
+    actor=parsed[1][0].removesuffix(" bruker ")
+    instrument=before["answer"][:-1]
+    result=search(f"Hva bruker {actor} {instrument} til?",title)
+    found=result.get("evidence",[])
+    if (result.get("status")!="grounded_answer" or len(found)!=1
+            or found[0].get("title")!=title or fingerprint(found[0])!=bound["evidence_sha256"]):
+        return _reply("Jeg finner ikke et entydig formål i den samme kilden.",[])
+    result["message"]=f"Du spør om {instrument.lower()}. Formålet står i den samme kilden."
+    result["dialogue"]={"title":title,"grounded_context":bound}
+    return result
 
 
 def _place_followup(title, topic, turns, search):
@@ -298,7 +361,7 @@ def respond(question, context, topic, draft, predict, budget, search, connection
     request = (starts[q_insight],"start") if q_insight in starts else (
         (insight_mode,follows[q_insight]) if insight_mode and q_insight in follows else None)
     if request:
-        if not isinstance(context,dict) or set(context)-{"turns","title","cause_text","parked","connection_mode","exercise","observations"}:
+        if not isinstance(context,dict) or set(context)-{"turns","title","cause_text","parked","connection_mode","grounded_context","exercise","observations"}:
             raise DialogueError("Invalid dialogue state")
         if topic:
             return _reply("Tøm emnefeltet før du åpner en syntetisk innsiktsøvelse.", [])
@@ -360,7 +423,7 @@ def respond(question, context, topic, draft, predict, budget, search, connection
                 result["message"] = f"{entry.person} {verb} at {entry.value} (utsagn {entry.number})."
                 _compare_opinion(result,entry,sources,draft,predict,budget)
         return result
-    if not isinstance(context, dict) or set(context) - {"turns", "title", "cause_text", "parked", "connection_mode"}:
+    if not isinstance(context, dict) or set(context) - {"turns", "title", "cause_text", "parked", "connection_mode", "grounded_context"}:
         raise DialogueError("Invalid dialogue")
     turns, title = context.get("turns", []), context.get("title")
     if (not isinstance(turns, list) or len(turns) > 8 or (title is not None and
@@ -370,6 +433,11 @@ def respond(question, context, topic, draft, predict, budget, search, connection
     if ("connection_mode" in context and (connection_mode not in ("related","plan")
             or not title or turns or "cause_text" in context or "parked" in context)):
         raise DialogueError("Invalid knowledge connection context")
+    bound=context.get("grounded_context")
+    if "grounded_context" in context:
+        if not title or turns or "cause_text" in context or "parked" in context or connection_mode:
+            raise DialogueError("Mixed grounded dialogue state")
+        _validate_instrument_context(bound)
     parsed = [_parse(t) for t in turns]
     if len({p[3::2] for p in parsed}) > 1:
         raise DialogueError("Mixed observations")
@@ -400,7 +468,7 @@ def respond(question, context, topic, draft, predict, budget, search, connection
         if prior and old["venue"] != venue:
             others[old["venue"]] = prior
         state = dict(context, cause_text=text)
-        if state.pop("connection_mode",None):
+        if state.pop("connection_mode",None) or state.pop("grounded_context",None):
             state.pop("title",None)
         state.pop("parked", None)
         if others:
@@ -503,6 +571,8 @@ def respond(question, context, topic, draft, predict, budget, search, connection
         if connections is None:
             return _reply("Kunnskapsforbindelser er ikke aktivert i denne samtalen.", [])
         return connections(title, q == "hva bør jeg lære først")
+    if PURPOSE_FOLLOWUP.fullmatch(q):
+        return _purpose_followup(title,topic,turns,bound,draft,search)
     if PLACE_FOLLOWUP.fullmatch(q):
         if draft:
             result = _reply("Slå av eksperimentell modelltekst for denne kildeoppfølgingen.", turns)
@@ -521,6 +591,33 @@ def respond(question, context, topic, draft, predict, budget, search, connection
         if result["evidence"]:
             result["message"]="Her er kildegrunnlaget for de registrerte demoforbindelsene. " + result["message"]
         return result
+    if q in DESCRIPTION_FOLLOWUPS.union(MECHANISM_FOLLOWUPS) and title and not turns and not prior and not parked and (
+            not topic or topic.casefold()==title.casefold()):
+        if draft:
+            result=_reply("Slå av eksperimentell modelltekst for en kildebelagt emneoppfølging.",[])
+            result["dialogue"]=context
+            return result
+        described=search("Forklar "+title,title)
+        found=described.get("evidence",[])
+        if (described.get("status")=="grounded_answer" and len(found)==1
+                and found[0].get("title")==title
+                and found[0].get("kind") in ("subject","writing")):
+            if q in MECHANISM_FOLLOWUPS:
+                query=mechanism_question_from_topic(title,found[0]["quote"])
+                if query:
+                    related=search(query,title)
+                    matched=related.get("evidence",[])
+                    if (related.get("status")=="grounded_answer" and len(matched)==1
+                            and fingerprint(matched[0])==fingerprint(found[0])):
+                        related["message"]="Kilden beskriver denne uttrykkelige mekanismen, ikke en full årsaksforklaring."
+                        related["dialogue"]={"title":title}
+                        return related
+                # Fall back to the ordinary source display, not an answer about
+                # why something happens when the source does not establish it.
+            else:
+                described["message"]="Dette er den konkrete beskrivelsen vi har i den samme fagkilden."
+                described["dialogue"]={"title":title}
+                return described
     if q in FOLLOW:
         if turns and not topic:
             return _review(turns, draft, predict, budget, q)
@@ -536,6 +633,8 @@ def respond(question, context, topic, draft, predict, budget, search, connection
         result["message"] = f"Jeg bygger på «{title}». Utdraget nedenfor viser hva kilden sier."
         if q == "hvem sier det":
             result["message"] = f"Jeg fant «{title}», men kan ikke bekrefte hvem som skrev teksten."
+        elif q in MECHANISM_FOLLOWUPS:
+            result["message"] = f"Jeg fant kilden «{title}», men ikke en entydig uttrykkelig forklaring på mekanismen."
     else:
         result = search(question, topic)
     hits = result["evidence"]
@@ -544,6 +643,9 @@ def respond(question, context, topic, draft, predict, budget, search, connection
         hit = hits[0]
         if len(hit["title"]) <= 160:
             result["dialogue"] = {"title": hit["title"]}
+            new_bound=_instrument_context(question,result)
+            if new_bound:
+                result["dialogue"]["grounded_context"]=new_bound
         if result["status"] == "sources_found":
             if q.startswith(("når ", "hvilket år ", "hvor gammel ")):
                 result["message"] = "Jeg fant en beslektet kilde, men kan ikke fastslå tidspunktet."

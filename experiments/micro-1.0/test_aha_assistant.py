@@ -118,6 +118,45 @@ class AssistantTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit(bad,[row],question,self.id,"demo")
 
+    def test_exact_topic_descriptions_are_direct_source_answers(self):
+        for q in ("Hva er fotosyntese?","Forklar fotosyntese","Kan du forklare fotosyntese?",
+                  "Fortell om fotosyntese","Hva vet vi om fotosyntese?"):
+            with self.subTest(q=q):
+                result=ask(self.root,self.id,q,True,predict=lambda _:self.fail("No model"))
+                self.assertEqual(result["status"],"grounded_answer")
+                item,=result["evidence"]
+                self.assertEqual(item["record_id"],"demo-4")
+                self.assertEqual(result["answer"],item["quote"])
+                self.assertTrue(result["answer_audit"]["extraction_replayed"])
+                self.assertFalse(result["answer_audit"]["factual_truth_verified"])
+        # Exact topic identity, not title overlap or a new implied referent.
+        self.assertIsNone(ask(self.root,self.id,"Forklar fotosyntese på Mars",True)["answer"])
+        self.assertIsNone(ask(self.root,self.id,"Ikke forklar fotosyntese",True)["answer"])
+        self.assertIsNone(ask(self.root,self.id,"Hva er det?",True)["answer"])
+
+    def test_topic_description_competing_sources_and_audit_fail_closed(self):
+        from role_find import find_grounded
+        from answer_audit import audit
+        rows,_=load_index(self.root,self.id,True)
+        row=next(r for r in rows if r["id"]=="demo-4")
+        q="Forklar fotosyntese"
+        result=find_grounded([row],q)
+        full=dict(question=q,corpus_id=self.id,corpus_mode="demo",status="grounded_answer",
+                  answer=result["answer"],evidence=result["evidence"])
+        self.assertTrue(audit(full,[row],q,self.id,"demo")["extraction_replayed"])
+        second=dict(row,id="second",text="Planter omdanner lysenergi gjennom en kjemisk prosess.")
+        self.assertEqual(find_grounded([row,second],q)["status"],"ambiguous")
+        self.assertEqual(find_grounded([row,dict(second,text=row["text"])],q)["status"],"ambiguous")
+        with self.assertRaises(ValueError):
+            audit(full,[row,second],q,self.id,"demo")
+        for text in ("Hypotesen er kanskje at fotosyntese gir et nytt stoff.",
+                     "Hypotesen er at fotosyntese gir et nytt stoff.",
+                     "En kilde hevder at fotosyntese gir et nytt stoff.",
+                     "Planter danner sukker. Dyr gjør noe annet.",
+                     "Dette er ikke forklart."):
+            self.assertEqual(find_grounded([row,dict(second,text=text)],q)["status"],"needs_review")
+        self.assertIsNone(find_grounded([dict(row,title="Fotosyntese og lys")],q))
+
     def test_explicit_language_questions_are_grounded(self):
         for q, answer, quote in (
                 ("Hva betyr hav på engelsk?", "sea", "hav (nb) = sea (en)."),
