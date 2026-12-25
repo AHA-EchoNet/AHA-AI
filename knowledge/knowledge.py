@@ -248,12 +248,22 @@ def normalize(row, *, local_retrieval=False):
     if "local_editorial_summary" in raw_origin:
         note=raw_origin["local_editorial_summary"]
         if (not local_retrieval or kind!="subject" or "local_reviewed_legacy_claims" in origin or "claim_registry" in origin
-                or not isinstance(note,dict) or set(note)!={"note_type","source_locator","source_claim_reference"}
+                or not isinstance(note,dict) or not {"note_type","source_locator","source_claim_reference"} <= set(note)
+                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions"}
                 or note["note_type"]!="original_editorial_summary"
                 or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
             raise ValueError("Original editorial summary requires scoped source claim reference")
         origin["local_editorial_summary"]={"note_type":"original_editorial_summary",
             "source_locator":clean(note["source_locator"]),"source_claim_reference":clean(note["source_claim_reference"])}
+        if "reviewed_questions" in note:
+            aliases = note["reviewed_questions"]
+            if (not isinstance(aliases,list) or not 1<=len(aliases)<=12
+                    or any(not isinstance(q,str) or not 12<=len(q)<=200 or not q.endswith("?")
+                           or "?" in q[:-1] or any(c in q for c in "<>\r\n") or clean(q)!=q
+                           for q in aliases)
+                    or len(set(q.casefold() for q in aliases))!=len(aliases)):
+                raise ValueError("Invalid individual source-reviewed questions")
+            origin["local_editorial_summary"]["reviewed_questions"]=list(aliases)
     title = clean(row['title']); content = row['content']
     qa = None
     if kind == 'language' and content.get('format') == 'definition':

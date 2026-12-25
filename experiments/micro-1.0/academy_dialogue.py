@@ -8,7 +8,7 @@ from academy_hypothesis_history import _evolve
 from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
-from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query
+from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR
 
 class DialogueError(ValueError):
     pass
@@ -62,7 +62,9 @@ def _grounded_context(question,result):
     """A small replayable identity for existing verified subject or language routes."""
     hits=result.get("evidence",[])
     audit=result.get("answer_audit",{})
-    if (not (subject_query(question) or topic_description_query(question) or language_query(question) or generic_definition_query(question))
+    reviewed_question=(audit.get("local_retrieval_only") is True
+                       and result.get("grounded",{}).get("method")==REVIEWED_QUESTION_SELECTOR)
+    if (not (subject_query(question) or topic_description_query(question) or language_query(question) or generic_definition_query(question) or reviewed_question)
         or result.get("status")!="grounded_answer"
         or len(hits)!=1 or not isinstance(hits[0],dict)
         or hits[0].get("kind") not in ("subject","writing","language")
@@ -75,13 +77,13 @@ def _grounded_context(question,result):
     return {"question":question,"record_id":hit["record_id"],"evidence_sha256":fingerprint(hit)}
 
 
-def _validate_grounded_context(bound):
+def _validate_grounded_context(bound, *, local_reviewed_question=False):
     if (not isinstance(bound,dict) or set(bound)!={"question","record_id","evidence_sha256"}
         or not isinstance(bound["question"],str) or not 1<=len(bound["question"])<=2000
         or not isinstance(bound["record_id"],str) or not 1<=len(bound["record_id"])<=200
         or not isinstance(bound["evidence_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["evidence_sha256"])):
         raise DialogueError("Invalid grounded follow-up state")
-    if not (subject_query(bound["question"]) or topic_description_query(bound["question"]) or language_query(bound["question"]) or generic_definition_query(bound["question"])):
+    if not (local_reviewed_question or subject_query(bound["question"]) or topic_description_query(bound["question"]) or language_query(bound["question"]) or generic_definition_query(bound["question"])):
         raise DialogueError("Invalid grounded question")
 
 
@@ -464,7 +466,7 @@ def _local_retrieval_dialogue(question,context,topic,search):
     if context:
         if not isinstance(title,str) or not title or len(title)>160:
             raise DialogueError("Invalid local source title")
-        _validate_grounded_context(bound)
+        _validate_grounded_context(bound,local_reviewed_question=True)
     if follow in {"nytt tema","ny påstand"}:
         return _reply("Still et nytt fagspørsmål.",[])
     if PURPOSE_FOLLOWUP.fullmatch(follow):

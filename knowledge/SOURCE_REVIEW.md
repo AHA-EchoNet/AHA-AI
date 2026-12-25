@@ -84,3 +84,31 @@ redistribution permission or model-training authorization. The existing pending
 approval flags and canonical fact-ID field remain unset; the enriched preflight
 queue is rejected by the importer until a later explicit verified approval
 workflow exists. No canonical identity is minted by the preflight.
+
+### Reviewed natural questions for private source-only retrieval
+
+An original `local_editorial_summary` may optionally carry
+`reviewed_questions`, a small list of separately checked Norwegian
+questions that the exact same summary directly answers. These are not new
+facts, a synonym register, training examples, or a license to synthesize
+new answers. The importer accepts 1–12 unique single questions with a
+terminal question mark and rejects malformed text. The original scoped
+authorization, exact canonical fact reference, and source locator remain
+required.
+
+The existing source-first assistant tries an exact reviewed question
+(case/spacing and optional final question mark are normalized), then
+replays the same source-selection and citation audit. All provenance
+bindings must support the reviewed wording. Conflicting eligible records
+fail closed, including collisions with a literal subject title. Follow-up
+context may replay that same verified source, but cannot supply evidence
+or authorize a new causal claim. Unknown paraphrases still fall back to
+candidate retrieval or abstention, not a guessed verified answer.
+Comparisons retain the existing two-source comparison contract.
+
+This optional field is only for private local-retrieval editorial summaries
+with factual review and no training or redistribution authorization.
+It must not be used to export the underlying external source, approve a
+full upstream claim that was only checked in part, or report open-domain
+language understanding. Synthetic regression fixtures are deliberately
+not authentic knowledge.

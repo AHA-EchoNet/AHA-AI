@@ -5,7 +5,7 @@ import unicodedata
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question
 from role_source import cited_result
-from knowledge import citations, tokens
+from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
 
 SELECTOR = "exact-action-in-verified-index-v1"
 
@@ -204,6 +204,35 @@ def reviewed_concept_definition(row):
     return True
 
 
+REVIEWED_QUESTION_SELECTOR = "exact-reviewed-local-question-v1"
+
+def reviewed_question_key(question):
+    if not isinstance(question,str) or not 12<=len(question)<=200:
+        return None
+    return " ".join(unicodedata.normalize("NFC",question).split()).casefold().removesuffix("?")
+
+def reviewed_question_match(row,question):
+    """An explicit source-reviewed question, not an inferred synonym or broad match."""
+    auth=row.get("authorization")
+    if (row.get("kind")!="subject" or row.get("language")!="nb"
+            or row.get("use_scope")!=LOCAL_RETRIEVAL_SCOPE
+            or not isinstance(auth,dict) or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
+            or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())
+            or not reviewed_concept_definition(row)):
+        return False
+    key=reviewed_question_key(question)
+    if not key:
+        return False
+    refs=citations(row)
+    # Every provenance binding must independently license exactly this phrasing.
+    return bool(refs) and all(
+        c.get("origin",{}).get("local_editorial_summary",{}).get("note_type")=="original_editorial_summary"
+        and c.get("origin",{}).get("local_editorial_summary",{}).get("source_claim_reference") in row.get("canonical_fact_ids",[])
+        and isinstance(c.get("origin",{}).get("local_editorial_summary",{}).get("reviewed_questions"),list)
+        and key in {reviewed_question_key(q) for q in c["origin"]["local_editorial_summary"]["reviewed_questions"]}
+        for c in refs
+    )
+
 def topic_description_answer(row, term):
     if not topic_description_candidate(row,term):
         return {"status":"not_in_source"}
@@ -243,6 +272,8 @@ def mechanism_question_from_topic(title,quote):
 
 def extract_answer(row, question):
     """Replay bounded language, subject, exact-topic and existing action extraction."""
+    if reviewed_question_match(row,question):
+        return topic_description_answer(row,unicodedata.normalize("NFC",row["title"]).casefold())
     query = language_query(question)
     if not query and row.get("kind")=="language":
         query=generic_definition_query(question)
@@ -344,7 +375,14 @@ def find_grounded(rows, question, *, indexed_terms=None):
     # The caller has verified the whole index and applied any explicit scope.
     # Do not truncate the candidate set to the first ranked excerpts.
     language = language_query(question)
-    if language:
+    reviewed=[row for row in rows if reviewed_question_match(row,question)]
+    if reviewed:
+        # Detect title collisions too. A competing subject must not be silently ignored.
+        desc=topic_description_query(question)
+        records=[row for row in rows if reviewed_question_match(row,question)
+                 or (desc and topic_description_candidate(row,desc))]
+        method=REVIEWED_QUESTION_SELECTOR
+    elif language:
         records = [row for row in rows if language_candidate(row, language)]
         # A broad meaning question may be a subject query rather than a
         # dictionary lookup. Only select a definition route if a definition
