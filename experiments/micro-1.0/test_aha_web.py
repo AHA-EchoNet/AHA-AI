@@ -117,7 +117,7 @@ class WebTests(unittest.TestCase):
         return json.loads(body)
 
 
-    def _local_retrieval_fixture(self):
+    def _local_retrieval_fixture(self, *, navigation_fixture=False):
         from source_review import prepare,batch_local_retrieval
         root=Path(self.temp.name)
         path="data/fagverk/test/demo/01.json"
@@ -135,6 +135,19 @@ class WebTests(unittest.TestCase):
              group_id="local-control",canonical_fact_ids=["synthetic:control"])
         review.write_text(json.dumps(q))
         out=root/"local";cid=batch_local_retrieval([(src,review)],out)["corpus_id"]
+        if navigation_fixture:
+            from historygo_text import export
+            from freeze_corpus import freeze_local_retrieval
+            from test_reviewed_local_questions import fixture
+            rows=export(raw,q,None,local_retrieval=True)
+            row=fixture("navigation","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
+            row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+            row["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon."
+            rows.append(row)
+            payload=root/"navigation-fixture.jsonl"
+            payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
+            out=root/"local-navigation";cid=freeze_local_retrieval([payload],out)["corpus_id"]
+
         self.server.shutdown();self.server.server_close();self.thread.join()
         self.server=make_server(out,cid,port=0,local_retrieval=True)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
@@ -739,7 +752,7 @@ if __name__=="__main__":
         fixture=WebTests()
         fixture.setUp()
         try:
-            if sys.argv[1:]==["--local-retrieval-smoke-server"]: fixture._local_retrieval_fixture()
+            if sys.argv[1:]==["--local-retrieval-smoke-server"]: fixture._local_retrieval_fixture(navigation_fixture=True)
             else: fixture._connection_fixture(contrast_fixture=True)
             print(f"http://127.0.0.1:{fixture.server.server_port}",flush=True)
             # Serve exactly the synthetic test fixture until the existing

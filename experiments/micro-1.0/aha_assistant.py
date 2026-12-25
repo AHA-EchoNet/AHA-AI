@@ -1,5 +1,6 @@
 """Source-first AHA query interface. Unverified model text is never an answer."""
 import argparse
+from collections import Counter
 from copy import deepcopy
 import hashlib
 import json
@@ -8,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
-from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, compare_topics
+from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, compare_topics, reviewed_local_paragraph
 from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
@@ -121,6 +122,68 @@ def retrieve(rows, question, limit=3, *, indexed_terms=None):
             for score,r,overlap in sorted(ranked,key=lambda x:(-x[0],x[1]["id"]))[:limit]]
 
 
+
+# Candidate navigation only. These suffixes are intentionally limited to
+# common Norwegian noun inflections and genitive; this is not a parser.
+_NAV_STOP = STOP | set("også egentlig noen noe samme andre annen annet to tre flere alle alltid aldri ikke bare omhandler handler mener undersøkte undersøker studien studie forskning forfatterne forfattere teori teorien modell modellen fant funnet viser beskriver forklaring forskjell sammenheng mellom sammen hvordan hvilken hvilke hvilken tid lenge bør må gjøre se vis si nytt mer følge henger betyr ønsket undersøke forfatter forfatteren forskjeller".split())
+_NAV_SUFFIX = ("hetene","ernes","enes","heten","ende","ers","ens","ets","ene","ane","er","en","et","s")
+
+def navigation_terms(text):
+    words={word for word in tokens(text) if word.isalpha() and len(word)>=4 and word not in _NAV_STOP}
+    normalized=set()
+    for word in words:
+        for suffix in _NAV_SUFFIX:
+            if word.endswith(suffix) and len(word)-len(suffix)>=4:
+                word=word[:-len(suffix)]
+                break
+        if word not in _NAV_STOP:
+            normalized.add(word)
+    return normalized
+
+def local_reviewed_candidates(rows, question, limit=3):
+    """Suggest reviewed topics for an unanswered question; never extract an answer.
+
+    Match only source-scoped original paragraphs, using titles, explicit
+    reviewed-question text and the source-bound paragraph. A single match
+    must be unique in this eligible index and occur in title/reviewed question.
+    Candidate text and citation bytes come from the original verified record.
+    """
+    q=navigation_terms(question)
+    if not q:
+        return []
+    eligible=[]
+    for r in rows:
+        if not reviewed_local_paragraph(r):
+            continue
+        anchors=navigation_terms(r["title"])
+        for c in citations(r):
+            for phrase in c["origin"]["local_editorial_summary"]["reviewed_questions"]:
+                anchors |= navigation_terms(phrase)
+        body=navigation_terms(r["text"])
+        eligible.append((r,anchors,body))
+    df=Counter(t for _,anchors,body in eligible for t in anchors|body)
+    ranked=[]
+    for r,anchors,body in eligible:
+        overlap=q&(anchors|body)
+        anchor_overlap=q&anchors
+        unique=any(df[t]==1 for t in anchor_overlap)
+        if not overlap or (len(overlap)<2 and not unique):
+            continue
+        # A single body-only match or common generic title word is not enough.
+        if not anchor_overlap:
+            continue
+        score=sum((6 if df[t]==1 and t in anchors else 3 if t in anchors else 1)/df[t] for t in overlap)
+        ranked.append((score,r,overlap))
+    # Navigation results intentionally have no answer, no semantic certainty,
+    # and no conversation binding. The user can ask the exact reviewed topic.
+    return [{"record_id":r["id"],"title":r["title"],"kind":r["kind"],
+             "quote":r["text"],"score":round(score,4),"matched_terms":sorted(overlap),
+             "citations":[{"url":e["source"]["url"],"revision":e["source"]["revision"],
+                           **({"origin":e["origin"]} if "origin" in e else {})}
+                          for e in citations(r)]}
+            for score,r,overlap in sorted(ranked,key=lambda x:(-x[0],x[1]["id"]))[:limit]]
+
+
 def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, token_budget=None, topic=None, *, index_cache=None,local_retrieval=False):
     validate_query(question,limit)
     if local_retrieval and (predict is not None or token_budget is not None):
@@ -146,8 +209,18 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
         return checked({**base,"status":"grounded_comparison" if status=="compared" else status,
                        "answer":None,"evidence":comparison.get("evidence",[]),"message":messages[status]})
     grounded=find_grounded(rows,question,indexed_terms=indexed_terms)
+    def navigation():
+        if not local_retrieval:
+            return None
+        hits=local_reviewed_candidates(rows,question,limit)
+        if not hits:
+            return None
+        return checked({**base,"status":"sources_found","answer":None,"evidence":hits,
+                        "message":"Jeg fant mulige gjennomgåtte emner, men kan ikke gi et sikkert svar på akkurat denne formuleringen. Velg et emne for å lese den avgrensede fagteksten."})
     if grounded is not None:
         status=grounded["status"]
+        if status=="not_in_source" and (candidate:=navigation()) is not None:
+            return candidate
         messages={
             "answered":"Svaret står i ett kildeutdrag i dette søket.",
             "ambiguous":"Mer enn ett svar passer. Prøv et emne fra kildetittelen.",
@@ -162,7 +235,13 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
         return checked({**base,"status":"grounded_answer" if status=="answered" else status,
                 "answer":grounded.get("answer"),"evidence":grounded.get("evidence",[]),
                 "grounded":grounded,"message":messages[status]})
-    evidence=retrieve(rows,question,limit,indexed_terms=indexed_terms)
+    if (candidate:=navigation()) is not None:
+        return candidate
+    # A generic prompt must not retrieve arbitrary reviewed paragraphs simply
+    # because a common word appears in one of them. Legacy rows keep their
+    # original lexical selection path.
+    fallback_rows=[r for r in rows if not reviewed_local_paragraph(r)] if local_retrieval else rows
+    evidence=retrieve(fallback_rows,question,limit,indexed_terms=indexed_terms)
     result={**base,
             "status":"sources_found" if evidence else "no_relevant_source",
             "answer":None,"evidence":evidence,

@@ -371,10 +371,22 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.equal(await pair.locator("article.source").count(),2);
         const pairReplay=await ask("Vis kildene");
         assert.equal(await pairReplay.locator("article.source").count(),2);
+        const candidate=await ask("Hva sa forfatterne om Oaklands parker?");
+        assert.equal(await candidate.locator(".grounded-answer").count(),0);
+        assert.match(await candidate.innerText(),/mulige gjennomgåtte emner/);
+        assert.equal(await candidate.locator("article.source h3").innerText(),"Fiktiv Oakland-studie");
+        const before=await page.locator(".turn").count();
+        await candidate.getByRole("button",{name:"Spør om emnet"}).tap();
+        assert.equal(await page.locator("#question").inputValue(),"Forklar Fiktiv Oakland-studie");
+        assert.equal(await page.locator(".turn").count(),before);
+        await page.locator("#send").tap();
+        await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+        assert.equal(await page.locator(".turn").last().locator(".grounded-answer").innerText(),
+          "Svar: Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon.");
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,no_model:true});
         await ctx.close();
       }
     }

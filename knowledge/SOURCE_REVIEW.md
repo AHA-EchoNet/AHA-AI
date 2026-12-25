@@ -134,3 +134,20 @@ A prior answer must replay with its exact evidence identity; forged state,
 another topic, a different source revision, or no prior source cannot
 supply the connection. A result does not authorize a training export,
 new fact, or public redistribution.
+
+### Navigation for unreviewed wording
+
+When a direct local answer cannot be extracted, the existing retrieval layer
+can suggest already reviewed paragraphs based on conservative word overlap
+across titles, reviewed questions, and their source-bound text. A single
+word must identify one eligible topic and appear in its title or a reviewed
+question. Common terms and limited Norwegian noun inflections are normalized;
+this is lexical candidate ranking, not semantic equivalence or a verified
+answer. Older source types retain their existing lexical fallback.
+
+The candidate response has no answer or reusable conversation binding. A
+reader may fill the question field with the exact topic title; sending it is
+a separate explicit action and triggers the existing exact-source audit.
+Ambiguous and needs-review results are not overwritten, and comparisons
+retain their existing contract. No authorization, fact identity, external
+source rights, or model training status changes.

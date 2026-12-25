@@ -131,6 +131,17 @@ function render(result,target){
   for(const hit of result.evidence){
     const section=node("article",undefined,"source");
     section.append(node("h3",hit.title),node("p",hit.quote));
+    if(result.status==="sources_found"&&audit?.local_retrieval_only===true
+        &&hit.citations.length&&hit.citations.every(ref=>ref.origin?.local_editorial_summary?.reviewed_paragraph===true)){
+      const choose=node("button","Spør om emnet");
+      choose.type="button";
+      choose.addEventListener("click",()=>{
+        if(!ready||busy||memoryBusy||insightBusy)return;
+        question.value="Forklar "+hit.title;
+        question.focus();
+      });
+      section.append(choose);
+    }
     for(const ref of hit.citations){
       try{
         const url=new URL(ref.url);

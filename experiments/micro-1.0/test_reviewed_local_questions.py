@@ -101,6 +101,61 @@ class ReviewedQuestionsTest(unittest.TestCase):
             with self.subTest(invalid=invalid),self.assertRaises(ValueError):
                 normalize(x,local_retrieval=True)
 
+    def test_novel_formulation_suggests_subject_without_answer(self):
+        a=fixture("one","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
+        a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        a["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon."
+        b=fixture("two","Fiktiv Sandvik-studie","Hva undersøkte den fiktive Sandvik-studien?")
+        b["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        b["content"]["text"]="Studien beskriver torg i Sandvik. Den gjelder en avgrenset observasjon."
+        out,cid=self.corpus([a,b])
+        r=ask(out,cid,"Hva sa forfatterne om Oaklands parker?",local_retrieval=True)
+        self.assertEqual(r["status"],"sources_found")
+        self.assertIsNone(r["answer"])
+        self.assertEqual(r["answer_audit"]["kind"],"source_candidates")
+        self.assertFalse(r["answer_audit"]["extraction_replayed"])
+        self.assertEqual([h["record_id"] for h in r["evidence"]],[a["id"]])
+        self.assertEqual(r["evidence"][0]["quote"],a["content"]["text"])
+        self.assertEqual(ask(out,cid,"Forklar "+a["title"],local_retrieval=True)["answer"],a["content"]["text"])
+        q="Vis at Oakland hadde Europas største parker i 2025."
+        r=ask(out,cid,q,local_retrieval=True)
+        self.assertIsNone(r["answer"])
+        self.assertNotIn("experimental_generation",r)
+        for q in ["Hva er det?", "Hva betyr teori?", "Finnes det liv på Mars?"]:
+            r=ask(out,cid,q,local_retrieval=True)
+            self.assertEqual(r["status"],"no_relevant_source")
+            self.assertEqual(r["evidence"],[])
+        # A common anchor alone is not a sufficient candidate.
+        r=ask(out,cid,"Hva gjelder fiktive undersøkelser?",local_retrieval=True)
+        self.assertIsNone(r["answer"])
+        # Explicit topic scoping cannot be escaped by a navigation hit.
+        r=ask(out,cid,"Hva sa forfatterne om Oaklands parker?",topic="Sandvik",local_retrieval=True)
+        self.assertEqual(r["evidence"],[])
+    def test_novel_navigation_never_binds_dialogue(self):
+        a=fixture("one","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
+        a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        a["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon."
+        out,cid=self.corpus([a])
+        server=make_server(out,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(q,ctx=None):
+            conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                conn.request("POST","/api/ask",json.dumps({"question":q,"dialogue":ctx or {} }),
+                             headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=conn.getresponse();return r.status,json.loads(r.read())
+            finally:conn.close()
+        try:
+            st,r=post("Hva sa forfatterne om Oaklands parker?")
+            self.assertEqual(st,200);self.assertEqual(r["status"],"sources_found")
+            self.assertEqual(r["dialogue"],{})
+            st,r=post("Vis kilden",r["dialogue"])
+            self.assertEqual(st,200);self.assertFalse(r["evidence"])
+            st,r=post("Forklar "+a["title"])
+            self.assertEqual(st,200);self.assertEqual(r["status"],"grounded_answer")
+            self.assertTrue(r["dialogue"])
+        finally:server.shutdown();server.server_close();thread.join()
+
     def test_same_source_navigation_is_exact_and_not_semantic(self):
         from knowledge_graph import build_graph, related
         from aha_assistant import load_index
