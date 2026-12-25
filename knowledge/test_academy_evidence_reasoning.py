@@ -1,12 +1,70 @@
 import unittest
 from copy import deepcopy
-from academy_evidence_reasoning import source,claim,assess,verify,compare,summary
+from academy_evidence_reasoning import source,claim,assess,verify,compare,summary,project_claims,compare_source_claims
 
 class EvidenceReasoningTests(unittest.TestCase):
     def setUp(self):
         self.claim=claim("forsok-a","prøven","varm")
         self.pos=source("laboratorium-a","logg:1","Observasjonen i forsok-a viser at prøven er varm.")
         self.neg=source("laboratorium-b","logg:2","Observasjonen i forsok-a viser at prøven ikke er varm.")
+    def test_normalized_claim_projection_uses_exact_anchors(self):
+        p=project_claims(self.neg)[0]
+        self.assertEqual((p["subject_entity_or_concept"],p["predicate"],p["object_entity_or_concept"]),
+                         ("prøven","er","varm"))
+        self.assertEqual((p["scope"],p["polarity"],p["modality"]),("forsok-a","negative","reported_observation"))
+        self.assertEqual(p["proposition"],"prøven er ikke varm")
+        e=p["evidence_anchors"][0]
+        self.assertEqual(p["evidence_anchor_ids"],[e["id"]])
+        self.assertEqual(self.neg["text"][e["start"]:e["end"]],e["quote"])
+        self.assertFalse(p["canonical_labels_verified"] or p["truth_verified"] or p["canonical_write"])
+        self.assertEqual(project_claims(self.neg),[p])
+
+    def test_claim_comparison_same_target_not_truth(self):
+        r=compare_source_claims(self.pos,self.neg)
+        self.assertEqual(r["status"],"opposed_reported_observations")
+        self.assertEqual(r["differing_fields"],["polarity"])
+        self.assertFalse(r["contradiction_verified"] or r["independence_verified"])
+        self.assertTrue(verify(self.claim,[self.pos,self.neg],r["assessment"]))
+        same=source("lab-c","logg:9",self.pos["text"]+" ")
+        self.assertEqual(compare_source_claims(self.pos,same)["status"],"same_recorded_proposition")
+
+    def test_distinct_scope_subject_and_property(self):
+        cases=(("Observasjonen i forsok-b viser at prøven ikke er varm.","different_scope","scope"),
+               ("Observasjonen i forsok-a viser at væsken ikke er varm.","different_claim","subject_entity_or_concept"),
+               ("Observasjonen i forsok-a viser at prøven ikke er våt.","different_claim","object_entity_or_concept"))
+        for phrase,relation,field in cases:
+            with self.subTest(phrase=phrase):
+                r=compare_source_claims(self.pos,source("lab-c","logg:9",phrase))
+                self.assertEqual(r["status"],relation)
+                self.assertIn(field,r["differing_fields"])
+                self.assertNotIn("assessment",r)
+
+    def test_modality_never_becomes_observation(self):
+        h=source("lab-c","hyp:1","Hypotesen i forsok-a er at prøven ikke er varm.")
+        report=source("avis","sak:1","Rapporten fra forsok-a sier at prøven ikke er varm.")
+        for x in (h,report):
+            r=compare_source_claims(self.pos,x)
+            self.assertEqual(r["status"],"different_epistemic_status")
+            self.assertNotIn("assessment",r)
+        h2=source("lab-c","hyp:2","Hypotesen i forsok-a er at prøven er varm.")
+        self.assertEqual(compare_source_claims(h,h2)["status"],"unverified_claims")
+
+    def test_comparison_rejects_ambiguity_duplicates_and_tampering(self):
+        self.assertEqual(compare_source_claims(self.pos,self.pos)["status"],"same_source")
+        same=source("lab-c","repr:1",self.pos["text"])
+        self.assertEqual(compare_source_claims(self.pos,same)["status"],"same_source_text")
+        unknown=source("lab-c","unk:1","Prøven ble muligens varm.")
+        self.assertEqual(compare_source_claims(self.pos,unknown)["status"],"unsupported_source")
+        multi=source("lab-c","multi:1",self.pos["text"]+" "+self.neg["text"])
+        self.assertEqual(compare_source_claims(self.pos,multi)["status"],"ambiguous_claim_inventory")
+        changed=deepcopy(self.pos)
+        changed["text"]=self.neg["text"]
+        with self.assertRaises(ValueError):
+            compare_source_claims(self.neg,changed)
+        changed=source(self.pos["origin"],self.pos["locator"],self.neg["text"])
+        with self.assertRaises(ValueError):
+            compare_source_claims(self.pos,changed)
+
     def test_support_and_challenge(self):
         self.assertEqual(assess(self.claim,[self.pos])["status"],"reported_support")
         self.assertEqual(assess(self.claim,[self.neg])["status"],"reported_challenge")

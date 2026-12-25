@@ -150,7 +150,11 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       await ask("Kilde A (morgen, måling): Prøven er varm.");
       await $("#draft").check();
       const conflictDraft=await sampleDraft("Kilde B (kveld, anslag): Prøven er ikke varm.");
-      assert.match(await $(".turn").last().innerText(), /Kildene er uenige/);
+      const observationComparison=await $(".turn").last().innerText();
+      assert.match(observationComparison,/Kildene rapporterer ulike utfall/);
+      assert.match(observationComparison,/ulike registrerte tidsrom eller metoder/);
+      assert.match(observationComparison,/ikke nødvendigvis en motsetning/);
+      assert.doesNotMatch(observationComparison,/Kildene er uenige/);
       assert.equal(await $(".turn").last().locator(".draft").count(),1);
       assert.doesNotMatch(await $(".turn").last().locator(".draft").innerText(), /får ikke plass/);
 

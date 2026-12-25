@@ -71,6 +71,78 @@ def parse(row):
         raise ValueError("Empty statement inventory")
     return records
 
+def project_claims(row):
+    """Read-only normalized proposition projection of the existing source parser.
+
+    Align with the Semantic Core Claim fields without assigning canonical
+    entity IDs or treating the controlled grammar as general language
+    understanding. Each projection retains the exact source span.
+    """
+    objects=[]
+    for item in parse(row):
+        key=item["claim"]
+        polarity="positive" if item["polarity"]=="support" else "negative"
+        anchor={k:item[k] for k in ("source_id","origin","locator","text_sha256","start","end","quote")}
+        anchor["id"]=fingerprint(anchor)
+        modality={"observation":"reported_observation","hypothesis":"hypothesis",
+                  "reported":"secondary_report"}[item["kind"]]
+        projection=dict(proposition=f'{key["subject"]} {"er" if polarity=="positive" else "er ikke"} {key["property"]}',
+                        claim_type=item["kind"],subject_entity_or_concept=key["subject"],
+                        predicate="er",object_entity_or_concept=key["property"],
+                        scope=key["scope"],polarity=polarity,modality=modality,
+                        confidence=None,evidence_anchor_ids=[anchor["id"]],
+                        evidence_anchors=[anchor],canonical_labels_verified=False,
+                        truth_verified=False,canonical_write=False)
+        objects.append(dict(id=fingerprint(projection),**projection))
+    return objects
+
+
+def compare_source_claims(left,right):
+    """Compare one explicitly scoped claim from each supplied source.
+
+    A difference of scope, referent or property is not direct contradiction.
+    Hypotheses and secondary reports are never promoted to observations.
+    Unknown or multi-claim input requires review rather than arbitrary alignment.
+    """
+    validate_source(left)
+    validate_source(right)
+    base=dict(format="aha-controlled-claim-comparison-v1",
+              source_ids=[left["id"],right["id"]],claims=[],
+              differing_fields=[],truth_verified=False,
+              independence_verified=False,contradiction_verified=False,
+              canonical_write=False,requires_review=True)
+    if left["id"]==right["id"]:
+        return dict(base,status="same_source")
+    if (left["origin"],left["locator"])==(right["origin"],right["locator"]):
+        raise ValueError("Conflicting source locator revision")
+    if left["text_sha256"]==right["text_sha256"]:
+        return dict(base,status="same_source_text")
+    try:
+        a,b=project_claims(left),project_claims(right)
+    except ValueError:
+        return dict(base,status="unsupported_source")
+    if len(a)!=1 or len(b)!=1:
+        return dict(base,status="ambiguous_claim_inventory")
+    a,b=a[0],b[0]
+    base["claims"]=[a,b]
+    fields=("subject_entity_or_concept","predicate","object_entity_or_concept","scope","modality","polarity")
+    base["differing_fields"]=[key for key in fields if a[key]!=b[key]]
+    if any(a[k]!=b[k] for k in fields[:3]):
+        return dict(base,status="different_claim")
+    if a["scope"]!=b["scope"]:
+        return dict(base,status="different_scope")
+    if a["modality"]!=b["modality"]:
+        return dict(base,status="different_epistemic_status")
+    if a["modality"]!="reported_observation":
+        return dict(base,status="unverified_claims")
+    target=claim(a["scope"],a["subject_entity_or_concept"],a["object_entity_or_concept"])
+    receipt=assess(target,[left,right])
+    verify(target,[left,right],receipt)
+    return dict(base,status=("opposed_reported_observations" if receipt["status"]=="conflicting_observations"
+                             else "same_recorded_proposition"),
+                assessment=receipt)
+    
+
 def assess(target,sources):
     if not isinstance(target,dict) or set(target)!={"scope","subject","property"} or target!=claim(target["scope"],target["subject"],target["property"]):
         raise ValueError("Invalid target claim")
