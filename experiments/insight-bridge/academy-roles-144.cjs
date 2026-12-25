@@ -3,6 +3,43 @@ const sources=require("./academy-sources-144.json");
 const {classify}=require("./academy-text-143.cjs");
 const previous=require("./academy-143.json").model;
 const tokenize=s=>s.normalize("NFC").toLowerCase().match(/\p{L}+/gu)||[];
+// Use original UTF-16 offsets, not the first occurrence of a normalized word.
+function sourceTokens(s){
+  const tokens=Array.from(s.matchAll(/(?:\p{L}\p{M}*)+/gu),m=>({
+    word:m[0].normalize("NFC").toLowerCase(),quote:m[0],
+    start_utf16:m.index,end_utf16:m.index+m[0].length
+  }));
+  // Never silently shift the old model's tokenizer for an unusual Unicode case.
+  const legacy=tokenize(s);
+  if(legacy.length!==tokens.length||legacy.some((w,i)=>w!==tokens[i].word))
+    throw Error("Source tokenizer alignment failed");
+  return tokens;
+}
+function targetIndex(s,words,target){
+  if(target===null)return words.length;
+  if(typeof target==="string"){
+    const i=words.indexOf(target);
+    if(i<0)throw Error("Missing legacy role token");
+    return i;
+  }
+  if(!target||typeof target!=="object"||
+    !Number.isInteger(target.start_utf16)||!Number.isInteger(target.end_utf16)||
+    target.start_utf16<0||target.end_utf16<=target.start_utf16||
+    s.slice(target.start_utf16,target.end_utf16)!==target.quote)
+    throw Error("Invalid source role anchor");
+  const i=sourceTokens(s).findIndex(t=>t.start_utf16===target.start_utf16&&
+    t.end_utf16===target.end_utf16&&t.quote===target.quote);
+  if(i<0)throw Error("Source role anchor must align to one token");
+  return i;
+}
+function trainingExample([s,...targets]){
+  const words=tokenize(s);
+  if(targets.length!==2)throw Error("Expected two role targets");
+  const indices=targets.map(t=>targetIndex(s,words,t));
+  if(indices.some(i=>i===words.length)&&indices.some(i=>i!==words.length))
+    throw Error("Incomplete role pair");
+  return {vectors:[...words,null].map((_,i)=>features(words,i)),indices};
+}
 const forms=["X førte til Y","Y skyldtes X","X utløste Y","Y kom av X",
   "X forårsaket Y","Y oppstod på grunn av X","X skapte Y","Y ble utløst av X"];
 function training(negatives=true){
@@ -30,11 +67,7 @@ function scores(w,vectors){
 function fit(rows=training()){
   const model=[{},{}];
   let seed=144;
-  const data=rows.map(([s,...targets])=>{
-    const words=tokenize(s);
-    return {vectors:[...words,null].map((_,i)=>features(words,i)),
-      indices:targets.map(t=>t===null?words.length:words.indexOf(t))};
-  });
+  const data=rows.map(trainingExample);
   for(let epoch=0;epoch<20;epoch++){
     for(let i=data.length-1;i>0;i--){
       seed=(Math.imul(1664525,seed)+1013904223)>>>0;
@@ -52,14 +85,22 @@ function fit(rows=training()){
   }
   return model.map(w=>Object.fromEntries(Object.entries(w).map(([k,v])=>[k,+v.toFixed(6)])));
 }
+function pointerIndices(model,words){
+  const vectors=[...words,null].map((_,i)=>features(words,i));
+  return model.map(w=>{const z=scores(w,vectors);return z.indexOf(Math.max(...z));});
+}
 function extract(model,s){
   const words=tokenize(s);
-  const vectors=[...words,null].map((_,i)=>features(words,i));
-  const [cause,effect]=model.map(w=>{
-    const z=scores(w,vectors);
-    return words[z.indexOf(Math.max(...z))];
-  });
+  const [cause,effect]=pointerIndices(model,words).map(i=>words[i]);
   return cause&&effect&&cause!==effect?{cause,effect}:null;
+}
+// Experimental pointers are exact source candidates, never proof of causality.
+function extractAnchored(model,s){
+  const tokens=sourceTokens(s),words=tokens.map(t=>t.word);
+  const [cause,effect]=pointerIndices(model,words).map(i=>tokens[i]);
+  return cause&&effect&&cause.word!==effect.word?{
+    cause,effect,interpretation_status:"unreviewed_candidate",causality_verified:false
+  }:null;
 }
 function compare(m,x,y){
   const a=extract(m,x),b=extract(m,y);
@@ -107,4 +148,4 @@ if(require.main===module){
   const model=fit();
   console.log(JSON.stringify({model,results:evaluate(model),control:evaluate(fit(training(false)))}));
 }
-module.exports={fit,training,probe,extract,compare,evaluate};
+module.exports={fit,training,probe,extract,compare,evaluate,sourceTokens,trainingExample,extractAnchored};

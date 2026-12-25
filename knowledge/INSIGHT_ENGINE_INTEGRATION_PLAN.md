@@ -68,3 +68,31 @@ Bruk det eksisterende [independent evaluation protocol fra #1318](https://github
 - P4: tidligere syntetiske korpus hadde 72 treningspar og 72 unike familier; valideringen hadde 24 andre familier, 30,7 % forekomster av ord som ikke fantes i treningen. Ny original læreplan: åtte gjentatte familier, 96 trening / 32 validering / 32 separat frosset test. Matchede train/val-forsøk (2 frø, old-only kontra old+new, 100 steg; samme train-only tokenizer, ingen holdout lest) ga henholdsvis 18/32 og 18/32 på ny validering for seed 42, 17/32 og 18/32 for seed 43. Begge-riktige par 3/16 kontra 3/16 og 2/16 kontra 3/16. Ingen meningsfull robust læringsgevinst dokumentert, ingen modell valgt for produksjon. 
 - Neste læringslag: 16 naturlige rolleoppgaver har 64 bokstavelige slot-annotasjoner med kildeposisjoner; 16 eksplisitte premissoppgaver har håndannotert normalisering og 16/16 korrekt logisk resultat fra eksisterende `ahaScopedPremises`. 64 nye kontrollerte læreroppgaver (48/16 train/val) er laget med faktisk eksisterende premissmotor og eksakte traces; nytt holdout kreves før forsøket kan omtales som uavhengig. De strukturelle datasettkandidatene holdes separat fra godkjent trening, og påstandsregisteret endres ikke.
 - Frozen Academy 14.5: per-kilde-setning og eksakt kjent forbindelsesuttrykk ga 12/12 på utviklingstilfellene, men 14/16 på nye forfatterkonstruerte prøver; to feiltolkninger av kildeattribusjon/benektelse gjenstår. Ikke aktiver denne modellen eller påstå årsaksforståelse. Bruk eksisterende typed/modalitet-kontrakt og kildeankre for eksplisitt vurdering; ikke konstruer en ny heuristisk sannhetsmotor.
+
+### 7.2 – treningsetiketter må peke på riktig forekomst (25.12)
+
+Den eksisterende Academy 14.4 årsak/virkning-modellen brukte første forekomst av
+målets ord som treningsindeks. Det er feil når samme ord dukker opp i en annen
+setning. Den samme modellen kan nå lære fra eksakte originale UTF-16-posisjoner
+for enkeltord; legacy ordmål og frosne vekter er bevart. Ugyldig, delvis eller
+feilplassert anker, ukjent ord og ufullstendig rollepar avvises. Kandidatuttak med
+posisjon er eksplisitt uverifisert; det er ikke kausalitetsbevis eller en generell
+grammatisk aktørmodell. Flerordsroller og modalitet må fortsatt håndteres i
+eksisterende semantiske mellomrepresentasjon.
+
+En lokal, original syntetisk diagnose frøs 64 treningseksempler og 32
+valideringseksempler i nye emner, men med samme åtte mønstre. Den påviste feil
+førsteforekomstetikett i 48/64 treningsrader. Samme eksisterende modell og
+20-epokers lærer: ved legacy etiketter fikk den 32/32 riktige ordpar/avståelser
+men bare 8/32 riktige kildelokaliseringer; eksakte etiketter ga 32/32 i begge.
+Dette er **mønsterbundet**, ikke generell forståelse. En separat ny utfordring
+med 24 friere tilfeller (12 positive og 12 negative), frosset før prøve og ikke
+brukt i trening, ga 16/24 for begge nye modeller, bare fire av tolv positive.
+Den frosne gamle modellen fikk 13/24 (én av tolv positive). Ingen falske
+positive i akkurat disse tolv negative kontrollene; mye manglende gjenkjenning.
+Ingen produksjonsvekter er endret eller godkjent, ingen uavhengig menneskelig
+evaluering og ingen effekt på Micro-svarmodellen er dokumentert.
+
+Neste arbeid: kildepresis flerords- og rolleannotasjon med eksplisitt
+modalitet/negasjon/attribution og eksisterende premisslærer, uten å bruke de
+fryste utfordringstilfellene som treningsdata. Vurder ord og kildested separat.
