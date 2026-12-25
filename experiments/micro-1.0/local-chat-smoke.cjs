@@ -543,6 +543,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         const noScope=await ask("Har Ole en nøkkel?");
         assert.equal(await noScope.locator(".grounded-answer").count(),0);
 
+        await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
         const area=await ask("Hvor stort land- og ferskvannsareal oppga SSB for Kongeriket Norge for 2018?");
         assert.equal(await area.locator(".pending-numeric-observation").count(),1);
         assert.match(await area.locator(".pending-numeric-observation").innerText(),/12 345 kvadratkilometer/);
@@ -551,6 +552,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.equal(await area.locator("details.source-details").getAttribute("open"),null);
         await area.locator("details.source-details summary").tap();
         assert.ok(await area.locator("article.source").isVisible());
+        await area.screenshot({path:path.join(shots,"numeric-observation-"+engine+"-"+width+".png")});
         const areaReplay=await ask("Vis kilden");
         assert.match(await areaReplay.locator("article.source").innerText(),/syntetisk testverdi/);
         const wrongArea=await ask("Hvor stort land- og ferskvannsareal oppga SSB for Fastlands-Norge for 2018?");
@@ -558,9 +560,9 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         await ask('Sammenlign «Fiktiv arealtabell 2018» og «Fiktiv arealtabell 2026»');
         const areaDelta=await ask("Regn ut forskjellen mellom kildene");
         assert.match(await areaDelta.locator(".pending-numeric-comparison").innerText(),/345 kvadratkilometer/);
+        await areaDelta.screenshot({path:path.join(shots,"numeric-comparison-"+engine+"-"+width+".png")});
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-        await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
         localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,no_model:true});
         await ctx.close();
       }
