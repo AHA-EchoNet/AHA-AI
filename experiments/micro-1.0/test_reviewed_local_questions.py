@@ -463,7 +463,7 @@ class ReviewedQuestionsTest(unittest.TestCase):
             st,b=post("Hvor er Nora ifølge kilden?",r["dialogue"]);self.assertEqual(st,200);self.assertEqual(b["answer"],"I verkstedet.")
         finally:srv.shutdown();srv.server_close();thread.join()
 
-    def test_novel_navigation_never_binds_dialogue(self):
+    def test_novel_navigation_requires_explicit_choice_before_grounded_dialogue(self):
         a=fixture("one","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
         a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
         a["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon."
@@ -480,9 +480,19 @@ class ReviewedQuestionsTest(unittest.TestCase):
         try:
             st,r=post("Hva sa forfatterne om Oaklands parker?")
             self.assertEqual(st,200);self.assertEqual(r["status"],"sources_found")
-            self.assertEqual(r["dialogue"],{})
-            st,r=post("Vis kilden",r["dialogue"])
-            self.assertEqual(st,200);self.assertFalse(r["evidence"])
+            self.assertNotIn("grounded_context",r["dialogue"])
+            candidate=r["dialogue"]
+            self.assertIn("candidate_context",candidate)
+            for q in ("Vis kilden","Hvorfor?","Ja"):
+                st,b=post(q,candidate)
+                self.assertEqual(st,200);self.assertFalse(b["evidence"]);self.assertIsNone(b["answer"])
+            st,b=post("den andre",candidate);self.assertEqual(st,200);self.assertIsNone(b["answer"])
+            self.assertEqual(b["dialogue"],candidate)
+            forged=copy.deepcopy(candidate);forged["candidate_context"]["evidence_sha256"][0]="0"*64
+            st,b=post("den første",forged);self.assertEqual(st,200);self.assertIsNone(b["answer"]);self.assertFalse(b["evidence"])
+            st,b=post("den første",candidate);self.assertEqual(st,200);self.assertEqual(b["answer"],a["content"]["text"])
+            self.assertIn("grounded_context",b["dialogue"])
+            st,replay=post("Vis kilden",b["dialogue"]);self.assertEqual(st,200);self.assertEqual(replay["evidence"],b["evidence"])
             st,r=post("Forklar "+a["title"])
             self.assertEqual(st,200);self.assertEqual(r["status"],"grounded_answer")
             self.assertTrue(r["dialogue"])

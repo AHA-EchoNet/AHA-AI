@@ -263,9 +263,10 @@ function render(result,target){
     sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":result.evidence.length===3?"Se de tre fagtekstene":"Se de to fagtekstene"));
     target.append(sourceTarget);
   }
-  for(const hit of result.evidence){
+  for(const [index,hit] of result.evidence.entries()){
     const section=node("article",undefined,"source");
-    section.append(node("h3",hit.title));
+    const candidate=!!result.dialogue?.candidate_context;
+    section.append(node("h3",candidate?String(index+1)+". "+hit.title:hit.title));
     const polarity=result.source_polarities?.find(x=>x.record_id===hit.record_id);
     if(polarity?.answer==="Ja."||polarity?.answer==="Nei.")section.append(node("strong",polarity.answer==="Ja."?"Kilden bekrefter":"Kilden motsier","source-polarity"));
     section.append(node("p",hit.quote));

@@ -616,6 +616,71 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     return result
 
 
+def _candidate_identity(hit):
+    """Candidate and extracted evidence differ in ranking metadata, not source."""
+    return fingerprint({k:hit[k] for k in ("record_id","title","kind","quote","citations")})
+
+
+def _candidate_context(question,topic,result):
+    hits=result.get("evidence",[])
+    if (result.get("status")!="sources_found" or result.get("answer") is not None
+            or result.get("answer_audit",{}).get("local_retrieval_only") is not True
+            or not 1<=len(hits)<=3
+            or any(h.get("kind")!="subject" or not 1<=len(h.get("title",""))<=160
+                   or not h.get("citations") or not all(c.get("origin",{}).get("local_editorial_summary",{}).get("reviewed_paragraph") is True for c in h["citations"]) for h in hits)):
+        return None
+    return {"question":question,"topic":topic or "","evidence_sha256":[_candidate_identity(h) for h in hits]}
+
+
+def _candidate_choice(follow):
+    # Explicit choice only; "ja", "hvorfor" and a new subject must never
+    # implicitly promote a retrieved candidate into a verified answer.
+    m=re.fullmatch(r"(?:forklar |velg |jeg mener |jeg mente )?(?:den |det |emne |emnet |nummer |nr\. ?|kilde )?(første|andre|tredje|[123])(?: emnet| kilden)?",follow)
+    if not m:return None
+    return {"første":0,"andre":1,"tredje":2,"1":0,"2":1,"3":2}[m[1]]
+
+
+def _choose_local_candidate(question,context,topic,search):
+    if set(context)!={"candidate_context"}:
+        raise DialogueError("Invalid candidate context")
+    prior=context["candidate_context"]
+    if (not isinstance(prior,dict) or set(prior)!={"question","topic","evidence_sha256"}
+            or not isinstance(prior["question"],str) or not 1<=len(prior["question"])<=2000
+            or not isinstance(prior["topic"],str) or len(prior["topic"])>160
+            or not isinstance(prior["evidence_sha256"],list) or not 1<=len(prior["evidence_sha256"])<=3
+            or any(not isinstance(x,str) or not re.fullmatch(r"[a-f0-9]{64}",x) for x in prior["evidence_sha256"])):
+        raise DialogueError("Invalid candidate context")
+    follow=_followup(question)
+    choice=_candidate_choice(follow)
+    ambiguous=follow in SOURCE_FOLLOWUPS|DESCRIPTION_FOLLOWUPS|MECHANISM_FOLLOWUPS|LIMIT_FOLLOWUPS|{"ja","det"}
+    if choice is None and not ambiguous:
+        return None
+    if (topic or "")!=prior["topic"]:
+        return _reply("Emneavgrensningen har endret seg. Still fagspørsmålet på nytt.",[])
+    live=search(prior["question"],prior["topic"] or None)
+    if _candidate_context(prior["question"],prior["topic"],live)!=prior:
+        return _reply("Jeg finner ikke igjen den samme listen. Still fagspørsmålet på nytt.",[])
+    hits=live["evidence"]
+    if ambiguous:
+        result=_reply("Hvilket av de mulige emnene mener du? Velg et nummer eller skriv emnets navn.",[])
+        result["dialogue"]=context
+        return result
+    if choice>=len(hits):
+        live["dialogue"]=context
+        live["message"]="Velg et nummer blant emnene som faktisk er vist."
+        return live
+    selected=hits[choice]
+    query="Forklar "+selected["title"]
+    described=search(query,prior["topic"] or None)
+    found=described.get("evidence",[])
+    bound=_grounded_context(query,described)
+    if (not bound or len(found)!=1 or _candidate_identity(found[0])!=_candidate_identity(selected)):
+        return _reply("Jeg kan ikke bekrefte en entydig forklaring for det valgte emnet.",[])
+    described["dialogue"]={"title":selected["title"],"grounded_context":bound}
+    described["message"]="Du valgte dette emnet. Her er den gjennomgåtte faglige forklaringen, ikke en bekreftelse på alle premissene i det opprinnelige spørsmålet."
+    return described
+
+
 def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None,local_pending_connections=None,local_pending_comparison=None):
     """Existing verified extraction/replay only; no synthetic exercises or model.
 
@@ -625,6 +690,10 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
     if not isinstance(context,dict):
         raise DialogueError("Invalid local retrieval dialogue")
     follow=_followup(question)
+    if "candidate_context" in context:
+        chosen=_choose_local_candidate(question,context,topic,search)
+        if chosen is not None:return chosen
+        context={}
     if "comparison_context" in context:
         if not isinstance(context["comparison_context"],dict) or "contrast_sha256" in context["comparison_context"]:
             raise DialogueError("No unreviewed contrast bundle in local-only dialogue")
@@ -724,6 +793,12 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
         if bound:
             title=result["evidence"][0]["title"]
             if len(title)<=160:result["dialogue"]={"title":title,"grounded_context":bound}
+        elif candidates:=_candidate_context(question,topic,result):
+            result["dialogue"]={"candidate_context":candidates}
+            count=len(candidates["evidence_sha256"])
+            result["message"]+=(" Svar gjerne «den første»." if count==1 else
+                                 " Svar gjerne «den første» eller «den andre»." if count==2 else
+                                 " Svar gjerne «den første», «den andre» eller «den tredje».")
     return result
 
 
