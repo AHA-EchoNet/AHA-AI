@@ -189,3 +189,40 @@ Det faktiske klisjébiblioteket på EchoNet-revisjon `c9b15a346cdb830a6a276b8406
 Den eksisterende språkspørringen oppfatter nå eksplisitt «Hva betyr uttrykket …?», «Hva betyr ordtaket …?», «Hva er uttrykket …?» og «Hva er ordtaket …?» som ordrett betydningsoppslag. Den statiske demobyggingen prioriterer samme eksplisitte rute og binder ikke prefiksord i en lagret tittel til feil oppslag. Negasjon, utelatt ord og andre ikke-eksakte varianter omtolkes ikke; det er viktig fordi registeret kan ha en benektende variant av et positivt uttrykk. Kandidatdiagnostikken mot de 532 uavklarte oppføringene ga 532/532 for den gamle enkle spørsmålsformen, 0/532 for hver av fire eksplisitte former før rettelsen, og 532/532 per form etter rettelsen (2 660/2 660 totalt). Kun teknisk uttrekk av kandidattekst i minnet, ikke faglig godkjenning eller produksjonseksport. Konflikt, revidert kilde og ufullstendig uttrykk må fortsatt håndteres av eksisterende evidensaudit. Ingen nye alias-, kilde- eller treningsregistre.
 
 35 lokale Python-tester for svarmotor og statisk demo, inklusive JS-paritet, samt 12 tester for eksisterende uttrykksadapter og kildegjennomgang, bestått. Egen syntetisk test viser at positiv betydning ikke overføres til benektet eller forkortet uttrykk.
+
+### Fase 7.8 – begrepsdefinisjoner med bevart faglig avgrensning
+
+Ved gjennomgang av fire faktiske Fagverk-kapitler (History Go-revisjon
+`edb49a3d5985aae8c6895aa87128d1ffe56626a0`: forvaltning, parlamentarisme,
+vitenskapelig metode og fysikk), leser den eksisterende adapteren 18 moduler
+med 296 kandidater: 234 fagavsnitt og 62 begrepsdefinisjoner. Alle 361
+henvisningsforekomster i avsnittene kan knyttes til 195 ulike oppføringer
+i de fire tilhørende påstandsregistrene med registrert verifisert status
+og eksisterende kilde-ID; dette er en strukturell kontroll, ikke en ny
+faglig bekreftelse. Begrepene har ikke direkte påstands-ID fra adapteren.
+Ni faktiske begreper er kontrollert særskilt mot offentlige primærkilder
+(Stortinget, NIST, National Academies, UNESCO, CERN og NASA); sju støttes
+og to bør presiseres. Ingen av de 296 kandidater godkjennes automatisk.
+
+Fagverksadapteren hadde allerede et eksplisitt skille mellom begrep og
+fagavsnitt, men normaliseringen kastet feltet `trace_type`. Dermed kunne
+den konservative svarmotoren ikke gjenkjenne godkjente ordlisteoppføringer
+med oppramsinger, negasjon eller tydelig kapittelavgrensning. Den bevarer
+nå den kontrollerte spor-typen for subjektposter, med eksakt lokal
+begreps-ID eller avsnitts-ID og påstandsreferanser. Eksisterende
+kildegjennomgang viser typen, kildeinterne påstands-ID-er og teksthash
+uten selve teksten; en levert sporbeskrivelse må stemme med det
+pinnede dokumentet når eksplisitt godkjente rader eksporteres.
+
+Det avgrensede språkoppslaget siterer nå én fullstendig, eksplisitt
+begrepsdefinisjon når samtlige kildebelegg har samme gyldige type og
+begrepslokator. Det bevarer alle negasjoner, oppramsinger og forbehold,
+uten å utlede en ny årsak eller generell påstand. Hypoteser, spørsmål,
+blandede/usikre kilder og konkurrerende svar avvises fortsatt. Vanlige
+fagavsnitt får ikke disse privilegiene. «Forklar» og «Hva vet vi om»
+aksepterer dessuten eksakte sammensatte titler som «Mål- og
+resultatstyring». Skrivebeskyttet kandidatdiagnostikk: 75/186 eksakte
+uttrekk før, 186/186 etter, over tre spørsmålsformer og 62 begreper;
+37 begreper har komma, forbehold eller avgrensende språk. Dette er
+teknisk kildeuttrekk, ikke generell språkforståelse eller faglig
+godkjenning. Ingen korpus- eller modelltrening, ingen produksjonseksport.

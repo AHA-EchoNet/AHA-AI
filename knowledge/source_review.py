@@ -98,6 +98,14 @@ def prepare(raw,kind,repo,revision,path):
                         else historygo_quiz.candidates(doc,layout))
             entries={key:pending() for key in sorted(candidates)}
             if kind=="fagverk":
+                # Review metadata distinguishes a glossary definition from a
+                # paragraph with claim references. The IDs are source-local
+                # hints, not newly approved canonical facts or source truth.
+                for key, record in candidates.items():
+                    entries[key]["candidate_trace"]={
+                        "type":record["trace_type"],
+                        "source_claim_ids":record["source_hints"],
+                        "text_sha256":sha(record["text"].encode("utf-8"))}
                 # Analytical passages are explicitly excluded from the factual queue.
                 excluded=sum(s.get("paragraphTraceTypes",[]).count("analytical") for s in doc["sections"])
     return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,
@@ -124,6 +132,14 @@ def approved_export(raw,review):
         selected[key]=decision
     if not selected:
         raise ValueError("No explicitly approved records")
+    if kind=="fagverk":
+        expected=prepare(raw,kind,review["repository"],review["revision"],review["path"])[field]
+        for key, decision in selected.items():
+            # Older pending queues did not include this metadata. A supplied
+            # trace, however, must exactly match the pinned source bytes.
+            if "candidate_trace" in decision and (
+                    key not in expected or decision["candidate_trace"]!=expected[key]["candidate_trace"]):
+                raise ValueError("Fagverk candidate trace mismatch: "+key)
     return export(raw,{**review,field:selected})
 
 

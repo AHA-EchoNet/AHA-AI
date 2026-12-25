@@ -5,7 +5,7 @@ import unicodedata
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question
 from role_source import cited_result
-from knowledge import tokens
+from knowledge import citations, tokens
 
 SELECTOR = "exact-action-in-verified-index-v1"
 
@@ -153,7 +153,7 @@ def subject_answer(row, query):
 
 TOPIC_DESCRIPTION_SELECTOR = "exact-topic-description-in-verified-index-v1"
 TOPIC_DESCRIPTION_QUERY = re.compile(
-    rf"(?:hva er|forklar|kan du forklare|fortell om|kan du fortelle om|hva vet vi om) (?:begrepet )?{QUOTED_TERM}\??",
+    rf"(?:hva er|forklar|kan du forklare|fortell om|kan du fortelle om|hva vet vi om) (?:begrepet )?{EXACT_TERM}\??",
     re.IGNORECASE)
 TOPIC_DESCRIPTION_KINDS = {"subject", "writing"}
 TOPIC_PRONOUNS = {"det", "den", "dette", "de", "disse", "dette emnet", "temaet", "emnet"}
@@ -173,7 +173,7 @@ def topic_description_query(question):
         # direct "Hva er ...?" question. Keep subject priority when it exists.
         generic=generic_definition_query(question)
         return generic[1] if generic and generic[1] not in TOPIC_PRONOUNS else None
-    term = (match["quoted"] or match["bare"]).casefold()
+    term = (match["quoted"] or match["bare"]).strip().casefold()
     return term if term not in TOPIC_PRONOUNS else None
 
 
@@ -183,13 +183,40 @@ def topic_description_candidate(row, term):
             and unicodedata.normalize("NFC",row["title"]).casefold()==term)
 
 
+def reviewed_concept_definition(row):
+    """Bound to an explicit concept record in all existing verified citations.
+
+    No inference from a title, raw candidate tag, or mixed source provenance.
+    The normalizer preserves the type only on reviewed subject records.
+    """
+    if row.get("kind") != "subject":
+        return False
+    refs = citations(row)
+    if not refs:
+        return False
+    for ref in refs:
+        origin = ref.get("origin", {})
+        key = origin.get("record_key", "")
+        if (origin.get("trace_type") != "concept_definition" or
+                not isinstance(key,str) or not key.startswith("concept:") or not key[8:] or
+                origin.get("claim_ids") != []):
+            return False
+    return True
+
+
 def topic_description_answer(row, term):
     if not topic_description_candidate(row,term):
         return {"status":"not_in_source"}
     quote=row["text"]
-    if (not isinstance(quote,str) or not 8<=len(quote)<=600 or
-            not SENTENCE.fullmatch(quote) or QUALIFIER.search(quote)
-            or DESCRIPTION_ATTRIBUTION.search(quote) or "," in quote):
+    if not isinstance(quote,str) or not 8<=len(quote)<=600 or DESCRIPTION_ATTRIBUTION.search(quote):
+        return {"status":"unsupported","reason":"topic_description_requires_review"}
+    if reviewed_concept_definition(row):
+        # An explicitly reviewed definition is quoted in full. Negation,
+        # enumerations and scope qualifiers are retained, never projected
+        # into a simpler unqualified claim or mechanism.
+        if not re.fullmatch(r"[^.!?;<>\n]+\.",quote):
+            return {"status":"unsupported","reason":"topic_description_requires_review"}
+    elif not SENTENCE.fullmatch(quote) or QUALIFIER.search(quote) or "," in quote:
         return {"status":"unsupported","reason":"topic_description_requires_review"}
     # This is exactly one source's explicit description. We do not assert that
     # it is complete, a formal definition, or independently verified truth.

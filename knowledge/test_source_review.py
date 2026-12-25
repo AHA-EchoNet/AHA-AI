@@ -67,6 +67,26 @@ class ReviewTests(unittest.TestCase):
                 batch_import([(src,review)],root/"out")
             self.assertFalse((root/"out").exists())
 
+    def test_fagverk_queue_exposes_trace_without_exporting_text(self):
+        doc={"sections":[{"id":"s","title":"Test","paragraphs":["Synthetic paragraph."],
+                          "paragraphClaimIds":[["claim-1"]]}],
+             "concepts":[{"id":"x","term":"Test","definition":"Synthetic definition."}]}
+        raw=json.dumps(doc).encode()
+        q=prepare(raw,"fagverk","Paradispartiet/History-Go",REV,"data/fagverk/demo.json")
+        rec=q["records"]
+        self.assertEqual(rec["s:p1"]["candidate_trace"]["type"],"legacy_claim_reference")
+        self.assertEqual(rec["s:p1"]["candidate_trace"]["source_claim_ids"],["claim-1"])
+        self.assertEqual(rec["concept:x"]["candidate_trace"]["type"],"concept_definition")
+        self.assertEqual(rec["concept:x"]["candidate_trace"]["source_claim_ids"],[])
+        self.assertNotIn("Synthetic definition.",json.dumps(q))
+        decision=rec["concept:x"]
+        decision.update(training_approved=True,redistribution_approved=True,public_content=True,
+                        rights="Synthetic fixture",reviewer="Test",group_id="synthetic",canonical_fact_ids=["fixture:x"])
+        self.assertEqual(approved_export(raw,q)[0]["origin"]["trace_type"],"concept_definition")
+        decision["candidate_trace"]["type"]="claim_supported"
+        with self.assertRaisesRegex(ValueError,"candidate trace mismatch"):
+            approved_export(raw,q)
+
     def test_dictionary_pending_excludes_unverified(self):
         doc={"schema_version":1,"entries":[
             {"id":"sp-00001","status":"kildekontrollert","sources":[{"verification":"verified","url":"https://example.org"}]},

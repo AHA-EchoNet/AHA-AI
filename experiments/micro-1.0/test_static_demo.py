@@ -81,6 +81,25 @@ class StaticDemoTests(unittest.TestCase):
                         self.assertEqual(result["source"]["id"],r["evidence"][0]["record_id"],question)
                         self.assertEqual(result["answer"],r["answer"],question)
 
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_qualified_concept_definition_static_parity(self):
+        from build_static_demo import source_routes
+        from knowledge import normalize
+        source={"url":"https://example.invalid","revision":"demo","rights":"synthetic","reviewer":"test"}
+        row=normalize(dict(id="definition",kind="subject",language="nb",title="Måle- og prøvebeskrivelse",
+                 approved=True,public_content=True,group_id="test",canonical_fact_ids=["fixture:concept"],
+                 source=source,origin={"record_key":"concept:c","claim_ids":[],"trace_type":"concept_definition"},
+                 content={"text":"I denne prøven: en beskrivelse, ikke et bevis."}))
+        js="""const {findGrounded}=require(process.argv[1]);const x=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(findGrounded(x.data,x.question)));"""
+        for case in ([row],[dict(row,evidence=row["evidence"]+[{"source":source}])]):
+            data=dict(mode="demo",routes=source_routes(case),rows=case)
+            for q in ("Hva er måle- og prøvebeskrivelse?","Forklar «måle- og prøvebeskrivelse»","Hva vet vi om måle- og prøvebeskrivelse?"):
+                r=find_grounded(case,q)
+                res=json.loads(subprocess.run(["node","-e",js,str(Path(__file__).with_name("static_demo")/"search.js")],
+                     input=json.dumps(dict(data=data,question=q)),text=True,capture_output=True,check=True).stdout)
+                self.assertEqual(res["status"],r["status"],q)
+                if r["status"]=="answered":
+                    self.assertEqual(res["answer"],row["text"])
     def test_single_file_has_only_inline_assets_and_hashed_csp(self):
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"site"

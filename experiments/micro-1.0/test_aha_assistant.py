@@ -338,6 +338,49 @@ class AssistantTests(unittest.TestCase):
         for altered in ("å ikke samle blå prikker","ikke å samle blå prikker","samle blå prikker"):
             self.assertIsNone(find_grounded([row],f"Hva betyr uttrykket «{altered}»?"))
 
+    def test_reviewed_concept_definition_preserves_qualification(self):
+        from historygo_text import export
+        from knowledge import normalize
+        from role_find import find_grounded
+        from answer_audit import audit
+        import hashlib, json
+        term="Fiktivt system"
+        meaning="I denne prøven: et system med to deler, men ikke en påstand om virkeligheten."
+        doc={"sections":[],"concepts":[{"id":"c","term":term,"definition":meaning}]}
+        raw=json.dumps(doc).encode()
+        review={"layout":"fagverk","path":"data/fagverk/demo.json","revision":"a"*40,
+                "sha256":hashlib.sha256(raw).hexdigest(),
+                "records":{"concept:c":{"training_approved":True,"redistribution_approved":True,
+                         "public_content":True,"rights":"Synthetic fixture","reviewer":"test",
+                         "group_id":"synthetic","canonical_fact_ids":["test:meaning"]}}}
+        row=normalize(export(raw,review)[0])
+        q="Hva er fiktivt system?"
+        found=find_grounded([row],q)
+        self.assertEqual(found["status"],"answered")
+        self.assertEqual(found["answer"],meaning)
+        response=dict(question=q,corpus_id=self.id,corpus_mode="demo",status="grounded_answer",
+                      answer=found["answer"],evidence=found["evidence"])
+        self.assertTrue(audit(response,[row],q,self.id,"demo")["extraction_replayed"])
+        # A generic source or mixed provenance cannot borrow definition privileges.
+        other=dict(row,id="other")
+        other.pop("evidence")
+        self.assertEqual(find_grounded([other],q)["status"],"needs_review")
+        mixed=dict(row,evidence=row["evidence"]+[{"source":row["source"]}])
+        self.assertEqual(find_grounded([mixed],q)["status"],"needs_review")
+        self.assertEqual(find_grounded([row,other],q)["status"],"needs_review")
+        # Explicit hypotheses and questions still require editorial review.
+        for text in ("Hypotesen er at dette systemet virker.","Hva er dette systemet?"):
+            self.assertEqual(find_grounded([dict(row,text=text)],q)["status"],"needs_review")
+
+    def test_exact_punctuated_topic_in_explanation_questions(self):
+        from role_find import find_grounded
+        rows,_=load_index(self.root,self.id,True)
+        row=dict(next(r for r in rows if r["id"]=="demo-4"),id="compound-topic",
+                 title="Måle- og prøvebeskrivelse",text="Dette er en syntetisk beskrivelse.")
+        for q in ("Forklar måle- og prøvebeskrivelse", "Hva vet vi om «Måle- og prøvebeskrivelse»?",
+                  "Kan du forklare måle- og prøvebeskrivelse?"):
+            self.assertEqual(find_grounded([row],q)["answer"],row["text"])
+
     def test_generic_definition_never_hides_an_exact_subject_conflict(self):
         from role_find import find_grounded
         rows,_=load_index(self.root,self.id,True)

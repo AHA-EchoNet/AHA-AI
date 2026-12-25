@@ -53,6 +53,30 @@ class HistoryGoTextTests(unittest.TestCase):
         self.review["records"] = {"concept:c": self.decision}
         self.assertEqual(self.run_export()[0]["content"]["text"], "Definition.")
 
+    def test_reviewed_concept_trace_survives_normalization(self):
+        from knowledge import normalize
+        self.fagverk()
+        self.review["records"] = {"concept:c": self.decision}
+        normalized = normalize(self.run_export()[0])
+        self.assertEqual(normalized["evidence"][0]["origin"],
+                         {"record_key":"concept:c","claim_ids":[],"trace_type":"concept_definition"})
+        self.review["records"] = {"s:p1": self.decision}
+        self.assertEqual(normalize(self.run_export()[0])["evidence"][0]["origin"]["trace_type"],
+                         "legacy_claim_reference")
+
+    def test_concept_trace_does_not_relabel_other_source(self):
+        from knowledge import normalize
+        self.fagverk()
+        row=self.run_export()[0]
+        row["origin"]["trace_type"]="concept_definition"
+        with self.assertRaises(ValueError):
+            normalize(row)
+        self.review["records"]={"concept:c":self.decision}
+        row=self.run_export()[0]
+        row["origin"]["trace_type"]="analytical"
+        with self.assertRaises(ValueError):
+            normalize(row)
+
     def test_explicit_analytical_passages_are_not_fact_candidates(self):
         self.fagverk()
         s = self.doc["sections"][0]

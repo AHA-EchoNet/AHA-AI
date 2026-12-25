@@ -45,7 +45,7 @@ class WebTests(unittest.TestCase):
         headers.update(extra or {})
         return self.request("POST","/api/ask",json.dumps(data),headers)
 
-    def _connection_fixture(self, *, bundle=True, duplicate_title=False):
+    def _connection_fixture(self, *, bundle=True, duplicate_title=False, concept_fixture=False):
         from knowledge_graph import sha
         raw = [json.loads(line) for line in DEMO.read_text().splitlines() if line.strip()]
         template = next(r for r in raw if r["id"]=="demo-4")
@@ -56,6 +56,10 @@ class WebTests(unittest.TestCase):
         if duplicate_title:
             additions.append(dict(id="synthetic-duplicate",title="Fotosyntese",
                                   content={"text":"En separat fiktiv oppføring med samme tittel."}))
+        if concept_fixture:
+            additions.append(dict(id="synthetic-concept",title="Måle- og prøvebeskrivelse",
+                                  content={"text":"I denne prøven: en beskrivelse, ikke et bevis."},
+                                  origin={"record_key":"concept:fixture","claim_ids":[],"trace_type":"concept_definition"}))
         raw.extend(dict(template,**change) for change in additions)
         fixture = Path(self.temp.name)/"connections.jsonl"
         fixture.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in raw))
@@ -130,6 +134,25 @@ class WebTests(unittest.TestCase):
         no=self._ask_dialogue("Hva bør jeg lære først?",{"title":"Klorofyll"})
         self.assertEqual(no["knowledge_connections"]["status"],"no_documented_prerequisites")
         self.assertFalse(no["evidence"])
+
+    def test_qualified_concept_keeps_source_in_dialogue(self):
+        self._connection_fixture(concept_fixture=True)
+        first=self._ask_dialogue("Forklar måle- og prøvebeskrivelse")
+        self.assertEqual(first["status"],"grounded_answer")
+        self.assertEqual(first["answer"],"I denne prøven: en beskrivelse, ikke et bevis.")
+        state=first["dialogue"]
+        self.assertEqual(state["grounded_context"]["record_id"],"synthetic-concept")
+        self.assertEqual(first["evidence"][0]["citations"][0]["origin"]["trace_type"],"concept_definition")
+        again=self._ask_dialogue("Vis kilden",state)
+        self.assertEqual(again["evidence"],first["evidence"])
+        self.assertEqual(again["answer_audit"]["kind"],"source_replay")
+        why=self._ask_dialogue("Hvorfor?",state)
+        self.assertIsNone(why["answer"])
+        self.assertEqual(why["evidence"],first["evidence"])
+        # A graph with reviewed edges on unrelated concepts may not invent a connection.
+        connected=self._ask_dialogue("Hva henger dette sammen med?",state)
+        self.assertIsNone(connected["answer"])
+        self.assertFalse(connected["truth_verified"])
 
     def test_metadata_not_semantic_fallback_or_forged_anchor(self):
         self._connection_fixture(bundle=False)

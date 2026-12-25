@@ -60,6 +60,19 @@ def reviewed_origin(kind, raw):
         if not isinstance(raw['claim_ids'], list):
             raise ValueError('Origin claim IDs must be a list')
         origin['claim_ids'] = sorted({locator_id(value) for value in raw['claim_ids']})
+    if kind == 'subject' and 'trace_type' in raw:
+        trace = raw['trace_type']
+        key = origin.get('record_key', '')
+        claims = origin.get('claim_ids', [])
+        if trace == 'concept_definition':
+            if not key.startswith('concept:') or not key[len('concept:'):] or claims:
+                raise ValueError('Concept definition requires its exact concept record')
+        elif trace in ('claim_supported', 'legacy_claim_reference'):
+            if key.startswith('concept:') or not key or not claims:
+                raise ValueError('Paragraph trace needs its record and claim references')
+        else:
+            raise ValueError('Unknown subject origin trace')
+        origin['trace_type'] = trace
     if kind == 'language' and 'verified_source_urls' in raw:
         if not isinstance(raw['verified_source_urls'], list):
             raise ValueError('Origin source URLs must be a list')
