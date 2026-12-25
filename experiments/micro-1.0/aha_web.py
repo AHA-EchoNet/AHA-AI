@@ -450,7 +450,38 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                     return ask(root,corpus_id,query,allow_demo,
                                predict=predict if draft else None,token_budget=budget,topic=scope,
                                index_cache=index_cache,local_retrieval=local_retrieval)
-                if dialogue is None:
+                selected=None
+                if local_retrieval and local_pending_links is not None:
+                    from numeric_query import identify,observation
+                    if identify(question) is not None:
+                        records,links=pending_local_records()
+                        selected=observation(question,links)
+                        if selected:
+                            o=selected["observation"];row=records[o["record_id"]]
+                            if topic and topic.casefold()!=row["title"].casefold():selected=None
+                if selected:
+                    # Do not displace a normal verified answer or explicit comparison.
+                    baseline=search(question,topic)
+                    if baseline.get("status") in ("grounded_answer","grounded_comparison","grounded_conflict"):selected=None
+                if selected:
+                    from academy_dialogue import _grounded_context
+                    scoped="Forklar "+row["title"]
+                    replay=search(scoped,None);hits=replay.get("evidence",[])
+                    bound=_grounded_context(scoped,replay)
+                    if not bound or len(hits)!=1 or hits[0]["record_id"]!=o["record_id"] or o["statement"] not in hits[0]["quote"]:
+                        selected=None
+                    else:
+                        label="Omtrent " if o["precision"]=="rounded" else ""
+                        limit=("Verdien gjelder det spesifiserte kartgrunnlaget, ikke alene en fysisk endring i landarealet." if o["unit"]=="square_kilometer" else "Det er en fremskriving under de oppgitte forutsetningene, ikke det fremtidige observerte folketallet." if o["kind"]=="projection" else
+                               "Det er en kildeavgrenset punktverdi, ikke bevis for at anslaget er entydig eller uten usikkerhet.")
+                        result=dict(status="dialogue",question=question,answer=None,evidence=hits,
+                            message=f"{selected['intent'].get('conditional') or ''}{label}{o['span']} er den rapporterte verdien for {o['quantity']} ({o['target']}). Metode: {o['method']}, {o['version']}. Referanse: {o['reference']}. {limit} Den numeriske tolkningen avventer uavhengig faglig godkjenning.",
+                            answer_audit={**replay["answer_audit"],"kind":"source_observation"},
+                            dialogue={"title":row["title"],"grounded_context":bound},pending_numeric_observation=selected,
+                            canonical_write=False,truth_verified=False)
+                if selected:
+                    pass
+                elif dialogue is None:
                     result=search(question,topic)
                 else:
                     from academy_dialogue import respond, DialogueError

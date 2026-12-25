@@ -121,6 +121,32 @@ class SemanticTests(unittest.TestCase):
         with self.assertRaises(ValueError):pending_numeric_observations(annotations,{"a","b"},records,assessed,None)
         with self.assertRaises(ValueError):pending_numeric_observations(annotations[:1],{"a","b"},records,assessed,None)
 
+    def test_space_grouped_area_requires_complete_number_and_exact_unit(self):
+        from semantic_links import pending_numeric_observations, numeric_comparison
+        records={"a":record("a","Fiktiv tabell: 12 345 kvadratkilometer i område A.","subject"),
+                 "b":record("b","Fiktiv tabell: 12 000 km² i område A.","subject")}
+        observations=[dict(record_id=rid,statement=records[rid]["text"],source_revision="demo") for rid in records]
+        annotations=[]
+        for rid,span in (("a","12 345 kvadratkilometer"),("b","12 000 km²")):
+            start=records[rid]["text"].index(span)
+            annotations.append(dict(record_id=rid,span=span,start=start,end=start+len(span),
+                unit="square_kilometer",quantity="areal",target="område A",reference="tørrflate",
+                kind="measurement",method="rapport "+rid,version="v1",precision="rounded"))
+        assessed={"observations":observations}
+        bound=pending_numeric_observations(annotations,set(records),records,assessed,None)
+        self.assertEqual([x["value"] for x in bound],["12345","12000"])
+        self.assertEqual(numeric_comparison(bound)["pairs"][0]["absolute_difference"],"345")
+        for substring in ("345 kvadratkilometer","2 345 kvadratkilometer","12 345 kvadrat"):
+            bad=copy.deepcopy(annotations);bad[0]["span"]=substring
+            bad[0]["start"]=records["a"]["text"].index(substring);bad[0]["end"]=bad[0]["start"]+len(substring)
+            with self.assertRaises(ValueError):pending_numeric_observations(bad,set(records),records,assessed,None)
+        for malformed in ("12 34","1 23 45","012 345","12  345"):
+            changed=copy.deepcopy(annotations);text="Fiktiv tabell: "+malformed+" kvadratkilometer."
+            obs=copy.deepcopy(observations);obs[0]["statement"]=text
+            rr=copy.deepcopy(records);rr["a"]["text"]=text
+            span=malformed+" kvadratkilometer";changed[0].update(span=span,start=text.index(span),end=text.index(span)+len(span))
+            with self.assertRaises(ValueError):pending_numeric_observations(changed,set(rr),rr,{"observations":obs},None)
+
     def test_pending_investigation_is_bounded_and_not_approval(self):
         from semantic_links import pending_investigation
         from copy import deepcopy

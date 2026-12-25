@@ -172,6 +172,13 @@ class WebTests(unittest.TestCase):
                 state["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
                 state["content"]["text"]=text
                 rows.append(state)
+            area_rows=[]
+            for version,value in [("2018","12 345"),("2026","12 000")]:
+                area=fixture("synthetic-area-"+version,"Fiktiv arealtabell "+version,
+                    "Hva viser den fiktive arealtabellen "+version+"?")
+                area["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+                area["content"]["text"]="Dette er en syntetisk testverdi. Tabellen angir "+value+" kvadratkilometer. Tallet er ikke en virkelig arealstatistikk."
+                rows.append(area);area_rows.append(area)
             payload=root/"navigation-fixture.jsonl"
             payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
             out=root/"local-navigation";cid=freeze_local_retrieval([payload],out)["corpus_id"]
@@ -215,7 +222,24 @@ class WebTests(unittest.TestCase):
                     start=span.start(),end=span.end(),unit="people",quantity="registrerte personer",
                     target="prøveområde, 2020",reference="felles fiktivt prøveområde",
                     kind="measurement",method="fiktiv metode "+str(i+1),version="2020",precision="reported_point"))
-            pending=root/"pending.json";raw=json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,"links":[link]},ensure_ascii=False).encode()
+            area_selected=[r for r in frozen if r["id"] in {a["id"] for a in area_rows}]
+            assert len(area_selected)==2
+            area_link={"id":"synthetic-area-link","from":area_rows[0]["id"],"to":area_rows[1]["id"],
+                "relation":"related_to","approved":False,"reviewer":"","rationale":"To rent syntetiske tabellverdier.",
+                "rationale_source_urls":sorted({c["source"]["url"] for r in area_selected for c in citations(r)}),
+                "evidence":[dict(record_id=r["id"],start=0,end=len(r["text"]),quote=r["text"],text_sha256=sha256(r["text"].encode()).hexdigest()) for r in area_selected]}
+            area_link["evidence_assessment"]={"classification":"revision",
+                "observations":[dict(record_id=r["id"],statement=r["text"].split(". ")[1]+".",source_revision="test") for r in area_selected],
+                "comparison":"Testtabellene viser ulike fiktive verdier.","revision":"Behold begge testverdier.",
+                "limit":"Ingen reelle tall eller fysisk endring påstås.","next_check":"Kontroller enhet og periode."}
+            area_link["numeric_observations"]=[]
+            for obs in area_link["evidence_assessment"]["observations"]:
+                span=re.search(r"\d+ \d{3} kvadratkilometer",obs["statement"]);version=obs["record_id"][-4:]
+                area_link["numeric_observations"].append(dict(record_id=obs["record_id"],span=span[0],start=span.start(),end=span.end(),
+                    unit="square_kilometer",quantity="rapportert areal av land og ferskvann",target="Kongeriket Norge",
+                    reference="land og ferskvann, ikke hav og fjorder",kind="measurement",
+                    method="SSB, rent syntetisk test",version=version,precision="rounded"))
+            pending=root/"pending.json";raw=json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,"links":[link,area_link]},ensure_ascii=False).encode()
             pending.write_bytes(raw);pending_kwargs={"local_pending_links":pending,"local_pending_sha256":sha256(raw).hexdigest()}
 
 
@@ -223,6 +247,28 @@ class WebTests(unittest.TestCase):
         self.server=make_server(out,cid,port=0,local_retrieval=True,**pending_kwargs)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
         return out,cid
+
+    def test_scoped_numeric_source_question_preserves_source_and_bounded_status(self):
+        self._local_retrieval_fixture(navigation_fixture=True)
+        q="Hvor stort land- og ferskvannsareal oppga SSB for Kongeriket Norge for 2018?"
+        r=self._ask_dialogue(q)
+        self.assertEqual(r["status"],"dialogue")
+        self.assertIsNone(r["answer"])
+        self.assertEqual(r["pending_numeric_observation"]["observation"]["span"],"12 345 kvadratkilometer")
+        self.assertEqual(r["answer_audit"]["kind"],"source_observation")
+        self.assertFalse(r["truth_verified"]);self.assertFalse(r["canonical_write"])
+        self.assertIn("kartgrunnlaget",r["message"])
+        self.assertIn("syntetisk test",r["message"])
+        replay=self._ask_dialogue("Vis kilden",r["dialogue"])
+        self.assertEqual(replay["evidence"],r["evidence"])
+        wrong=self._ask_dialogue("Hvor stort land- og ferskvannsareal oppga SSB for Fastlands-Norge for 2018?")
+        self.assertNotIn("pending_numeric_observation",wrong)
+        before=self._ask_dialogue("Hva viser den fiktive arealtabellen 2018?")
+        self.assertEqual(before["status"],"grounded_answer")
+        pair=self._ask_dialogue('Sammenlign «Fiktiv arealtabell 2018» og «Fiktiv arealtabell 2026»')
+        delta=self._ask_dialogue("Regn ut forskjellen mellom kildene",pair["dialogue"])
+        self.assertEqual(delta["pending_numeric_comparison"]["pairs"][0]["absolute_difference"],"345")
+        self.assertFalse(delta["pending_numeric_comparison"]["approved"])
 
     def test_third_evidence_updates_exact_prior_pair_without_inventing_approval(self):
         self._local_retrieval_fixture(navigation_fixture=True)

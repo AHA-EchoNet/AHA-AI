@@ -144,9 +144,10 @@ NUMERIC_UNITS={
     "people":("personer","mennesker"),
     "percent":("prosent","%"),
     "percentage_points":("prosentpoeng",),
+    "square_kilometer":("kvadratkilometer","km²"),
 }
 NUMERIC_LABELS={"billion_people":"milliarder mennesker","celsius_difference":"grader Celsius",
-                "km_s_mpc":"km/s/Mpc","people":"personer","percent":"prosentpoeng","percentage_points":"prosentpoeng"}
+                "km_s_mpc":"km/s/Mpc","people":"personer","percent":"prosentpoeng","percentage_points":"prosentpoeng","square_kilometer":"kvadratkilometer"}
 NUMERIC_KINDS={"projection","measurement","estimate"}
 
 def pending_numeric_observations(value, endpoints, records, assessment, update):
@@ -182,14 +183,19 @@ def pending_numeric_observations(value, endpoints, records, assessment, update):
         unit=item["unit"]
         if not isinstance(unit,str) or unit not in NUMERIC_UNITS or not isinstance(item["kind"],str) or item["kind"] not in NUMERIC_KINDS or item["precision"] not in ("reported_point","rounded"):
             raise ValueError("Unsupported reported unit or measurement kind")
-        match=re.fullmatch(r"(-?(?:0|[1-9][0-9]{0,11})(?:[,.][0-9]{1,6})?) ("+"|".join(re.escape(u) for u in NUMERIC_UNITS[unit])+")",span)
+        # An exact span must not begin in the middle of a space-grouped number.
+        if start and re.search(r"\d[ \u00a0\u202f]$",statement[:start]):
+            raise ValueError("Numeric span begins inside a grouped number")
+        number=(r"(?:0|[1-9][0-9]{0,11}|[1-9][0-9]{0,2}(?: [0-9]{3}){1,3})"
+                if unit=="square_kilometer" else r"(?:0|[1-9][0-9]{0,11})")
+        match=re.fullmatch(r"(-?"+number+r"(?:[,.][0-9]{1,6})?) ("+"|".join(re.escape(u) for u in NUMERIC_UNITS[unit])+")",span)
         if not match:raise ValueError("Expected complete reported number and unit")
         for k in ("quantity","target","reference","method","version"):
             v=item[k]
             if not isinstance(v,str) or not 1<=len(v)<=200 or v!=v.strip() or clean(v)!=v or any(c in v for c in "<>\r\n"):
                 raise ValueError("Explicit bounded numeric meaning and scope required")
         # Source identity is inherited, never client-supplied.
-        result.append({**item,"value":format(Decimal(match.group(1).replace(",",".")),"f"),
+        result.append({**item,"value":format(Decimal(match.group(1).replace(" ","").replace(",",".")),"f"),
                        "statement":statement,"source_revision":expected[rid]["source_revision"],
                        "source_urls":sorted(c["source"]["url"] for c in citations(records[rid]))})
     if seen!=set(expected):raise ValueError("Missing exact numeric source observation")

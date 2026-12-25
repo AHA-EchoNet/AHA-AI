@@ -27,6 +27,10 @@ function render(result,target){
   target.replaceChildren();
   const audit=result.answer_audit;
   const localAnswer=result.status==="grounded_answer"&&audit?.local_retrieval_only===true;
+  const localObservation=result.pending_numeric_observation?.approved===false&&
+      result.pending_numeric_observation?.truth_verified===false&&audit?.local_retrieval_only===true&&
+      audit?.kind==="source_observation"&&result.evidence.length===1&&
+      result.evidence[0].record_id===result.pending_numeric_observation.observation.record_id;
   if(localAnswer){
     const answer=node("div",undefined,"grounded-answer local-answer");
     answer.append(node("strong","Svar: "),node("span",result.answer));target.append(answer);
@@ -34,7 +38,7 @@ function render(result,target){
   if(result.status==="grounded_comparison") target.append(node("h3","To faglige beskrivelser","grounded-answer"));
   if(result.status==="grounded_conflict") target.append(node("h3","Ulike kildeutsagn","grounded-answer"));
   if(audit?.format==="aha-answer-audit-v1"&&audit.source_binding_checked===true&&audit.factual_truth_verified===false){
-    const labels={source_extraction:"Svar fra kildeutdrag",source_comparison:"To kildebelagte beskrivelser",source_conflict:"Motsatte registrerte utsagn",source_replay:"Kildegrunnlag fra tidligere svar",source_candidates:"Mulige kilder – ikke et ferdig svar",abstention:"Uavklart – ingen sikker konklusjon"};
+    const labels={source_extraction:"Svar fra kildeutdrag",source_comparison:"To kildebelagte beskrivelser",source_conflict:"Motsatte registrerte utsagn",source_replay:"Kildegrunnlag fra tidligere svar",source_candidates:"Mulige kilder – ikke et ferdig svar",source_observation:"Rapportert tall fra én identifisert kilde",abstention:"Uavklart – ingen sikker konklusjon"};
     const panel=node("details",undefined,"answer-audit");
     panel.append(node("summary",labels[audit.kind]||"Kildekontroll"),
       node("p","Kildeidentitet og tekstutdrag er kontrollert mot det låste registeret."),
@@ -53,6 +57,11 @@ function render(result,target){
       panel.append(node("strong",limit.title),node("p",limit.limit));
     }
     panel.append(node("p","Avgrensningene gir ikke i seg selv grunnlag for en ny felles konklusjon."));
+    target.append(panel);
+  }else if(localObservation){
+    const o=result.pending_numeric_observation.observation;
+    const panel=node("section",undefined,"source pending-numeric-observation");
+    panel.append(node("h3","Rapportert verdi · til faglig kontroll"),node("p",result.message));
     target.append(panel);
   }else target.append(node("p",result.message));
   if(result.status==="routing_guidance"&&result.intent?.route==="memory_confirm"){
@@ -257,7 +266,7 @@ function render(result,target){
     if(panel.children.length)target.append(panel);
   }
   let sourceTarget=target;
-  if(result.evidence.length&&(localAnswer||pairLimits||result.pending_numeric_comparison?.status==="pending_local_review"||(result.pending_evidence_update?.status==="pending_local_review"&&!result.source_replay_requested)||result.pending_evidence_assessment?.status==="pending_local_review"||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
+  if(result.evidence.length&&(localAnswer||localObservation||pairLimits||result.pending_numeric_comparison?.status==="pending_local_review"||(result.pending_evidence_update?.status==="pending_local_review"&&!result.source_replay_requested)||result.pending_evidence_assessment?.status==="pending_local_review"||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
       &&audit?.kind==="source_replay"&&result.pending_comparison&&result.source_replay_requested===false))){
     sourceTarget=node("details",undefined,"source-details");
     sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":result.evidence.length===3?"Se de tre fagtekstene":"Se de to fagtekstene"));
