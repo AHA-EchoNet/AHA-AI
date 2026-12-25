@@ -119,3 +119,31 @@ bidrar-til/gjennom-mekanismen når emnet er den eksakte effekten i samme
 kilde. Manglende uttrykkelig mekanisme merkes, ikke oppfinnes.
 
 Ingen produksjonskunnskap er endret, ingen ekstern modell er brukt.
+
+### Kildeidentitet i faktiske kunnskapsforbindelser
+
+Den eksisterende samtalen kan nå ta med eksakt tidligere verifisert record-ID
+til den samme semantiske demografen. Ved samme dokumenttittel på flere poster
+skal et tittelhint alene fortsatt avstå; et tidligere eksakt uttrekk
+gjenspilles og må ha samme record-ID, sitat og proveniensfingeravtrykk før
+grafnoden velges. Reviderte kilder, forfalsket klienttilstand og endret tema
+gir ikke tilgang til en annen node. Kildespørsmål og læringsrekkefølge
+beholder samme grunnlag, men bare faktisk gjennomgåtte relasjoner vises som
+registrerte forbindelser; metadata forblir en separat, uverifisert kategori.
+Ingen automatisk innsiktsregistrering eller godkjenning.
+
+Den faktiske integrerte Chromium-flyten på 390/820/1180 px og den separate
+syntetiske graf-fixturen med dublettittel på de samme breddene besto lokalt:
+direkte svar, eksakt formål, kildeoppfølging, riktige reviewed edges,
+læringsrekkefølge, ingen horisontal overflow og ingen eksterne nettforespørsler.
+Browser-regresjonen er justert til å forvente det nye korrekte
+«Svar fra kildeutdrag»-resultatet og fortsatt teste ekte eksperimentell
+generering på et ikke-strukturert oppslag, ikke et allerede kildebelagt svar.
+WebKit må verifiseres i CI.
+
+Kildespørsmål etter et konkret faguttak gjenspiller også den eksakte tidligere
+kilden, ikke et nytt tittelbasert kandidatsøk. «Kildegrunnlag fra tidligere svar»
+vises separat fra arkets mulige kilder eller et nytt svar. Samme tittel er ikke
+nok til å erstatte tidligere belegg. Ved ny forklaring eller mekanisme må
+beskrivelsen ha samme beleggsfingeravtrykk; hvis ikke, vises tidligere kilde med
+klar begrensning. Faglig sannhet/verifisering er fortsatt ikke etablert.

@@ -70,7 +70,10 @@ if(!["chromium","webkit"].includes(engine))throw Error("Engine required");
     assert.equal(await $('[data-workspace="insight"]').isVisible(),false);
     await ask("Hva er fotosyntese?");
     assert.ok(await $(".source").count()>0);
-    assert.match(await $(".answer-audit summary").last().innerText(),/Mulige kilder/);
+    assert.match(await $(".answer-audit summary").last().innerText(),/Svar fra kildeutdrag/);
+    assert.equal(await $(".turn").last().locator(".grounded-answer").innerText(),
+      "Svar: Planter bruker lysenergi til å danne sukker fra vann og karbondioksid.");
+    assert.equal(await $(".turn").last().locator(".draft").count(),0);
     await ask("kvantebananzxyz");
     await wait("#conversation","ingen tilstrekkelig relevant kilde");
     await workspace("memory");

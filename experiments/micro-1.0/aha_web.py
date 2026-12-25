@@ -55,14 +55,16 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
         _, records = build_graph(index_cache.read(root,corpus_id,allow_demo)[0])
         validate_links(semantic_bundle,corpus_id,records)
 
-    def connections(title, learning_plan):
+    def connections(title, learning_plan, *, anchor_id=None):
         from knowledge_graph import build_graph, related
         from semantic_links import validate_links, neighbors
         from study_reasoning import prerequisites
         from knowledge import citations
         rows,_,_ = index_cache.read(root,corpus_id,allow_demo)
         graph,records = build_graph(rows)
-        matches = [r for r in rows if r["title"] == title]
+        # When the dialogue has just replayed an exact grounded answer,
+        # retain that same graph node, instead of guessing among identical titles.
+        matches=[r for r in rows if r["title"]==title and (anchor_id is None or r["id"]==anchor_id)]
         base = dict(status="dialogue",answer=None,evidence=[],dialogue={},
                     canonical_write=False,truth_verified=False)
         if len(matches)!=1:

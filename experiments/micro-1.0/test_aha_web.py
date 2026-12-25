@@ -92,7 +92,8 @@ class WebTests(unittest.TestCase):
         root,cid,path=self._connection_fixture()
         first=self._ask_dialogue("Hva bruker planter lysenergi til?")
         self.assertEqual(first["answer"],"Til å danne sukker fra vann og karbondioksid.")
-        self.assertEqual(first["dialogue"],{"title":"Fotosyntese"})
+        self.assertEqual(first["dialogue"]["title"],"Fotosyntese")
+        self.assertEqual(first["dialogue"]["grounded_context"]["record_id"],"demo-4")
         result=self._ask_dialogue("Hva henger dette sammen med?",first["dialogue"])
         conn=result["knowledge_connections"]
         self.assertEqual(conn["status"],"reviewed_connections")
@@ -102,7 +103,8 @@ class WebTests(unittest.TestCase):
         self.assertIsNone(result["answer"])
         self.assertEqual({e["record_id"] for e in result["evidence"]},
                          {"demo-4","synthetic-light","synthetic-chlorophyll"})
-        self.assertEqual(result["dialogue"],{"title":"Fotosyntese","connection_mode":"related"})
+        self.assertEqual(result["dialogue"],{"title":"Fotosyntese","connection_mode":"related",
+                          "grounded_context":first["dialogue"]["grounded_context"]})
         follow=self._ask_dialogue("Hva bygger du det på?",result["dialogue"])
         self.assertEqual(follow["evidence"],result["evidence"])
         self.assertIn("kildegrunnlaget",follow["message"])
@@ -144,6 +146,45 @@ class WebTests(unittest.TestCase):
         result=self._ask_dialogue("Hva henger dette sammen med?",{"title":"Fotosyntese"})
         self.assertFalse(result["evidence"])
         self.assertNotIn("knowledge_connections",result)
+
+    def test_exact_grounded_record_disambiguates_existing_reviewed_connections(self):
+        self._connection_fixture(duplicate_title=True)
+        # Title-only state still refuses to choose between two matching records.
+        title_only=self._ask_dialogue("Hva henger dette sammen med?",{"title":"Fotosyntese"})
+        self.assertFalse(title_only["evidence"])
+        self.assertNotIn("knowledge_connections",title_only)
+        # The existing exact subject extraction identifies demo-4, not the
+        # irrelevant same-title record. Its reviewed graph edges may be read.
+        first=self._ask_dialogue("Hva bruker planter lysenergi til?")
+        self.assertEqual(first["status"],"grounded_answer")
+        state=first["dialogue"]
+        self.assertEqual(state["grounded_context"]["record_id"],"demo-4")
+        shown=self._ask_dialogue("Vis kilden",state)
+        self.assertIsNone(shown["answer"])
+        self.assertEqual(shown["answer_audit"]["kind"],"source_replay")
+        self.assertEqual(shown["evidence"],first["evidence"])
+        self.assertEqual(shown["dialogue"],state)
+        connected=self._ask_dialogue("Hva henger dette sammen med?",state)
+        self.assertEqual(connected["knowledge_connections"]["status"],"reviewed_connections")
+        self.assertEqual({e["record_id"] for e in connected["evidence"]},
+                         {"demo-4","synthetic-light","synthetic-chlorophyll"})
+        self.assertFalse(connected["truth_verified"]);self.assertFalse(connected["canonical_write"])
+        later=self._ask_dialogue("Vis kilden",connected["dialogue"])
+        self.assertEqual(later["evidence"],connected["evidence"])
+        self.assertEqual(later["dialogue"]["grounded_context"],state["grounded_context"])
+        plan=self._ask_dialogue("Hva bør jeg lære først?",connected["dialogue"])
+        self.assertEqual(plan["knowledge_connections"]["status"],"documented_plan")
+        # A client cannot forge another same-title graph node or stale evidence.
+        for field,value in (("record_id","synthetic-duplicate"),("evidence_sha256","0"*64)):
+            bad={**state,"grounded_context":{**state["grounded_context"],field:value}}
+            refusal=self._ask_dialogue("Hva henger dette sammen med?",bad)
+            self.assertFalse(refusal["evidence"])
+            self.assertNotIn("knowledge_connections",refusal)
+        stale={**connected["dialogue"],"grounded_context":{
+            **state["grounded_context"],"question":"Forklar fotosyntese"}}
+        rejected=self._ask_dialogue("Vis kilden",stale)
+        self.assertFalse(rejected["evidence"])
+        self.assertNotIn("knowledge_connections",rejected)
 
     def test_graph_bundle_and_index_fail_closed(self):
         root,cid,path=self._connection_fixture()

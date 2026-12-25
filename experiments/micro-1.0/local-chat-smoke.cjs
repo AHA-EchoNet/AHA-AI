@@ -134,15 +134,39 @@ if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(en
       assert.ok(await $(".source").count()>0);
       assert.ok(!(await $("#chat-welcome").isVisible()));
       const audit=$(".answer-audit").last();
-      assert.match(await audit.locator("summary").innerText(),/Mulige kilder/);
+      assert.match(await audit.locator("summary").innerText(),/Svar fra kildeutdrag/);
+      assert.equal(await $(".turn").last().locator(".grounded-answer").innerText(),
+        "Svar: Planter bruker lysenergi til å danne sukker fra vann og karbondioksid.");
       await audit.locator("summary").tap();
       assert.match(await audit.innerText(),/Faktisk sannhet er ikke uavhengig verifisert/);
+      await ask("Vis kilden");
+      assert.match(await $(".answer-audit summary").last().innerText(),/Kildegrunnlag fra tidligere svar/);
+      assert.equal(await $(".turn").last().locator(".grounded-answer").count(),0);
+      assert.match(await $(".turn").last().innerText(),/Planter bruker lysenergi/);
+      await ask("Forklar mer");
+      assert.equal(await $(".turn").last().locator(".grounded-answer").innerText(),
+        "Svar: Planter bruker lysenergi til å danne sukker fra vann og karbondioksid.");
+      await ask("Hvorfor?");
+      assert.equal(await $(".turn").last().locator(".grounded-answer").count(),0);
+      assert.match(await $(".turn").last().innerText(),/ikke en entydig uttrykkelig forklaring/);
+      await ask("Hva bruker planter til å danne sukker fra vann og karbondioksid?");
+      assert.equal(await $(".turn").last().locator(".grounded-answer").innerText(),"Svar: Lysenergi.");
+      await ask("Hva brukes det til?");
+      assert.equal(await $(".turn").last().locator(".grounded-answer").innerText(),
+        "Svar: Til å danne sukker fra vann og karbondioksid.");
       await ask("kvantebananzxyz");
       await waitText("#conversation","ingen tilstrekkelig relevant kilde");
       assert.match(await $(".answer-audit summary").last().innerText(),/Uavklart/);
       assert.ok(await $("#draft-option").isVisible());
       await $("#draft").check();
-      const sourceDraft=await sampleDraft("Hva er fotosyntese?");
+      // A supported exact question remains source-grounded even with the
+      // draft option on. Exercise the real model on an explicitly unstructured
+      // source lookup instead, preserving the original generation test.
+      await ask("Hva er fotosyntese?");
+      assert.equal(await $(".turn").last().locator(".draft").count(),0);
+      assert.equal(await $(".turn").last().locator(".grounded-answer").innerText(),
+        "Svar: Planter bruker lysenergi til å danne sukker fra vann og karbondioksid.");
+      const sourceDraft=await sampleDraft("Fotosyntese");
       assert.match(await $(".turn").last().innerText(), /lysenergi/);
       await $("#draft").uncheck();
       await ask("Hva bygger du det på?");
