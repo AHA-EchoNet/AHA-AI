@@ -281,7 +281,7 @@ async function init(){
       $("topic").placeholder="F.eks. tittelen på en fagtekst";
       const help=$("dialogue-help");
       help.replaceChildren(node("summary","Fortsett et kildebelagt spørsmål"),
-        node("p","Spør om et begrep, sammenlign to begreper, eller følg opp med «Vis kilden» eller «Vis andre notater fra samme kilde». Dersom en lokal forslagsliste er tilkoblet, kan du be om «Vis foreslåtte faglige forbindelser». AHA kontrollerer samme kilde på nytt. Ukjente årsaker avvises; ingen modelltekst eller demoøvelse."));
+        node("p","Spør om et begrep, sammenlign to begreper, eller følg opp med «Hva er begrensningen?», «Vis kilden» eller «Vis andre notater fra samme kilde». Dersom en lokal forslagsliste er tilkoblet, kan du be om «Vis foreslåtte faglige forbindelser». AHA kontrollerer samme kilde på nytt. Ukjente årsaker avvises; ingen modelltekst eller demoøvelse."));
     }
     if(dialogueEnabled&&info.insight_demo_available){
       $("dialogue-help").append(node("p","Prøv «Vis en innsikt», «Vis en tverrfaglig innsikt» eller spør hva innsikten bygger på. Demokilder, ingen permanent lagring."));

@@ -143,7 +143,8 @@ class WebTests(unittest.TestCase):
             rows=export(raw,q,None,local_retrieval=True)
             row=fixture("navigation","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
             row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
-            row["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon."
+            row["content"]["text"]="Studien beskriver parker i Oakland. Den gjelder en avgrenset observasjon. Det beviser ikke at alle parker er like."
+            row["origin"]["local_editorial_summary"]["reviewed_limit"]="Det beviser ikke at alle parker er like."
             rows.append(row)
             other=fixture("navigation-other","Fiktiv Sandvik-studie","Hva undersøkte den fiktive Sandvik-studien?")
             other["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True

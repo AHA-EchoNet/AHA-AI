@@ -221,6 +221,18 @@ def reviewed_paragraph_text(text):
             re.fullmatch(r"[^.!?;<>\n]+(?:\. [^.!?;<>\n]+){1,3}\.",text) is not None and
             all(len(part.strip())>=8 for part in text[:-1].split(". ")))
 
+def reviewed_limit_text(body, limit):
+    """Only a complete, exact suffix of the reviewed paragraph; never synthesize.
+    
+    Limit may contain one or two complete final sentences. It cannot remove
+    qualifiers inside a sentence or stand for a whole generic paragraph.
+    """
+    if not reviewed_paragraph_text(body) or not isinstance(limit,str):
+        return False
+    sentences=[part+"." for part in body[:-1].split(". ")]
+    return any(limit==" ".join(sentences[-n:]) for n in (1,2) if n<len(sentences))
+
+
 def normalize(row, *, local_retrieval=False):
     if local_retrieval:
         if (row.get('use_scope') != LOCAL_RETRIEVAL_SCOPE or
@@ -255,7 +267,7 @@ def normalize(row, *, local_retrieval=False):
         note=raw_origin["local_editorial_summary"]
         if (not local_retrieval or kind!="subject" or "local_reviewed_legacy_claims" in origin or "claim_registry" in origin
                 or not isinstance(note,dict) or not {"note_type","source_locator","source_claim_reference"} <= set(note)
-                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph"}
+                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit"}
                 or note["note_type"]!="original_editorial_summary"
                 or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
             raise ValueError("Original editorial summary requires scoped source claim reference")
@@ -274,6 +286,10 @@ def normalize(row, *, local_retrieval=False):
             if note["reviewed_paragraph"] is not True or "reviewed_questions" not in note:
                 raise ValueError("A complete locally reviewed paragraph requires reviewed questions")
             origin["local_editorial_summary"]["reviewed_paragraph"]=True
+        if "reviewed_limit" in note:
+            if note.get("reviewed_paragraph") is not True or not isinstance(note["reviewed_limit"],str):
+                raise ValueError("A reviewed limit requires complete reviewed source context")
+            origin["local_editorial_summary"]["reviewed_limit"]=note["reviewed_limit"]
     title = clean(row['title']); content = row['content']
     qa = None
     if kind == 'language' and content.get('format') == 'definition':
@@ -296,6 +312,9 @@ def normalize(row, *, local_retrieval=False):
         body = clean(content['text'])
     if origin.get("local_editorial_summary",{}).get("reviewed_paragraph") is True and not reviewed_paragraph_text(body):
         raise ValueError("Reviewed local paragraph must be 2..4 complete plain sentences")
+    local_note=origin.get("local_editorial_summary",{})
+    if "reviewed_limit" in local_note and not reviewed_limit_text(body,local_note["reviewed_limit"]):
+        raise ValueError("Reviewed limit must preserve one or two exact final sentences")
     group = clean(row['group_id']).casefold()
     fact_ids = row.get('canonical_fact_ids', [])
     if not isinstance(fact_ids, list):

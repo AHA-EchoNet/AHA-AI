@@ -5,7 +5,7 @@ import unicodedata
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question, location_question, location_mentions, location_answer
 from role_source import cited_result
-from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text
+from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text
 
 SELECTOR = "exact-action-in-verified-index-v1"
 LOCATION_SELECTOR = "explicit-source-location-binding-v1"
@@ -251,6 +251,39 @@ def reviewed_local_paragraph(row):
         and bool(c["origin"]["local_editorial_summary"]["reviewed_questions"])
         for c in refs)
 
+LIMIT_SELECTOR = "exact-reviewed-source-limit-v1"
+LIMIT_QUERY = re.compile(
+    rf"(?:hva er begrensningen ved|hva er begrensningene ved|hva kan vi ikke slutte av) {EXACT_TERM}\??",
+    re.IGNORECASE)
+
+
+def limit_question(question):
+    if not isinstance(question,str) or len(question)>2000:
+        return None
+    value=" ".join(unicodedata.normalize("NFC",question).split())
+    match=LIMIT_QUERY.fullmatch(value)
+    if not match:
+        return None
+    term=(match["quoted"] or match["bare"]).strip().casefold()
+    return term if term and term not in TOPIC_PRONOUNS else None
+
+
+def reviewed_limit_answer(row, term):
+    if not topic_description_candidate(row,term):
+        return {"status":"not_in_source"}
+    if not reviewed_local_paragraph(row):
+        return {"status":"unsupported","reason":"limit_requires_explicit_local_review"}
+    quote=row["text"]
+    if not reviewed_paragraph_text(quote) or DESCRIPTION_ATTRIBUTION.search(quote):
+        return {"status":"unsupported","reason":"limit_requires_explicit_local_review"}
+    # Every source reference must bind exactly the same editor-reviewed
+    # suffix; no heuristics based on negation or the last sentence alone.
+    limits=[c.get("origin",{}).get("local_editorial_summary",{}).get("reviewed_limit") for c in citations(row)]
+    if not limits or not all(reviewed_limit_text(quote,x) for x in limits) or len(set(limits))!=1:
+        return {"status":"unsupported","reason":"limit_requires_explicit_local_review"}
+    return {"status":"answered","answer":limits[0],"quote":quote}
+
+
 def topic_description_answer(row, term):
     if not topic_description_candidate(row,term):
         return {"status":"not_in_source"}
@@ -300,6 +333,9 @@ def location_candidate(row, query):
 
 def extract_answer(row, question):
     """Replay bounded language, subject, exact-topic and existing action extraction."""
+    limit=limit_question(question)
+    if limit is not None:
+        return reviewed_limit_answer(row,limit)
     if reviewed_question_match(row,question):
         return topic_description_answer(row,unicodedata.normalize("NFC",row["title"]).casefold())
     query = language_query(question)
@@ -406,7 +442,10 @@ def find_grounded(rows, question, *, indexed_terms=None):
     # Do not truncate the candidate set to the first ranked excerpts.
     language = language_query(question)
     reviewed=[row for row in rows if reviewed_question_match(row,question)]
-    if reviewed:
+    if (limit:=limit_question(question)) is not None:
+        records=[row for row in rows if topic_description_candidate(row,limit)]
+        method=LIMIT_SELECTOR
+    elif reviewed:
         # Detect title collisions too. A competing subject must not be silently ignored.
         desc=topic_description_query(question)
         records=[row for row in rows if reviewed_question_match(row,question)

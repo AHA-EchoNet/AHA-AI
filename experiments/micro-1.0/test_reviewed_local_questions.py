@@ -101,6 +101,90 @@ class ReviewedQuestionsTest(unittest.TestCase):
             with self.subTest(invalid=invalid),self.assertRaises(ValueError):
                 normalize(x,local_retrieval=True)
 
+    def test_reviewed_limit_exact_suffix_and_source_replay(self):
+        from role_find import LIMIT_SELECTOR, reviewed_limit_answer
+        from answer_audit import audit
+        from aha_assistant import load_index
+        a=fixture("limits","Fiktiv parkstudie","Hva undersøkte den fiktive parkstudien?")
+        note=a["origin"]["local_editorial_summary"]
+        a["content"]["text"]="Studien beskriver en park. Materialet dekker bare ett sted. Det beviser ikke at alle parker er like."
+        note.update(reviewed_paragraph=True,reviewed_limit="Materialet dekker bare ett sted. Det beviser ikke at alle parker er like.")
+        out,cid=self.corpus([a]);rows,mode=load_index(out,cid,local_retrieval=True)
+        q=f'Hva er begrensningen ved «{a["title"]}»?'
+        result=ask(out,cid,q,local_retrieval=True)
+        self.assertEqual(result["status"],"grounded_answer")
+        self.assertEqual(result["grounded"]["method"],LIMIT_SELECTOR)
+        self.assertEqual(result["answer"],note["reviewed_limit"])
+        self.assertEqual(result["evidence"][0]["quote"],a["content"]["text"])
+        self.assertTrue(result["answer_audit"]["extraction_replayed"])
+        self.assertFalse(result["answer_audit"]["factual_truth_verified"])
+        changed=copy.deepcopy(result);changed["answer"]="Alle parker er like."
+        with self.assertRaises(ValueError):audit(changed,rows,q,cid,mode)
+        for fragment in ["Det beviser at alle parker er like.","Studien beskriver en park.","beviser ikke at alle parker er like.",""]:
+            bad=copy.deepcopy(a);bad["origin"]["local_editorial_summary"]["reviewed_limit"]=fragment
+            with self.subTest(fragment=fragment),self.assertRaises(ValueError):
+                normalize(bad,local_retrieval=True)
+        row=copy.deepcopy(rows[0]);other=copy.deepcopy(row["evidence"][0])
+        other["origin"]["local_editorial_summary"].pop("reviewed_limit")
+        row["evidence"].append(other)
+        self.assertEqual(reviewed_limit_answer(row,a["title"].casefold())["status"],"unsupported")
+        row["evidence"][-1]["origin"]["local_editorial_summary"]["reviewed_limit"]="Det beviser ikke at alle parker er like."
+        self.assertEqual(reviewed_limit_answer(row,a["title"].casefold())["status"],"unsupported")
+        b=fixture("other",a["title"],"Hva undersøkte den andre studien?")
+        out,cid=self.corpus([a,b],"collision")
+        self.assertIsNone(ask(out,cid,q,local_retrieval=True)["answer"])
+        x=copy.deepcopy(a);x["origin"]["local_editorial_summary"].pop("reviewed_paragraph")
+        with self.assertRaises(ValueError):normalize(x,local_retrieval=True)
+        with self.assertRaises(ValueError):normalize(a)
+
+    def test_http_reviewed_limit_followup_preserves_source_and_rejects_forgery(self):
+        a=fixture("one","Fiktiv parkstudie","Hva undersøkte den første parkstudien?")
+        a["content"]["text"]="Studien beskriver en park. Materialet dekker bare ett sted. Det beviser ikke at alle parker er like."
+        a["origin"]["local_editorial_summary"].update(reviewed_paragraph=True,reviewed_limit="Det beviser ikke at alle parker er like.")
+        b=fixture("other","Fiktiv studie av torg","Hva undersøkte den andre studien?")
+        b["content"]["text"]="Studien beskriver torg. Det er et avgrenset materiale."
+        b["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+        out,cid=self.corpus([a,b]);server=make_server(out,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(q,ctx=None,topic=None):
+            conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                payload={"question":q,"dialogue":ctx or {}}
+                if topic:payload["topic"]=topic
+                conn.request("POST","/api/ask",json.dumps(payload),headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=conn.getresponse();return r.status,json.loads(r.read())
+            finally:conn.close()
+        try:
+            st,first=post("Forklar "+a["title"]);self.assertEqual(st,200)
+            for q in ["Hva er begrensningen?","Hva beviser dette ikke?","Hva kan vi ikke slutte av det?"]:
+                st,r=post(q,first["dialogue"]);self.assertEqual(st,200)
+                self.assertEqual(r["answer"],a["origin"]["local_editorial_summary"]["reviewed_limit"])
+                self.assertEqual(r["evidence"],first["evidence"])
+                self.assertEqual(r["dialogue"],first["dialogue"])
+                st,replay=post("Vis kilden",r["dialogue"]);self.assertEqual(st,200)
+                self.assertEqual(replay["evidence"],first["evidence"])
+            for field,value in [("record_id",b["id"]),("question","Forklar "+b["title"]),("evidence_sha256","0"*64)]:
+                forged=copy.deepcopy(first["dialogue"]);forged["grounded_context"][field]=value
+                st,r=post("Hva er begrensningen?",forged);self.assertEqual(st,200)
+                self.assertIsNone(r["answer"]);self.assertFalse(r["evidence"])
+            st,other=post("Forklar "+b["title"])
+            st,missing=post("Hva er begrensningen?",other["dialogue"])
+            self.assertIsNone(missing["answer"]);self.assertEqual(missing["evidence"],other["evidence"])
+            st,scope=post("Hva er begrensningen?",first["dialogue"],b["title"])
+            self.assertIsNone(scope["answer"]);self.assertFalse(scope["evidence"])
+            st,empty=post("Hva er begrensningen?")
+            self.assertIsNone(empty["answer"]);self.assertFalse(empty["evidence"])
+            st,direct=post('Hva er begrensningen ved «'+a["title"]+'»?')
+            self.assertEqual(direct["answer"],a["origin"]["local_editorial_summary"]["reviewed_limit"])
+            st,replay=post("Vis kilden",direct["dialogue"]);self.assertEqual(replay["evidence"],direct["evidence"])
+            st,unrelated=post("Hva er begrensningen ved «Ukjent studie»?",first["dialogue"])
+            self.assertIsNone(unrelated["answer"]);self.assertEqual(unrelated["dialogue"],{})
+            st,comp=post('Sammenlign «'+a["title"]+'» og «'+b["title"]+'»')
+            self.assertEqual(comp["status"],"grounded_comparison")
+            st,ambiguous=post("Hva er begrensningen?",comp["dialogue"])
+            self.assertIsNone(ambiguous["answer"])
+        finally:server.shutdown();server.server_close();thread.join()
+
     def test_novel_formulation_suggests_subject_without_answer(self):
         a=fixture("one","Fiktiv Oakland-studie","Hva undersøkte den fiktive Oakland-studien?")
         a["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True

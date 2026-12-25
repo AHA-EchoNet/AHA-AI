@@ -1,6 +1,6 @@
 """Check source provenance and response boundaries, not factual truth."""
 from knowledge import citations, LOCAL_RETRIEVAL_SCOPE
-from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query, compare_topics, reviewed_question_match, location_question
+from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query, compare_topics, reviewed_question_match, location_question, limit_question
 
 STATUSES = {"grounded_comparison","grounded_answer","sources_found","no_relevant_source",
             "ambiguous","needs_review","not_in_source"}
@@ -48,7 +48,7 @@ def audit(result, rows, question, corpus_id, mode):
                 or replay["quote"]!=hit["quote"]):
             raise ValueError("Answer extraction mismatch")
         if (language_query(question) or subject_query(question) or topic_description_query(question)
-                or generic_definition_query(question) or location_question(question) or any(reviewed_question_match(row,question) for row in rows)):
+                or generic_definition_query(question) or location_question(question) or limit_question(question) or any(reviewed_question_match(row,question) for row in rows)):
             # A valid single quote is not enough if another eligible lexical or subject
             # record gives a competing answer. Replay the same full scope.
             selected = find_grounded(rows, question)

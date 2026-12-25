@@ -8,7 +8,7 @@ from academy_hypothesis_history import _evolve
 from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
-from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, location_question
+from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, LIMIT_SELECTOR, location_question, limit_question
 
 class DialogueError(ValueError):
     pass
@@ -56,6 +56,7 @@ PURPOSE_FOLLOWUP = re.compile(
 DESCRIPTION_FOLLOWUPS={"forklar mer","fortell mer","hva vet vi","hva vet vi om dette","hva vet vi om det"}
 MECHANISM_FOLLOWUPS={"hvorfor","hvorfor skjer det","hvordan skjer det","hvordan virker det"}
 SOURCE_FOLLOWUPS={"hva bygger du det på","hva er kilden","vis kilden","hvem sier det"}
+LIMIT_FOLLOWUPS={"hva er begrensningen","hva er begrensningene","hva kan vi ikke slutte av det","hva kan vi ikke slutte av dette","hva beviser det ikke","hva beviser dette ikke"}
 
 
 def _grounded_context(question,result):
@@ -64,7 +65,7 @@ def _grounded_context(question,result):
     audit=result.get("answer_audit",{})
     reviewed_question=(audit.get("local_retrieval_only") is True
                        and result.get("grounded",{}).get("method")==REVIEWED_QUESTION_SELECTOR)
-    if (not (subject_query(question) or topic_description_query(question) or language_query(question) or generic_definition_query(question) or location_question(question) or reviewed_question)
+    if (not (subject_query(question) or topic_description_query(question) or language_query(question) or generic_definition_query(question) or location_question(question) or limit_question(question) or reviewed_question)
         or result.get("status")!="grounded_answer"
         or len(hits)!=1 or not isinstance(hits[0],dict)
         or (hits[0].get("kind") not in ("subject","writing","language") and not
@@ -84,7 +85,7 @@ def _validate_grounded_context(bound, *, local_reviewed_question=False):
         or not isinstance(bound["record_id"],str) or not 1<=len(bound["record_id"])<=200
         or not isinstance(bound["evidence_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["evidence_sha256"])):
         raise DialogueError("Invalid grounded follow-up state")
-    if not (local_reviewed_question or subject_query(bound["question"]) or topic_description_query(bound["question"]) or language_query(bound["question"]) or generic_definition_query(bound["question"]) or location_question(bound["question"])):
+    if not (local_reviewed_question or subject_query(bound["question"]) or topic_description_query(bound["question"]) or language_query(bound["question"]) or generic_definition_query(bound["question"]) or location_question(bound["question"]) or limit_question(bound["question"])):
         raise DialogueError("Invalid grounded question")
 
 
@@ -526,6 +527,21 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
         if items:result["evidence"]=live["evidence"]+result["evidence"]
         result["dialogue"]={"title":title,"grounded_context":bound}
         return result
+    if follow in LIMIT_FOLLOWUPS:
+        if not bound or (topic and topic.casefold()!=title.casefold()):
+            return _reply("Still et konkret fagspørsmål først.",[])
+        live=_replay_bound_source(bound,title,search)
+        if live is None:
+            return _reply("Jeg finner ikke igjen det samme kildegrunnlaget. Still fagspørsmålet på nytt.",[])
+        query=f"Hva er begrensningen ved «{title}»?"
+        result=search(query,title)
+        hits=result.get("evidence",[])
+        if (result.get("status")=="grounded_answer" and result.get("grounded",{}).get("method")==LIMIT_SELECTOR
+                and len(hits)==1 and fingerprint(hits[0])==bound["evidence_sha256"]
+                and _grounded_context(query,result) is not None):
+            result["dialogue"]={"title":title,"grounded_context":bound}
+            return result
+        return _source_replay_response(title,bound,live,"Jeg finner ingen særskilt gjennomgått avgrensning i det samme notatet. Jeg viser kildegrunnlaget uten å gjette.")
     if follow in SOURCE_FOLLOWUPS|DESCRIPTION_FOLLOWUPS|MECHANISM_FOLLOWUPS:
         if not bound or (topic and topic.casefold()!=title.casefold()):
             return _reply("Still et konkret fagspørsmål først.",[])

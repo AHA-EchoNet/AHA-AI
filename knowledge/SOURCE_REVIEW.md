@@ -179,3 +179,22 @@ similar name. A room label requires recorded room context, and an assignment
 must not be interpreted as observed physical presence. Conflicting or partial
 names, unsupported qualifiers, unexplained extra sentences and multiple
 candidate records trigger abstention. No model-generated claim is approved.
+
+
+### Explicitly reviewed limitations in local source conversations
+
+A local editorial paragraph may optionally carry a `reviewed_limit` in its
+existing `local_editorial_summary`. An editor must choose one or two complete
+final sentences that state an actual scope, methodological, or causal limit.
+The text must exactly match the reviewed paragraph; it may not be edited,
+inferred, or automatically assigned to the final sentence of every note.
+All citations must explicitly agree, and a conflicting same-title source
+fails closed. The full paragraph remains the cited evidence.
+
+Direct questions such as `Hva er begrensningen ved «Emnets tittel»?` and
+bound follow-ups such as `Hva beviser dette ikke?` use the same verified
+reader, audit and replay path. The latter revalidates the prior exact source
+fingerprint and replays the limit extraction. Unannotated sources, multiple
+source contexts and changed/forged bindings do not produce new assertions.
+This is a bounded editorial source reflection, not a generated inference,
+independent truth verification, or permission to train on the note.
