@@ -1,6 +1,6 @@
 """Check source provenance and response boundaries, not factual truth."""
 from knowledge import citations
-from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query
+from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query
 
 STATUSES = {"grounded_answer","sources_found","no_relevant_source",
             "ambiguous","needs_review","not_in_source"}
@@ -41,7 +41,7 @@ def audit(result, rows, question, corpus_id, mode):
         if (replay["status"]!="answered" or replay["answer"]!=result["answer"]
                 or replay["quote"]!=hit["quote"]):
             raise ValueError("Answer extraction mismatch")
-        if language_query(question) or subject_query(question) or topic_description_query(question):
+        if language_query(question) or subject_query(question) or topic_description_query(question) or generic_definition_query(question):
             # A valid single quote is not enough if another eligible lexical or subject
             # record gives a competing answer. Replay the same full scope.
             selected = find_grounded(rows, question)

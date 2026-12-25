@@ -29,6 +29,29 @@ class StaticDemoTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 build(out)
 
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_dictionary_routes_share_literal_backend_selection(self):
+        from build_static_demo import source_routes
+        # Isolated synthetic definitions, not actual language-register data.
+        word="prøve (a, b)"
+        rows=[dict(id="word",kind="language",language="nb",title=word,
+                   text=f"{word} (nb): Et oppdiktet uttrykk.",source={"url":"https://example.invalid","revision":"demo"}),
+              dict(id="subject",kind="subject",language="nb",title=word,
+                   text="Dette er en illustrasjon.",source={"url":"https://example.invalid","revision":"demo"})]
+        definition="Hva betyr «"+word+"»?"
+        subject="Hva er «"+word+"»?"
+        for case in (rows,rows[:1],rows+[dict(rows[0],id="second",text=f"{word} (nb): En annen betydning.")]):
+            data=dict(mode="demo",routes=source_routes(case),rows=case)
+            for question in (definition,subject):
+                r=find_grounded(case,question)
+                js="""const {findGrounded}=require(process.argv[1]);const x=JSON.parse(require('fs').readFileSync(0,'utf8'));const y=findGrounded(x.data,x.question);console.log(JSON.stringify(y));"""
+                result=json.loads(subprocess.run(["node","-e",js,str(Path(__file__).with_name("static_demo")/"search.js")],
+                    input=json.dumps(dict(data=data,question=question)),text=True,capture_output=True,check=True).stdout)
+                self.assertEqual(result["status"],r["status"])
+                if r["status"]=="answered":
+                    self.assertEqual(result["source"]["id"],r["evidence"][0]["record_id"])
+                    self.assertEqual(result["answer"],r["answer"])
+
     def test_single_file_has_only_inline_assets_and_hashed_csp(self):
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"site"

@@ -147,3 +147,37 @@ vises separat fra arkets mulige kilder eller et nytt svar. Samme tittel er ikke
 nok til å erstatte tidligere belegg. Ved ny forklaring eller mekanisme må
 beskrivelsen ha samme beleggsfingeravtrykk; hvis ikke, vises tidligere kilde med
 klar begrensning. Faglig sannhet/verifisering er fortsatt ikke etablert.
+
+
+### Ordbokspørsmål og kildeoppfølging, 25.12
+
+En skrivebeskyttet kandidatdiagnostikk mot det faktiske norske
+språkregisteret (EchoNetAHA/AHA-EchoNet, revisjon
+c9b15a346cdb830a6a276b8406ca22cd2431a951, blob
+aa23f1ee55e3a359f29b9d973eda3827e22360e9) fant 2 439
+kildekontrollerte oppslag med verifisert HTTPS-kilde og 29 andre.
+Den gamle utvalgsregelen hentet 2 422/2 439 eksakte kandidater for
+«Hva betyr …?»; 17 lange/punkterte oppslagsord falt utenfor.
+Vanlig «Hva er …?» fant ingen ordbokkandidater i den isolerte
+språkprøven. Etter forbedringen: 2 439/2 439 eksakte oppslag
+for hver av tre spørsmålsformer (uten anførsel, med anførsel,
+«Hva er …?»). Dette måler bare utvalg og eksakt uttrekk fra
+kandidatteksten; det etablerer ikke betydningens faglige sannhet,
+rettighetsklarering, produksjonsindeks eller trening.
+
+En avgrenset fullstendig uttrykksregel tillater skilletegn og lange
+oppslagsord, men krever samme ordlyd og samme kildeformat.
+«Hva er …?» prioriterer eksakt fagtekst dersom den finnes;
+en uavklart/konkurrerende fagkilde skjules ikke av ordbokoppslag.
+«Hva er ordet …?» er et eksplisitt ordbokspørsmål. Svar-auditen
+gjenspiller hele kildeutvalget. Den statiske demoen avleder samme
+definisjonsrute fra Python, og beholdt språkbelegg kan vises igjen
+med «Vis kilden» etter eksakt ID/fingeravtrykk-verifisering;
+forfalsket tilstand avvises. Ingen hypotese eller ny forklaring
+blir utledet fra selve orddefinisjonen.
+
+Lokal integrert Chromium-test på 390/820/1180 px bekrefter
+ordbetydning, kildereplay, avståelse fra oppdiktet årsak, ny
+oversettelse og korrekt ny kilde. Kun syntetisk nettleserfixture,
+ingen eksport av språkregisterets tekst eller automatisk
+rettighetsgodkjenning.

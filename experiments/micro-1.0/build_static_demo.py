@@ -16,7 +16,7 @@ from semantic_links import validate_links
 from study_reasoning import prerequisites
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question
-from role_find import topic_description_query, topic_description_candidate, topic_description_answer
+from role_find import topic_description_query, topic_description_candidate, topic_description_answer, language_query, language_candidate, generic_definition_query, extract_answer
 
 HERE=Path(__file__).resolve().parent
 DEMO=HERE.parents[1]/"knowledge"/"examples"/"demo.jsonl"
@@ -50,16 +50,37 @@ def source_routes(rows):
     # at build time. The browser does not reimplement the source grammar.
     for title in sorted({r["title"].casefold() for r in rows if r["kind"] in ("subject","writing")}):
         for phrase in ("hva er","forklar","kan du forklare","fortell om","kan du fortelle om","hva vet vi om"):
-            for ending in ("","?"):
-                q=f"{phrase} {title}{ending}"
-                term=topic_description_query(q)
-                if not term:
-                    continue
-                key=f"topic:{term}"
-                questions[q]=key
-                if key not in outcomes:
-                    outcomes[key]={r["id"]:topic_description_answer(r,term) for r in rows
-                                   if topic_description_candidate(r,term)}
+            for spelling in (title,f"«{title}»"):
+                for ending in ("","?"):
+                    q=f"{phrase} {spelling}{ending}"
+                    term=topic_description_query(q)
+                    if not term:
+                        continue
+                    key=f"topic:{term}"
+                    questions[q]=key
+                    if key not in outcomes:
+                        outcomes[key]={r["id"]:topic_description_answer(r,term) for r in rows
+                                       if topic_description_candidate(r,term)}
+    # Dictionary definitions use the same literal Python extractor. Do not
+    # replace an existing exact subject description with a lexical definition.
+    for title in sorted({r["title"].casefold() for r in rows if r["kind"]=="language"}):
+        if not any(language_candidate(r,("definition",title,None)) for r in rows):
+            continue
+        for phrase in ("hva betyr","hva betyr ordet","hva er ordet","hva er"):
+            for spelling in (title,f"«{title}»"):
+                for ending in ("","?"):
+                    q=f"{phrase} {spelling}{ending}"
+                    if q in questions:
+                        continue
+                    query=language_query(q) or generic_definition_query(q)
+                    if not query:
+                        continue
+                    if phrase=="hva er" and any(topic_description_candidate(r,title) for r in rows):
+                        continue
+                    key=f"definition:{title}"
+                    questions[q]=key
+                    if key not in outcomes:
+                        outcomes[key]={r["id"]:extract_answer(r,q) for r in rows if language_candidate(r,query)}
     return {"questions":questions,"outcomes":outcomes}
 
 

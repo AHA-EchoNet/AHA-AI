@@ -8,7 +8,7 @@ from academy_hypothesis_history import _evolve
 from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
-from role_find import subject_query, topic_description_query, mechanism_question_from_topic
+from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query
 
 class DialogueError(ValueError):
     pass
@@ -59,13 +59,13 @@ SOURCE_FOLLOWUPS={"hva bygger du det på","hva er kilden","vis kilden","hvem sie
 
 
 def _grounded_context(question,result):
-    """A small replayable source identity for existing verified subject routes."""
+    """A small replayable identity for existing verified subject or language routes."""
     hits=result.get("evidence",[])
     audit=result.get("answer_audit",{})
-    if (not (subject_query(question) or topic_description_query(question))
+    if (not (subject_query(question) or topic_description_query(question) or language_query(question) or generic_definition_query(question))
         or result.get("status")!="grounded_answer"
         or len(hits)!=1 or not isinstance(hits[0],dict)
-        or hits[0].get("kind") not in ("subject","writing")
+        or hits[0].get("kind") not in ("subject","writing","language")
         or not isinstance(result.get("answer"),str) or not result["answer"].strip()
         or audit.get("source_binding_checked") is not True or audit.get("extraction_replayed") is not True):
         return None
@@ -81,7 +81,7 @@ def _validate_grounded_context(bound):
         or not isinstance(bound["record_id"],str) or not 1<=len(bound["record_id"])<=200
         or not isinstance(bound["evidence_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["evidence_sha256"])):
         raise DialogueError("Invalid grounded follow-up state")
-    if not (subject_query(bound["question"]) or topic_description_query(bound["question"])):
+    if not (subject_query(bound["question"]) or topic_description_query(bound["question"]) or language_query(bound["question"]) or generic_definition_query(bound["question"])):
         raise DialogueError("Invalid grounded question")
 
 

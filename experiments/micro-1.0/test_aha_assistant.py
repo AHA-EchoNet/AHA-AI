@@ -295,6 +295,36 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(find_grounded([row,second],q)["status"],"ambiguous")
         self.assertIsNone(find_grounded([dict(row,kind="subject")],q))
 
+    def test_dictionary_literal_punctuation_and_generic_question(self):
+        from role_find import find_grounded
+        from answer_audit import audit
+        rows,_=load_index(self.root,self.id,True)
+        base=next(r for r in rows if r["title"]=="Hav")
+        term="fiktiv prøve (a, b) er ikke det samme som c!"
+        meaning="Et oppdiktet uttrykk for denne testen."
+        row=dict(base,id="long-definition",title=term,text=f"{term} (nb): {meaning}")
+        for q in (f"Hva betyr {term}?",f"Hva betyr «{term}»?",f"Hva er «{term}»?",f"Hva er ordet «{term}»?"):
+            found=find_grounded([row],q)
+            self.assertEqual(found["answer"],meaning)
+            response=dict(question=q,corpus_id=self.id,corpus_mode="demo",status="grounded_answer",
+                          answer=found["answer"],evidence=found["evidence"])
+            self.assertTrue(audit(response,[row],q,self.id,"demo")["extraction_replayed"])
+            conflict=dict(row,id="other-definition",text=f"{term} (nb): En annen betydning.")
+            self.assertEqual(find_grounded([row,conflict],q)["status"],"ambiguous")
+            with self.assertRaisesRegex(ValueError,"selection mismatch"):
+                audit(response,[row,conflict],q,self.id,"demo")
+        self.assertIsNone(find_grounded([row],"Hva betyr «fiktiv prøve»?"))
+        self.assertIsNone(find_grounded([row],"Hva er det?"))
+
+    def test_generic_definition_never_hides_an_exact_subject_conflict(self):
+        from role_find import find_grounded
+        rows,_=load_index(self.root,self.id,True)
+        subject=next(r for r in rows if r["id"]=="demo-4")
+        lexical=dict(subject,id="word",kind="language",text="Fotosyntese (nb): Et fiktivt oppslag.")
+        self.assertEqual(find_grounded([lexical,subject],"Hva er fotosyntese?")["evidence"][0]["record_id"],"demo-4")
+        self.assertEqual(find_grounded([lexical,dict(subject,text="Hypotesen er at dette er riktig.")],"Hva er fotosyntese?")["status"],"needs_review")
+        self.assertEqual(find_grounded([lexical,subject],"Hva er ordet fotosyntese?")["evidence"][0]["record_id"],"word")
+
     def test_cached_and_uncached_search_are_identical(self):
         from aha_assistant import VerifiedIndexCache
         from unittest.mock import patch

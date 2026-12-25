@@ -34,7 +34,7 @@ function findGrounded(data,question,topic=""){
   const outcomes=data.routes.outcomes[key];
   const rows=scoped(data.rows,topic);
   const candidates=rows.filter(row=>Object.hasOwn(outcomes,row.id)).map(row=>({row,...outcomes[row.id]}));
-  if(key.startsWith("topic:")&&!candidates.length)return null;
+  if((key.startsWith("topic:")||key.startsWith("definition:"))&&!candidates.length)return null;
   const clear=candidates.filter(entry=>entry.status==="answered");
   const possible=candidates.filter(entry=>entry.status!=="not_in_source");
   const titles=[...possible].sort((a,b)=>a.row.id<b.row.id?-1:a.row.id>b.row.id?1:0)

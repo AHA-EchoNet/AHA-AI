@@ -116,7 +116,16 @@ class WebTests(unittest.TestCase):
         self.assertEqual(follow_plan["evidence"],plan["evidence"])
         self.assertEqual(follow_plan["knowledge_connections"],plan["knowledge_connections"])
         new=self._ask_dialogue("Hva betyr hav på engelsk?",plan["dialogue"])
-        self.assertEqual(new["dialogue"],{"title":"Hav"})
+        self.assertEqual(new["dialogue"]["title"],"Hav")
+        self.assertEqual(new["dialogue"]["grounded_context"]["record_id"],"demo-2")
+        word_source=self._ask_dialogue("Vis kilden",new["dialogue"])
+        self.assertEqual(word_source["evidence"],new["evidence"])
+        self.assertEqual(word_source["answer_audit"]["kind"],"source_replay")
+        self.assertIsNone(word_source["answer"])
+        altered={**new["dialogue"],"grounded_context":{**new["dialogue"]["grounded_context"],"evidence_sha256":"0"*64}}
+        refused=self._ask_dialogue("Vis kilden",altered)
+        self.assertFalse(refused["evidence"])
+        self.assertIsNone(refused["answer"])
         # A related_to edge is not a prerequisite, and no transitive assertion is returned.
         no=self._ask_dialogue("Hva bør jeg lære først?",{"title":"Klorofyll"})
         self.assertEqual(no["knowledge_connections"]["status"],"no_documented_prerequisites")

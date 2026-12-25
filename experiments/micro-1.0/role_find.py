@@ -23,11 +23,15 @@ QUOTED_TERM = rf'(?:«(?P<quoted>{TERM})»|(?P<bare>{TERM}))'
 TRANSLATION_QUERY = re.compile(
     rf"(?:hva (?:betyr|heter|er)|hvordan sier man) (?:ordet )?{QUOTED_TERM} på "
     rf"(?P<language>{'|'.join(LANGUAGE_NAMES)})\??", re.IGNORECASE)
-DEFINITION_QUERY = re.compile(rf"hva betyr (?:ordet )?{QUOTED_TERM}\??", re.IGNORECASE)
+# Dictionary headwords may be long phrases with internal punctuation. Match
+# the complete explicitly requested headword, never infer missing words.
+EXACT_TERM = r'(?:«(?P<quoted>[^«»<>\n]{1,120})»|(?P<bare>[^«»<>\n]{1,120}?))'
+DEFINITION_QUERY = re.compile(rf"(?:hva betyr (?:ordet )?|hva er ordet ){EXACT_TERM}\??", re.IGNORECASE)
+GENERIC_DEFINITION_QUERY = re.compile(rf"hva er (?:begrepet )?{EXACT_TERM}\??", re.IGNORECASE)
 TRANSLATION_ROW = re.compile(
     r"(?P<quote>(?P<term>[^()=]{1,120}) \(nb\) = "
     r"(?P<answer>[^()=]{1,300}?) \((?P<target>[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)\)\.)(?: |$)")
-DEFINITION_ROW = re.compile(r"(?P<term>[^()=]{1,120}) \(nb\): (?P<answer>.+)")
+DEFINITION_MARKER = " (nb): "
 
 
 def language_query(question):
@@ -37,10 +41,25 @@ def language_query(question):
     for kind, pattern in (("translation", TRANSLATION_QUERY), ("definition", DEFINITION_QUERY)):
         match = pattern.fullmatch(q)
         if match:
-            term = (match["quoted"] or match["bare"]).casefold()
+            term = (match["quoted"] or match["bare"]).strip().casefold()
             target = LANGUAGE_NAMES[match["language"].casefold()] if kind == "translation" else None
             return kind, term, target
     return None
+
+
+def generic_definition_query(question):
+    """Fallback only: an exact dictionary definition if no exact subject exists."""
+    if not isinstance(question,str) or len(question)>2000:
+        return None
+    q=" ".join(unicodedata.normalize("NFC",question).split())
+    match=GENERIC_DEFINITION_QUERY.fullmatch(q)
+    if not match:
+        return None
+    term=(match["quoted"] or match["bare"]).strip().casefold()
+    # The existing dialogue owns bare pronoun follow-up questions.
+    if term in {"det","den","dette","de","disse","temaet","emnet"}:
+        return None
+    return ("definition",term,None)
 
 
 def language_candidate(row, query):
@@ -148,7 +167,10 @@ def topic_description_query(question):
     q = " ".join(unicodedata.normalize("NFC", question).split())
     match = TOPIC_DESCRIPTION_QUERY.fullmatch(q)
     if not match:
-        return None
+        # A long or punctuated literal title can still be requested as a
+        # direct "Hva er ...?" question. Keep subject priority when it exists.
+        generic=generic_definition_query(question)
+        return generic[1] if generic and generic[1] not in TOPIC_PRONOUNS else None
     term = (match["quoted"] or match["bare"]).casefold()
     return term if term not in TOPIC_PRONOUNS else None
 
@@ -193,6 +215,8 @@ def mechanism_question_from_topic(title,quote):
 def extract_answer(row, question):
     """Replay bounded language, subject, exact-topic and existing action extraction."""
     query = language_query(question)
+    if not query and row.get("kind")=="language":
+        query=generic_definition_query(question)
     if query:
         kind, term, target = query
         if not language_candidate(row, query):
@@ -208,10 +232,10 @@ def extract_answer(row, question):
                 return {"status": "not_in_source"}
             quote = match["quote"]
         else:
-            match = DEFINITION_ROW.fullmatch(row["text"])
-            if not match:
-                return {"status": "unsupported", "reason": "unrecognized_language_format"}
-            quote = row["text"]
+            original, marker, answer = row["text"].partition(DEFINITION_MARKER)
+            if not marker or original.casefold()!=term or not answer.strip():
+                return {"status":"unsupported","reason":"unrecognized_language_format"}
+            return {"status":"answered","answer":answer,"quote":row["text"]}
         if match["term"].casefold() != term or not match["answer"].strip():
             return {"status": "unsupported", "reason": "unrecognized_language_format"}
         return {"status": "answered", "answer": match["answer"], "quote": quote}
@@ -252,11 +276,18 @@ def find_grounded(rows, question, *, indexed_terms=None):
     elif (subject := subject_query(question)):
         records = [row for row in rows if subject_candidate(row, subject, indexed_terms)]
         method = SUBJECT_SELECTOR
-    elif (description := topic_description_query(question)):
-        records=[row for row in rows if topic_description_candidate(row,description)]
-        if not records:
-            return None  # keep existing candidate retrieval for other titles/kinds
-        method=TOPIC_DESCRIPTION_SELECTOR
+    elif (description := topic_description_query(question)) or generic_definition_query(question):
+        records=[row for row in rows if description and topic_description_candidate(row,description)]
+        if records:
+            # Subject descriptions take priority for an unqualified factual query.
+            # A conflicting or unsupported subject must not be hidden by a dictionary fallback.
+            method=TOPIC_DESCRIPTION_SELECTOR
+        else:
+            definition=generic_definition_query(question)
+            records=[row for row in rows if definition and language_candidate(row,definition)]
+            if not records:
+                return None  # keep existing candidate retrieval for other titles/kinds
+            method=LANGUAGE_SELECTOR
     else:
         parsed = parse_question(question)
         if parsed is None:
