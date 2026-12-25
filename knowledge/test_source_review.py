@@ -210,5 +210,65 @@ class FagverkRegistryTests(unittest.TestCase):
                 batch_import([(src,review)],root/"out")
 
 
+class LegacyRegistryCandidateTests(unittest.TestCase):
+    repo=FagverkRegistryTests.repo
+    setUp=FagverkRegistryTests.setUp
+    approve=FagverkRegistryTests.approve
+    def pending_psychology(self):
+        doc={**self.doc,"schema":"history_go_fagverk_chapter_module_v1",
+             "chapter_id":"chapter","subject_id":"psykologi"}
+        reg={**self.registry,"schema":"history_go_fagverk_chapter_claims_v1","subject_id":"psykologi"}
+        for claim in reg["claims"]:
+            claim.pop("status");claim.pop("used_in")
+        return json.dumps(doc).encode(),json.dumps(reg).encode()
+
+    def test_psychology_metadata_is_not_a_verified_citation(self):
+        from historygo_text import export
+        raw,reg=self.pending_psychology()
+        q=prepare(raw,"fagverk",self.repo,REV,"data/fagverk/psykologi/chapter/01.json",reg)
+        self.assertEqual(q["pending_claim_registry"]["scope"],"pending_only")
+        self.assertNotIn("claim_registry",q)
+        self.assertEqual(q["records"]["s:p1"]["pending_claim_sources"][0]["status"],"pending_factual_and_rights_review")
+        self.assertNotIn("registered_claim_sources",q["records"]["s:p1"])
+        self.assertNotIn("Fiktiv påstand",json.dumps(q))
+        self.approve(q)
+        for fn in [lambda:approved_export(raw,q,reg),lambda:approved_export(raw,q),lambda:export(raw,q)]:
+            with self.assertRaisesRegex(ValueError,"review-only"):fn()
+
+    def test_internal_psychology_reference_is_not_external_evidence(self):
+        raw,reg=self.pending_psychology();j=json.loads(reg)
+        j["sources"][0].update(type="internal_place_record",url="data/places/psykologi/demo.json")
+        q=prepare(raw,"fagverk",self.repo,REV,"data/fagverk/psykologi/chapter/01.json",json.dumps(j).encode())
+        pending=q["records"]["s:p1"]["pending_claim_sources"][0]
+        self.assertEqual(pending["sources"],[])
+        self.assertEqual(pending["issues"],[{"source_id":"src","reason":"internal_place_reference_requires_review","repository_path":"data/places/psykologi/demo.json"}])
+
+    def test_psychology_scope_or_missing_claim_blocks(self):
+        raw,reg=self.pending_psychology()
+        for change in [lambda x:x.update(chapter_id="wrong"),lambda x:x["claims"].pop(0),
+                       lambda x:x["sources"].append(dict(x["sources"][0]))]:
+            j=json.loads(reg);change(j)
+            with self.assertRaises(ValueError):
+                prepare(raw,"fagverk",self.repo,REV,"data/fagverk/psykologi/chapter/01.json",json.dumps(j).encode())
+
+    def test_historical_two_registry_binding_and_missing_module_citation(self):
+        doc={**self.doc,"claimIds":["c1","c2"],"sources":[]}
+        claims={"registry_id":"claims_historie_canonical_v1","schema_version":"1.0","subject_id":"historie","status":"active_production",
+                "claims":[{"claim_id":c,"source_ids":["src"]} for c in ("c1","c2")]}
+        sources={"registry_id":"sources_historie_canonical_v1","schema_version":"1.0","subject_id":"historie","status":"active_production",
+                 "sources":[{"source_id":"src","url":"https://example.invalid/history","title":"Source","publisher":"Test","source_type":"test"}]}
+        path="data/fagverk/historie/chapter/01.json"
+        raw,reg,source=map(lambda x:json.dumps(x).encode(),(doc,claims,sources))
+        q=prepare(raw,"fagverk",self.repo,REV,path,reg,source)
+        self.assertEqual(q["pending_claim_registry"]["source_registry"]["path"],"data/fag/historie/sources_historie_canonical_v1.json")
+        self.assertEqual(q["records"]["s:p1"]["pending_claim_sources"][0]["issues"],[{"source_id":"src","reason":"module_source_missing_or_mismatch"}])
+        self.assertNotIn("source_location",q["records"]["s:p1"]["pending_claim_sources"][0]["sources"][0])
+        self.approve(q)
+        with self.assertRaisesRegex(ValueError,"review-only"):approved_export(raw,q,reg)
+        with self.assertRaises(ValueError):prepare(raw,"fagverk",self.repo,REV,path,reg)
+        sources["subject_id"]="other"
+        with self.assertRaises(ValueError):prepare(raw,"fagverk",self.repo,REV,path,reg,json.dumps(sources).encode())
+
+
 if __name__=="__main__":
     unittest.main()

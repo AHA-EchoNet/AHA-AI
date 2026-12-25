@@ -441,3 +441,43 @@ eksplisitt review, hukommelse og senere revisjon; Micro-output må bedømmes
 separat fra kildeporten. Bruk Gjerde kyrkje-eksempelet først når faktiske
 kilder og deres avgrensninger er hentet; ikke anta at årstall faktisk er
 motstridende. 
+
+### Første konkrete private pilotforberedelse, 25.12 kl. 13.24
+
+To nye faktiske Fagverk-fag er klargjort med eksisterende `source_review`.
+Psykologis eldre `history_go_fagverk_chapter_claims_v1` har ikke eksplisitt
+verified-status/used_in, og historie bruker to separate kanoniske fagregistre.
+De kan nå inventeres i **pending-only** metadata med låst kilde, faktiske
+påstands-ID-er og kilde-ID-er. Ingen opprykk til det opprinnelige verifiserte
+chapter claim contract. Både `approved_export` og direkte teksteksport
+avviser pending-registret; tidligere streng kildeport er uendret. Historiske
+moduler uten avsnittsspor får ikke oppdiktet belegg. Intern stedreferanse
+registreres som egen uavklart locator, ikke ekstern beviskilde.
+
+13 kildeblobs fra History Go aec5bae7ea4b8bede0ce881893cea1d3895487d7
+(9 moduler, 4 registre) ble rehashed. 129 nye uavklarte kandidater (90
+avsnitt, 39 begreper, 105 claim-forekomster) kommer i tillegg til de 296
+fra politikk og vitenskap. Sju varselforekomster skyldes manglende lokale
+modulkilder i 1814-kapittelet; én er en intern stedreferanse til UiO som
+finnes ved låst revisjon, men ikke kan behandles som selvstendig ekstern
+fagkilde. Ingen godkjent eksport. Seks nye stikkprøver mot Stortingsarkivet,
+Harvard, Leipzig og Petersen/Posner: fem innen scope støttet, én delvis
+(Wundts metodefokus); kildetekst, rettigheter og redaksjonell godkjenning
+beholdes separat. 85/85 lokale knowledge-tester besto.
+
+48 **utviklingskandidater** med konkrete spørsmål, oppfølging og eksakte
+kildelokatorer (12 per fag) er skrevet privat. De er ikke et godkjent eller
+uavhengig holdout. Uavhengig evaluator må velge/frystille nye godkjente
+kilder og spørsmål uten overlapp, i tråd med protokollen.
+
+Den eksisterende EchoNet #1318 lokale pilotkjeden, med 17/17 egne tester,
+ble kjørt med fire in-memory, uttrykkelig merkede utviklingsfixturer:
+politikk, vitenskap, historie og psykologi. Fire første sammenligninger
+kunne forankres og manuelt vurderes; tre av fire fullførte oppfølging,
+isolert draft-hukommelse og tilbakekalling. Vitenskapens nye, relevante
+formulering falt utenfor leksikalsk relevansscore, selv med eksplisitt valgt
+tidligere påstand. Behold automatisk retrieval- og alle produksjonsporter;
+neste steg er en trygg eksplisitt manuell review-vei for valgt prior med
+lavt ordtreff, ikke automatisk godkjenning eller blind utvidelse av ranking.
+Dette var ikke en Micro-generert innsikt og ikke det komplette ekte
+48-tilfellers forsøket. Ingen aktivering eller varig lagring er gjort.

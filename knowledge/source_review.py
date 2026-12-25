@@ -54,12 +54,15 @@ def pending():
             "group_id":"","canonical_fact_ids":[]}
 
 
-def prepare(raw,kind,repo,revision,path,registry_raw=None):
+def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None):
     source_identity(kind,repo,revision,path)
     _,_,field,layout=ADAPTERS[kind]
     entries={}
     excluded=0
     registry=None
+    candidate_registry=None
+    if source_registry_raw is not None and (registry_raw is None or kind!="fagverk"):
+        raise ValueError("Source registry requires historical Fagverk claim registry")
     if registry_raw is not None and kind!="fagverk":
         raise ValueError("Claim registry applies only to Fagverk")
     if kind=="writing":
@@ -110,15 +113,23 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None):
                         "source_claim_ids":record["source_hints"],
                         "text_sha256":sha(record["text"].encode("utf-8"))}
                 if registry_raw is not None:
-                    registry,chains=historygo_text.registered_claim_chain(raw,path,revision,registry_raw)
-                    for key, decision in entries.items():
-                        decision["registered_claim_sources"]=chains.get(key,[])
+                    reg=json.loads(registry_raw)
+                    if reg.get("schema")=="history_go_fagverk_claim_registry_v1":
+                        if source_registry_raw is not None: raise ValueError("Unexpected source registry")
+                        registry,chains=historygo_text.registered_claim_chain(raw,path,revision,registry_raw)
+                        for key, decision in entries.items():
+                            decision["registered_claim_sources"]=chains.get(key,[])
+                    else:
+                        candidate_registry,chains=historygo_text.pending_registry_chain(raw,path,revision,registry_raw,source_registry_raw)
+                        for key, decision in entries.items():
+                            decision["pending_claim_sources"]=chains.get(key,[])
                 # Analytical passages are explicitly excluded from the factual queue.
                 excluded=sum(s.get("paragraphTraceTypes",[]).count("analytical") for s in doc["sections"])
     return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,
             "revision":revision,"path":path,"sha256":sha(raw),
             **({"layout":layout} if layout else {}),
             **({"claim_registry":registry} if registry is not None else {}),
+            **({"pending_claim_registry":candidate_registry} if candidate_registry is not None else {}),
             field:entries,"excluded_candidates":excluded}
 
 
@@ -128,6 +139,8 @@ def approved_export(raw,review,registry_raw=None):
     if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
         raise ValueError("Review source mismatch")
     _,export,field,layout=ADAPTERS[kind]
+    if "pending_claim_registry" in review or any("pending_claim_sources" in item for item in review[field].values()):
+        raise ValueError("Pending legacy claim registry is review-only, not an approved corpus")
     if registry_raw is not None and kind!="fagverk":
         raise ValueError("Claim registry applies only to Fagverk")
     if layout and review.get("layout")!=layout:
@@ -194,6 +207,7 @@ def main():
     q.add_argument("--path",required=True)
     q.add_argument("--out",type=Path,required=True)
     q.add_argument("--claim-registry",type=Path)
+    q.add_argument("--source-registry",type=Path)
     b=sub.add_parser("import")
     b.add_argument("--pair",nargs=2,action="append",default=[],metavar=("SOURCE","REVIEW"))
     b.add_argument("--fagverk-pair",nargs=3,action="append",default=[],metavar=("SOURCE","REVIEW","REGISTRY"))
@@ -201,7 +215,8 @@ def main():
     args=p.parse_args()
     if args.command=="prepare":
         review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path,
-                       args.claim_registry.read_bytes() if args.claim_registry else None)
+                       args.claim_registry.read_bytes() if args.claim_registry else None,
+                       args.source_registry.read_bytes() if args.source_registry else None)
         with args.out.open("x",encoding="utf-8") as f:
             json.dump(review,f,ensure_ascii=False,indent=2)
             f.write("\n")

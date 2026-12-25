@@ -132,7 +132,111 @@ def registered_claim_chain(raw, path, revision, registry_raw):
     return descriptor,result
 
 
+def pending_registry_chain(raw, path, revision, registry_raw, source_registry_raw=None):
+    """Inventory actual legacy registries for editorial review only.
+
+    Neither older Psychology's chapter claims nor History's subject-wide
+    registry asserts the verified+used_in contract required for approved
+    chapter citations. Preserve their metadata without manufacturing either.
+    """
+    parts=PurePosixPath(path).parts
+    if (len(parts)!=5 or parts[:2]!=("data","fagverk")
+            or parts[-1]=="claims.json" or not parts[-1].endswith(".json")
+            or not re.fullmatch(r"[0-9a-f]{40}",revision)):
+        raise ValueError("Expected pinned Fagverk module")
+    doc=json.loads(raw); reg=json.loads(registry_raw)
+    historical=parts[2]=="historie"
+    if historical:
+        if (reg.get("registry_id")!="claims_historie_canonical_v1"
+                or reg.get("schema_version")!="1.0" or reg.get("subject_id")!="historie"
+                or reg.get("status")!="active_production" or source_registry_raw is None):
+            raise ValueError("Expected the canonical History claim and source registries")
+        source_reg=json.loads(source_registry_raw)
+        if (source_reg.get("registry_id")!="sources_historie_canonical_v1"
+                or source_reg.get("schema_version")!="1.0" or source_reg.get("subject_id")!="historie"
+                or source_reg.get("status")!="active_production"):
+            raise ValueError("History source registry mismatch")
+        source_rows=source_reg["sources"]; ck="claim_id"; sk="source_id"
+        registry_path="data/fag/historie/claims_historie_canonical_v1.json"
+        module_sources={}
+        for row in doc.get("sources",[]):
+            sid=clean(row["id"])
+            if sid in module_sources: raise ValueError("Duplicate module source")
+            module_sources[sid]=clean(row["url"])
+    else:
+        if (parts[2]!="psykologi" or reg.get("schema")!="history_go_fagverk_chapter_claims_v1"
+                or reg.get("chapter_id")!=parts[3] or reg.get("subject_id")!=parts[2]
+                or doc.get("schema")!="history_go_fagverk_chapter_module_v1"
+                or doc.get("chapter_id")!=parts[3] or doc.get("subject_id")!=parts[2]
+                or source_registry_raw is not None):
+            raise ValueError("Psychology chapter registry mismatch")
+        source_rows=reg["sources"]; ck="id"; sk="id"
+        registry_path=str(PurePosixPath(path).parent/"claims.json")
+    sources={}
+    internal_sources={}
+    for row in source_rows:
+        sid=clean(row[sk])
+        if sid in sources: raise ValueError("Duplicate pending source ID")
+        url=clean(row["url"])
+        u=urlparse(url)
+        # Internal place references are not general factual evidence. Keep a
+        # pinned locator separately until the actual place is checked.
+        if (not historical and row.get("type")=="internal_place_record"
+                and url.startswith("data/places/") and url.endswith(".json")
+                and all(x not in ("",".","..") for x in url.split("/"))
+                and "\\" not in url and not any(c.isspace() for c in url)):
+            internal_sources[sid]=url
+            sources[sid]=None;continue
+        # Never turn an unsafe or unresolvable legacy URL into evidence.
+        if u.scheme!="https" or not u.hostname or u.username is not None or u.password is not None or any(c.isspace() for c in url):
+            sources[sid]=None;continue
+        entry={"source_id":sid,"url":url,"publisher":clean(row["publisher"]),
+               "label":clean(row["title"] if historical else row["label"]),
+               "type":clean(row["source_type"] if historical else row["type"])}
+        if not historical:
+            entry["source_location"]=clean(row["source_location"])
+        sources[sid]=entry
+    claims={}
+    for row in reg["claims"]:
+        cid=clean(row[ck])
+        if cid in claims: raise ValueError("Duplicate pending claim ID")
+        claims[cid]=row
+    chains={}
+    for key,record in candidates(doc,"fagverk").items():
+        ids=record["source_hints"]
+        if len(set(ids))!=len(ids): raise ValueError("Duplicate paragraph claim reference")
+        entries=[]
+        for cid in sorted(ids):
+            if cid not in claims: raise ValueError("Absent pending claim ID: "+cid)
+            refs=claims[cid]["source_ids"]
+            if not isinstance(refs,list) or not refs or len(set(refs))!=len(refs) or any(sid not in sources for sid in refs):
+                raise ValueError("Unresolved pending source IDs: "+cid)
+            issues=[]; evidence=[]
+            for sid in sorted(refs):
+                ref=sources[sid]
+                if ref is None:
+                    issues.append({"source_id":sid,
+                        **({"reason":"internal_place_reference_requires_review","repository_path":internal_sources[sid]}
+                           if sid in internal_sources else {"reason":"unsafe_or_unusable_url"})})
+                    continue
+                if historical and module_sources.get(sid)!=ref["url"]:
+                    issues.append({"source_id":sid,"reason":"module_source_missing_or_mismatch"})
+                evidence.append(ref)
+            entries.append({"claim_id":cid,"sources":evidence,"issues":issues,
+                            "status":"pending_factual_and_rights_review"})
+        chains[key]=entries
+    desc={"path":registry_path,"revision":revision,
+          "sha256":hashlib.sha256(registry_raw).hexdigest(),
+          "subject_id":parts[2],"chapter_id":parts[3],"scope":"pending_only"}
+    if historical:
+        desc["source_registry"]={"path":"data/fag/historie/sources_historie_canonical_v1.json",
+                                 "sha256":hashlib.sha256(source_registry_raw).hexdigest()}
+    return desc,chains
+
+
 def export(raw, review, registry_raw=None):
+    if "pending_claim_registry" in review or any("pending_claim_sources" in item for item in review["records"].values()):
+        raise ValueError("Pending legacy claim registry is review-only")
     if hashlib.sha256(raw).hexdigest() != review["sha256"]:
         raise ValueError("Source digest does not match reviewed bytes")
     layout = review["layout"]
