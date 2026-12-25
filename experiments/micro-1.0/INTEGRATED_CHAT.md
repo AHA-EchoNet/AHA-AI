@@ -55,3 +55,29 @@ and explicit reviewer and rationale. The browser cannot upload or approve
 links. Without a bundle, only metadata candidates are shown with an explicit
 warning; no registered learning sequence is invented. Private beta cannot
 activate this option. No real links or corpus are approved by these tests.
+
+## Bounded insight dialogue (existing Insight Engine V2)
+
+With the existing optional `--insight-demo-root` pointing to the exact pinned
+AHA-EchoNet checkout and `--allow-demo`, enter «Vis en innsikt» or «Vis en
+tverrfaglig innsikt» in the ordinary chat. The existing synthetic reading-event
+and reasoning preview adapters execute the canonical V2 quality gate and
+relation classifier at the pinned revision. «Hva bygger innsikten på?»,
+«Hva er usikkert?» and «Hvordan kan vi teste det?» replay the matching
+checked synthetic example, preserving source IDs, digests, uncertainty,
+open questions and authored hypotheses. «Vis en gjentatt observasjon» shows
+the existing duplicate-suppression example without inventing a novel insight.
+The existing «Tenk videre» button now opens the same dialogue context.
+
+Only fixed server-selected modes and follow-up intents enter the bridge;
+no arbitrary user prompt, memory, conversation or real source is ingested.
+The authored examples are not generated insights, independently confirmed
+causal claims or approval to persist or deploy. No model is called. New
+factual questions reset the insight dialogue; it can also be closed with
+«Avslutt innsiktsøvelse». The private beta cannot activate this pilot.
+
+For the actual local integration tests, set `AHA_INSIGHT_UPSTREAM` to the
+pinned checkout and run `python -m unittest test_academy_dialogue test_aha_web`
+from this folder (set `PYTHONPATH=../../knowledge:.` if needed). When the
+checkout is absent, the upstream-backed tests skip; the routing and disabled
+demo controls still run. The upstream bridge checks exact Git blob identities.

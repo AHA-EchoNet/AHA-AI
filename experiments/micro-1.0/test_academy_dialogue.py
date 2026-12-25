@@ -52,6 +52,41 @@ class DialogueTests(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_insight_dialogue_disabled_rejects_model_and_forged_state(self):
+        for q in ("Vis en innsikt","Vis en tverrfaglig innsikt","Vis en gjentatt observasjon"):
+            r=self.ask(q)
+            self.assertIn("ikke aktivert",r["message"])
+            self.assertNotIn("insight_dialogue",r)
+        self.assertIn("Slå av",self.ask("Vis en innsikt",draft=True)["message"])
+        self.assertFalse(self.prompts)
+        self.assertIn("Tøm emnefeltet",self.ask("Vis en innsikt",topic="Bok")["message"])
+        for context in ({"insight_mode":"unapproved"},{"insight_mode":"dialectical","title":"Bok"},
+                        {"insight_mode":"cross_domain","user_text":"private"},{"extra":"unverified"}):
+            self.ask("Vis en innsikt",expected=400,dialogue=context)
+
+    def test_insight_route_only_passes_fixed_enums(self):
+        from academy_dialogue import respond
+        calls=[]
+        def fake(mode,follow):
+            calls.append((mode,follow))
+            return {"status":"dialogue","dialogue":{"insight_mode":mode},"evidence":[]}
+        def search(question,scope):
+            return {"status":"no_relevant_source","evidence":[],"answer":None}
+        first=respond("Vis en innsikt",{},None,False,None,None,search,insight=fake)
+        state=first["dialogue"]
+        for q,expected in (("Hva bygger du det på?","sources"),("Hva er usikkert?","limits"),
+                           ("Hvordan kan vi teste det?","test")):
+            respond(q,state,None,False,None,None,search,insight=fake)
+            self.assertEqual(calls[-1],("dialectical",expected))
+        count=len(calls)
+        for q in ("Ikke vis en innsikt","Vis en innsikt om min private journal",
+                  "Hva er usikkert med bankkontoen min?","Hva betyr hav på engelsk?"):
+            r=respond(q,state,None,False,None,None,search,insight=fake)
+            self.assertEqual(r["dialogue"],{})
+        self.assertEqual(len(calls),count)
+        self.assertEqual(respond("Avslutt innsiktsøvelse",state,None,False,None,None,search,insight=fake)["dialogue"],
+                         {"turns":[]})
+
     def test_source_followup(self):
         first = self.ask("Hva er fotosyntese?")
         self.assertIn("lysenergi", first["evidence"][0]["quote"])

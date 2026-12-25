@@ -51,6 +51,29 @@ function render(result,target){
     for(const candidate of result.grounded.candidates) list.append(node("li",candidate.title));
     target.append(list);
   }
+  if(result.insight_dialogue){
+    const insight=result.insight_dialogue;
+    const panel=node("section",undefined,"source");
+    panel.append(node("h3","Innsiktsøvelse · fiktive kilder"));
+    for(const section of insight.sections){
+      panel.append(node("strong",section.label),node("p",section.text));
+    }
+    if(insight.sources.length){
+      const details=node("details",undefined,"answer-audit");
+      details.append(node("summary","Fiktivt kildegrunnlag · "+insight.sources.length+" utdrag"));
+      for(const source of insight.sources){
+        const title={ "demo-prior":"Tidligere situasjon","demo-incoming":"Ny situasjon",
+                      "demo-film":"Filmteam","demo-school":"Skoleteam" }[source.source_id]||"Demokilde";
+        details.append(node("p",title+(source.role==="limits"?" · begrensning":"")),
+          node("blockquote",source.quote));
+      }
+      details.append(node("p","Kildeutdragene er kontrollert. Hypotesens sannhet og kildeutdragets rolle er ikke uavhengig verifisert."));
+      if(/kildegrunnlag|kildene|situasjonene/i.test(result.message))details.open=true;
+      panel.append(details);
+    }
+    panel.append(node("p","Ikke lagret som en godkjent innsikt.","insight-audit"));
+    target.append(panel);
+  }
   if(result.knowledge_connections){
     const c=result.knowledge_connections;
     const panel=node("section",undefined,"source");
@@ -150,6 +173,9 @@ async function init(){
     }
     dialogueEnabled=info.dialogue_enabled===true;
     $("dialogue-help").hidden=!dialogueEnabled;
+    if(dialogueEnabled&&info.insight_demo_available){
+      $("dialogue-help").append(node("p","Prøv «Vis en innsikt», «Vis en tverrfaglig innsikt» eller spør hva innsikten bygger på. Demokilder, ingen permanent lagring."));
+    }
     $("logout").hidden=info.browser_session!==true;
     $("draft-option").hidden=!info.draft_available;
     $("insight-panel").hidden=!info.insight_demo_available;
@@ -496,8 +522,10 @@ async function encounterSource(sourceId){
         body.append(section);
       }
       body.append(node("p",x.proposal.uncertainty,"footnote"),node("h3",x.question),
-        node("p","Dette er et åpent refleksjonsspørsmål. Ingen AI-samtale er startet automatisk.","footnote"));
+        node("p","Dette er et åpent refleksjonsspørsmål. Ingen AI-samtale er startet automatisk.","footnote"),
+        node("p","Du kan spørre «Hva bygger innsikten på?» eller «Hva er usikkert?». Dette er en lokal øvelse uten modellgenerering.","footnote"));
       addReflectionControls(body,x);
+      if(dialogueEnabled){dialogue={insight_mode:"dialectical"};topic.value="";}
       conversation.append(turn);updateWelcome();showWorkspace("chat");card.hidden=true;card.replaceChildren();
       $("dialectical-status").textContent="Innsikten er åpnet i samtalen.";
       turn.scrollIntoView({block:"nearest"});

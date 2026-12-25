@@ -264,7 +264,39 @@ def _start_exercise():
     return result
 
 
-def respond(question, context, topic, draft, predict, budget, search, connections=None):
+def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None):
+    insight_mode = None
+    if isinstance(context,dict) and "insight_mode" in context:
+        if set(context)!={"insight_mode"} or context["insight_mode"] not in ("dialectical","cross_domain","repeat"):
+            raise DialogueError("Invalid insight dialogue state")
+        insight_mode = context["insight_mode"]
+        context = {}
+    # Full utterance recognition only. The bridge receives fixed enums, never
+    # arbitrary chat text, titles, observations or memory state.
+    q_insight = _followup(question)
+    starts = {"vis en innsikt":"dialectical","vis et eksempel på en innsikt":"dialectical",
+              "vis en tverrfaglig innsikt":"cross_domain","vis en gjentatt observasjon":"repeat"}
+    follows = {"hva bygger innsikten på":"sources","hva bygger du det på":"sources",
+               "vis kilden":"sources","hva er kilden":"sources","hvem sier det":"sources",
+               "hva er usikkert":"limits","hva kan utfordre innsikten":"limits",
+               "hva bør vi teste":"test","hvordan kan vi teste det":"test"}
+    request = (starts[q_insight],"start") if q_insight in starts else (
+        (insight_mode,follows[q_insight]) if insight_mode and q_insight in follows else None)
+    if request:
+        if not isinstance(context,dict) or set(context)-{"turns","title","cause_text","parked","connection_mode","exercise","observations"}:
+            raise DialogueError("Invalid dialogue state")
+        if topic:
+            return _reply("Tøm emnefeltet før du åpner en syntetisk innsiktsøvelse.", [])
+        if draft:
+            result=_reply("Slå av eksperimentell modelltekst for å åpne innsiktsøvelsen.",[])
+            if insight_mode:
+                result["dialogue"]={"insight_mode":insight_mode}
+            return result
+        if insight is None:
+            return _reply("Den eksisterende innsiktsdemoen er ikke aktivert i denne samtalen.",[])
+        return insight(*request)
+    if q_insight in {"avslutt innsiktsøvelse","nytt tema"} and insight_mode:
+        return _reply("Innsiktsøvelsen er avsluttet.",[])
     if isinstance(context,dict) and "exercise" in context:
         from academy_context_129 import ask as exercise_ask
         if set(context) - {"exercise","observations"}:

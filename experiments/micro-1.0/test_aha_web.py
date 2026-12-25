@@ -1,4 +1,5 @@
 import http.client
+import os
 import json
 import shutil
 import tempfile
@@ -157,6 +158,58 @@ class WebTests(unittest.TestCase):
         status,_,body=self.post({"question":"Hva henger dette sammen med?","dialogue":{"title":"Fotosyntese"}})
         self.assertEqual(status,503)
         self.assertEqual(set(json.loads(body)),{"error"})
+
+    @unittest.skipUnless(os.environ.get("AHA_INSIGHT_UPSTREAM"),"Exact pinned upstream checkout not configured")
+    def test_actual_existing_insight_conversation(self):
+        upstream=Path(os.environ["AHA_INSIGHT_UPSTREAM"])
+        self.server.shutdown();self.server.server_close();self.thread.join()
+        self.server=make_server(self.root,self.id,True,port=0,insight_demo_root=upstream)
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
+        self.thread.start()
+        first=self._ask_dialogue("Vis en innsikt")
+        self.assertEqual(first["dialogue"],{"insight_mode":"dialectical"})
+        self.assertIsNone(first["answer"])
+        self.assertFalse(first["truth_verified"])
+        self.assertFalse(first["canonical_write"])
+        self.assertFalse(first["persistent_write"])
+        panel=first["insight_dialogue"]
+        self.assertEqual(panel["relation"],"new_condition")
+        self.assertEqual(len(panel["sources"]),4)
+        self.assertFalse(panel["model_called"])
+        q=self._ask_dialogue("Hva bygger innsikten på?",first["dialogue"])
+        self.assertEqual(q["insight_dialogue"]["sources"],panel["sources"])
+        self.assertEqual(q["insight_dialogue"]["request_id"],panel["request_id"])
+        limits=self._ask_dialogue("Hva er usikkert?",q["dialogue"])
+        self.assertTrue(any("ikke grunnlag" in r["text"] for r in limits["insight_dialogue"]["sections"]))
+        cross=self._ask_dialogue("Vis en tverrfaglig innsikt",limits["dialogue"])
+        self.assertEqual(cross["dialogue"],{"insight_mode":"cross_domain"})
+        self.assertEqual(cross["insight_dialogue"]["relation"],"equivalent")
+        self.assertEqual(len([s for s in cross["insight_dialogue"]["sections"] if "Hypotese " in s["label"]]),2)
+        test=self._ask_dialogue("Hvordan kan vi teste det?",cross["dialogue"])
+        self.assertTrue(any("Ubekreftet forutsetning" == s["label"] for s in test["insight_dialogue"]["sections"]))
+        self.assertEqual(test["insight_dialogue"]["worksheet_sha256"],cross["insight_dialogue"]["worksheet_sha256"])
+        self.assertEqual(test["insight_dialogue"]["sources"],cross["insight_dialogue"]["sources"])
+        repeat=self._ask_dialogue("Vis en gjentatt observasjon",test["dialogue"])
+        self.assertIn("ingen ny innsikt",repeat["message"])
+        self.assertFalse(repeat["insight_dialogue"]["sources"])
+        self.assertNotIn("request_id",repeat["insight_dialogue"])
+        normal=self._ask_dialogue("Hva betyr hav på engelsk?",repeat["dialogue"])
+        self.assertEqual(normal["answer"],"sea")
+        self.assertEqual(normal["dialogue"],{"title":"Hav"})
+        self.assertNotIn("insight_dialogue",normal)
+        unsupported=self._ask_dialogue("Vis en innsikt om privat notat",first["dialogue"])
+        self.assertNotIn("insight_dialogue",unsupported)
+
+    @unittest.skipUnless(os.environ.get("AHA_INSIGHT_UPSTREAM"),"Exact pinned upstream checkout not configured")
+    def test_insight_tampered_upstream_is_rejected(self):
+        source=Path(os.environ["AHA_INSIGHT_UPSTREAM"])
+        altered=Path(self.temp.name)/"altered"
+        shutil.copytree(source/"js",altered/"js")
+        gate=altered/"js"/"ahaInsightQualityGateV2.js"
+        gate.write_bytes(gate.read_bytes()+b" ")
+        import subprocess
+        with self.assertRaises(subprocess.CalledProcessError):
+            make_server(self.root,self.id,True,port=0,insight_demo_root=altered)
 
     def test_page_and_assets(self):
         status,headers,body=self.request("GET","/")

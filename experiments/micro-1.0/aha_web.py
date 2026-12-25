@@ -8,7 +8,7 @@ from aha_assistant import ask, VerifiedIndexCache
 from role_find import topic_terms
 from memory_sessions import MemorySessions
 from intent_router import classify, guidance
-from insight_demo import load_preview, load_dialectical_preview, reflect_dialectical, encounter_dialectical
+from insight_demo import load_preview, load_dialectical_preview, reflect_dialectical, encounter_dialectical, conversation_preview
 from reading_lab import read
 from private_beta_access import PrivateBetaAccess, CHALLENGE
 from private_beta_browser_login import BrowserLogin, LOGIN_HTML
@@ -319,7 +319,9 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 else:
                     from academy_dialogue import respond, DialogueError
                     try:
-                        result=respond(question,dialogue,topic,draft,predict,budget,search,connections=connections)
+                        result=respond(question,dialogue,topic,draft,predict,budget,search,connections=connections,
+                                       insight=(lambda mode,follow: conversation_preview(insight_demo_root,insight_preview,mode,follow))
+                                       if insight_preview is not None else None)
                     except DialogueError:
                         return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:
