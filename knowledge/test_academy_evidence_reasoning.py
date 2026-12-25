@@ -65,6 +65,53 @@ class EvidenceReasoningTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare_source_claims(self.pos,changed)
 
+    def test_explicit_target_in_multi_claim_documents(self):
+        left=source("lab-a","d:1","Observasjonen i forsok-a viser at prøven er varm. "
+                    "Observasjonen i forsok-a viser at vannet er rent.")
+        right=source("lab-b","d:2","Observasjonen i forsok-a viser at vannet ikke er rent. "
+                     "Observasjonen i forsok-a viser at prøven er varm.")
+        self.assertEqual(compare_source_claims(left,right)["status"],"ambiguous_claim_inventory")
+        for target,expected in ((self.claim,"same_recorded_proposition"),
+                                (claim("forsok-a","vannet","rent"),"opposed_reported_observations")):
+            r=compare_source_claims(left,right,target=target)
+            self.assertEqual(r["status"],expected)
+            self.assertEqual(r["selected_claim"],target)
+            self.assertEqual(r["out_of_target_claim_counts"],[1,1])
+            self.assertTrue(verify(target,[left,right],r["assessment"]))
+            for projection,src in zip(r["claims"],(left,right)):
+                e=projection["evidence_anchors"][0]
+                self.assertEqual(src["text"][e["start"]:e["end"]],e["quote"])
+                self.assertEqual(e["source_id"],src["id"])
+            self.assertFalse(r["truth_verified"] or r["contradiction_verified"] or r["canonical_write"])
+
+    def test_target_does_not_align_different_scope_or_property(self):
+        for label in ("Observasjonen i forsok-b viser at prøven ikke er varm.",
+                      "Observasjonen i forsok-a viser at væsken ikke er varm.",
+                      "Observasjonen i forsok-a viser at prøven ikke er våt."):
+            right=source("lab-b","d:1",label+" Observasjonen i forsok-a viser at glasset er rent.")
+            result=compare_source_claims(self.pos,right,target=self.claim)
+            self.assertEqual(result["status"],"target_not_present_in_both_sources")
+            self.assertNotIn("assessment",result)
+
+    def test_explicit_target_never_guesses_between_multiple_target_statements(self):
+        for extra in (self.neg["text"],self.pos["text"],
+                      "Hypotesen i forsok-a er at prøven ikke er varm."):
+            multi=source("lab-c","d:1",self.pos["text"]+" "+extra)
+            r=compare_source_claims(self.neg,multi,target=self.claim)
+            self.assertEqual(r["status"],"ambiguous_target_claim")
+            self.assertNotIn("assessment",r)
+
+    def test_explicit_target_preserves_modality_and_unknown_text(self):
+        h=source("lab-b","d:1","Hypotesen i forsok-a er at prøven ikke er varm. "
+                 "Observasjonen i forsok-a viser at glasset er rent.")
+        self.assertEqual(compare_source_claims(self.pos,h,target=self.claim)["status"],
+                         "different_epistemic_status")
+        unclear=source("lab-b","d:2",self.neg["text"]+" Vi er usikre på målingen.")
+        self.assertEqual(compare_source_claims(self.pos,unclear,target=self.claim)["status"],
+                         "unsupported_source")
+        with self.assertRaises(ValueError):
+            compare_source_claims(self.pos,self.neg,target=dict(self.claim,unverified=True))
+
     def test_support_and_challenge(self):
         self.assertEqual(assess(self.claim,[self.pos])["status"],"reported_support")
         self.assertEqual(assess(self.claim,[self.neg])["status"],"reported_challenge")

@@ -97,12 +97,14 @@ def project_claims(row):
     return objects
 
 
-def compare_source_claims(left,right):
+def compare_source_claims(left,right,*,target=None):
     """Compare one explicitly scoped claim from each supplied source.
 
     A difference of scope, referent or property is not direct contradiction.
     Hypotheses and secondary reports are never promoted to observations.
     Unknown or multi-claim input requires review rather than arbitrary alignment.
+    An explicit controlled target may align precisely one proposition in each
+    complete source. Other propositions remain in the replayable receipt.
     """
     validate_source(left)
     validate_source(right)
@@ -111,6 +113,11 @@ def compare_source_claims(left,right):
               differing_fields=[],truth_verified=False,
               independence_verified=False,contradiction_verified=False,
               canonical_write=False,requires_review=True)
+    if target is not None:
+        if (not isinstance(target,dict) or set(target)!={"scope","subject","property"}
+                or target!=claim(target["scope"],target["subject"],target["property"])):
+            raise ValueError("Invalid target claim")
+        base["selected_claim"]=deepcopy(target)
     if left["id"]==right["id"]:
         return dict(base,status="same_source")
     if (left["origin"],left["locator"])==(right["origin"],right["locator"]):
@@ -121,8 +128,23 @@ def compare_source_claims(left,right):
         a,b=project_claims(left),project_claims(right)
     except ValueError:
         return dict(base,status="unsupported_source")
-    if len(a)!=1 or len(b)!=1:
-        return dict(base,status="ambiguous_claim_inventory")
+    if target is None:
+        if len(a)!=1 or len(b)!=1:
+            return dict(base,status="ambiguous_claim_inventory")
+    else:
+        def matches(p):
+            return (p["scope"]==target["scope"]
+                    and p["subject_entity_or_concept"]==target["subject"]
+                    and p["predicate"]=="er"
+                    and p["object_entity_or_concept"]==target["property"])
+        selected_a=[p for p in a if matches(p)]
+        selected_b=[p for p in b if matches(p)]
+        base["out_of_target_claim_counts"]=[len(a)-len(selected_a),len(b)-len(selected_b)]
+        if not selected_a or not selected_b:
+            return dict(base,status="target_not_present_in_both_sources")
+        if len(selected_a)!=1 or len(selected_b)!=1:
+            return dict(base,status="ambiguous_target_claim")
+        a,b=selected_a,selected_b
     a,b=a[0],b[0]
     base["claims"]=[a,b]
     fields=("subject_entity_or_concept","predicate","object_entity_or_concept","scope","modality","polarity")
