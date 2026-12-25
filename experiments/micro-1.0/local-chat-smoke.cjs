@@ -3,10 +3,11 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {chromium,webkit}=require("playwright");
-const [base,engine,shots,contrastBase]=process.argv.slice(2);
+const [base,engine,shots,contrastBase,localBase]=process.argv.slice(2);
 if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)||!["chromium","webkit"].includes(engine)||!shots)
   throw Error("Usage: LOOPBACK_URL ENGINE SHOTS [COMPARISON_FIXTURE_LOOPBACK_URL]");
 if(contrastBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(contrastBase))throw Error("Invalid comparison fixture address");
+if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invalid local retrieval fixture address");
 (async()=>{
   const browser=await ({chromium,webkit}[engine]).launch();
   const checks=[];
@@ -332,7 +333,45 @@ if(contrastBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(contrastBase))throw Error("
         await ctx.close();
       }
     }
-    const report={engine,checks,comparisonChecks};
+    const localRetrievalChecks=[];
+    if(localBase){
+      for(const [width,height] of [[390,844],[820,1180],[1180,820]]){
+        const ctx=await browser.newContext({viewport:{width,height},hasTouch:true});
+        const page=await ctx.newPage(),errors=[],external=[];
+        await ctx.route("**/*",route=>{
+          if(new URL(route.request().url()).origin!==localBase){external.push(route.request().url());return route.abort();}
+          return route.continue();
+        });
+        page.on("pageerror",e=>errors.push(String(e)));
+        await page.goto(localBase);
+        await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+        assert.match(await page.locator("#mode").textContent(),/Lokalt kildeoppslag/);
+        assert.ok(!(await page.locator("#draft-option").isVisible()));
+        const ask=async text=>{
+          await page.locator("#question").fill(text);
+          await page.locator("#send").tap();
+          await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+          return page.locator(".turn").last();
+        };
+        const definition=await ask("Hva er Prøvebegrep?");
+        assert.equal(await definition.locator(".grounded-answer").innerText(),"En fiktiv definisjon for lokal kildeprøve.");
+        assert.match(await definition.innerText(),/ikke modelltrening/);
+        const replay=await ask("Vis kilden");
+        assert.equal(await replay.locator("article.source h3").innerText(),"Prøvebegrep");
+        const why=await ask("Hvorfor?");
+        assert.equal(await why.locator(".grounded-answer").count(),0);
+        const pair=await ask("Sammenlign Prøvebegrep og Kontrollbegrep");
+        assert.equal(await pair.locator("article.source").count(),2);
+        const pairReplay=await ask("Vis kildene");
+        assert.equal(await pairReplay.locator("article.source").count(),2);
+        assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+        await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,no_model:true});
+        await ctx.close();
+      }
+    }
+    const report={engine,checks,comparisonChecks,localRetrievalChecks};
     fs.writeFileSync(path.join(shots,"report.json"),JSON.stringify(report,null,2)+"\n");
     console.log(JSON.stringify(report));
   }finally{await browser.close();}

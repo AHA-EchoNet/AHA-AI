@@ -1,5 +1,5 @@
 """Check source provenance and response boundaries, not factual truth."""
-from knowledge import citations
+from knowledge import citations, LOCAL_RETRIEVAL_SCOPE
 from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query, compare_topics
 
 STATUSES = {"grounded_comparison","grounded_answer","sources_found","no_relevant_source",
@@ -61,6 +61,7 @@ def audit(result, rows, question, corpus_id, mode):
             raise ValueError("Unsupported answer or evidence")
         kind = "source_candidates" if evidence else "abstention"
     if "experimental_generation" in result:
+        if mode==LOCAL_RETRIEVAL_SCOPE: raise ValueError("Local retrieval cannot generate model drafts")
         draft = result["experimental_generation"]
         if status!="sources_found" or draft["status"] not in ("unverified","context_too_long"):
             raise ValueError("Invalid draft separation")
@@ -70,4 +71,5 @@ def audit(result, rows, question, corpus_id, mode):
     return dict(format="aha-answer-audit-v1",kind=kind,source_count=len(evidence),
                 source_binding_checked=True,extraction_replayed=status in ("grounded_answer","grounded_comparison"),
                 factual_truth_verified=False,model_draft_verified=False,
-                synthetic_demo=mode=="demo")
+                synthetic_demo=mode=="demo",
+                **({"local_retrieval_only":True} if mode==LOCAL_RETRIEVAL_SCOPE else {}))

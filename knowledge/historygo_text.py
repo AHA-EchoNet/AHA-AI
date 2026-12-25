@@ -6,7 +6,7 @@ import re
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote, urlparse
 
-from knowledge import clean, normalize
+from knowledge import clean, normalize, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
 
 
 def plain(value):
@@ -234,8 +234,9 @@ def pending_registry_chain(raw, path, revision, registry_raw, source_registry_ra
     return desc,chains
 
 
-def export(raw, review, registry_raw=None):
-    if "pending_claim_registry" in review or any("pending_claim_sources" in item for item in review["records"].values()):
+def export(raw, review, registry_raw=None, *, local_retrieval=False, source_registry_raw=None):
+    pending="pending_claim_registry" in review or any("pending_claim_sources" in item for item in review["records"].values())
+    if pending and not local_retrieval:
         raise ValueError("Pending legacy claim registry is review-only")
     if hashlib.sha256(raw).hexdigest() != review["sha256"]:
         raise ValueError("Source digest does not match reviewed bytes")
@@ -252,7 +253,16 @@ def export(raw, review, registry_raw=None):
            + revision + "/" + quote(path, safe="/"))
     available = candidates(json.loads(raw), layout)
     registry,chains=None,{}
-    if registry_raw is not None or "claim_registry" in review:
+    pending_desc,pending_chains=None,{}
+    if pending:
+        if layout!="fagverk" or registry_raw is None or "claim_registry" in review:
+            raise ValueError("Pinned pending registry required for local review")
+        pending_desc,pending_chains=pending_registry_chain(raw,path,revision,registry_raw,source_registry_raw)
+        if pending_desc!=review.get("pending_claim_registry"):
+            raise ValueError("Pending registry descriptor mismatch")
+    elif source_registry_raw is not None:
+        raise ValueError("Unexpected legacy source registry")
+    elif registry_raw is not None or "claim_registry" in review:
         if layout!="fagverk" or registry_raw is None or "claim_registry" not in review:
             raise ValueError("Pinned registry bytes and review descriptor required")
         registry,chains=registered_claim_chain(raw,path,revision,registry_raw)
@@ -265,8 +275,26 @@ def export(raw, review, registry_raw=None):
     for key, decision in sorted(selected.items()):
         if key not in available:
             raise ValueError(f"Unknown reviewed record: {key}")
-        if any(decision.get(f) is not True for f in (
-                "training_approved", "redistribution_approved", "public_content")):
+        if local_retrieval:
+            if (layout!="fagverk" or decision.get("public_content") is not True
+                    or any(decision.get(f) is not v for f,v in LOCAL_RETRIEVAL_AUTH.items())
+                    or "candidate_trace" not in decision
+                    or (available[key]["trace_type"]!="concept_definition" and registry is None and pending_desc is None)):
+                raise ValueError(f"Local factual and rights review incomplete: {key}")
+            actual=available[key]
+            trace={"type":actual["trace_type"],"source_claim_ids":actual["source_hints"],
+                   "text_sha256":hashlib.sha256(actual["text"].encode()).hexdigest()}
+            if decision["candidate_trace"]!=trace:
+                raise ValueError("Local reviewed candidate trace mismatch: "+key)
+            if pending_desc is not None:
+                reviewed=pending_chains.get(key,[])
+                if decision.get("pending_claim_sources")!=reviewed:
+                    raise ValueError("Pending local citation review mismatch: "+key)
+                if reviewed and (decision.get("legacy_claim_sources_reviewed") is not True
+                        or any(c["issues"] or not c["sources"] for c in reviewed)):
+                    raise ValueError("Legacy source issues or explicit per-record citation review required: "+key)
+        elif (any(decision.get(f) is not True for f in ("training_approved","redistribution_approved","public_content"))
+                or decision.get("local_retrieval_approved") is True):
             raise ValueError(f"Rights or privacy review incomplete: {key}")
         facts = decision["canonical_fact_ids"]
         if not isinstance(facts, list) or not facts:
@@ -293,7 +321,13 @@ def export(raw, review, registry_raw=None):
                 row["origin"].update(claim_registry=registry,registered_claim_sources=expected)
         elif "registered_claim_sources" in decision:
             raise ValueError("Registered claims without pinned registry")
-        normalize(row)
+        if local_retrieval:
+            row.update(use_scope=LOCAL_RETRIEVAL_SCOPE,authorization=dict(LOCAL_RETRIEVAL_AUTH))
+            if pending_desc is not None and pending_chains.get(key):
+                row["origin"]["local_reviewed_legacy_claims"]={
+                    "registry":pending_desc,"claims":[{"claim_id":c["claim_id"],"sources":c["sources"]} for c in pending_chains[key]],
+                    "status":"local_editor_review_not_verified_registry"}
+        normalize(row,local_retrieval=local_retrieval)
         rows.append(row)
     return rows
 

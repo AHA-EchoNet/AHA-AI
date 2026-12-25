@@ -111,7 +111,7 @@ def checked_trainer_rows(root, split):
     if sha(data) != info["sha256"] or len(data) != info["bytes"]:
         raise ValueError(f"Split checksum mismatch: {split}")
     records = [json.loads(line) for line in data.splitlines() if line.strip()]
-    if not records or any(r["split"] != split or not isinstance(r["text"], str)
+    if not records or any("use_scope" in r or "authorization" in r or r["split"] != split or not isinstance(r["text"], str)
                           or not r["text"].strip() for r in records):
         raise ValueError("Invalid trainer records")
     return corpus_id, manifest["mode"], records, info["sha256"]

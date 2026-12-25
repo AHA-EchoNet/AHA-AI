@@ -36,6 +36,7 @@ function render(result,target){
       node("p",audit.source_count+" kildeutdrag. Faktisk sannhet er ikke uavhengig verifisert."));
     if(audit.extraction_replayed)panel.append(node("p","Den avgrensede svaruttrekkingen er gjentatt."));
     if(audit.synthetic_demo)panel.append(node("p","Syntetisk demomateriale."));
+    if(audit.local_retrieval_only)panel.append(node("p","Kilde godkjent bare til lokalt oppslag, ikke modelltrening."));
     target.append(panel);
   }
   target.append(node("p",result.message));
@@ -138,11 +139,16 @@ function render(result,target){
         link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";
         section.append(link);
       }catch{}
-      const registered=ref.origin?.registered_claim_sources;
+      if(ref.origin?.local_editorial_summary){
+        section.append(node("p","Redaksjonelt sammendrag, ikke eksternt ordrett sitat."),
+          node("p","Kildested: "+ref.origin.local_editorial_summary.source_locator));
+      }
+      const localLegacy=ref.origin?.local_reviewed_legacy_claims;
+      const registered=ref.origin?.registered_claim_sources||localLegacy?.claims;
       if(Array.isArray(registered)&&registered.length){
         const details=node("details",undefined,"registered-fagverk-sources");
-        details.append(node("summary","Registrerte fagkilder for hele avsnittet"),
-          node("p","Kildene er registrert i Fagverket. De er ikke uavhengig kontrollert av dette svaret."));
+        details.append(node("summary",localLegacy?"Fagkilder gjennomgått for lokalt oppslag":"Registrerte fagkilder for hele avsnittet"),
+          node("p",localLegacy?"Lokalt redaksjonelt gjennomgåtte eldre kildehenvisninger; ikke en uavhengig sannhetskontroll.":"Kildene er registrert i Fagverket. De er ikke uavhengig kontrollert av dette svaret."));
         for(const claim of registered){
           const group=node("div",undefined,"registered-claim");
           group.append(node("strong","Påstand "+claim.claim_id));
@@ -152,7 +158,7 @@ function render(result,target){
               if(u.protocol!=="https:"||u.username||u.password)continue;
               const a=node("a",source.label+" · "+source.publisher);
               a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";
-              group.append(a,node("p",source.source_location));
+              group.append(a);if(source.source_location)group.append(node("p",source.source_location));
             }catch{}
           }
           details.append(group);
@@ -215,13 +221,19 @@ async function init(){
     if(!response.ok) throw new Error();
     const info=await response.json();
     $("mode").textContent=info.mode==="demo"?
-      "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":"Godkjent kildekorpus · lokal tilgang";
+      "Demomodus – syntetiske testkilder, ikke AHA-produksjonsdata.":info.mode==="local_retrieval_only"?
+      "Lokalt kildeoppslag · ingen modelltrening eller deling":"Godkjent kildekorpus · lokal tilgang";
     if(info.access_mode==="private_beta"){
       document.querySelector(".header-right .version").textContent="Privat beta · testdata";
       $("mode").textContent="Privat beta · syntetiske testkilder · ingen permanent lagring.";
     }
     dialogueEnabled=info.dialogue_enabled===true;
     $("dialogue-help").hidden=!dialogueEnabled;
+    if(info.mode==="local_retrieval_only"){
+      const help=$("dialogue-help");
+      help.replaceChildren(node("summary","Fortsett et kildebelagt spørsmål"),
+        node("p","Spør om et begrep, sammenlign to begreper, eller følg opp med «Vis kilden». AHA kontrollerer samme kilde på nytt. Ukjente årsaker avvises; ingen modelltekst eller demoøvelse."));
+    }
     if(dialogueEnabled&&info.insight_demo_available){
       $("dialogue-help").append(node("p","Prøv «Vis en innsikt», «Vis en tverrfaglig innsikt» eller spør hva innsikten bygger på. Demokilder, ingen permanent lagring."));
     }

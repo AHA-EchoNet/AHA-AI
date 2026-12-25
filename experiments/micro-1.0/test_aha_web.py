@@ -116,6 +116,75 @@ class WebTests(unittest.TestCase):
         self.assertEqual(status,200,body)
         return json.loads(body)
 
+
+    def _local_retrieval_fixture(self):
+        from source_review import prepare,batch_local_retrieval
+        root=Path(self.temp.name)
+        path="data/fagverk/test/demo/01.json"
+        src,review=root/"local-source.json",root/"local-review.json"
+        raw=json.dumps({"sections":[],"concepts":[{"id":"definition","term":"Prøvebegrep",
+            "definition":"En fiktiv definisjon for lokal kildeprøve."},{"id":"other","term":"Kontrollbegrep",
+            "definition":"En annen fiktiv definisjon for kontroll."}]},ensure_ascii=False).encode()
+        src.write_bytes(raw)
+        q=prepare(raw,"fagverk","Paradispartiet/History-Go","a"*40,path)
+        q["records"]["concept:definition"].update(local_retrieval_approved=True,factual_reviewed=True,
+             public_content=True,rights="Synthetic regression fixture, local only",reviewer="Synthetic fixture",
+             group_id="local-only",canonical_fact_ids=["synthetic:local"])
+        q["records"]["concept:other"].update(local_retrieval_approved=True,factual_reviewed=True,
+             public_content=True,rights="Synthetic regression fixture, local only",reviewer="Synthetic fixture",
+             group_id="local-control",canonical_fact_ids=["synthetic:control"])
+        review.write_text(json.dumps(q))
+        out=root/"local";cid=batch_local_retrieval([(src,review)],out)["corpus_id"]
+        self.server.shutdown();self.server.server_close();self.thread.join()
+        self.server=make_server(out,cid,port=0,local_retrieval=True)
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
+        return out,cid
+
+    def test_explicit_local_retrieval_only_http_and_training_isolation(self):
+        from aha_assistant import ask,VerifiedIndexCache
+        from aha_tokenizer import checked_trainer_rows
+        from freeze_corpus import verify
+        out,cid=self._local_retrieval_fixture()
+        for fn in (lambda:load_index(out,cid),lambda:load_index(out,cid,True),
+                   lambda:checked_trainer_rows(out,"train"),lambda:verify(out),
+                   lambda:ask(out,cid,"Hva er Prøvebegrep?",local_retrieval=True,predict=lambda _:{}),
+                   lambda:make_server(out,cid,True,port=0,local_retrieval=True)):
+            with self.assertRaises(ValueError):fn()
+        cache=VerifiedIndexCache(out,cid,local_retrieval=True)
+        with self.assertRaises(ValueError):cache.read(out,cid)
+        status,_,raw=self.request("GET","/api/info")
+        self.assertEqual(status,200);info=json.loads(raw)
+        self.assertEqual(info["mode"],"local_retrieval_only")
+        self.assertFalse(info["draft_available"]);self.assertTrue(info["dialogue_enabled"])
+        status,_,raw=self.post({"question":"Hva er Prøvebegrep?","dialogue":{}})
+        self.assertEqual(status,200);a=json.loads(raw)
+        self.assertEqual(a["status"],"grounded_answer")
+        self.assertTrue(a["answer_audit"]["local_retrieval_only"])
+        self.assertEqual(a["answer"],"En fiktiv definisjon for lokal kildeprøve.")
+        self.assertNotIn("experimental_generation",a)
+        state=a["dialogue"];self.assertIn("grounded_context",state)
+        status,_,raw=self.post({"question":"Vis kilden","dialogue":state})
+        self.assertEqual(status,200);replay=json.loads(raw)
+        self.assertEqual(replay["evidence"],a["evidence"])
+        self.assertTrue(replay["answer_audit"]["local_retrieval_only"])
+        status,_,raw=self.post({"question":"Hvorfor?","dialogue":state})
+        self.assertEqual(status,200);self.assertIsNone(json.loads(raw)["answer"])
+        self.assertEqual(self.post({"question":"start personøvelse","dialogue":{"exercise":[]}})[0],400)
+        _,_,raw=self.post({"question":"Sammenlign Prøvebegrep og Kontrollbegrep","dialogue":{}})
+        pair=json.loads(raw);self.assertEqual(pair["status"],"grounded_comparison")
+        _,_,raw=self.post({"question":"Vis kildene","dialogue":pair["dialogue"]})
+        self.assertEqual(json.loads(raw)["evidence"],pair["evidence"])
+        forged=json.loads(json.dumps(state));forged["grounded_context"]["evidence_sha256"]="0"*64
+        _,_,raw=self.post({"question":"Vis kilden","dialogue":forged})
+        stale=json.loads(raw)
+        self.assertEqual(stale["evidence"],[]);self.assertEqual(stale["dialogue"],{})
+        status,_,raw=self.post({"question":"Hva er Prøvebegrep?","dialogue":stale["dialogue"]})
+        self.assertEqual(status,200);self.assertEqual(json.loads(raw)["status"],"grounded_answer")
+        self.assertEqual(self.post({"question":"Hva er Prøvebegrep?","draft":True})[0],400)
+        self.assertFalse((out/"trainer").exists())
+        index=out/"retrieval/search.jsonl";index.write_bytes(index.read_bytes()+b" ")
+        self.assertEqual(self.post({"question":"Hva er Prøvebegrep?"})[0],503)
+
     def test_two_concept_conversation_replays_both_or_abstains(self):
         self._connection_fixture(concept_fixture=True)
         q="Hva er forskjellen mellom «Måle- og prøvebeskrivelse» og «Lysenergi»?"
@@ -666,11 +735,12 @@ class WebTests(unittest.TestCase):
 
 if __name__=="__main__":
     import sys
-    if sys.argv[1:]==["--comparison-smoke-server"]:
+    if sys.argv[1:] in (["--comparison-smoke-server"],["--local-retrieval-smoke-server"]):
         fixture=WebTests()
         fixture.setUp()
         try:
-            fixture._connection_fixture(contrast_fixture=True)
+            if sys.argv[1:]==["--local-retrieval-smoke-server"]: fixture._local_retrieval_fixture()
+            else: fixture._connection_fixture(contrast_fixture=True)
             print(f"http://127.0.0.1:{fixture.server.server_port}",flush=True)
             # Serve exactly the synthetic test fixture until the existing
             # workflow terminates this process.

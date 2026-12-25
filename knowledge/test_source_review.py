@@ -270,5 +270,131 @@ class LegacyRegistryCandidateTests(unittest.TestCase):
         with self.assertRaises(ValueError):prepare(raw,"fagverk",self.repo,REV,path,reg,json.dumps(sources).encode())
 
 
+class LocalRetrievalReviewTests(unittest.TestCase):
+    repo=FagverkRegistryTests.repo
+    path=FagverkRegistryTests.path
+    def setUp(self):
+        FagverkRegistryTests.setUp(self)
+        self.raw=json.dumps(self.doc).encode()
+        self.reg=json.dumps(self.registry).encode()
+        self.q=prepare(self.raw,"fagverk",self.repo,REV,self.path,self.reg)
+        self.q["records"]["s:p1"].update(local_retrieval_approved=True,factual_reviewed=True,
+             public_content=True,rights="Synthetic test: only local source lookup",
+             reviewer="Synthetic test",group_id="local-fixture",canonical_fact_ids=["fact:fixture"])
+
+    def batch(self,out):
+        from source_review import batch_local_retrieval
+        root=out.parent
+        src,rev,reg=[root/n for n in ("source.json","review.json","registry.json")]
+        src.write_bytes(self.raw);rev.write_text(json.dumps(self.q));reg.write_bytes(self.reg)
+        return batch_local_retrieval([(src,rev,reg)],out)
+
+    def test_local_only_package_separates_training_and_no_quiz_requirement(self):
+        from freeze_corpus import verify
+        from aha_tokenizer import checked_trainer_rows
+        from historygo_text import export
+        from knowledge import normalize
+        with tempfile.TemporaryDirectory() as td:
+            out=Path(td)/"local"
+            info=self.batch(out);self.assertEqual(info["mode"],"local_retrieval_only")
+            self.assertFalse((out/"trainer").exists());self.assertFalse((out/"evaluation").exists())
+            row=json.loads((out/"retrieval/search.jsonl").read_text())
+            self.assertEqual(row["use_scope"],"local_retrieval_only")
+            self.assertEqual(row["evidence"][0]["origin"]["registered_claim_sources"],self.q["records"]["s:p1"]["registered_claim_sources"])
+            with self.assertRaises(ValueError):verify(out)
+            with self.assertRaises(ValueError):checked_trainer_rows(out,"train")
+        selected={**self.q,"records":{"s:p1":self.q["records"]["s:p1"]}}
+        raw_row=export(self.raw,selected,self.reg,local_retrieval=True)[0]
+        with self.assertRaisesRegex(ValueError,"cannot enter training"):normalize(raw_row)
+        with self.assertRaisesRegex(ValueError,"Partial approval"):approved_export(self.raw,self.q,self.reg)
+
+    def test_missing_factual_or_mixed_training_permission_fails(self):
+        for key,value in (("factual_reviewed",False),("training_approved",True),
+                          ("redistribution_approved",True),("public_content",False),("rights","")):
+            self.setUp();self.q["records"]["s:p1"][key]=value
+            with tempfile.TemporaryDirectory() as td:
+                root=Path(td)/"out"
+                with self.assertRaises(ValueError):self.batch(root)
+                self.assertFalse(root.exists())
+
+    def test_local_registry_source_mismatch_or_unverified_legacy_still_block(self):
+        self.q["records"]["s:p1"]["registered_claim_sources"][0]["sources"][0]["url"]="https://example.invalid/altered"
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError):self.batch(Path(td)/"out")
+        self.setUp();self.q["pending_claim_registry"]={"scope":"pending_only"}
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError):self.batch(Path(td)/"out")
+
+
+class LocalLegacyRetrievalTests(unittest.TestCase):
+    repo=FagverkRegistryTests.repo
+    def setUp(self):
+        self.legacy=LegacyRegistryCandidateTests()
+        self.legacy.setUp()
+
+    def select(self,q):
+        q["records"]["s:p1"].update(local_retrieval_approved=True,factual_reviewed=True,
+            public_content=True,rights="Synthetic regression local source only",reviewer="Synthetic reviewer",
+            group_id="legacy-local",canonical_fact_ids=["fixture:local-legacy"])
+        return q
+
+    def test_local_psychology_citations_require_explicit_review_and_are_not_verified_registry(self):
+        from source_review import batch_local_retrieval
+        from historygo_text import export
+        from knowledge import normalize
+        raw,reg=self.legacy.pending_psychology()
+        q=self.select(prepare(raw,"fagverk",self.repo,REV,"data/fagverk/psykologi/chapter/01.json",reg))
+        selected={**q,"records":{"s:p1":q["records"]["s:p1"]}}
+        with self.assertRaisesRegex(ValueError,"explicit per-record citation review"):
+            export(raw,selected,reg,local_retrieval=True)
+        q["records"]["s:p1"]["legacy_claim_sources_reviewed"]=True
+        row=export(raw,selected,reg,local_retrieval=True)[0]
+        origin=normalize(row,local_retrieval=True)["evidence"][0]["origin"]
+        self.assertNotIn("registered_claim_sources",origin)
+        self.assertEqual(origin["local_reviewed_legacy_claims"]["status"],"local_editor_review_not_verified_registry")
+        with self.assertRaises(ValueError):export(raw,selected,reg)
+        with self.assertRaises(ValueError):approved_export(raw,q,reg)
+        with self.assertRaises(ValueError):normalize(row)
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td);a,b,c=[p/n for n in ("mod","queue","registry")]
+            a.write_bytes(raw);b.write_text(json.dumps(q));c.write_bytes(reg)
+            info=batch_local_retrieval([(a,b,c)],p/"out")
+            self.assertEqual(info["report"]["records"],1)
+        # A rewritten descriptor cannot become a locally reviewed citation.
+        from copy import deepcopy
+        bad=deepcopy(row);bad["origin"]["local_reviewed_legacy_claims"]["registry"]["chapter_id"]="other"
+        with self.assertRaises(ValueError):normalize(bad,local_retrieval=True)
+        bad=deepcopy(q);bad["records"]["s:p1"]["pending_claim_sources"][0]["sources"][0]["url"]="https://example.invalid/forged"
+        with self.assertRaises(ValueError):export(raw,bad,reg,local_retrieval=True)
+
+    def test_historical_source_registry_needs_complete_module_binding(self):
+        from source_review import batch_local_retrieval
+        from historygo_text import export
+        base=self.legacy.doc
+        claims={"registry_id":"claims_historie_canonical_v1","schema_version":"1.0","subject_id":"historie","status":"active_production",
+                "claims":[{"claim_id":c,"source_ids":["src"]} for c in ("c1","c2")]}
+        sources={"registry_id":"sources_historie_canonical_v1","schema_version":"1.0","subject_id":"historie","status":"active_production",
+                "sources":[{"source_id":"src","url":"https://example.invalid/history","title":"Original","publisher":"Test","source_type":"test"}]}
+        path="data/fagverk/historie/chapter/01.json"
+        reg,source=map(lambda x:json.dumps(x).encode(),(claims,sources))
+        for module_sources in ([],[{"id":"src","url":"https://example.invalid/history"}]):
+            raw=json.dumps({**base,"claimIds":["c1","c2"],"sources":module_sources}).encode()
+            q=self.select(prepare(raw,"fagverk",self.repo,REV,path,reg,source))
+            q["records"]["s:p1"]["legacy_claim_sources_reviewed"]=True
+            selected={**q,"records":{"s:p1":q["records"]["s:p1"]}}
+            if not module_sources:
+                with self.assertRaisesRegex(ValueError,"Legacy source issues"):
+                    export(raw,selected,reg,local_retrieval=True,source_registry_raw=source)
+            else:
+                with tempfile.TemporaryDirectory() as td:
+                    p=Path(td);a,b,c,d=[p/n for n in ("mod","queue","claims","sources")]
+                    a.write_bytes(raw);b.write_text(json.dumps(q));c.write_bytes(reg);d.write_bytes(source)
+                    info=batch_local_retrieval([(a,b,c,d)],p/"out")
+                    self.assertEqual(info["report"]["records"],1)
+                    row=json.loads((p/"out/retrieval/search.jsonl").read_text())
+                    self.assertIn("local_reviewed_legacy_claims",row["evidence"][0]["origin"])
+                    self.assertNotIn("source_location",row["evidence"][0]["origin"]["local_reviewed_legacy_claims"]["claims"][0]["sources"][0])
+
+
 if __name__=="__main__":
     unittest.main()

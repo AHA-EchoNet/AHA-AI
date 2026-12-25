@@ -481,3 +481,69 @@ neste steg er en trygg eksplisitt manuell review-vei for valgt prior med
 lavt ordtreff, ikke automatisk godkjenning eller blind utvidelse av ranking.
 Dette var ikke en Micro-generert innsikt og ikke det komplette ekte
 48-tilfellers forsøket. Ingen aktivering eller varig lagring er gjort.
+
+### Felles pilot – faktisk lokalt oppslag, kontrollert oppfølging og Micro (25.12 kl. 13.43)
+
+Det eksisterende opptaket har nå en eksplisitt lokal-only brukstillatelse:
+`source_review local-retrieval --pair SOURCE REVIEW`, med
+`--fagverk-pair SOURCE REVIEW CLAIMS` for kapittelregistre og
+`--historical-pair SOURCE REVIEW CLAIMS SOURCES` for historie. Hver
+valgt post må ha separat faktisk lokal bruks- og faglig godkjenning,
+navngitt reviewer/rettighetsgrunnlag, verifisert record-ID, kanonisk
+faktareferanse og kildehash; trening og redistribusjon må være uttrykkelig
+false. Offentlig og upersonlig materiale, ingen automatiske rettighetsvalg.
+For eldre registrene i historie/psykologi kreves i tillegg eksplisitt
+`legacy_claim_sources_reviewed:true` for avsnitt, identiske registerbytes
+og ingen uavklarte kildeproblemer. Dette blir separat lokal
+redaksjonell kildeproveniens, aldri et oppkonstruert verified/used_in-register.
+Gamle uavklarte eller endrede rader, interne stedskilder og manglende
+modulhenvisninger holdes tilbake. Opprinnelig treningseksport avviser disse
+rettighetene, og lokale rader kan ikke passere den ordinære normaliseringen
+eller tokenizer/trainer.
+
+`aha-local-retrieval-v1` er en låst source-only pakke med bare
+`retrieval/search.jsonl`. Samme canonical fact/deduplisering og
+kilde-/svarevaluering gjenbrukes; ingen train/val/test/exam. Start eksisterende
+lokale webserver eksplisitt med `--local-retrieval`. Modeller, demomoduser,
+fjernbeta og uautoriserte kunnskapsgrafer avvises for denne pakken. De
+eksisterende oppfølgingsfunksjonene kan gjenspille nøyaktig tidligere
+grunnlag og sammenligningspar; manglende mekanisme gir avståelse, ikke
+syntetiske øvelsessvar. Kontrollsummer og belegg sjekkes på nytt. En
+egen markering viser at originale redaksjonelle sammendrag er sammendrag,
+ikke ordrett ekstern kildetekst eller uavhengig sannhetsdom.
+
+Faktisk lokal HTTP-pilot på fire originale, korte redaksjonelle
+faktasammendrag med ekte Stortinget-, EU-kommisjonen-, Stortingsarkivet- og
+Harvard-kilder, knyttet til eksisterende scoped Fagverk/source claim-ID-er
+(parl-03, vit1-03, formannskapslovenes statstilsyn og fti-02). Alle fire ga
+direkte svar, reproduserte samme kildereferanse og avsto fra ubelagt
+årsaksforklaring. To-kilders replay bestått, modellutkast avvist. Den
+første flersetningsvarianten av notatene avsto korrekt; de knappe,
+fullstendige én-setningsnotatene passet den eksisterende kontrollerte
+definisjonsregelen. Denne testen brukte egne formuleringer, ikke det
+uavklarte Fagverk-korpuset. Ikke 4/4 generell forståelse eller den formelle
+uavhengige 48-testen; ingen nye kanoniske Knowledge-ID-er, ingen opptak av
+de 425 uavklarte kildekandidatene. Kildebasert oppslag og Micro-læring
+er fremdeles separate kvalitetsmål.
+
+Micro: faktisk fire matchede 180-stegs CPU-forsøk (720 steg), to seeds,
+eksisterende 511 617-parameters Ranker, samme parvise treningsbatcher
+og train-only tokenizer; vanlig CE mot CE + samme-kandidat-på-tvers-av-
+kilde-kontrast. Ny 48-spørsmåls/24-gruppers forfatterlaget utfordring
+frosset før trening (ikke brukt i datagrunnlag eller valg).
+Seed 42: 27/48 og 6/24 hele par i begge armer, begge valgt steg 0.
+Seed 43: 20/48 og 2/24 mot 22/48 og 4/24, begge valgt steg 20.
+Kontroll uten tekst 24/48 og 0/24 hele par. Ikke tilstrekkelig robust,
+ingen produksjonsmodell valgt. Vurder videre kildeankrede rolle- og
+premissetiketter og avgrenset generativ læring før flere like
+rangeringseksperimenter; den nye utfordringen skal ikke bli treningsdata.
+
+EchoNet #1318: lokal eksplisitt manuell sammenligning av nøyaktig én
+valgt, godkjent tidligere innsikt ved null ordtreff. Ingen automatisk
+relevans eller klassifisert konflikt; fortsatt eksplisitt menneskelig
+gjennomgang, eksakt kilde og kilde-/samtykkereplay i økten.
+Automatisk watcher avviser manuelle nulltreff-pakker, rekkefølge og
+rangering uendret. Det konkrete vitenskapelige oppfølgingsproblemet
+er dermed løst for manuell gjennomgang, men semantisk retrieval uten
+ordtreff er ikke automatisk løst. Det historiske produksjonsbeviset
+i #1304 er ikke endret; begge kandidater fortsetter som drafts.

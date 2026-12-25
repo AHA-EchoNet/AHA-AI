@@ -443,7 +443,80 @@ def _comparison_followup(question,context,topic,draft,search,contrast):
     return result
 
 
-def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None):
+def _local_retrieval_dialogue(question,context,topic,search):
+    """Existing verified extraction/replay only; no synthetic exercises or model.
+
+    Client context never supplies evidence. Only a fresh audited replay of the
+    exact prior source or pair is eligible for an elliptical follow-up.
+    """
+    if not isinstance(context,dict):
+        raise DialogueError("Invalid local retrieval dialogue")
+    follow=_followup(question)
+    if "comparison_context" in context:
+        if not isinstance(context["comparison_context"],dict) or "contrast_sha256" in context["comparison_context"]:
+            raise DialogueError("No unreviewed contrast bundle in local-only dialogue")
+        result=_comparison_followup(question,context,topic,False,search,None)
+        if result is not None: return result
+        context={}
+    if context and set(context)!={"title","grounded_context"}:
+        raise DialogueError("Local retrieval accepts only verified source context")
+    title=context.get("title");bound=context.get("grounded_context")
+    if context:
+        if not isinstance(title,str) or not title or len(title)>160:
+            raise DialogueError("Invalid local source title")
+        _validate_grounded_context(bound)
+    if follow in {"nytt tema","ny påstand"}:
+        return _reply("Still et nytt fagspørsmål.",[])
+    if PURPOSE_FOLLOWUP.fullmatch(follow):
+        return _purpose_followup(title,topic,[],bound,False,search)
+    if follow in SOURCE_FOLLOWUPS|DESCRIPTION_FOLLOWUPS|MECHANISM_FOLLOWUPS:
+        if not bound or (topic and topic.casefold()!=title.casefold()):
+            return _reply("Still et konkret fagspørsmål først.",[])
+        live=_replay_bound_source(bound,title,search)
+        if live is None:
+            return _reply("Jeg finner ikke igjen det samme kildegrunnlaget. Still fagspørsmålet på nytt.",[])
+        if follow in SOURCE_FOLLOWUPS:
+            message=("Jeg kan ikke bekrefte forfatterskapet ut fra utdraget." if follow=="hvem sier det" else
+                     "Dette er det samme kildebelegget jeg brukte.")
+            return _source_replay_response(title,bound,live,message)
+        described=search("Forklar "+title,title)
+        found=described.get("evidence",[])
+        same=(described.get("status")=="grounded_answer" and len(found)==1
+              and found[0].get("title")==title and fingerprint(found[0])==bound["evidence_sha256"])
+        if same and follow in DESCRIPTION_FOLLOWUPS:
+            described["message"]="Dette er beskrivelsen i den samme fagkilden."
+            described["dialogue"]={"title":title,"grounded_context":_grounded_context("Forklar "+title,described)}
+            if described["dialogue"]["grounded_context"] is not None:return described
+        if same and follow in MECHANISM_FOLLOWUPS:
+            query=mechanism_question_from_topic(title,found[0]["quote"])
+            if query:
+                related=search(query,title);hits=related.get("evidence",[])
+                new_bound=_grounded_context(query,related)
+                if new_bound and len(hits)==1 and fingerprint(hits[0])==bound["evidence_sha256"]:
+                    related["message"]="Kilden beskriver denne uttrykkelige mekanismen, ikke en full årsaksforklaring."
+                    related["dialogue"]={"title":title,"grounded_context":new_bound}
+                    return related
+        return _source_replay_response(title,bound,live,"Den samme kilden gir ikke et sikkert nytt svar på dette. Jeg viser belegg, ikke en oppdiktet slutning.")
+    result=search(question,topic)
+    result["dialogue"]={}
+    pair=_comparison_context(question,result,topic)
+    if pair:result["dialogue"]={"comparison_context":pair}
+    else:
+        bound=_grounded_context(question,result)
+        if bound:
+            title=result["evidence"][0]["title"]
+            if len(title)<=160:result["dialogue"]={"title":title,"grounded_context":bound}
+    return result
+
+
+def respond(question, context, topic, draft, predict, budget, search, connections=None, insight=None, contrast=None, *, source_only=False):
+    if source_only:
+        if draft or predict is not None or budget is not None or insight is not None or contrast is not None or connections is not None:
+            raise DialogueError("Local source dialogue cannot use model, demo or unreviewed graph")
+        result=_local_retrieval_dialogue(question,context,topic,search)
+        if result.get("dialogue")=={"turns":[]}:
+            result["dialogue"]={}
+        return result
     if isinstance(context,dict) and "comparison_context" in context:
         replay=_comparison_followup(question,context,topic,draft,search,contrast)
         if replay is not None:

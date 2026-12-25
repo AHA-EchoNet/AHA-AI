@@ -141,6 +141,64 @@ def registered_claim_origin(origin, raw, provenance):
                   registered_claim_sources=[claims[s] for s in sorted(claims)])
 
 
+def local_legacy_origin(origin, raw, provenance):
+    """A locally reviewed legacy citation is not a verified chapter registry."""
+    bundle=raw["local_reviewed_legacy_claims"]
+    if (not isinstance(bundle,dict) or set(bundle)!={"registry","claims","status"}
+            or bundle["status"]!="local_editor_review_not_verified_registry"
+            or origin.get("trace_type") not in ("claim_supported","legacy_claim_reference")
+            or not origin.get("claim_ids")):
+        raise ValueError("Invalid local legacy review")
+    reg=bundle["registry"]; links=bundle["claims"]
+    common={"path","revision","sha256","subject_id","chapter_id","scope"}
+    if (not isinstance(reg,dict) or not isinstance(links,list) or not links
+            or reg.get("scope")!="pending_only"):
+        raise ValueError("Invalid local legacy registry")
+    sub,chapter,rev=reg.get("subject_id"),reg.get("chapter_id"),reg.get("revision")
+    if (sub not in ("historie","psykologi") or not isinstance(chapter,str)
+            or not re.fullmatch(r"[a-z0-9_-]+",chapter) or not isinstance(rev,str)
+            or not re.fullmatch(r"[0-9a-f]{40}",rev) or rev!=provenance["revision"]
+            or not re.fullmatch(r"[0-9a-f]{64}",reg.get("sha256",""))):
+        raise ValueError("Invalid local legacy identity")
+    prefix="https://github.com/Paradispartiet/History-Go/blob/"+rev+"/data/fagverk/"+sub+"/"+chapter+"/"
+    if (not provenance["url"].startswith(prefix) or "/" in provenance["url"][len(prefix):]
+            or not provenance["url"].endswith(".json") or provenance["url"]==prefix+"claims.json"):
+        raise ValueError("Local legacy registry is unrelated to reviewed module")
+    if sub=="historie":
+        src=reg.get("source_registry")
+        if (set(reg)!=common|{"source_registry"} or reg["path"]!="data/fag/historie/claims_historie_canonical_v1.json"
+                or not isinstance(src,dict) or set(src)!={"path","sha256"}
+                or src["path"]!="data/fag/historie/sources_historie_canonical_v1.json"
+                or not re.fullmatch(r"[0-9a-f]{64}",src["sha256"])):
+            raise ValueError("Invalid subject-wide History registry")
+    elif set(reg)!=common or reg["path"]!="data/fagverk/psykologi/"+chapter+"/claims.json":
+        raise ValueError("Invalid Psychology chapter registry")
+    claims={}; sources={}
+    required={"source_id","url","label","publisher","type"}
+    for item in links:
+        if not isinstance(item,dict) or set(item)!={"claim_id","sources"}:
+            raise ValueError("Invalid local legacy claim review")
+        cid=locator_id(item["claim_id"])
+        if cid in claims or not isinstance(item["sources"],list) or not item["sources"]:
+            raise ValueError("Duplicate or incomplete local legacy claim")
+        refs={}
+        for raw_ref in item["sources"]:
+            fields=required|({"source_location"} if sub=="psykologi" else set())
+            if not isinstance(raw_ref,dict) or set(raw_ref)!=fields:
+                raise ValueError("Invalid local legacy citation fields")
+            ref={k:clean(raw_ref[k]) for k in fields}
+            sid=locator_id(ref["source_id"]);u=urlparse(ref["url"])
+            if (u.scheme!="https" or not u.hostname or u.username is not None or u.password is not None
+                    or any(c.isspace() for c in ref["url"]) or sid in refs or (sid in sources and sources[sid]!=ref)):
+                raise ValueError("Invalid or conflicting local legacy citations")
+            refs[sid]=sources[sid]=ref
+        claims[cid]={"claim_id":cid,"sources":[refs[k] for k in sorted(refs)]}
+    if set(claims)!=set(origin["claim_ids"]):
+        raise ValueError("Local legacy citation coverage mismatch")
+    origin["local_reviewed_legacy_claims"]={"registry":reg,"claims":[claims[k] for k in sorted(claims)],
+                                           "status":"local_editor_review_not_verified_registry"}
+
+
 def citations(row):
     return row.get('evidence', [{'source': row['source']}])
 
@@ -153,13 +211,25 @@ def merge_duplicate_evidence(kept, duplicate):
     if facts:
         kept['canonical_fact_ids'] = sorted(facts)
 
-def normalize(row):
+LOCAL_RETRIEVAL_SCOPE = 'local_retrieval_only'
+LOCAL_RETRIEVAL_AUTH = {'local_retrieval_approved':True,'factual_reviewed':True,
+                        'training_approved':False,'redistribution_approved':False}
+
+def normalize(row, *, local_retrieval=False):
+    if local_retrieval:
+        if (row.get('use_scope') != LOCAL_RETRIEVAL_SCOPE or
+                not isinstance(row.get('authorization'),dict) or set(row['authorization'])!=set(LOCAL_RETRIEVAL_AUTH) or
+                any(row['authorization'].get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items()) or
+                row.get('kind') not in {'subject','place'}):
+            raise ValueError('Explicit factual and local-only retrieval authorization required')
+    elif 'use_scope' in row or 'authorization' in row:
+        raise ValueError('Scoped retrieval records cannot enter training')
     if row.get('approved') is not True or row.get('public_content') is not True:
         raise ValueError('Content needs explicit rights and privacy review')
     source = row['source']
     url = clean(source['url'])
     parsed = urlparse(url)
-    if parsed.scheme != 'https' or not parsed.hostname:
+    if parsed.scheme != 'https' or not parsed.hostname or (local_retrieval and (parsed.username is not None or parsed.password is not None or any(c.isspace() for c in url))):
         raise ValueError('Source must have an HTTPS URL')
     provenance = {k: clean(source[k]) for k in ('url', 'revision', 'rights', 'reviewer')}
     kind = row['kind']; language = row['language']
@@ -171,6 +241,19 @@ def normalize(row):
         if kind!="subject":
             raise ValueError("Claim registry provenance requires a subject record")
         registered_claim_origin(origin,raw_origin,provenance)
+    if "local_reviewed_legacy_claims" in raw_origin:
+        if not local_retrieval or kind!="subject" or "claim_registry" in origin:
+            raise ValueError("Legacy source review is only available to local retrieval")
+        local_legacy_origin(origin,raw_origin,provenance)
+    if "local_editorial_summary" in raw_origin:
+        note=raw_origin["local_editorial_summary"]
+        if (not local_retrieval or kind!="subject" or "local_reviewed_legacy_claims" in origin or "claim_registry" in origin
+                or not isinstance(note,dict) or set(note)!={"note_type","source_locator","source_claim_reference"}
+                or note["note_type"]!="original_editorial_summary"
+                or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
+            raise ValueError("Original editorial summary requires scoped source claim reference")
+        origin["local_editorial_summary"]={"note_type":"original_editorial_summary",
+            "source_locator":clean(note["source_locator"]),"source_claim_reference":clean(note["source_claim_reference"])}
     title = clean(row['title']); content = row['content']
     qa = None
     if kind == 'language' and content.get('format') == 'definition':
@@ -196,34 +279,36 @@ def normalize(row):
     if not isinstance(fact_ids, list):
         raise ValueError('canonical_fact_ids must be a list of reviewed IDs')
     fact_ids = sorted({clean(fact_id) for fact_id in fact_ids})
+    if local_retrieval and not fact_ids: raise ValueError('Local retrieval requires reviewed canonical fact IDs')
     if len(body) > 100000: raise ValueError('Split overly large documents before import')
     return {'id': clean(row['id']), 'kind': kind, 'language': language, 'title': title,
             'group_id': group, 'text': body, 'qa': qa, 'source': provenance,
             **({'evidence': [{'source': provenance, 'origin': origin}]} if origin else {}),
             **({'canonical_fact_ids': fact_ids} if fact_ids else {}),
+            **({'use_scope':LOCAL_RETRIEVAL_SCOPE,'authorization':dict(LOCAL_RETRIEVAL_AUTH)} if local_retrieval else {}),
             'fingerprint': fingerprint(body)}
 
 def split_for(group):
     bucket = int(hashlib.sha256(('aha-v1:' + group).encode()).hexdigest()[:8], 16) % 100
     return 'test' if bucket < 10 else 'validation' if bucket < 20 else 'train'
 
-def read_jsonl(path):
+def read_jsonl(path, *, local_retrieval=False):
     with Path(path).open(encoding='utf-8') as handle:
         for lineno, line in enumerate(handle, 1):
             if line.strip():
                 try:
                     row = json.loads(line)
                     if not isinstance(row, dict): raise ValueError('Expected object')
-                    yield normalize(row)
+                    yield normalize(row,local_retrieval=local_retrieval)
                 except (ValueError, KeyError, TypeError, AttributeError) as e:
                     raise ValueError(f'{path}:{lineno}: {e}') from e
 
-def build(paths, out):
+def collect_records(paths, *, local_retrieval=False):
     # Fail closed before creating output files. Duplicate text across source groups
     # must be resolved manually so related facts cannot cross the evaluation boundary.
     records, ids, seen, fact_groups = [], set(), {}, {}
     for path in paths:
-        for row in read_jsonl(path):
+        for row in read_jsonl(path,local_retrieval=local_retrieval):
             if row['id'] in ids: raise ValueError(f"Duplicate ID: {row['id']}")
             ids.add(row['id'])
             # Check before exact-text deduplication: a second source may add a
@@ -237,9 +322,13 @@ def build(paths, out):
                 if kept['group_id'] != row['group_id']: raise ValueError('Duplicate text in different groups')
                 merge_duplicate_evidence(kept, row)
                 continue
-            seen[key] = row; row['split'] = split_for(row['group_id']); records.append(row)
+            seen[key] = row; row['split'] = LOCAL_RETRIEVAL_SCOPE if local_retrieval else split_for(row['group_id']); records.append(row)
     if not records: raise ValueError('No reviewed records')
     records.sort(key=lambda r:r['id'])
+    return records,ids,fact_groups
+
+def build(paths, out):
+    records,ids,fact_groups=collect_records(paths)
     out = Path(out)
     if out.exists(): raise ValueError('Output directory already exists; use a new directory')
     out.mkdir(parents=True)

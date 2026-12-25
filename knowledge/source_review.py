@@ -10,7 +10,8 @@ import aha_idiom
 import aha_writing
 import historygo_text
 import historygo_quiz
-from freeze_corpus import freeze
+from freeze_corpus import freeze, freeze_local_retrieval
+from knowledge import LOCAL_RETRIEVAL_AUTH
 
 ADAPTERS = {
     "language": ("EchoNetAHA/AHA-EchoNet", aha_language.export, "entries", None),
@@ -196,6 +197,50 @@ def batch_import(jobs,out):
         return freeze([payload],out,demo=False)
 
 
+def batch_local_retrieval(jobs,out):
+    """Use explicit local-only factual/rights decisions, never train/export."""
+    if not isinstance(jobs,list) or not jobs or Path(out).exists():
+        raise ValueError("Expected explicit review jobs and a new output directory")
+    seen=set(); rows=[]
+    for job in jobs:
+        if len(job) not in (2,3,4): raise ValueError("Expected Fagverk source and review")
+        raw=Path(job[0]).read_bytes()
+        review=json.loads(Path(job[1]).read_text(encoding="utf-8"))
+        reg=Path(job[2]).read_bytes() if len(job)>=3 else None
+        source_reg=Path(job[3]).read_bytes() if len(job)==4 else None
+        source_identity("fagverk",review["repository"],review["revision"],review["path"])
+        identity=(review["repository"],review["revision"],review["path"])
+        if identity in seen: raise ValueError("Duplicate local source")
+        seen.add(identity)
+        if (review.get("format")!="aha-pending-review-v1" or review.get("adapter")!="fagverk"
+                or review.get("layout")!="fagverk" or review.get("sha256")!=sha(raw)):
+            raise ValueError("Unsupported local retrieval review")
+        expected=prepare(raw,"fagverk",review["repository"],review["revision"],review["path"],reg,source_reg)
+        if (review.get("claim_registry")!=expected.get("claim_registry")
+                or review.get("pending_claim_registry")!=expected.get("pending_claim_registry")):
+            raise ValueError("Local registry descriptor mismatch")
+        selected={}
+        for key,decision in review["records"].items():
+            if decision.get("local_retrieval_approved") is not True:
+                continue
+            if any(decision.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items()):
+                raise ValueError("Conflicting or incomplete local-only rights: "+key)
+            original=expected["records"].get(key)
+            if not original or decision.get("candidate_trace")!=original.get("candidate_trace"):
+                raise ValueError("Local record identity mismatch: "+key)
+            if (decision.get("registered_claim_sources")!=original.get("registered_claim_sources")
+                    or decision.get("pending_claim_sources")!=original.get("pending_claim_sources")):
+                raise ValueError("Local citation review mismatch: "+key)
+            selected[key]=decision
+        if not selected:raise ValueError("No explicitly local-reviewed record in source")
+        rows.extend(historygo_text.export(raw,{**review,"records":selected},reg,local_retrieval=True,source_registry_raw=source_reg))
+    import tempfile
+    with tempfile.TemporaryDirectory() as temp:
+        payload=Path(temp)/"local-retrieval.jsonl"
+        payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
+        return freeze_local_retrieval([payload],out)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
@@ -212,6 +257,11 @@ def main():
     b.add_argument("--pair",nargs=2,action="append",default=[],metavar=("SOURCE","REVIEW"))
     b.add_argument("--fagverk-pair",nargs=3,action="append",default=[],metavar=("SOURCE","REVIEW","REGISTRY"))
     b.add_argument("--out",type=Path,required=True)
+    l=sub.add_parser("local-retrieval")
+    l.add_argument("--pair",nargs=2,action="append",default=[],metavar=("SOURCE","REVIEW"))
+    l.add_argument("--fagverk-pair",nargs=3,action="append",default=[],metavar=("SOURCE","REVIEW","REGISTRY"))
+    l.add_argument("--historical-pair",nargs=4,action="append",default=[],metavar=("SOURCE","REVIEW","CLAIMS","SOURCES"))
+    l.add_argument("--out",type=Path,required=True)
     args=p.parse_args()
     if args.command=="prepare":
         review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path,
@@ -222,6 +272,9 @@ def main():
             f.write("\n")
         print(json.dumps({"candidates":len(review[ADAPTERS[args.adapter][2]]),
                           "excluded":review["excluded_candidates"],"approved":0}))
+    elif args.command=="local-retrieval":
+        report=batch_local_retrieval(args.pair+args.fagverk_pair+args.historical_pair,args.out)
+        print(json.dumps({"corpus_id":report["corpus_id"],"mode":report["mode"],"report":report["report"]},ensure_ascii=False,indent=2))
     else:
         report=batch_import(args.pair+args.fagverk_pair,args.out)
         print(json.dumps({"corpus_id":report["corpus_id"],"mode":report["mode"],

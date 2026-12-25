@@ -73,7 +73,9 @@ jobs:
           pid=$!
           python experiments/micro-1.0/test_aha_web.py --comparison-smoke-server >/tmp/aha-comparison-fixture.log 2>&1 &
           fixture_pid=$!
-          trap 'kill "$pid" "$fixture_pid" 2>/dev/null || true' EXIT
+          python experiments/micro-1.0/test_aha_web.py --local-retrieval-smoke-server >/tmp/aha-local-retrieval-fixture.log 2>&1 &
+          local_pid=$!
+          trap 'kill "$pid" "$fixture_pid" "$local_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 90); do
             if curl --fail --silent http://127.0.0.1:8765/api/info >/dev/null; then break; fi
             sleep 1
@@ -85,7 +87,13 @@ jobs:
             sleep 1
           done
           test -n "$fixture_url" && curl --fail --silent "$fixture_url/api/info" || { cat /tmp/aha-comparison-fixture.log; exit 1; }
-          node experiments/micro-1.0/local-chat-smoke.cjs http://127.0.0.1:8765 ${{ matrix.engine }} /tmp/aha-chat-shots "$fixture_url"
+          for i in $(seq 1 30); do
+            local_url=$(grep -m 1 -E '^http://127[.]0[.]0[.]1:[0-9]+$' /tmp/aha-local-retrieval-fixture.log || true)
+            if [ -n "$local_url" ] && curl --fail --silent "$local_url/api/info" >/dev/null; then break; fi
+            sleep 1
+          done
+          test -n "$local_url" && curl --fail --silent "$local_url/api/info" || { cat /tmp/aha-local-retrieval-fixture.log; exit 1; }
+          node experiments/micro-1.0/local-chat-smoke.cjs http://127.0.0.1:8765 ${{ matrix.engine }} /tmp/aha-chat-shots "$fixture_url" "$local_url"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

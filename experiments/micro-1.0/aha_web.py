@@ -20,14 +20,17 @@ ASSETS={"/":("index.html","text/html; charset=utf-8"),
 MAX_BODY=16384
 
 
-def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False,*,beta_access=None,semantic_demo_bundle=None):
+def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=None,insight_demo_root=None,reading_demo=False,*,beta_access=None,semantic_demo_bundle=None,local_retrieval=False):
+    if local_retrieval and (allow_demo or predict is not None or budget is not None or beta_access is not None or
+                            insight_demo_root is not None or reading_demo or semantic_demo_bundle is not None):
+        raise ValueError("Local retrieval-only corpus cannot use model, demo, or remote beta")
     if beta_access is not None and not isinstance(beta_access,PrivateBetaAccess):
         raise ValueError("Explicit private beta configuration required")
     # First remote-access pilot uses only fictional data and no model.
     if beta_access is not None and (not allow_demo or predict is not None or insight_demo_root is not None or reading_demo):
         raise ValueError("Private beta requires synthetic-only read/memory pilot")
-    index_cache=VerifiedIndexCache(root,corpus_id,allow_demo)
-    _,mode,_=index_cache.read(root,corpus_id,allow_demo)
+    index_cache=VerifiedIndexCache(root,corpus_id,allow_demo,local_retrieval=local_retrieval)
+    _,mode,_=index_cache.read(root,corpus_id,allow_demo,local_retrieval=local_retrieval)
     if beta_access is not None:
         # A demo label alone does not establish the content is fictional.
         from tempfile import TemporaryDirectory
@@ -42,10 +45,10 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
     insight_preview=load_preview(insight_demo_root) if insight_demo_root is not None else None
     if reading_demo and (mode!="demo" or not allow_demo):
         raise ValueError("Reading lab is synthetic-demo-only")
-    dialogue_enabled=beta_access is None and allow_demo and mode=="demo"
+    dialogue_enabled=beta_access is None and ((allow_demo and mode=="demo") or local_retrieval)
     # Only explicit local synthetic fixtures may supply reviewed relations here.
     # A browser cannot submit a link bundle or approve a new link.
-    if semantic_demo_bundle is not None and not dialogue_enabled:
+    if semantic_demo_bundle is not None and (not dialogue_enabled or local_retrieval):
         raise ValueError("Semantic dialogue requires local synthetic demo")
     semantic_bundle = None
     if semantic_demo_bundle is not None:
@@ -353,15 +356,15 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 def search(query,scope):
                     return ask(root,corpus_id,query,allow_demo,
                                predict=predict if draft else None,token_budget=budget,topic=scope,
-                               index_cache=index_cache)
+                               index_cache=index_cache,local_retrieval=local_retrieval)
                 if dialogue is None:
                     result=search(question,topic)
                 else:
                     from academy_dialogue import respond, DialogueError
                     try:
-                        result=respond(question,dialogue,topic,draft,predict,budget,search,connections=connections,contrast=contrast,
+                        result=respond(question,dialogue,topic,draft,predict,budget,search,connections=None if local_retrieval else connections,contrast=None if local_retrieval else contrast,
                                        insight=(lambda mode,follow: conversation_preview(insight_demo_root,insight_preview,mode,follow))
-                                       if insight_preview is not None else None)
+                                       if insight_preview is not None else None,source_only=local_retrieval)
                     except DialogueError:
                         return self.reply(400,{"error":"Ugyldig samtalekontekst. Tøm samtalen."})
             except Exception:
@@ -378,6 +381,7 @@ def main():
     p.add_argument("corpus_id")
     p.add_argument("--port",type=int,default=8765)
     p.add_argument("--allow-demo",action="store_true")
+    p.add_argument("--local-retrieval",action="store_true",help="Explicit local source-only index; no model or demo")
     p.add_argument("--checkpoint",type=Path)
     p.add_argument("--tokenizer",type=Path)
     p.add_argument("--insight-demo-root",type=Path,help="Pinned AHA-EchoNet checkout; synthetic preview only")
@@ -391,6 +395,8 @@ def main():
         p.error("Invalid private beta configuration")
     if bool(a.checkpoint)!=bool(a.tokenizer):
         p.error("Supply both model files or neither")
+    if a.local_retrieval and (a.allow_demo or a.checkpoint or a.tokenizer or a.insight_demo_root or a.semantic_demo_bundle or a.reading_demo or a.private_beta_config):
+        p.error("Local retrieval cannot use model, demo, or remote beta")
     predict=budget=None
     if a.checkpoint:
         import torch
@@ -401,7 +407,7 @@ def main():
             p.error("Model and corpus mismatch or demo opt-in missing")
         budget=lambda prompt:1+len(tok.encode(prompt))+16<=model.config["block"]
         predict=lambda prompt:generate(model,tok,prompt,count=16,temperature=0)
-    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo,beta_access=beta_access,semantic_demo_bundle=a.semantic_demo_bundle) as server:
+    with make_server(a.corpus,a.corpus_id,a.allow_demo,a.port,predict,budget,a.insight_demo_root,a.reading_demo,beta_access=beta_access,semantic_demo_bundle=a.semantic_demo_bundle,local_retrieval=a.local_retrieval) as server:
         print(f"AHA AI: http://127.0.0.1:{server.server_port}",flush=True)
         try:
             server.serve_forever()

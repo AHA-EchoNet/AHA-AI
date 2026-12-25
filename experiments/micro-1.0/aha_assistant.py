@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
-from knowledge import citations, tokens
+from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
 from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, compare_topics
 from answer_audit import audit
 
@@ -19,13 +19,21 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def verified_bytes(root, corpus_id, allow_demo=False):
+def verified_bytes(root, corpus_id, allow_demo=False, *, local_retrieval=False):
     root=Path(root)
     raw=(root/"manifest.json").read_bytes()
     if sha(raw)!=corpus_id or (root/"manifest.sha256").read_text().strip()!=corpus_id:
         raise ValueError("Retrieval corpus checksum mismatch")
     m=json.loads(raw)
-    if m["format"]!="aha-corpus-v1" or (m["mode"]!="reviewed" and not (allow_demo and m["mode"]=="demo")):
+    if local_retrieval:
+        auth=m.get("authorization")
+        if (allow_demo or m.get("format")!="aha-local-retrieval-v1" or m.get("mode")!=LOCAL_RETRIEVAL_SCOPE
+                or not isinstance(auth,dict) or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
+                or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())
+                or set(m.get("files",{}))!={INDEX}
+                or (root/"trainer").exists() or (root/"evaluation").exists()):
+            raise ValueError("Explicit stand-alone local retrieval package required")
+    elif m["format"]!="aha-corpus-v1" or (m["mode"]!="reviewed" and not (allow_demo and m["mode"]=="demo")):
         raise ValueError("Reviewed corpus required; demo requires explicit opt-in")
     data=(root/INDEX).read_bytes()
     info=m["files"][INDEX]
@@ -34,38 +42,48 @@ def verified_bytes(root, corpus_id, allow_demo=False):
     return data,m["mode"],info["sha256"]
 
 
-def parse_index(data):
+def parse_index(data, *, local_retrieval=False):
     rows=[json.loads(line) for line in data.splitlines() if line.strip()]
     seen=set()
     for r in rows:
-        if r["split"]!="train" or r["kind"] not in ("language","writing","subject","place") or r["id"] in seen:
+        if local_retrieval:
+            auth=r.get("authorization")
+            if (r.get("use_scope")!=LOCAL_RETRIEVAL_SCOPE or r.get("split")!=LOCAL_RETRIEVAL_SCOPE
+                    or r["kind"] not in ("subject","place") or not isinstance(auth,dict)
+                    or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
+                    or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())
+                    or not r.get("canonical_fact_ids") or r.get("qa") is not None or r["id"] in seen):
+                raise ValueError("Ineligible local retrieval row")
+        elif ("use_scope" in r or "authorization" in r or r["split"]!="train"
+                or r["kind"] not in ("language","writing","subject","place") or r["id"] in seen):
             raise ValueError("Ineligible retrieval row")
         seen.add(r["id"])
     return rows
 
 
-def load_index(root, corpus_id, allow_demo=False):
-    data,mode,_=verified_bytes(root,corpus_id,allow_demo)
-    return parse_index(data),mode
+def load_index(root, corpus_id, allow_demo=False, *, local_retrieval=False):
+    data,mode,_=verified_bytes(root,corpus_id,allow_demo,local_retrieval=local_retrieval)
+    return parse_index(data,local_retrieval=local_retrieval),mode
 
 
 class VerifiedIndexCache:
     """One corpus per local server; always recheck manifest and index bytes."""
-    def __init__(self,root,corpus_id,allow_demo=False):
+    def __init__(self,root,corpus_id,allow_demo=False,*,local_retrieval=False):
         self.root=Path(root)
         self.corpus_id=corpus_id
         self.allow_demo=allow_demo
+        self.local_retrieval=local_retrieval
         self._key=None
         self._rows=None
         self._terms=None
 
-    def read(self,root,corpus_id,allow_demo=False):
-        if (Path(root)!=self.root or corpus_id!=self.corpus_id or allow_demo!=self.allow_demo):
+    def read(self,root,corpus_id,allow_demo=False,*,local_retrieval=False):
+        if (Path(root)!=self.root or corpus_id!=self.corpus_id or allow_demo!=self.allow_demo or local_retrieval!=self.local_retrieval):
             raise ValueError("Cache corpus binding mismatch")
-        data,mode,digest=verified_bytes(root,corpus_id,allow_demo)
+        data,mode,digest=verified_bytes(root,corpus_id,allow_demo,local_retrieval=local_retrieval)
         key=(mode,digest)
         if self._key!=key:
-            rows=parse_index(data)
+            rows=parse_index(data,local_retrieval=local_retrieval)
             terms={r["id"]:(frozenset(tokens(r["title"])),frozenset(tokens(r["text"]))) for r in rows}
             self._rows,self._terms,self._key=rows,terms,key
         return self._rows,mode,self._terms
@@ -103,13 +121,15 @@ def retrieve(rows, question, limit=3, *, indexed_terms=None):
             for score,r,overlap in sorted(ranked,key=lambda x:(-x[0],x[1]["id"]))[:limit]]
 
 
-def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, token_budget=None, topic=None, *, index_cache=None):
+def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, token_budget=None, topic=None, *, index_cache=None,local_retrieval=False):
     validate_query(question,limit)
+    if local_retrieval and (predict is not None or token_budget is not None):
+        raise ValueError("Local retrieval-only sources cannot be sent to model generation")
     if index_cache is None:
-        rows,mode=load_index(root,corpus_id,allow_demo)
+        rows,mode=load_index(root,corpus_id,allow_demo,local_retrieval=local_retrieval)
         indexed_terms=None
     else:
-        rows,mode,indexed_terms=index_cache.read(root,corpus_id,allow_demo)
+        rows,mode,indexed_terms=index_cache.read(root,corpus_id,allow_demo,local_retrieval=local_retrieval)
     rows=scope_rows(rows,topic,indexed_terms=indexed_terms)
     base={"question":question,"corpus_id":corpus_id,"corpus_mode":mode}
     def checked(result):
@@ -136,6 +156,9 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
         }
         if status=="answered" and grounded["method"]==TOPIC_DESCRIPTION_SELECTOR:
             messages["answered"]="Dette er fagkildens egen beskrivelse av emnet."
+        if local_retrieval and status=="answered" and any(
+                c.get("origin",{}).get("local_editorial_summary") for h in grounded.get("evidence",[]) for c in h.get("citations",[])):
+            messages["answered"]="Dette er et lokalt redaksjonelt sammendrag av den oppgitte kilden, ikke et ordrett eksternt sitat."
         return checked({**base,"status":"grounded_answer" if status=="answered" else status,
                 "answer":grounded.get("answer"),"evidence":grounded.get("evidence",[]),
                 "grounded":grounded,"message":messages[status]})
@@ -164,12 +187,15 @@ def main():
     p.add_argument("corpus_id")
     p.add_argument("question")
     p.add_argument("--allow-demo",action="store_true")
+    p.add_argument("--local-retrieval",action="store_true",help="Explicit source-only corpus; no model generation")
     p.add_argument("--topic",help="optional exact words from the source title")
     p.add_argument("--checkpoint",type=Path)
     p.add_argument("--tokenizer",type=Path)
     p.add_argument("--experimental-draft",action="store_true")
     a=p.parse_args()
     predict=budget=None
+    if a.local_retrieval and (a.allow_demo or a.experimental_draft or a.checkpoint or a.tokenizer):
+        p.error("Local retrieval does not permit demo or model generation")
     if a.experimental_draft:
         if not a.checkpoint or not a.tokenizer:
             p.error("Experimental draft requires checkpoint and tokenizer")
@@ -186,7 +212,7 @@ def main():
     elif a.checkpoint or a.tokenizer:
         p.error("Model files require --experimental-draft")
     print(json.dumps(ask(a.corpus,a.corpus_id,a.question,a.allow_demo,
-                         predict=predict,token_budget=budget,topic=a.topic),ensure_ascii=False,indent=2))
+                         predict=predict,token_budget=budget,topic=a.topic,local_retrieval=a.local_retrieval),ensure_ascii=False,indent=2))
 
 
 if __name__=="__main__":
