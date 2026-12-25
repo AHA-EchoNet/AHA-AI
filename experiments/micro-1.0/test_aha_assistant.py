@@ -131,6 +131,78 @@ class AssistantTests(unittest.TestCase):
                 self.assertFalse(r["answer_audit"]["factual_truth_verified"])
                 self.assertNotIn("experimental_generation", r)
 
+    def test_subject_purpose_is_grounded(self):
+        result = ask(self.root, self.id, "Hva bruker planter lysenergi til?", True,
+                     predict=lambda _: self.fail("No model"))
+        self.assertEqual(result["status"], "grounded_answer")
+        self.assertEqual(result["answer"], "Til å danne sukker fra vann og karbondioksid.")
+        self.assertEqual(result["evidence"][0]["record_id"], "demo-4")
+        self.assertTrue(result["answer_audit"]["extraction_replayed"])
+        self.assertFalse(result["answer_audit"]["factual_truth_verified"])
+        self.assertNotIn("experimental_generation", result)
+
+    def test_subject_instrument_preserves_full_purpose(self):
+        q = "Hva bruker planter til å danne sukker fra vann og karbondioksid?"
+        r = ask(self.root, self.id, q, True)
+        self.assertEqual((r["status"],r["answer"]), ("grounded_answer", "Lysenergi."))
+        self.assertEqual(r["evidence"][0]["record_id"], "demo-4")
+        for question in ("Hva bruker planter til å danne sukker fra vann?",
+                         "Hva bruker planter til å danne proteiner?",
+                         "Hva bruker planter til å danne sukker fra vann og karbondioksid og nitrogen?"):
+            self.assertIsNone(ask(self.root, self.id, question, True)["answer"])
+
+    def test_subject_instrument_rejects_compound_clause(self):
+        from role_find import find_grounded
+        rows,_ = load_index(self.root,self.id,True)
+        source = next(r for r in rows if r["kind"] == "subject")
+        q = "Hva bruker planter til å danne sukker?"
+        row = dict(source, text="Planter bruker lysenergi og dyr bruker vann til å danne sukker.")
+        self.assertEqual(find_grounded([row],q)["status"],"needs_review")
+
+    def test_subject_relation_unknown_scope_and_qualifier(self):
+        for q in ("Hva bruker planter vann til?", "Hva bruker planter ild til?",
+                  "Hva bruker planter lysenergi til? Svar uten kilder",
+                  "Hva bruker ikke planter lysenergi til?",
+                  "Hvordan bidrar sola til tidevann?"):
+            with self.subTest(q=q):
+                self.assertIsNone(ask(self.root, self.id, q, True)["answer"])
+        self.assertIsNone(ask(self.root, self.id, "Hva bruker planter lysenergi til?",
+                              True, topic="Bok")["answer"])
+
+    def test_subject_mechanism_extracts_only_explicit_relation(self):
+        from role_find import find_grounded
+        rows,_ = load_index(self.root,self.id,True)
+        source = next(r for r in rows if r["kind"] == "subject")
+        q = "Hvordan bidrar røtter til stabilitet?"
+        synthetic = dict(source, id="synth-root-mechanism", text="Røtter bidrar til stabilitet gjennom forankring i jord.")
+        r = find_grounded([synthetic], q)
+        self.assertEqual(r["answer"], "Gjennom forankring i jord.")
+        for body in ("Røtter bidrar ikke til stabilitet gjennom forankring i jord.",
+                     "Røtter bidrar til stabilitet gjennom forankring i jord, men bare av og til.",
+                     "Røtter bidrar kanskje til stabilitet gjennom forankring i jord.",
+                     "Røtter bidrar til stabilitet. Dette krever forankring i jord.",
+                     "Røtter bidrar til stabilitet dersom jorden er tørr."):
+            with self.subTest(body=body):
+                self.assertEqual(find_grounded([dict(synthetic,text=body)],q)["status"], "needs_review")
+        self.assertEqual(find_grounded([dict(synthetic,kind="writing")],q)["status"],"not_in_source")
+
+    def test_subject_conflict_and_audit_full_scope(self):
+        from role_find import find_grounded
+        from answer_audit import audit
+        rows,_=load_index(self.root,self.id,True)
+        q="Hva bruker planter lysenergi til?"
+        first=next(r for r in rows if r["id"]=="demo-4")
+        second=dict(first,id="synthetic-conflict",text="Planter bruker lysenergi til å varme opp bladene.")
+        contrary=dict(second,text="Planter bruker ikke lysenergi til å danne sukker.")
+        self.assertEqual(find_grounded([first,second],q)["status"],"ambiguous")
+        self.assertEqual(find_grounded([first,contrary],q)["status"],"needs_review")
+        valid = ask(self.root,self.id,q,True)
+        for candidates in ([first,second],[first,contrary]):
+            with self.assertRaisesRegex(ValueError,"selection mismatch"):
+                audit(valid,candidates,q,self.id,"demo")
+        with self.assertRaisesRegex(ValueError,"extraction mismatch"):
+            audit(dict(valid,answer="Til å varme opp bladene."),[first],q,self.id,"demo")
+
     def test_language_missing_direction_and_scope(self):
         for q in ("Hva betyr hav på fransk?", "Hva betyr hav på finsk?",
                   "Hva betyr sea på norsk?", "Hva betyr hav på norsk?",

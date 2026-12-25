@@ -51,8 +51,87 @@ def language_candidate(row, query):
     return row["text"].casefold().startswith(term + marker)
 
 
+# Explicit relations in subject records, not a general reasoning grammar.
+# Preserve the entire purpose/mechanism, including its qualifying words.
+SUBJECT_SELECTOR = "exact-subject-relation-in-verified-index-v1"
+PURPOSE_QUERY = re.compile(rf"hva bruker (?P<arguments>{TERM}) til\??", re.IGNORECASE)
+INSTRUMENT_QUERY = re.compile(rf"hva bruker (?P<actor>{TERM}) til å (?P<purpose>{TERM}(?: {TERM})?)\??",
+                              re.IGNORECASE)
+MECHANISM_QUERY = re.compile(rf"hvordan bidrar (?P<actor>{TERM}) til (?P<effect>{TERM})\??",
+                             re.IGNORECASE)
+# Reject multiple or subordinate clauses rather than assuming that a fragment
+# applies generally. A source must be a complete affirmative sentence.
+SENTENCE = re.compile(r"[^.!?;:\n]+\.")
+QUALIFIER = re.compile(r"\b(?:ikke|aldri|neppe|kanskje|muligens|visstnok|dersom|hvis|"
+                       r"med mindre|i stedet for|men|selv om|uten at)\b", re.IGNORECASE)
+
+
+def subject_query(question):
+    if not isinstance(question, str) or len(question) > 2000:
+        return None
+    q = " ".join(unicodedata.normalize("NFC", question).split())
+    m = INSTRUMENT_QUERY.fullmatch(q)
+    if m and not QUALIFIER.search(m["actor"] + " " + m["purpose"]):
+        actor, purpose = m["actor"].casefold(), m["purpose"].casefold()
+        return ("instrument", (actor + " bruker ", " til å " + purpose + "."),
+                tokens(actor + " bruker til å " + purpose))
+    m = PURPOSE_QUERY.fullmatch(q)
+    if m:
+        words = m["arguments"].casefold().split()
+        if len(words) >= 2 and not QUALIFIER.search(m["arguments"]):
+            prefixes = tuple(" ".join(words[:i]) + " bruker " + " ".join(words[i:])
+                             + " til " for i in range(1, len(words)))
+            return ("purpose", prefixes, set(words) | {"bruker", "til"})
+    m = MECHANISM_QUERY.fullmatch(q)
+    if m and not QUALIFIER.search(m["actor"] + " " + m["effect"]):
+        actor, effect = m["actor"].casefold(), m["effect"].casefold()
+        return ("mechanism", (actor + " bidrar til " + effect + " gjennom ",),
+                tokens(actor + " bidrar til " + effect))
+    return None
+
+
+def subject_candidate(row, query, indexed_terms=None):
+    if row.get("kind") != "subject" or row.get("language") != "nb":
+        return False
+    terms = indexed_terms[row["id"]][1] if indexed_terms is not None else tokens(row["text"])
+    return query[2] <= terms
+
+
+def subject_answer(row, query):
+    if not subject_candidate(row, query):
+        return {"status": "not_in_source"}
+    kind, prefixes, _ = query
+    quote = row["text"]
+    if not SENTENCE.fullmatch(quote) or QUALIFIER.search(quote) or "," in quote:
+        return {"status": "unsupported", "reason": "subject_relation_requires_review"}
+    if kind == "instrument":
+        start, end = prefixes
+        if (quote[:len(start)].casefold() != start
+                or quote[-len(end):].casefold() != end):
+            return {"status": "unsupported", "reason": "subject_relation_requires_review"}
+        instrument = quote[len(start):-len(end)]
+        if not re.fullmatch(r"[^\W\d_]+(?:-[^\W\d_]+)*", instrument):
+            return {"status": "unsupported", "reason": "subject_relation_requires_review"}
+        return {"status": "answered", "answer": instrument[0].upper() + instrument[1:] + ".",
+                "quote": quote}
+    matching = [prefix for prefix in prefixes if quote.casefold().startswith(prefix)]
+    if len(matching) != 1:
+        return {"status": "unsupported", "reason": "subject_relation_requires_review"}
+    # Slice the original source at its literal relation marker. Do not expand,
+    # rewrite or infer the answer. Capitalization is display-only.
+    prefix = matching[0]
+    if quote[:len(prefix)].casefold() != prefix:
+        return {"status": "unsupported", "reason": "subject_relation_requires_review"}
+    tail = quote[len(prefix):]
+    if kind == "purpose" and not tail.startswith("å "):
+        return {"status": "unsupported", "reason": "subject_relation_requires_review"}
+    if not tail[:-1].strip() or not tail[0].isalpha():
+        return {"status": "unsupported", "reason": "subject_relation_requires_review"}
+    answer = ("Til " if kind == "purpose" else "Gjennom ") + tail
+    return {"status": "answered", "answer": answer, "quote": quote}
+
 def extract_answer(row, question):
-    """Replay only exact normalized language rows or the existing action recognizer."""
+    """Replay bounded language, subject and existing action extraction."""
     query = language_query(question)
     if query:
         kind, term, target = query
@@ -76,6 +155,9 @@ def extract_answer(row, question):
         if match["term"].casefold() != term or not match["answer"].strip():
             return {"status": "unsupported", "reason": "unrecognized_language_format"}
         return {"status": "answered", "answer": match["answer"], "quote": quote}
+    subject = subject_query(question)
+    if subject:
+        return subject_answer(row, subject)
     return answer_unmarked(row["text"], question)
 
 
@@ -104,6 +186,9 @@ def find_grounded(rows, question, *, indexed_terms=None):
         if language[0] == "definition" and not records:
             return None
         method = LANGUAGE_SELECTOR
+    elif (subject := subject_query(question)):
+        records = [row for row in rows if subject_candidate(row, subject, indexed_terms)]
+        method = SUBJECT_SELECTOR
     else:
         parsed = parse_question(question)
         if parsed is None:
