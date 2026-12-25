@@ -140,6 +140,14 @@ function render(result,target){
       });
       panel.append(compare);
     }
+    if(proposal.evidence_update && result.status==="grounded_comparison"){
+      const third=node("button","Se hva en tredje kilde endrer");
+      third.type="button";
+      third.addEventListener("click",()=>{
+        if(!ready||busy||memoryBusy||insightBusy)return;
+        question.value="Hva endrer den tredje kilden?";question.focus();
+      });panel.append(third);
+    }
     if(proposal.investigation && result.status==="grounded_comparison"){
       const explore=node("button","Undersøk alternative forklaringer");
       explore.type="button";
@@ -163,6 +171,18 @@ function render(result,target){
     panel.append(node("h4","Forskjell mellom kildene"),node("p",a.comparison),
       node("h4","Hva det endrer"),node("p",a.revision),
       node("h4","Hva vi fortsatt ikke vet"),node("p",a.limit),
+      node("h4","Videre kontroll"),node("p",a.next_check),
+      node("p","Redaksjonell vurdering til faglig kontroll, ikke en godkjent konklusjon."));
+    target.append(panel);
+  }
+  if(result.pending_evidence_update?.status==="pending_local_review"&&result.pending_evidence_update.approved===false){
+    const a=result.pending_evidence_update;
+    const panel=node("section",undefined,"source pending-evidence-update");
+    panel.append(node("h3","En tredje kilde · oppdatert vurdering"),
+      node("strong",a.title+" · "+a.source_revision),node("p",a.statement),
+      node("h4","Sammenlignet med de to tidligere kildene"),node("p",a.comparison),
+      node("h4","Hva det endrer"),node("p",a.what_changes),
+      node("h4","Hva som fortsatt gjelder og er uavklart"),node("p",a.what_remains),
       node("h4","Videre kontroll"),node("p",a.next_check),
       node("p","Redaksjonell vurdering til faglig kontroll, ikke en godkjent konklusjon."));
     target.append(panel);
@@ -216,10 +236,10 @@ function render(result,target){
     if(panel.children.length)target.append(panel);
   }
   let sourceTarget=target;
-  if(result.evidence.length&&(localAnswer||pairLimits||result.pending_evidence_assessment?.status==="pending_local_review"||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
+  if(result.evidence.length&&(localAnswer||pairLimits||(result.pending_evidence_update?.status==="pending_local_review"&&!result.source_replay_requested)||result.pending_evidence_assessment?.status==="pending_local_review"||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
       &&audit?.kind==="source_replay"&&result.pending_comparison&&result.source_replay_requested===false))){
     sourceTarget=node("details",undefined,"source-details");
-    sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":"Se de to fagtekstene"));
+    sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":result.evidence.length===3?"Se de tre fagtekstene":"Se de to fagtekstene"));
     target.append(sourceTarget);
   }
   for(const hit of result.evidence){

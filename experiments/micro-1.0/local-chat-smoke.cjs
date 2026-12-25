@@ -437,6 +437,27 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.match(await evidenceAssessment.locator(".pending-evidence-assessment").innerText(),/ikke en godkjent konklusjon/);
         assert.equal(await evidenceAssessment.locator("details.source-details").getAttribute("open"),null);
         assert.equal(await evidenceAssessment.locator("article.source").count(),2);
+        const freshPair=await ask("Sammenlign «Fiktiv Oakland-studie» og «Fiktiv Sandvik-studie»");
+        await freshPair.getByRole("button",{name:"Se hva en tredje kilde endrer"}).tap();
+        assert.equal(await page.locator("#question").inputValue(),"Hva endrer den tredje kilden?");
+        await page.locator("#send").tap();
+        await page.waitForFunction(()=>!document.querySelector("#send").disabled);
+        const third=page.locator(".turn").last();
+        assert.equal(await third.locator(".pending-evidence-update").count(),1);
+        assert.match(await third.locator(".pending-evidence-update").innerText(),/Fiktiv nyere byromstudie/);
+        assert.match(await third.locator(".pending-evidence-update").innerText(),/Hva det endrer/);
+        assert.match(await third.locator(".pending-evidence-update").innerText(),/fortsatt gjelder/);
+        assert.match(await third.locator(".pending-evidence-update").innerText(),/ikke en godkjent konklusjon/);
+        assert.equal(await third.locator("article.source").count(),3);
+        assert.match(await third.locator("details.source-details summary").innerText(),/tre fagtekster/);
+        assert.equal(await third.locator(".grounded-answer").count(),0);
+        const threeSources=await ask("Vis kildene");
+        assert.equal(await threeSources.locator("article.source").count(),3);
+        assert.equal(await threeSources.locator("details.source-details").count(),0);
+        assert.ok(await threeSources.locator("article.source").last().isVisible());
+        const backToPair=await ask("Hva endrer den nye kilden?");
+        assert.equal(await backToPair.locator("article.source").count(),2);
+        assert.equal(await backToPair.locator(".pending-evidence-assessment").count(),1);
         const proposedReplay=await ask("Hva skiller dem?");
         assert.equal(await proposedReplay.locator(".pending-comparison").count(),1);
         assert.equal(await proposedReplay.locator("article.source").count(),2);
@@ -503,7 +524,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,no_model:true});
         await ctx.close();
       }
     }

@@ -155,6 +155,11 @@ class WebTests(unittest.TestCase):
             other["content"]["text"]="Studien undersøker torg i Sandvik. Den gjelder en annen avgrenset observasjon."
             other["origin"]["local_editorial_summary"]["reviewed_limit"]="Den gjelder en annen avgrenset observasjon."
             rows.append(other)
+            third=fixture("navigation-third","Fiktiv nyere byromstudie","Hva undersøkte den fiktive nyere byromstudien?")
+            third["source"]["revision"]="test-v3"
+            third["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+            third["content"]["text"]="Den tredje studien teller parkbesøk i to perioder. Metoden er forskjellig fra de to tidligere observasjonene."
+            rows.append(third)
             location=fixture("navigation-location","Fiktiv romlogg","Hva undersøker den fiktive romloggen?")
             location["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
             location["content"]["text"]="Mina er i lesesalen. Nora er i verkstedet."
@@ -193,6 +198,15 @@ class WebTests(unittest.TestCase):
                 "revision":"Bevar begge observasjonene og avgrens hvert byrom.",
                 "limit":"Dette er ikke en bekreftet påstand om de virkelige byene.",
                 "next_check":"Sammenlign observasjonene under definerte betingelser."}
+            third_row=next(r for r in frozen if r["id"]==third["id"])
+            link["evidence_update"]={
+                "record_id":third_row["id"],"statement":third_row["text"].split(". ")[0]+".",
+                "source_revision":"test-v3","text_sha256":sha256(third_row["text"].encode()).hexdigest(),
+                "source_urls":[c["source"]["url"] for c in citations(third_row)],
+                "comparison":"Den tredje fiktive studien har en annen metode.",
+                "what_changes":"Ta med den tredje, avgrensede observasjonen.",
+                "what_remains":"De tidligere observasjonene bevares som separate resultater.",
+                "next_check":"Kontroller at alle observasjoner bruker sammenlignbare definisjoner."}
             pending=root/"pending.json";raw=json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,"links":[link]},ensure_ascii=False).encode()
             pending.write_bytes(raw);pending_kwargs={"local_pending_links":pending,"local_pending_sha256":sha256(raw).hexdigest()}
 
@@ -201,6 +215,41 @@ class WebTests(unittest.TestCase):
         self.server=make_server(out,cid,port=0,local_retrieval=True,**pending_kwargs)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
         return out,cid
+
+    def test_third_evidence_updates_exact_prior_pair_without_inventing_approval(self):
+        self._local_retrieval_fixture(navigation_fixture=True)
+        q="Sammenlign «Fiktiv Oakland-studie» og «Fiktiv Sandvik-studie»"
+        first=self._ask_dialogue(q)
+        self.assertEqual(first["status"],"grounded_comparison")
+        self.assertEqual(len(first["evidence"]),2)
+        ctx=first["dialogue"]
+        pair=self._ask_dialogue("Hva endrer den nye kilden?",ctx)
+        self.assertIn("pending_evidence_assessment",pair)
+        update=self._ask_dialogue("Hva endrer den tredje kilden?",pair["dialogue"])
+        u=update["pending_evidence_update"]
+        self.assertEqual(u["source_revision"],"test-v3")
+        self.assertEqual(u["statement"],"Den tredje studien teller parkbesøk i to perioder.")
+        self.assertEqual(update["evidence"][:2],first["evidence"])
+        self.assertEqual(update["evidence"][2]["record_id"],"synthetic:navigation-third")
+        self.assertFalse(u["approved"]);self.assertFalse(update["truth_verified"])
+        self.assertFalse(update["canonical_write"]);self.assertIsNone(update["answer"])
+        self.assertTrue(update["answer_audit"]["third_source_replayed"])
+        self.assertIn("third_source_sha256",update["dialogue"]["comparison_context"])
+        self.assertEqual(self._ask_dialogue("Vis kildene",update["dialogue"])["evidence"],update["evidence"])
+        pair_again=self._ask_dialogue("Hva endrer den nye kilden?",update["dialogue"])
+        self.assertEqual(pair_again["evidence"],first["evidence"])
+        self.assertEqual(pair_again["dialogue"],ctx)
+        bad_third={"comparison_context":dict(update["dialogue"]["comparison_context"],third_source_sha256="0"*64)}
+        self.assertFalse(self._ask_dialogue("Vis kildene",bad_third)["evidence"])
+        self.assertEqual(self._ask_dialogue("Vis den tredje kilden",update["dialogue"])["evidence"],update["evidence"])
+        for key in ("pending_relation_sha256","evidence_sha256"):
+            import copy
+            bad=copy.deepcopy(ctx)
+            bad["comparison_context"][key]="0"*64 if key=="pending_relation_sha256" else ["0"*64,"1"*64]
+            rejected=self._ask_dialogue("Har du en tredje kilde?",bad)
+            self.assertFalse(rejected["evidence"]);self.assertNotIn("pending_evidence_update",rejected)
+        self.assertFalse(self._ask_dialogue("Har du en tredje kilde?",ctx,topic="annet emne")["evidence"])
+        self.assertNotIn("pending_evidence_update",self._ask_dialogue("Har du en tredje kilde?"))
 
     def test_explicit_local_retrieval_only_http_and_training_isolation(self):
         from aha_assistant import ask,VerifiedIndexCache

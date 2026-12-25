@@ -57,6 +57,37 @@ class SemanticTests(unittest.TestCase):
         other=copy.deepcopy(records);other["a"]["evidence"][0]["origin"]["local_editorial_summary"]["reviewed_paragraph"]=False
         with self.assertRaises(ValueError):pending_evidence_assessment(valid,{"a","b"},other)
 
+    def test_third_evidence_binds_local_authority_and_exact_text(self):
+        from semantic_links import pending_evidence_update
+        from knowledge import LOCAL_RETRIEVAL_SCOPE,LOCAL_RETRIEVAL_AUTH
+        records={}
+        for rid,rev,text in (("a","v1","Første fiktive tabell viser 12. Den er eldre."),
+                             ("b","v2","Andre fiktive tabell viser 14. Den er nyere."),
+                             ("c","v3","Tredje fiktive tabell viser 13. Den har en annen metode.")):
+            r=record(rid,text,"subject")
+            r["source"]["revision"]=rev
+            r.update(use_scope=LOCAL_RETRIEVAL_SCOPE,split=LOCAL_RETRIEVAL_SCOPE,authorization=dict(LOCAL_RETRIEVAL_AUTH))
+            r["evidence"]=[{"source":r["source"],"origin":{"local_editorial_summary":{"reviewed_paragraph":True}}}]
+            records[rid]=r
+        valid={"record_id":"c","statement":"Tredje fiktive tabell viser 13.","source_revision":"v3",
+               "text_sha256":sha(records["c"]["text"].encode()),"source_urls":["https://example.invalid/c"],
+               "comparison":"Den tredje fiktive verdien er en separat måling.",
+               "what_changes":"Vurder den tredje verdien som et eget belegg.",
+               "what_remains":"De to opprinnelige målingene er uendret.",
+               "next_check":"Kontroller at enhetene er sammenlignbare."}
+        prior={"classification":"revision"}
+        self.assertEqual(pending_evidence_update(valid,{"a","b"},records,prior),valid)
+        for k,v in [("record_id","a"),("record_id","missing"),("source_revision","v2"),("statement","Tredje fiktive tabell viser 13"),("text_sha256","0"*64),("source_urls",["https://example.invalid/a"]),("what_changes","<markup>")]:
+            with self.assertRaises(ValueError):pending_evidence_update(dict(valid,**{k:v}),{"a","b"},records,prior)
+        with self.assertRaises(ValueError):pending_evidence_update(dict(valid,approved=True),{"a","b"},records,prior)
+        with self.assertRaises(ValueError):pending_evidence_update(valid,{"a","b"},records,None)
+        other=copy.deepcopy(records);other["c"]["authorization"]["training_approved"]=True
+        with self.assertRaises(ValueError):pending_evidence_update(valid,{"a","b"},other,prior)
+        other=copy.deepcopy(records);other["c"]["source"]["url"]=other["a"]["source"]["url"]
+        with self.assertRaises(ValueError):pending_evidence_update(valid,{"a","b"},other,prior)
+        other=copy.deepcopy(records);other["c"]["evidence"][0]["origin"]["local_editorial_summary"]["reviewed_paragraph"]=False
+        with self.assertRaises(ValueError):pending_evidence_update(valid,{"a","b"},other,prior)
+
     def test_pending_investigation_is_bounded_and_not_approval(self):
         from semantic_links import pending_investigation
         from copy import deepcopy

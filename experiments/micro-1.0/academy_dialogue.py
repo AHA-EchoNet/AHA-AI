@@ -424,6 +424,8 @@ def _with_pending_comparison(result,pending):
     return result
 
 
+PAIR_UPDATE_FOLLOWUPS = {"har du en tredje kilde", "hva endrer den tredje kilden", "vis den tredje kilden", "hva vet vi nå med den tredje kilden"}
+
 PAIR_EVIDENCE_FOLLOWUPS = {"hva er forskjellen i kildenes faktiske resultater", "hva endrer den nye kilden", "sammenlign kildenes faktiske resultater"}
 
 PAIR_INVESTIGATION_FOLLOWUPS = {"hvilke alternative forklaringer kan vi undersøke", "hva bør vi undersøke for å skille forklaringene", "undersøk alternative forklaringer"}
@@ -455,10 +457,12 @@ def _pair_limits(evidence):
 def _comparison_followup(question,context,topic,draft,search,contrast,pending=None):
     bound=context["comparison_context"]
     if (set(context)!={"comparison_context"} or not isinstance(bound,dict)
-            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256"}
+            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256","third_source_sha256"}
             or ("contrast_sha256" in bound and (not isinstance(bound["contrast_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["contrast_sha256"])))
             or ("pending_relation_sha256" in bound and (pending is None or "contrast_sha256" in bound
                  or not isinstance(bound["pending_relation_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["pending_relation_sha256"])))
+            or ("third_source_sha256" in bound and ("pending_relation_sha256" not in bound
+                 or not isinstance(bound["third_source_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["third_source_sha256"])))
             or not isinstance(bound["question"],str) or not (comparison_query(bound["question"]) or polarity_question(bound["question"]))
             or not isinstance(bound["scope"],str) or len(bound["scope"])>160
             or not isinstance(bound["evidence_sha256"],list) or len(bound["evidence_sha256"])!=2
@@ -466,7 +470,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         raise DialogueError("Invalid comparison context")
     q=_followup(question)
     if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
-            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS):
+            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS,PAIR_UPDATE_FOLLOWUPS):
         return None
     if (topic or "")!=bound["scope"]:
         return _reply("Emneavgrensningen er endret. Still sammenligningsspørsmålet på nytt.",[])
@@ -475,8 +479,36 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         result["dialogue"]=context
         return result
     live=_with_pending_comparison(_with_contrast(search(bound["question"],topic),contrast),pending)
-    if _comparison_context(bound["question"],live,topic)!=bound:
+    base_bound={k:v for k,v in bound.items() if k!="third_source_sha256"}
+    if _comparison_context(bound["question"],live,topic)!=base_bound:
         return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
+    third_hash=bound.get("third_source_sha256")
+    existing_update=live.get("pending_comparison",{}).get("evidence_update")
+    if third_hash and (not existing_update or fingerprint(existing_update["third_evidence"])!=third_hash):
+        return _reply("Jeg finner ikke igjen den samme tredje kilden. Still sammenligningsspørsmålet på nytt.",[])
+    # Explicit pair-only requests return to the original two-source view.
+    context={"comparison_context":base_bound}
+    if q in PAIR_UPDATE_FOLLOWUPS or (third_hash and q in SOURCE_FOLLOWUPS):
+        proposal=live.get("pending_comparison",{})
+        update=proposal.get("evidence_update")
+        if live.get("status")!="grounded_comparison" or not update:
+            result=_reply("Jeg har ingen tredje, kildebundet fagtekst registrert for akkurat denne sammenligningen.",[])
+            result["dialogue"]=context
+            return result
+        # Replayed pair and the exact frozen third source are server-verified.
+        # Keep the two original records and the pending status, never imply
+        # a causal conclusion or that this is all relevant evidence.
+        third=update["third_evidence"]
+        result=_reply("Her er en ytterligere kilde og en redaksjonell vurdering av hva den endrer. De to tidligere kildene bevares. Dette er ikke en uavhengig godkjent konklusjon.",[])
+        result["evidence"]=live["evidence"]+[third]
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay","third_source_replayed":True}
+        result["pending_evidence_update"]={k:v for k,v in update.items() if k!="third_evidence"}
+        result["pending_evidence_update"].update(title=third["title"],relation_id=proposal["id"],status="pending_local_review",approved=False)
+        result["truth_verified"]=False
+        result["canonical_write"]=False
+        result["source_replay_requested"]=q in SOURCE_FOLLOWUPS
+        result["dialogue"]={"comparison_context":{**base_bound,"third_source_sha256":fingerprint(third)}}
+        return result
     if q in PAIR_EVIDENCE_FOLLOWUPS:
         proposal=live.get("pending_comparison",{})
         assessment=proposal.get("evidence_assessment")

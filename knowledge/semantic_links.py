@@ -95,6 +95,43 @@ def pending_evidence_assessment(value, endpoints, records):
             **{k:plain(value[k]) for k in ("comparison","revision","limit","next_check")}}
 
 
+def pending_evidence_update(value, endpoints, records, prior):
+    """Bind a third separately attributed reviewed note to the existing pair.
+    This is a pending editorial update, not an acquired or confirmed new fact.
+    """
+    required={"record_id","statement","source_revision","text_sha256","source_urls",
+              "comparison","what_changes","what_remains","next_check"}
+    if not prior or not isinstance(value,dict) or set(value)!=required:
+        raise ValueError("Evidence update requires a prior assessment")
+    rid=value["record_id"]
+    if not isinstance(rid,str) or rid in endpoints or rid not in records:
+        raise ValueError("Third distinct evidence record required")
+    row=records[rid];auth=row.get("authorization")
+    if (row.get("use_scope")!=LOCAL_RETRIEVAL_SCOPE or row.get("split")!=LOCAL_RETRIEVAL_SCOPE
+            or row.get("kind")!="subject" or not isinstance(auth,dict)
+            or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
+            or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())):
+        raise ValueError("Third note must be reviewed local-only")
+    refs=citations(row);urls={c["source"]["url"] for c in refs}
+    original_urls={c["source"]["url"] for i in endpoints for c in citations(records[i])}
+    if not refs or not urls.isdisjoint(original_urls) or set(rationale_sources(value["source_urls"]))!=urls:
+        raise ValueError("Third note must bind distinct exact sources")
+    if (sha(row["text"].encode())!=value["text_sha256"]
+            or not all(c["source"]["revision"]==value["source_revision"] and
+                       c.get("origin",{}).get("local_editorial_summary",{}).get("reviewed_paragraph") is True for c in refs)):
+        raise ValueError("Third source text or revision changed")
+    def plain(text):
+        if (not isinstance(text,str) or not 20<=len(text)<=900 or text!=text.strip()
+                or any(c in text for c in "<>\n\r") or clean(text)!=text):
+            raise ValueError("Expected bounded editorial update")
+        return text
+    statement=plain(value["statement"])
+    if statement not in [part+"." for part in row["text"].rstrip(".").split(". ")]:
+        raise ValueError("Third observation must be an exact full sentence")
+    return {**value,"source_urls":sorted(urls),
+            **{k:plain(value[k]) for k in ("comparison","what_changes","what_remains","next_check")}}
+
+
 def _validate_links(bundle, corpus_id, records, *, pending_local):
     if (bundle["format"]!="aha-semantic-links-v1" or bundle["corpus_id"]!=corpus_id
             or not isinstance(bundle["links"],list)):
@@ -122,7 +159,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
         if pending_local:
             if (link.get("approved") is not False or link.get("reviewer")!=""
                     or relation not in SYMMETRIC
-                    or set(link)-{"investigation","evidence_assessment"}!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
+                    or set(link)-{"investigation","evidence_assessment","evidence_update"}!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
                 raise ValueError("Expected explicitly unapproved local relation")
             for rid in (left,right):
                 row=records[rid];auth=row.get("authorization")
@@ -136,6 +173,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
                 raise ValueError("Pending proposal must bind the exact endpoint source URLs")
             investigation=pending_investigation(link["investigation"]) if "investigation" in link else None
             assessment=pending_evidence_assessment(link["evidence_assessment"],{left,right},records) if "evidence_assessment" in link else None
+            update=pending_evidence_update(link["evidence_update"],{left,right},records,assessment) if "evidence_update" in link else None
             reviewer=""
         else:
             if link.get("approved") is not True:
@@ -171,6 +209,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
                        **({"approved":False,"local_retrieval_only":True} if pending_local else {}),
                        **({"investigation":investigation} if pending_local and investigation is not None else {}),
                        **({"evidence_assessment":assessment} if pending_local and assessment is not None else {}),
+                       **({"evidence_update":update} if pending_local and update is not None else {}),
                        **({"rationale_source_urls":rationale_sources(link["rationale_source_urls"])}
                           if "rationale_source_urls" in link else {}),
                        "evidence":sorted(evidence,key=lambda v:v["record_id"])})

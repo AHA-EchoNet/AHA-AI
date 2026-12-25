@@ -288,3 +288,17 @@ evidence fingerprints, scope and pending-relation fingerprint must replay.
 A missing or forged comparison produces no assessment. The displayed answer
 keeps each observation attributed, leaves conflicting results intact, and
 does not select a winner, overwrite the source, canonize, or train on it.
+
+
+### Local comparison with additional evidence
+A pending local pair with an explicitly reviewed evidence assessment may reference
+one additional distinct reviewed local-only subject note. Its full text digest,
+exact complete observation, source revision and URLs are validated with the
+existing corpus and pair. Dialogue replays the original pair before displaying
+the third note and separate editorial comparison, what changes, what remains,
+and next check. The follow-up view binds this third source digest; source replay
+preserves all three, while an explicit pair-only assessment returns to the
+original two. Neither the added evidence nor the editorial update constitutes a
+new canonical fact, approved inference, model dataset, independent validation,
+or permission to make a production write. A stale source, relation, scope, or
+third-source view must cause abstention.
