@@ -186,6 +186,13 @@ class WebTests(unittest.TestCase):
                     {"hypothesis":"Forskjellen kan skyldes ulike transportmuligheter.","observation":"Registrer tilgjengelig transport under samme tidsrom."}],
                 "discriminator":"Sammenlign observasjoner under like betingelser før årsaker vurderes.",
                 "limit":"Forslaget fastslår ingen årsak i noen av de fiktive byene."}
+            link["evidence_assessment"]={
+                "classification":"different_definition",
+                "observations":[{"record_id":r["id"],"statement":r["text"].split(". ")[0]+".","source_revision":"test"} for r in selected],
+                "comparison":"De fiktive studiene gjelder ulike typer byrom.",
+                "revision":"Bevar begge observasjonene og avgrens hvert byrom.",
+                "limit":"Dette er ikke en bekreftet påstand om de virkelige byene.",
+                "next_check":"Sammenlign observasjonene under definerte betingelser."}
             pending=root/"pending.json";raw=json.dumps({"format":"aha-semantic-links-v1","corpus_id":cid,"links":[link]},ensure_ascii=False).encode()
             pending.write_bytes(raw);pending_kwargs={"local_pending_links":pending,"local_pending_sha256":sha256(raw).hexdigest()}
 

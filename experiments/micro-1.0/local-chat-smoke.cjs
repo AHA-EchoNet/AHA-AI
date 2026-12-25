@@ -428,6 +428,15 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.match(await investigation.locator(".pending-investigation").innerText(),/ikke faglig godkjent/);
         assert.equal(await investigation.locator("details.source-details").getAttribute("open"),null);
         assert.equal(await investigation.locator("article.source").count(),2);
+        const evidenceAssessment=await ask("Hva er forskjellen i kildenes faktiske resultater?");
+        assert.equal(await evidenceAssessment.locator(".pending-evidence-assessment").count(),1);
+        assert.match(await evidenceAssessment.locator(".pending-evidence-assessment").innerText(),/Ulike definisjoner/);
+        assert.match(await evidenceAssessment.locator(".pending-evidence-assessment").innerText(),/Fiktiv Oakland-studie/);
+        assert.match(await evidenceAssessment.locator(".pending-evidence-assessment").innerText(),/Fiktiv Sandvik-studie/);
+        assert.match(await evidenceAssessment.locator(".pending-evidence-assessment").innerText(),/Hva det endrer/);
+        assert.match(await evidenceAssessment.locator(".pending-evidence-assessment").innerText(),/ikke en godkjent konklusjon/);
+        assert.equal(await evidenceAssessment.locator("details.source-details").getAttribute("open"),null);
+        assert.equal(await evidenceAssessment.locator("article.source").count(),2);
         const proposedReplay=await ask("Hva skiller dem?");
         assert.equal(await proposedReplay.locator(".pending-comparison").count(),1);
         assert.equal(await proposedReplay.locator("article.source").count(),2);
@@ -494,7 +503,7 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
         await page.screenshot({path:path.join(shots,"local-retrieval-"+engine+"-"+width+".png"),fullPage:true});
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,no_model:true});
         await ctx.close();
       }
     }

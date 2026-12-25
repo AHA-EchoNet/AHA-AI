@@ -270,3 +270,21 @@ pending relation fingerprint. It returns the explicitly authored proposal only,
 separately from evidence and with both passages available. Missing, ambiguous,
 changed or forged relations do not produce an investigation. No free-form model
 generation or canonical write is involved.
+
+
+### Different actual source results and revisions
+
+An existing pending local semantic link may additionally carry a bounded
+`evidence_assessment` for two reviewed passages. The explicit classification
+distinguishes a revision, different methods, different definitions, and
+unresolved tension. Every observation must be exactly one complete sentence
+from its corresponding reviewed note, tied to the exact source revision
+across citations. The comparison, revision interpretation, limitation and
+next check are original editorial analysis, not independently verified facts.
+
+Ask "Hva er forskjellen i kildenes faktiske resultater?" or
+"Hva endrer den nye kilden?" after comparing the two subjects. Both exact
+evidence fingerprints, scope and pending-relation fingerprint must replay.
+A missing or forged comparison produces no assessment. The displayed answer
+keeps each observation attributed, leaves conflicting results intact, and
+does not select a winner, overwrite the source, canonize, or train on it.

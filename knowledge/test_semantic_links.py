@@ -29,6 +29,34 @@ def fixture():
 
 
 class SemanticTests(unittest.TestCase):
+    def test_evidence_assessment_binds_exact_full_sentences_and_revisions(self):
+        from semantic_links import pending_evidence_assessment
+        records={k:{"id":k,"title":k,"kind":"subject","text":text,
+                    "source":{"url":"https://example.invalid/"+k,"revision":rev},
+                    "evidence":[{"source":{"url":"https://example.invalid/"+k,"revision":rev},
+                                  "origin":{"local_editorial_summary":{"reviewed_paragraph":True}}}]}
+                 for k,text,rev in [("a","Den første fiktive tabellen viser 12. Den gjelder én måling.","v1"),
+                                    ("b","Den andre fiktive tabellen viser 14. Den gjelder en ny måling.","v2")]}
+        valid={"classification":"revision","observations":[
+               {"record_id":"a","statement":"Den første fiktive tabellen viser 12.","source_revision":"v1"},
+               {"record_id":"b","statement":"Den andre fiktive tabellen viser 14.","source_revision":"v2"}],
+               "comparison":"De to fiktive målingene er ikke identiske.",
+               "revision":"Vis begge tabeller med hver sin dato.",
+               "limit":"Dette fastslår ingen årsak til forskjellen.",
+               "next_check":"Sammenlign måleforhold og referanseperioder."}
+        self.assertEqual(pending_evidence_assessment(valid,{"a","b"},records),valid)
+        for field,value in [("statement","Den første fiktive tabellen"),("statement","Den første fiktive tabellen viser 99."),
+                            ("source_revision","v3"),("record_id","b"),("record_id","other")]:
+            bad=copy.deepcopy(valid);bad["observations"][0][field]=value
+            with self.assertRaises(ValueError):pending_evidence_assessment(bad,{"a","b"},records)
+        for field,value in [("classification","confirmed_cause"),("limit","<markup>"),("comparison","for kort")]:
+            bad=copy.deepcopy(valid);bad[field]=value
+            with self.assertRaises(ValueError):pending_evidence_assessment(bad,{"a","b"},records)
+        bad=copy.deepcopy(valid);bad["approved"]=True
+        with self.assertRaises(ValueError):pending_evidence_assessment(bad,{"a","b"},records)
+        other=copy.deepcopy(records);other["a"]["evidence"][0]["origin"]["local_editorial_summary"]["reviewed_paragraph"]=False
+        with self.assertRaises(ValueError):pending_evidence_assessment(valid,{"a","b"},other)
+
     def test_pending_investigation_is_bounded_and_not_approval(self):
         from semantic_links import pending_investigation
         from copy import deepcopy

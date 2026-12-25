@@ -60,6 +60,41 @@ def pending_investigation(value):
             "discriminator":plain(value["discriminator"]),"limit":plain(value["limit"])}
 
 
+EVIDENCE_ASSESSMENT_CLASSES={"revision","different_method","different_definition","unresolved_tension"}
+
+def pending_evidence_assessment(value, endpoints, records):
+    """An explicitly scoped editorial comparison of actual reviewed passages.
+    This checks binding and shape, not independent truth or a causal conclusion.
+    """
+    required={"classification","observations","comparison","revision","limit","next_check"}
+    if not isinstance(value,dict) or set(value)!=required or value["classification"] not in EVIDENCE_ASSESSMENT_CLASSES:
+        raise ValueError("Invalid pending evidence assessment")
+    def plain(text):
+        if (not isinstance(text,str) or not 20<=len(text)<=900 or text!=text.strip()
+                or any(c in text for c in "<>\n\r") or clean(text)!=text):
+            raise ValueError("Expected bounded editorial assessment")
+        return text
+    observations=value["observations"]
+    if not isinstance(observations,list) or len(observations)!=2:
+        raise ValueError("Two attributed source observations required")
+    seen=set()
+    for item in observations:
+        if (not isinstance(item,dict) or set(item)!={"record_id","statement","source_revision"}
+                or item["record_id"] not in endpoints or item["record_id"] in seen):
+            raise ValueError("Observation must bind both distinct endpoints")
+        rid=item["record_id"];seen.add(rid);row=records[rid];text=row["text"];statement=plain(item["statement"])
+        # Only a full sentence from each audited paragraph, not a text fragment.
+        sentences=[part+"." for part in text.rstrip(".").split(". ")]
+        if statement not in sentences:
+            raise ValueError("Observation must preserve one complete exact source-note sentence")
+        refs=citations(row)
+        if not refs or any(c["source"]["revision"]!=item["source_revision"] or
+                c.get("origin",{}).get("local_editorial_summary",{}).get("reviewed_paragraph") is not True for c in refs):
+            raise ValueError("Observation must bind all exact reviewed source revisions")
+    return {"classification":value["classification"],"observations":observations,
+            **{k:plain(value[k]) for k in ("comparison","revision","limit","next_check")}}
+
+
 def _validate_links(bundle, corpus_id, records, *, pending_local):
     if (bundle["format"]!="aha-semantic-links-v1" or bundle["corpus_id"]!=corpus_id
             or not isinstance(bundle["links"],list)):
@@ -87,7 +122,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
         if pending_local:
             if (link.get("approved") is not False or link.get("reviewer")!=""
                     or relation not in SYMMETRIC
-                    or set(link)-{"investigation"}!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
+                    or set(link)-{"investigation","evidence_assessment"}!={"id","from","to","relation","approved","reviewer","rationale","rationale_source_urls","evidence"}):
                 raise ValueError("Expected explicitly unapproved local relation")
             for rid in (left,right):
                 row=records[rid];auth=row.get("authorization")
@@ -100,6 +135,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
             if set(rationale_sources(link["rationale_source_urls"]))!=expected_urls:
                 raise ValueError("Pending proposal must bind the exact endpoint source URLs")
             investigation=pending_investigation(link["investigation"]) if "investigation" in link else None
+            assessment=pending_evidence_assessment(link["evidence_assessment"],{left,right},records) if "evidence_assessment" in link else None
             reviewer=""
         else:
             if link.get("approved") is not True:
@@ -134,6 +170,7 @@ def _validate_links(bundle, corpus_id, records, *, pending_local):
                        "reviewer":reviewer,"rationale":rationale,
                        **({"approved":False,"local_retrieval_only":True} if pending_local else {}),
                        **({"investigation":investigation} if pending_local and investigation is not None else {}),
+                       **({"evidence_assessment":assessment} if pending_local and assessment is not None else {}),
                        **({"rationale_source_urls":rationale_sources(link["rationale_source_urls"])}
                           if "rationale_source_urls" in link else {}),
                        "evidence":sorted(evidence,key=lambda v:v["record_id"])})

@@ -130,6 +130,16 @@ function render(result,target){
     rationaleReferences(details,proposal.rationale_source_urls);
     details.append(node("p","Forslaget er en redaksjonell tolkning til vurdering, ikke et verifisert svar eller en godkjent innsikt."));
     panel.append(details);
+    if(proposal.evidence_assessment && result.status==="grounded_comparison"){
+      const compare=node("button","Sammenlign kildenes faktiske resultater");
+      compare.type="button";
+      compare.addEventListener("click",()=>{
+        if(!ready||busy||memoryBusy||insightBusy)return;
+        question.value="Hva er forskjellen i kildenes faktiske resultater?";
+        question.focus();
+      });
+      panel.append(compare);
+    }
     if(proposal.investigation && result.status==="grounded_comparison"){
       const explore=node("button","Undersøk alternative forklaringer");
       explore.type="button";
@@ -140,6 +150,21 @@ function render(result,target){
       });
       panel.append(explore);
     }
+    target.append(panel);
+  }
+  if(result.pending_evidence_assessment?.status==="pending_local_review"&&result.pending_evidence_assessment.approved===false){
+    const a=result.pending_evidence_assessment;
+    const labels={revision:"Ulike utgaver / revisjon",different_method:"Ulike metoder",different_definition:"Ulike definisjoner",unresolved_tension:"Uavklart faglig spenning"};
+    const panel=node("section",undefined,"source pending-evidence-assessment");
+    panel.append(node("h3",labels[a.classification]||"Kildesammenligning"));
+    for(const o of a.observations){
+      panel.append(node("strong",o.title+" · "+o.source_revision),node("p",o.statement));
+    }
+    panel.append(node("h4","Forskjell mellom kildene"),node("p",a.comparison),
+      node("h4","Hva det endrer"),node("p",a.revision),
+      node("h4","Hva vi fortsatt ikke vet"),node("p",a.limit),
+      node("h4","Videre kontroll"),node("p",a.next_check),
+      node("p","Redaksjonell vurdering til faglig kontroll, ikke en godkjent konklusjon."));
     target.append(panel);
   }
   if(result.pending_investigation?.status==="pending_local_review"&&result.pending_investigation.approved===false){
@@ -191,7 +216,7 @@ function render(result,target){
     if(panel.children.length)target.append(panel);
   }
   let sourceTarget=target;
-  if(result.evidence.length&&(localAnswer||pairLimits||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
+  if(result.evidence.length&&(localAnswer||pairLimits||result.pending_evidence_assessment?.status==="pending_local_review"||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
       &&audit?.kind==="source_replay"&&result.pending_comparison&&result.source_replay_requested===false))){
     sourceTarget=node("details",undefined,"source-details");
     sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":"Se de to fagtekstene"));

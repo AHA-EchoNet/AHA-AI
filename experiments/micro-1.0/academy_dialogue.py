@@ -424,6 +424,8 @@ def _with_pending_comparison(result,pending):
     return result
 
 
+PAIR_EVIDENCE_FOLLOWUPS = {"hva er forskjellen i kildenes faktiske resultater", "hva endrer den nye kilden", "sammenlign kildenes faktiske resultater"}
+
 PAIR_INVESTIGATION_FOLLOWUPS = {"hvilke alternative forklaringer kan vi undersøke", "hva bør vi undersøke for å skille forklaringene", "undersøk alternative forklaringer"}
 
 PAIR_LIMIT_FOLLOWUPS = {"vis begrensningene i begge kildene", "hva kan vi ikke slutte av disse to kildene",
@@ -464,7 +466,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         raise DialogueError("Invalid comparison context")
     q=_followup(question)
     if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
-            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS):
+            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS):
         return None
     if (topic or "")!=bound["scope"]:
         return _reply("Emneavgrensningen er endret. Still sammenligningsspørsmålet på nytt.",[])
@@ -475,6 +477,23 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     live=_with_pending_comparison(_with_contrast(search(bound["question"],topic),contrast),pending)
     if _comparison_context(bound["question"],live,topic)!=bound:
         return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
+    if q in PAIR_EVIDENCE_FOLLOWUPS:
+        proposal=live.get("pending_comparison",{})
+        assessment=proposal.get("evidence_assessment")
+        if live.get("status")!="grounded_comparison" or not assessment:
+            result=_reply("Jeg har ikke en eksplisitt kildebundet vurdering av de faktiske resultatene for akkurat dette paret.",[])
+            result["dialogue"]=context
+            return result
+        titles={hit["record_id"]:hit["title"] for hit in live["evidence"]}
+        observations=[{**o,"title":titles[o["record_id"]]} for o in assessment["observations"]]
+        result=_reply("Her er kildenes registrerte utsagn og en eksplisitt redaksjonell vurdering av forskjellen. Det er ikke en uavhengig godkjent faglig konklusjon.",[])
+        result["evidence"]=live["evidence"]
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
+        result["pending_evidence_assessment"]={**assessment,"observations":observations,"relation_id":proposal["id"],"status":"pending_local_review","approved":False}
+        result["truth_verified"]=False
+        result["canonical_write"]=False
+        result["dialogue"]=context
+        return result
     if q in PAIR_INVESTIGATION_FOLLOWUPS:
         proposal=live.get("pending_comparison",{})
         investigation=proposal.get("investigation")
