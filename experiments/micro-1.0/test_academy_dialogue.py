@@ -59,6 +59,78 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(first["evidence"], next_turn["evidence"])
         self.assertTrue(next_turn["answer_audit"]["source_binding_checked"])
 
+    def test_place_followups_retain_exact_sources(self):
+        for q in ("Og hvilken by er det?", "Hvor ligger det?",
+                  "Hvilken by ligger stedet i?", "Og hvilken by er den i?"):
+            with self.subTest(question=q):
+                first = self.ask("Hvor ligger Akershus festning?")
+                follow = self.ask(q)
+                self.assertEqual(follow["status"], "sources_found")
+                self.assertIsNone(follow["answer"])
+                self.assertEqual(first["evidence"], follow["evidence"])
+                self.assertIn(first["evidence"][0]["quote"], follow["message"])
+                self.assertTrue(follow["answer_audit"]["source_binding_checked"])
+                self.assertFalse(follow["answer_audit"]["factual_truth_verified"])
+                self.assertEqual(self.state, {"title": "Akershus festning"})
+
+    def test_place_followup_does_not_guess_or_reuse_stale_context(self):
+        self.assertIn("Hvilket sted", self.ask("Hvilken by er det?")["message"])
+        self.ask("Hva er fotosyntese?")
+        r = self.ask("Hvilken by er det?")
+        self.assertEqual(r["status"], "dialogue")
+        self.assertFalse(r["evidence"])
+        self.ask("Hvor ligger Akershus festning?")
+        self.ask("Hvor mange bor i Tokyo?")
+        self.assertFalse(self.ask("Hvor ligger det?")["evidence"])
+        self.ask("Hvor ligger Akershus festning?")
+        self.assertFalse(self.ask("Hvor ligger det?", topic="Bok")["evidence"])
+        self.assertFalse(self.ask("Hvor ligger det?", dialogue={"title": "Akershus"})["evidence"])
+
+    def test_place_followup_does_not_consume_explicit_topic_or_negation(self):
+        self.ask("Hvor ligger Akershus festning?")
+        r = self.ask("Og hvilken by ligger Bergen i?")
+        self.assertNotIn("Akershus festning", [x["title"] for x in r["evidence"]])
+        self.ask("Hvor ligger Akershus festning?")
+        r = self.ask("Ikke si hvilken by det er.")
+        self.assertNotIn("Akershus festning", [x["title"] for x in r["evidence"]])
+
+    def test_place_followup_keeps_observation_review(self):
+        self.ask(A)
+        self.ask(B)
+        before = self.state.copy()
+        r = self.ask("Hvor ligger det?")
+        self.assertFalse(r["evidence"])
+        self.assertEqual(self.state, before)
+        self.assertIn("Endre bare", self.ask("Hva bør vi teste?")["message"])
+
+    def test_place_followup_no_model_inference(self):
+        self.ask("Hvor ligger Akershus festning?")
+        self.prompts.clear()
+        r = self.ask("Og hvilken by er det?", draft=True)
+        self.assertFalse(self.prompts)
+        self.assertFalse(r["evidence"])
+        self.assertIn("Slå av", r["message"])
+        self.assertEqual(self.state, {"title": "Akershus festning"})
+
+    def test_place_followup_refuses_ambiguous_and_unlocated_sources(self):
+        from academy_dialogue import respond
+        title = "Fiktiv bygning"
+        hit = dict(title=title, kind="place", quote=title + " ligger i Eksempelby.")
+        def run(*hits):
+            def search(question, topic):
+                self.assertEqual((question, topic), (title, title))
+                return dict(status="sources_found", evidence=list(hits), answer=None)
+            return respond("Hvor ligger det?", {"title":title}, None, False, None, None, search)
+        for hits in ((hit, dict(hit, quote=title+" ligger i Annenby.")),
+                     (dict(hit, title="Fiktiv bygning 2"),),
+                     (dict(hit, quote="Bygningen ble restaurert i 1920."),),
+                     (dict(hit, quote=title+" ligger i Eksempelby. "+title+" ligger i Annenby."),)):
+            with self.subTest(hits=hits):
+                r=run(*hits)
+                self.assertEqual(r["status"], "dialogue")
+                self.assertFalse(r["evidence"])
+                self.assertIsNone(r["answer"])
+
     def test_unknown_resets(self):
         self.ask("Hva er fotosyntese?")
         self.assertFalse(self.ask("Hvem vant VM i 1966?")["evidence"])

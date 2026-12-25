@@ -39,6 +39,41 @@ def _followup(text):
     return next((intent for intent, regex in forms if re.fullmatch(regex, value)), value)
 
 
+# A location follow-up may only refer to the last unambiguous place source.
+# It is not a general coreference resolver, and it does not infer city types.
+PLACE_FOLLOWUP = re.compile(
+    r"(?:og )?(?:hvor ligger (?:det|den|stedet)|"
+    r"hvilken by (?:er (?:det|den|stedet)(?: i)?|ligger (?:det|den|stedet) i))")
+
+
+def _place_followup(title, topic, turns, search):
+    if not title or turns or (topic and topic.casefold() != title.casefold()):
+        return _reply("Hvilket sted mener du? Skriv navnet på stedet.", turns)
+    if not re.search(r"[a-zæøå0-9]", title.lower()):
+        raise DialogueError("Invalid title")
+    result = search(title, title)
+    hits = result["evidence"]
+    # The verified index must return exactly one source with the same title.
+    # Do not turn a title-only match, another source type, or several candidates
+    # into a direct answer to the new question.
+    if (result["status"] != "sources_found" or len(hits) != 1
+            or hits[0]["title"] != title or hits[0]["kind"] != "place"):
+        return _reply("Jeg kan ikke knytte spørsmålet til én tydelig stedskilde. "
+                      "Skriv navnet på stedet.", [])
+    sentence = re.compile(rf"{re.escape(title)} ligger (?:i|ved|på|nær) .+",
+                          re.IGNORECASE)
+    # Return only the actual full location sentence, never an invented city.
+    # Other wording remains a source candidate, not a location inference.
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", hits[0]["quote"])
+                 if sentence.fullmatch(part.strip())]
+    if len(sentences) != 1:
+        return _reply("Jeg fant stedskilden, men ingen entydig setning om beliggenheten. "
+                      "Spør med stedets navn.", [])
+    result["message"] = f"Du spør om «{title}». Kilden sier: «{sentences[0]}»"
+    result["dialogue"] = {"title": title}
+    return result
+
+
 def _parse(text):
     if not isinstance(text, str) or len(text) > 180:
         raise DialogueError("Invalid observation")
@@ -396,6 +431,13 @@ def respond(question, context, topic, draft, predict, budget, search):
                 return _reply("Åtte observasjoner er lagret i fanen. Skriv «Ny påstand» for å starte på nytt.", turns)
             turns = turns + [question.strip()]
         return _review(turns, draft, predict, budget)
+    if PLACE_FOLLOWUP.fullmatch(q):
+        if draft:
+            result = _reply("Slå av eksperimentell modelltekst for denne kildeoppfølgingen.", turns)
+            if title and not turns:
+                result["dialogue"] = {"title": title}
+            return result
+        return _place_followup(title, topic, turns, search)
     if q in FOLLOW:
         if turns and not topic:
             return _review(turns, draft, predict, budget, q)
