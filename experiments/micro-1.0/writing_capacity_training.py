@@ -9,7 +9,7 @@ from writing_micro_training import Micro, tokenizer_for, STEPS
 from academy_writing_intake import fingerprint
 
 def run(seed=42, steps=STEPS):
-    if type(steps) is not int or not 1 <= steps <= STEPS:
+    if type(steps) is not int or not 1 <= steps <= 2000:
         raise ValueError("Invalid step budget")
     torch.set_num_threads(2)
     small, train, fresh, examined = inventory()
@@ -23,7 +23,7 @@ def run(seed=42, steps=STEPS):
         arms[name], models[name] = info, model
     if len({a["target_tokens_processed"] for a in arms.values()}) != 1:
         raise RuntimeError("Unequal token exposure")
-    return dict(format="aha-writing-capacity-3.9",seed=seed,steps=steps,
+    return dict(format="aha-writing-capacity-3.10",seed=seed,steps=steps,
                 tokenizer_sha256=fingerprint(tok.merges),fresh_sha256=fingerprint(fresh),
                 examined_sha256=fingerprint(examined),arms=arms,
                 matched_target_token_count=True,matched_initial_weights=False,
