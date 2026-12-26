@@ -1,5 +1,9 @@
 """Metadata-only inventory; never grants training approval."""
 from collections import Counter
+import argparse
+import importlib.util
+import json
+from pathlib import Path
 from norwegian_grammar import records as grammar
 from norwegian_sentence_curriculum import records as sentences
 from norwegian_meaning_curriculum import build as meaning
@@ -7,7 +11,19 @@ from academy_semantic_contrast import build as contrasts
 from knowledge import split_for
 from academy_writing_scale import assemble, FIXTURE, EXPANSION, NEW
 
-def inventory(semantic_pairs):
+def contextual_pairs(split):
+    """Load the existing curriculum relative to this file, without changing sys.path."""
+    path = Path(__file__).resolve().parents[1] / "experiments" / "micro-1.0" / "academy_semantic_curriculum.py"
+    spec = importlib.util.spec_from_file_location("aha_inventory_semantic_curriculum", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.audit()
+    return module.pairs(split)
+
+
+def inventory(semantic_pairs=None):
+    if semantic_pairs is None:
+        semantic_pairs = contextual_pairs
     rows=[]
     for family, source in (("grammar",grammar),("sentence",sentences)):
         for r in source():
@@ -37,3 +53,17 @@ def inventory(semantic_pairs):
         splits=dict(Counter(r["split"] for r in rows)),
         total=len(rows),training_authorized=0,source_text_exported=False,
         independent_evaluation=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--summary", action="store_true", help="Omit individual metadata records")
+    args = parser.parse_args()
+    result = inventory()
+    if args.summary:
+        del result["records"]
+    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
