@@ -9,7 +9,7 @@ from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
 from knowledge import reviewed_paragraph_text, reviewed_limit_text
-from role_find import reviewed_question_key, subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, REVIEWED_POLARITY_SELECTOR, LIMIT_SELECTOR, location_question, limit_question, polarity_question
+from role_find import reviewed_question_key, subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, REVIEWED_POLARITY_SELECTOR, LIMIT_SELECTOR, location_question, limit_question, polarity_question, calendar_relation_message
 
 class DialogueError(ValueError):
     pass
@@ -435,7 +435,7 @@ REPORT_CAUSE_FOLLOWUPS = {"hvorfor er tallene forskjellige", "hvorfor er de to t
                           "hva kan forklare at kildene oppgir forskjellige tall", "hvordan kan vi avklare tallforskjellen"}
 
 ATTRIBUTION_FOLLOWUPS = {"hvem har rett","hvorfor oppgir kildene forskjellige navn","hvorfor er navnene forskjellige","hvem utførte arbeidet egentlig","hvordan kan vi undersøke hvem som utførte arbeidet"}
-YEAR_SCOPE_FOLLOWUPS = {"hvorfor er årstallene forskjellige","er kildene motstridende","hvilket år er riktig","betyr det at en kilde tar feil","er dette samme hendelse","hva bør vi undersøke for å avklare årstallene"}
+YEAR_SCOPE_FOLLOWUPS = {"hvorfor er årstallene forskjellige","er kildene motstridende","hvilket år er riktig","betyr det at en kilde tar feil","er dette samme hendelse","hva bør vi undersøke for å avklare årstallene","overlapper tidsangivelsene","er periodene forenlige","er periodene motstridende","hva betyr tidsintervallet"}
 
 PAIR_UPDATE_FOLLOWUPS = {"har du en tredje kilde", "hva endrer den tredje kilden", "vis den tredje kilden", "hva vet vi nå med den tredje kilden"}
 
@@ -557,7 +557,15 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
             result=_reply("Jeg mangler en komplett kildeavgrensning og trekker ikke en ny konklusjon.",[])
             result["dialogue"]=context
             return result
-        if q in PAIR_NUMERIC_FOLLOWUPS:
+        relations=live.get("calendar_relations")
+        if relations is not None:
+            if q in PAIR_NUMERIC_FOLLOWUPS:
+                message="Tidsangivelser er ikke antall registrerte enheter. Jeg beregner ingen tallforskjell eller varighet fra dem. "+calendar_relation_message(relations)
+            elif q in REPORT_CAUSE_FOLLOWUPS or q in PAIR_INVESTIGATION_FOLLOWUPS:
+                message=calendar_relation_message(relations)+" Undersøk samtidige dokumenter og om kildene beskriver samme hendelse. Ingen årsaksforklaring er bekreftet."
+            else:
+                message=calendar_relation_message(relations)+" Her er de samme kildeutsagnene og begrensningene."
+        elif q in PAIR_NUMERIC_FOLLOWUPS:
             message="Årstallene beskriver forskjellig avgrensede historiske opplysninger. Differansen mellom dem er ikke i seg selv en dokumentert varighet eller en kildekonflikt."
         elif q in REPORT_CAUSE_FOLLOWUPS or q in PAIR_INVESTIGATION_FOLLOWUPS or q in YEAR_SCOPE_FOLLOWUPS:
             message="Ulike avgrensninger er registrert i kildene. Undersøk om de identifiserer samme hendelse, hvilke dokumenter årstallene bygger på og om det finnes samtidige dokumenter. Ingen årsaksforklaring er bekreftet."
@@ -567,6 +575,8 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         result["evidence"]=live["evidence"]
         result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
         result["scoped_source_reports"]=reports
+        if relations is not None:
+            result["calendar_relations"]=relations
         result["reviewed_source_limits" if len(limits)>2 else "reviewed_pair_limits"]=limits
         result["truth_verified"]=False
         result["canonical_write"]=False

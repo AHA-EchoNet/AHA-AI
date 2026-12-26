@@ -48,7 +48,7 @@ function render(result,target){
   }else if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
   if(result.status==="grounded_comparison") target.append(node("h3","To faglige beskrivelser","grounded-answer"));
   if(result.status==="grounded_scoped_reports"){
-    target.append(node("h3","Årstall med ulike avgrensninger","grounded-answer"),
+    target.append(node("h3",Array.isArray(result.calendar_relations)?"Tidsangivelser og kildeavgrensninger":"Årstall med ulike avgrensninger","grounded-answer"),
       node("p","Forskjellige hendelser eller kildeavgrensninger er ikke automatisk motstridende.","source-limit"));
   }
   if(result.status==="grounded_conflict"){
@@ -312,7 +312,7 @@ function render(result,target){
     section.append(node("h3",hit.title));
     const scopedReport=result.scoped_source_reports?.find(x=>x.record_id===hit.record_id);
     if(scopedReport&&typeof scopedReport.value_text==="string"&&typeof scopedReport.scope==="string"){
-      section.append(node("strong","Årstall: "+scopedReport.value_text,"source-polarity"),
+      section.append(node("strong",(scopedReport.kind==="calendar_interval"||scopedReport.kind==="calendar_decade"?"Tidsangivelse: ":"Årstall: ")+scopedReport.value_text,"source-polarity"),
         node("p","Avgrensning: "+scopedReport.scope,"source-limit"));
     }
     const reportValue=result.source_report_values?.find(x=>x.record_id===hit.record_id);

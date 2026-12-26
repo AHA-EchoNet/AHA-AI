@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
-from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, LOCATION_SELECTOR, LIMIT_SELECTOR, POLARITY_SELECTOR, REVIEWED_POLARITY_SELECTOR, REVIEWED_REPORT_CONFLICT_SELECTOR, REVIEWED_YEAR_SCOPE_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph
+from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, LOCATION_SELECTOR, LIMIT_SELECTOR, POLARITY_SELECTOR, REVIEWED_POLARITY_SELECTOR, REVIEWED_REPORT_CONFLICT_SELECTOR, REVIEWED_YEAR_SCOPE_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph, calendar_relation_message
 from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
@@ -237,11 +237,14 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
         status=grounded["status"]
         if status=="scoped_reports" and grounded["method"]==REVIEWED_YEAR_SCOPE_SELECTOR:
             reports=grounded["reports"]
+            relations=grounded.get("calendar_relations")
+            message=("Kildene oppgir tidsangivelser: "+"; ".join(x["scope"]+": "+x["value_text"] for x in reports)
+                +". "+calendar_relation_message(relations) if relations is not None else
+                "Kildene oppgir årstall med ulik avgrensning: "+"; ".join(x["scope"]+": "+x["value_text"] for x in reports)
+                +". Årstallene er ikke uten videre svar på samme historiske spørsmål. Jeg kan ikke slå dem sammen eller konkludere at de er motstridende uten å identifisere hendelsene.")
             return checked({**base,"status":"grounded_scoped_reports","answer":None,
                 "evidence":grounded["evidence"],"scoped_source_reports":reports,"grounded":grounded,
-                "message":"Kildene oppgir årstall med ulik avgrensning: "+"; ".join(
-                    x["scope"]+": "+x["value_text"] for x in reports)
-                    +". Årstallene er ikke uten videre svar på samme historiske spørsmål. Jeg kan ikke slå dem sammen eller konkludere at de er motstridende uten å identifisere hendelsene."})
+                **({"calendar_relations":relations} if relations is not None else {}),"message":message})
         if status=="conflict" and grounded["method"]==REVIEWED_REPORT_CONFLICT_SELECTOR:
             return checked({**base,"status":"grounded_conflict","answer":None,
                 "evidence":grounded["evidence"],"source_report_values":grounded["reports"],"grounded":grounded,

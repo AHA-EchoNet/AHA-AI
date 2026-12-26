@@ -39,12 +39,16 @@ def audit(result, rows, question, corpus_id, mode):
         raise ValueError("Source-report labels require audited conflict")
     if "scoped_source_reports" in result and status!="grounded_scoped_reports":
         raise ValueError("Scoped report labels require audited scope separation")
+    if "calendar_relations" in result and status!="grounded_scoped_reports":
+        raise ValueError("Calendar relations require audited scoped reports")
     if status == "grounded_scoped_reports":
         selected=find_grounded(rows,question)
         if (mode!=LOCAL_RETRIEVAL_SCOPE or not 2<=len(evidence)<=8 or result.get("answer") is not None
                 or "experimental_generation" in result or not selected or selected["status"]!="scoped_reports"
                 or selected["method"]!=REVIEWED_YEAR_SCOPE_SELECTOR or result.get("grounded")!=selected
-                or evidence!=selected["evidence"] or result.get("scoped_source_reports")!=selected["reports"]):
+                or evidence!=selected["evidence"] or result.get("scoped_source_reports")!=selected["reports"]
+                or ("calendar_relations" in result)!=("calendar_relations" in selected)
+                or result.get("calendar_relations")!=selected.get("calendar_relations")):
             raise ValueError("Scoped calendar reports mismatch")
         kind="source_scope_comparison"
     elif status == "grounded_conflict":

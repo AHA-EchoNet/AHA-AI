@@ -5,7 +5,7 @@ import unicodedata
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question, location_question, location_mentions, location_answer, polarity_question, polarity_mentions, polarity_answer
 from role_source import cited_result
-from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text, reviewed_polarity_entries, reviewed_direct_prefix, reviewed_source_report
+from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text, reviewed_polarity_entries, reviewed_direct_prefix, reviewed_source_report, reviewed_calendar_bounds, CALENDAR_REPORT_KINDS
 
 SELECTOR = "exact-action-in-verified-index-v1"
 LOCATION_SELECTOR = "explicit-source-location-binding-v1"
@@ -340,10 +340,45 @@ def _reviewed_report_binding(row, question, result):
     if not bindings or any(x!=bindings[0] for x in bindings):
         return None
     b=bindings[0]
+    kind=b.get("kind")
+    if kind=="named_attribution":
+        value=" og ".join(sorted(n.casefold() for n in b["value_text"].split(" og ")))
+    elif kind in {"calendar_decade","calendar_interval"}:
+        lower,upper=reviewed_calendar_bounds(b)
+        value={"start_year":lower,"end_year":upper}
+    else:
+        value=int(b["value_text"].replace(" ",""))
     return {"record_id":row["id"],"scope":b["scope"],"unit":b["unit"],
-            "value_text":b["value_text"],"value":(" og ".join(sorted(n.casefold() for n in b["value_text"].split(" og "))) if b.get("kind")=="named_attribution" else int(b["value_text"].replace(" ",""))),
+            "value_text":b["value_text"],"value":value,
             "target_fact_id":b["target_fact_id"],"answer":result["answer"],
             **({"kind":b["kind"]} if "kind" in b else {})},urls
+
+
+def reviewed_calendar_relations(reports):
+    """Compare calendar bounds only within the same explicit event scope."""
+    result=[]
+    for i,left in enumerate(reports):
+        for right in reports[i+1:]:
+            same=left["scope"]==right["scope"]
+            a,b=reviewed_calendar_bounds(left)
+            c,d=reviewed_calendar_bounds(right)
+            relation=("overlap" if max(a,c)<=min(b,d) else "non_overlap") if same else "scope_not_comparable"
+            result.append({"left_record_id":left["record_id"],"right_record_id":right["record_id"],
+                           "same_registered_scope":same,"relation":relation,
+                           "truth_verified":False,"canonical_write":False})
+    return result
+
+
+def calendar_relation_message(relations):
+    """Describe the bound comparison; never explain or adjudicate the sources."""
+    parts=[]
+    if any(r["relation"]=="scope_not_comparable" for r in relations):
+        parts.append("Minst ett kildepar har ulik registrert hendelsesavgrensning. Det kan ikke sammenlignes som samme hendelse.")
+    if any(r["relation"]=="overlap" for r in relations):
+        parts.append("Minst ett kildepar har overlappende tidsangivelser for samme registrerte hendelsesavgrensning. Det er forenlig på kalendernivå, men ikke uavhengig bekreftelse.")
+    if any(r["relation"]=="non_overlap" for r in relations):
+        parts.append("Minst ett kildepar oppgir ikke-overlappende tidsangivelser for samme registrerte hendelsesavgrensning. Det er et avvik mellom kildeutsagnene, ikke bevis for hvilket utsagn som er riktig eller hvorfor de avviker.")
+    return " ".join(parts)
 
 
 REVIEWED_POLARITY_SELECTOR = "exact-reviewed-local-polarity-v1"
@@ -677,6 +712,13 @@ def find_grounded(rows, question, *, indexed_terms=None):
                 used_urls.update(urls)
             common_target=(distinct_documents and len({x["target_fact_id"] for x in reports})==1
                            and len({row["group_id"] for row,_,_ in ordered})==1)
+            if (common_target and all(x.get("kind") in CALENDAR_REPORT_KINDS for x in reports)
+                    and any(x.get("kind")!="calendar_year" for x in reports)):
+                # Intervals are compared as inclusive calendar bounds, never
+                # as counts, and explicitly different event scopes stay apart.
+                return {**base,"method":REVIEWED_YEAR_SCOPE_SELECTOR,"status":"scoped_reports",
+                        "answer":None,"evidence":[_exact_evidence_hit(row,res) for row,res,_ in ordered],
+                        "reports":reports,"calendar_relations":reviewed_calendar_relations(reports)}
             if (common_target and all(x.get("kind")=="calendar_year" for x in reports)
                     and len({x["scope"] for x in reports})>=2):
                 # Same historical topic, different expressly registered event

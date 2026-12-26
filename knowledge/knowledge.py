@@ -254,6 +254,30 @@ def reviewed_direct_prefix(body,limit,questions,aliases):
 
 
 
+CALENDAR_REPORT_KINDS = frozenset({"calendar_year","calendar_decade","calendar_interval"})
+
+
+def reviewed_calendar_bounds(report):
+    """Derive inclusive year bounds from an explicit editorial report.
+    No natural-language inference, approximation, or invented endpoints.
+    A decade means its ten calendar years, not a specific year or duration.
+    """
+    kind=report.get("kind")
+    text=report.get("value_text")
+    if not isinstance(kind,str) or kind not in CALENDAR_REPORT_KINDS or report.get("unit")!="årstall" or not isinstance(text,str):
+        raise ValueError("Invalid reviewed calendar report")
+    if kind=="calendar_year" and re.fullmatch(r"[1-9][0-9]{3}",text):
+        return int(text),int(text)
+    if kind=="calendar_decade" and re.fullmatch(r"[1-9][0-9]{2}0[-–]årene",text):
+        start=int(text[:4])
+        return start,start+9
+    if kind=="calendar_interval" and re.fullmatch(r"[1-9][0-9]{3}[-–][1-9][0-9]{3}",text):
+        start,end=int(text[:4]),int(text[5:])
+        if start<end and end-start<=100:
+            return start,end
+    raise ValueError("Invalid reviewed calendar interval")
+
+
 def reviewed_source_report(body, note):
     """Explicit bounded integer, calendar year, or named attribution report.
 
@@ -285,17 +309,18 @@ def reviewed_source_report(body, note):
                 or len(re.findall(r"(?<!\w)(?:oppgir|navngir) "+re.escape(report["value_text"])+r" som utfører(?!\w)",prefix))!=1):
             raise ValueError("Invalid reviewed named attribution")
         return dict(report)
+    if isinstance(report.get("kind"),str) and report["kind"] in CALENDAR_REPORT_KINDS:
+        reviewed_calendar_bounds(report)
+        # Keep the complete, precisely reviewed literal. Exclude larger
+        # ranges, words, signed/decimal values and repeated occurrences.
+        pattern=r"(?<![\w+−–-])(?<![0-9][.,])"+re.escape(report["value_text"])+r"(?![\w−–-]|[.,][0-9])"
+        if len(re.findall(pattern,prefix))!=1:
+            raise ValueError("Invalid reviewed calendar report span")
+        return dict(report)
     if not re.fullmatch(r"(?:0|[1-9]\d{0,8}|[1-9]\d{0,2}(?: \d{3}){1,2})",report["value_text"]):
         raise ValueError("Invalid reviewed numeric report")
     if "kind" in report:
-        # Explicit calendar years are not measured counts. The editor must
-        # register the specific event/source scope and the year must occur
-        # exactly once as a standalone token in the audited direct answer.
-        if (report["kind"]!="calendar_year" or report["unit"]!="årstall"
-                or not re.fullmatch(r"[1-9][0-9]{3}",report["value_text"])
-                or len(re.findall(r"(?<![\w+−-])(?<![0-9][.,])"+re.escape(report["value_text"])+r"(?![\w−-]|[.,][0-9])",prefix))!=1):
-            raise ValueError("Invalid reviewed calendar year report")
-        return dict(report)
+        raise ValueError("Invalid reviewed source report kind")
     if report["unit"]=="årstall":
         raise ValueError("Calendar year reports require explicit kind")
     phrase=report["value_text"]+" "+report["unit"]
