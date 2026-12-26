@@ -662,18 +662,24 @@ def find_grounded(rows, question, *, indexed_terms=None):
     # Two opposite explicit answers to the same scoped question can be
     # displayed as recorded disagreement. Their real-world scopes and
     # independence are not established. Do not adjudicate or generalize.
-    if method==REVIEWED_QUESTION_SELECTOR and len(answers)==2 and not ambiguous and not unsettled:
+    if method==REVIEWED_QUESTION_SELECTOR and 2<=len(answers)<=8 and not ambiguous and not unsettled:
         ordered=sorted(answers,key=lambda a:a[0]["id"])
         bindings=[_reviewed_report_binding(row,question,res) for row,res,_ in ordered]
         if all(x is not None for x in bindings):
-            (left,left_urls),(right,right_urls)=bindings
-            if (left["target_fact_id"]==right["target_fact_id"]
-                    and left["scope"]==right["scope"] and left["unit"]==right["unit"]
-                    and left["value"]!=right["value"] and left_urls.isdisjoint(right_urls)
-                    and ordered[0][0]["group_id"]==ordered[1][0]["group_id"]):
+            reports=[x[0] for x in bindings]
+            used_urls=set(); distinct_documents=True
+            for report,urls in bindings:
+                if not urls or not used_urls.isdisjoint(urls):
+                    distinct_documents=False
+                    break
+                used_urls.update(urls)
+            if (distinct_documents and len({x["target_fact_id"] for x in reports})==1
+                    and len({x["scope"] for x in reports})==1 and len({x["unit"] for x in reports})==1
+                    and len({x["value"] for x in reports})>=2
+                    and len({row["group_id"] for row,_,_ in ordered})==1):
                 return {**base,"method":REVIEWED_REPORT_CONFLICT_SELECTOR,"status":"conflict",
                         "answer":None,"evidence":[_exact_evidence_hit(row,res) for row,res,_ in ordered],
-                        "reports":[left,right]}
+                        "reports":reports}
     if (method==POLARITY_SELECTOR and len(answers)==2 and not ambiguous and not unsettled
             and {result["answer"] for _,result,_ in answers}=={"Ja.","Nei."}):
         ordered=sorted(answers,key=lambda a:0 if a[1]["answer"]=="Ja." else 1)

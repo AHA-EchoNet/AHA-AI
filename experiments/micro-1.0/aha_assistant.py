@@ -238,7 +238,7 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
         if status=="conflict" and grounded["method"]==REVIEWED_REPORT_CONFLICT_SELECTOR:
             return checked({**base,"status":"grounded_conflict","answer":None,
                 "evidence":grounded["evidence"],"source_report_values":grounded["reports"],"grounded":grounded,
-                "message":"De to kildene oppgir ulike tall for samme avgrensede spørsmål. Jeg viser begge rapporterte verdier; kildene alene avgjør ikke hvilket tall som er riktig eller hvorfor de skiller seg."})
+                "message":"Kildene oppgir ulike tall for samme avgrensede spørsmål. Jeg viser alle rapporterte verdier; kildene alene avgjør ikke hvilket tall som er riktig eller hvorfor de skiller seg."})
         if status=="conflict" and grounded["method"]==POLARITY_SELECTOR:
             return checked({**base,"status":"grounded_conflict","answer":None,
                 "evidence":grounded["evidence"],"source_polarities":grounded["polarities"],"grounded":grounded,

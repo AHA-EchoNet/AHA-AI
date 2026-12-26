@@ -39,7 +39,7 @@ def audit(result, rows, question, corpus_id, mode):
         raise ValueError("Source-report labels require audited conflict")
     if status == "grounded_conflict":
         selected=find_grounded(rows,question)
-        common=(len(evidence)==2 and result.get("answer") is None
+        common=(2<=len(evidence)<=8 and result.get("answer") is None
                 and "experimental_generation" not in result and selected and selected["status"]=="conflict"
                 and result.get("grounded")==selected and evidence==selected["evidence"])
         if not common:
@@ -48,7 +48,7 @@ def audit(result, rows, question, corpus_id, mode):
             if (mode!=LOCAL_RETRIEVAL_SCOPE or "source_polarities" in result
                     or result.get("source_report_values")!=selected["reports"]):
                 raise ValueError("Reviewed report statements mismatch")
-        elif (not polarity_question(question) or "source_report_values" in result
+        elif (len(evidence)!=2 or not polarity_question(question) or "source_report_values" in result
                 or result.get("source_polarities")!=selected["polarities"]):
             raise ValueError("Opposed source statements mismatch")
         kind="source_conflict"

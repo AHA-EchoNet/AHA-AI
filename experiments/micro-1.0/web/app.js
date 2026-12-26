@@ -49,7 +49,7 @@ function render(result,target){
   if(result.status==="grounded_comparison") target.append(node("h3","To faglige beskrivelser","grounded-answer"));
   if(result.status==="grounded_conflict"){
     target.append(node("h3","Ulike kildeutsagn","grounded-answer"));
-    if(Array.isArray(result.source_report_values)&&result.source_report_values.length===2){
+    if(Array.isArray(result.source_report_values)&&result.source_report_values.length>=2){
       target.append(node("p","Sammenligningsgrunnlag: "+result.source_report_values[0].scope,"source-limit"),
         node("p","Kildene oppgir forskjellige tall. Ingen av tallene er valgt som det korrekte.","source-limit"));
     }
@@ -65,12 +65,13 @@ function render(result,target){
     if(audit.local_retrieval_only)panel.append(node("p","Kilde godkjent bare til lokalt oppslag, ikke modelltrening."));
     target.append(panel);
   }
+  const limitRows=result.reviewed_source_limits||result.reviewed_pair_limits;
   const pairLimits=audit?.local_retrieval_only===true&&audit?.kind==="source_replay"&&
-    Array.isArray(result.reviewed_pair_limits)&&result.reviewed_pair_limits.length===2;
+    Array.isArray(limitRows)&&limitRows.length>=2&&limitRows.length<=8&&limitRows.length===result.evidence.length;
   if(pairLimits){
     const panel=node("section",undefined,"source pair-limits");
     panel.append(node("h3","Hva kildene ikke avgjør"));
-    for(const limit of result.reviewed_pair_limits){
+    for(const limit of limitRows){
       panel.append(node("strong",limit.title),node("p",limit.limit));
     }
     panel.append(node("p","Avgrensningene gir ikke i seg selv grunnlag for en ny felles konklusjon."));
@@ -286,7 +287,7 @@ function render(result,target){
   if(result.evidence.length&&(localAnswer||localObservation||pairLimits||result.pending_numeric_comparison?.status==="pending_local_review"||(result.pending_evidence_update?.status==="pending_local_review"&&!result.source_replay_requested)||result.pending_evidence_assessment?.status==="pending_local_review"||result.pending_investigation?.status==="pending_local_review"||(audit?.local_retrieval_only===true
       &&audit?.kind==="source_replay"&&result.pending_comparison&&result.source_replay_requested===false))){
     sourceTarget=node("details",undefined,"source-details");
-    sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":result.evidence.length===3?"Se de tre fagtekstene":"Se de to fagtekstene"));
+    sourceTarget.append(node("summary",result.evidence.length===1?"Kilde og dokumentasjon":result.evidence.length===3?"Se de tre fagtekstene":result.evidence.length===2?"Se de to fagtekstene":"Se alle fagtekstene"));
     target.append(sourceTarget);
   }
   for(const [index,hit] of result.evidence.entries()){

@@ -120,4 +120,64 @@ class SourceReportTests(unittest.TestCase):
             status,res=post("Hvor stor er tallforskjellen?",bad)
             self.assertEqual(status,200);self.assertNotIn("source_report_difference",res);self.assertEqual(res["evidence"],[])
         finally:server.shutdown();server.server_close();thread.join()
+    def test_complete_three_report_group_keeps_all_sources_and_rejects_partial_replay(self):
+        rows=[fixture("A","1 200"),fixture("B","1 180"),fixture("C","1 450")]
+        out,cid=self.corpus(rows)
+        server=make_server(out,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(q,context=None):
+            c=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=7)
+            c.request("POST","/api/ask",json.dumps({"question":q,"dialogue":context or {} }),headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+            r=c.getresponse();result=json.loads(r.read());c.close()
+            self.assertEqual(r.status,200);return result
+        try:
+            initial=post(QUESTION)
+            self.assertEqual(initial["status"],"grounded_conflict")
+            self.assertIsNone(initial["answer"])
+            self.assertEqual(len(initial["dialogue"]["comparison_context"]["evidence_sha256"]),3)
+            self.assertEqual([x["value"]for x in initial["source_report_values"]],[1200,1180,1450])
+            self.assertEqual(initial["answer_audit"]["source_count"],3)
+            ranged=post("Hvor stor er tallforskjellen?",initial["dialogue"])
+            self.assertNotIn("source_report_difference",ranged)
+            self.assertEqual(ranged["source_report_range"]["range"],270)
+            self.assertFalse(ranged["source_report_range"]["truth_verified"])
+            self.assertEqual(ranged["evidence"],initial["evidence"])
+            limits=post("Hva kan vi ikke slutte av disse kildene?",ranged["dialogue"])
+            self.assertEqual(len(limits["reviewed_source_limits"]),3)
+            self.assertEqual(limits["evidence"],initial["evidence"])
+            replay=post("Vis kildene",limits["dialogue"])
+            self.assertEqual(replay["source_report_values"],initial["source_report_values"])
+            cause=post("Hvorfor er de tre tallene forskjellige?",replay["dialogue"])
+            self.assertEqual(cause["source_report_investigation"]["status"],"unresolved")
+            self.assertTrue(cause["source_report_investigation"]["hypotheses_not_confirmed"])
+            self.assertEqual(cause["evidence"],initial["evidence"])
+            self.assertIsNone(cause["answer"])
+            directional=post("Hvor mye større?",cause["dialogue"])
+            self.assertNotIn("source_report_range",directional)
+            bad=copy.deepcopy(replay["dialogue"]);bad["comparison_context"]["evidence_sha256"].pop()
+            rejected=post("Vis kildene",bad)
+            self.assertNotIn("source_report_values",rejected);self.assertEqual(rejected["evidence"],[])
+        finally:server.shutdown();server.server_close();thread.join()
+        indexed,mode=load_index(out,cid,local_retrieval=True)
+        pure=ask(out,cid,QUESTION,local_retrieval=True)
+        altered=copy.deepcopy(pure);altered["evidence"].pop();altered["source_report_values"].pop()
+        with self.assertRaises(ValueError):audit(altered,indexed,QUESTION,cid,mode)
+    def test_group_stops_on_duplicate_source_scope_or_excess_records(self):
+        for rows in [
+            [fixture("A","1200"),fixture("B","1180"),fixture("C","1450",url="https://example.org/doc-A")],
+            [fixture("A","1200"),fixture("B","1180"),fixture("C","1450",scope="Annen åpning på annet sted")],
+            [fixture(str(i),str(1000+i))for i in range(9)],
+            [fixture("A","1200"),fixture("B","1 200"),fixture("C","1200")],
+        ]:
+            out,cid=self.corpus(rows)
+            res=ask(out,cid,QUESTION,local_retrieval=True)
+            self.assertEqual(res["status"],"ambiguous")
+            self.assertNotIn("source_report_values",res)
+    def test_two_agree_but_third_disagrees_without_majority_truth(self):
+        out,cid=self.corpus([fixture("A","1200"),fixture("B","1 200"),fixture("C","1450")])
+        res=ask(out,cid,QUESTION,local_retrieval=True)
+        self.assertEqual(res["status"],"grounded_conflict")
+        self.assertEqual(len(res["source_report_values"]),3)
+        self.assertIsNone(res["answer"])
+        self.assertFalse(res["answer_audit"]["factual_truth_verified"])
 if __name__=="__main__":unittest.main()

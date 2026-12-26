@@ -389,7 +389,8 @@ def _comparison_context(question, result, topic):
     evidence=result.get("evidence",[])
     audit=result.get("answer_audit",{})
     if ((result.get("status"),audit.get("kind")) not in {("grounded_comparison","source_comparison"),("grounded_conflict","source_conflict")}
-            or len(evidence)!=2 or audit.get("extraction_replayed") is not True):
+            or (not 2<=len(evidence)<=8 if result.get("source_report_values") else len(evidence)!=2)
+            or audit.get("extraction_replayed") is not True):
         return None
     bound={"question":question,"scope":topic or "",
             "evidence_sha256":[fingerprint(hit) for hit in evidence]}
@@ -428,6 +429,9 @@ def _with_pending_comparison(result,pending):
 
 PAIR_NUMERIC_FOLLOWUPS = {"hvor stor er tallforskjellen", "regn ut forskjellen mellom kildene", "sammenlign tallverdiene", "hvor mye skiller tallene", "hva er differansen", "hvor stor er forskjellen i tallene", "hva er den numeriske forskjellen", "hvor mye større", "hvor mye lavere", "hvor mye mindre", "hvor mye høyere"}
 
+REPORT_CAUSE_FOLLOWUPS = {"hvorfor er tallene forskjellige", "hvorfor er de to tallene forskjellige", "hvorfor er de tre tallene forskjellige",
+                          "hva kan forklare at kildene oppgir forskjellige tall", "hvordan kan vi avklare tallforskjellen"}
+
 PAIR_UPDATE_FOLLOWUPS = {"har du en tredje kilde", "hva endrer den tredje kilden", "vis den tredje kilden", "hva vet vi nå med den tredje kilden"}
 
 PAIR_EVIDENCE_FOLLOWUPS = {"hva er forskjellen i kildenes faktiske resultater", "hva endrer den nye kilden", "sammenlign kildenes faktiske resultater"}
@@ -435,14 +439,15 @@ PAIR_EVIDENCE_FOLLOWUPS = {"hva er forskjellen i kildenes faktiske resultater", 
 PAIR_INVESTIGATION_FOLLOWUPS = {"hvilke alternative forklaringer kan vi undersøke", "hva bør vi undersøke for å skille forklaringene", "undersøk alternative forklaringer"}
 
 PAIR_LIMIT_FOLLOWUPS = {"vis begrensningene i begge kildene", "hva kan vi ikke slutte av disse to kildene",
-                        "hvilke begrensninger har de to kildene"}
+                        "hvilke begrensninger har de to kildene", "hva kan vi ikke slutte av disse kildene", "vis begrensningene i alle kildene", "hvilke begrensninger har kildene"}
 
-def _pair_limits(evidence):
+def _pair_limits(evidence, report_group=False):
     # Both complete paragraphs were independently replayed by the retrieval
     # layer. The client cannot provide a limit, and a partial pair is not
     # presented as a complete comparison.
     limits=[]
-    if len(evidence)!=2 or evidence[0].get("record_id")==evidence[1].get("record_id"):
+    if ((not 2<=len(evidence)<=8 if report_group else len(evidence)!=2)
+            or len({x.get("record_id") for x in evidence})!=len(evidence)):
         return None
     for hit in evidence:
         quote=hit.get("quote")
@@ -476,12 +481,13 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
                  or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["selected_source_sha256"])))
             or not isinstance(bound["question"],str) or not (comparison_query(bound["question"]) or polarity_question(bound["question"]) or bound.get("report_conflict") is True)
             or not isinstance(bound["scope"],str) or len(bound["scope"])>160
-            or not isinstance(bound["evidence_sha256"],list) or len(bound["evidence_sha256"])!=2
+            or not isinstance(bound["evidence_sha256"],list)
+            or (not 2<=len(bound["evidence_sha256"])<=8 if bound.get("report_conflict") is True else len(bound["evidence_sha256"])!=2)
             or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["evidence_sha256"])):
         raise DialogueError("Invalid comparison context")
     q=_followup(question)
     if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
-            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS,PAIR_UPDATE_FOLLOWUPS,PAIR_NUMERIC_FOLLOWUPS):
+            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS,PAIR_UPDATE_FOLLOWUPS,PAIR_NUMERIC_FOLLOWUPS,REPORT_CAUSE_FOLLOWUPS):
         return None
     if (topic or "")!=bound["scope"]:
         return _reply("Emneavgrensningen er endret. Still sammenligningsspørsmålet på nytt.",[])
@@ -492,7 +498,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     live=_with_pending_comparison(_with_contrast(search(bound["question"],topic),contrast),pending)
     base_bound={k:v for k,v in bound.items() if k not in {"third_source_sha256","selected_observation_ids","selected_source_sha256"}}
     if _comparison_context(bound["question"],live,topic)!=base_bound:
-        return _reply("Jeg finner ikke igjen begge de samme kildene. Still sammenligningsspørsmålet på nytt.",[])
+        return _reply("Jeg finner ikke igjen hele det samme kildegrunnlaget. Still sammenligningsspørsmålet på nytt.",[])
     third_hash=bound.get("third_source_sha256")
     existing_update=live.get("pending_comparison",{}).get("evidence_update")
     if third_hash and (not existing_update or fingerprint(existing_update["third_evidence"])!=third_hash):
@@ -537,14 +543,45 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
             return result
     # Explicit pair-only requests return to the original two-source view.
     context={"comparison_context":base_bound}
+    if q in REPORT_CAUSE_FOLLOWUPS:
+        reports=live.get("source_report_values")
+        if not reports:
+            return None
+        limits=_pair_limits(live["evidence"],report_group=True)
+        if limits is None:
+            result=_reply("Jeg har ikke gjennomgått kildebegrensningene for hele tallgrunnlaget. Jeg kan ikke forklare avviket.",[])
+            result["dialogue"]=context
+            return result
+        result=_reply("Ingen av de gjennomgåtte kildene fastslår hvorfor tallene er forskjellige. Avrunding og forskjellige registreringsmåter kan undersøkes, men er ikke dokumenterte forklaringer her. Finn om mulig den opprinnelige registreringen for hver kilde, presis definisjon av målet og eventuelle senere korreksjoner. Først da kan vi sammenligne hvilke personer eller hendelser som faktisk ble telt.",[])
+        result["evidence"]=live["evidence"]
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
+        result["source_report_values"]=reports
+        result["source_report_investigation"]={"status":"unresolved","hypotheses_not_confirmed":True,
+                  "evidence_to_seek":["opprinnelig registrering","målets definisjon og avgrensning","kildehistorikk og eventuelle korreksjoner"],
+                  "truth_verified":False,"canonical_write":False}
+        result["dialogue"]=context
+        return result
     if q in PAIR_NUMERIC_FOLLOWUPS and live.get("source_report_values"):
-        left,right=live["source_report_values"]
-        difference=abs(left["value"]-right["value"])
-        result=_reply(f"De rapporterte tallene skiller {difference:,} {left['unit']}. Dette er differansen mellom de to kildetallene, ikke et bevis for hvilket tall som er korrekt eller årsaken til forskjellen.".replace(","," "),[])
+        reports=live["source_report_values"]
+        if len(reports)>2 and q in {"hvor mye større","hvor mye lavere","hvor mye mindre","hvor mye høyere"}:
+            result=_reply("Jeg har flere enn to rapporterte verdier og kan ikke velge hvilke du mener. Jeg kan vise spennet mellom laveste og høyeste rapporterte tall.",[])
+            result["dialogue"]=context
+            return result
+        low=min(reports,key=lambda x:x["value"]);high=max(reports,key=lambda x:x["value"])
+        difference=high["value"]-low["value"]
+        if len(reports)==2:
+            message=f"De rapporterte tallene skiller {difference:,} {low['unit']}. Dette er differansen mellom de to kildetallene, ikke et bevis for hvilket tall som er korrekt eller årsaken til forskjellen."
+        else:
+            message=f"Spennet mellom laveste rapporterte tall ({low['value']:,}) og høyeste ({high['value']:,}) er {difference:,} {low['unit']}. Det er et spenn i kilderapportene, ikke et bevis for hvilket tall som er korrekt eller årsaken til forskjellen."
+        result=_reply(message.replace(","," "),[])
         result["evidence"]=live["evidence"]
         result["answer_audit"]={**live["answer_audit"],"kind":"source_replay","numeric_calculation":True}
-        result["source_report_values"]=live["source_report_values"]
-        result["source_report_difference"]={"absolute_difference":difference,"unit":left["unit"],"scope":left["scope"],"truth_verified":False,"canonical_write":False}
+        result["source_report_values"]=reports
+        if len(reports)==2:
+            result["source_report_difference"]={"absolute_difference":difference,"unit":low["unit"],"scope":low["scope"],"truth_verified":False,"canonical_write":False}
+        else:
+            result["source_report_range"]={"min":low["value"],"max":high["value"],"range":difference,
+                "unit":low["unit"],"scope":low["scope"],"source_count":len(reports),"truth_verified":False,"canonical_write":False}
         result["dialogue"]=context
         return result
     if q in PAIR_NUMERIC_FOLLOWUPS:
@@ -633,23 +670,24 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         result["dialogue"]=context
         return result
     if q in PAIR_LIMIT_FOLLOWUPS:
-        limits=_pair_limits(live["evidence"]) if live.get("status")=="grounded_comparison" or live.get("source_report_values") else None
+        reports=live.get("source_report_values")
+        limits=_pair_limits(live["evidence"],report_group=bool(reports)) if live.get("status")=="grounded_comparison" or reports else None
         if limits is None:
-            result=_reply("Jeg har ikke to eksplisitt gjennomgåtte kildebegrensninger og kan derfor ikke sammenfatte dem som et par.",[])
+            result=_reply("Jeg har ikke en komplett gjennomgått begrensning for hver kilde og kan ikke sammenfatte dem.",[])
             result["dialogue"]=context
             return result
-        result=_reply("De to fagnotatene avgrenser ulike påstander:\n"+"\n".join(
+        result=_reply(("Fagnotatene avgrenser ulike påstander:" if len(limits)>2 else "De to fagnotatene avgrenser ulike påstander:")+"\n"+"\n".join(
             x["title"]+": "+x["limit"] for x in limits)+
             "\nDisse avgrensningene gir ikke i seg selv grunnlag for en ny felles konklusjon.",[])
         result["evidence"]=live["evidence"]
         result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
-        result["reviewed_pair_limits"]=limits
+        result["reviewed_source_limits" if len(limits)>2 else "reviewed_pair_limits"]=limits
         result["canonical_write"]=False
         result["truth_verified"]=False
         result["dialogue"]=context
         return result
     if live.get("source_report_values"):
-        message="Dette er de samme to kildeoppføringene med forskjellige rapporterte tall. Jeg kan ikke avgjøre om forskjellen skyldes avrunding, registreringsmåte eller noe annet uten mer dokumentasjon."
+        message="Dette er de samme kildeoppføringene med forskjellige rapporterte tall. Jeg kan ikke avgjøre om forskjellen skyldes avrunding, registreringsmåte eller noe annet uten mer dokumentasjon."
     elif live.get("status")=="grounded_conflict":
         message="Dette er de samme to kildeoppføringene med motsatte utsagn. Jeg har ikke grunnlag for å avgjøre hvilken som er riktig."
     elif q in SOURCE_FOLLOWUPS:

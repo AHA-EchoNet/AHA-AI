@@ -180,6 +180,9 @@ class WebTests(unittest.TestCase):
                 area["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
                 area["content"]["text"]="Dette er en syntetisk testverdi. Tabellen angir "+value+" kvadratkilometer. Tallet er ikke en virkelig arealstatistikk."
                 rows.append(area);area_rows.append(area)
+            from test_reviewed_source_reports import fixture as report_fixture
+            rows.extend(report_fixture(name,value) for name,value in
+                        [("source-report-A","1 200"),("source-report-B","1 180"),("source-report-C","1 450")])
             payload=root/"navigation-fixture.jsonl"
             payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
             out=root/"local-navigation";cid=freeze_local_retrieval([payload],out)["corpus_id"]

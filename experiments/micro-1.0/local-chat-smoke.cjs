@@ -593,9 +593,24 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         const selectedAgain=await ask("Hvor mye lavere?");
         assert.match(await selectedAgain.locator(".pending-numeric-comparison").innerText(),/145 kvadratkilometer/);
         await selectedThird.screenshot({path:path.join(shots,"natural-selected-pair-"+engine+"-"+width+".png")});
+        const reportGroup=await ask("Hvor mange besøkende oppgir kildene for den fiktive åpningen?");
+        assert.equal(await reportGroup.locator(".grounded-answer").innerText(),"Ulike kildeutsagn");
+        assert.match(await reportGroup.innerText(),/Ingen av tallene er valgt som det korrekte/);
+        assert.equal(await reportGroup.locator("article.source").count(),3);
+        assert.deepEqual(await reportGroup.locator(".source-polarity").allTextContents(),
+          ["Kildens oppgitte verdi: 1 200 besøkende","Kildens oppgitte verdi: 1 180 besøkende","Kildens oppgitte verdi: 1 450 besøkende"]);
+        const reportRange=await ask("Hvor stor er tallforskjellen?");
+        assert.match(await reportRange.innerText(),/er 270 besøkende/);
+        const reportLimits=await ask("Hva kan vi ikke slutte av disse kildene?");
+        assert.equal(await reportLimits.locator(".pair-limits strong").count(),3);
+        const causeHold=await ask("Hvorfor er de tre tallene forskjellige?");
+        assert.match(await causeHold.innerText(),/ikke dokumenterte forklaringer/);
+        const reportReplay=await ask("Vis kildene");
+        assert.equal(await reportReplay.locator("article.source").count(),3);
+        await reportGroup.screenshot({path:path.join(shots,"report-group-"+engine+"-"+width+".png")});
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,natural_numeric_pair:true,natural_third_pair:true,anchored_comparison:true,fragment_comparison:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,natural_numeric_pair:true,natural_third_pair:true,anchored_comparison:true,fragment_comparison:true,source_report_group:true,source_report_range:true,source_report_limits:true,source_report_cause_hold:true,no_model:true});
         await ctx.close();
       }
     }
