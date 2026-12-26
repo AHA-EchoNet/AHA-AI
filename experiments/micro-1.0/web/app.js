@@ -73,6 +73,17 @@ function render(result,target){
   const pairLimits=audit?.local_retrieval_only===true&&audit?.kind==="source_replay"&&
     Array.isArray(limitRows)&&limitRows.length>=2&&limitRows.length<=8&&limitRows.length===result.evidence.length;
   if(pairLimits){
+    // The generic limit panel deliberately replaces the message on ordinary
+    // source replays. Scoped-year replies also contain the actual answer to
+    // the user's scope question, so do not hide that message behind limits.
+    if(Array.isArray(result.scoped_source_reports)&&result.scoped_source_reports.length===result.evidence.length){
+      target.append(node("p",result.message,"source-limit"));
+      for(const report of result.scoped_source_reports){
+        if(typeof report.scope==="string"&&typeof report.value_text==="string"&&result.evidence.some(hit=>hit.record_id===report.record_id)){
+          target.append(node("p",report.scope+": "+report.value_text,"source-limit"));
+        }
+      }
+    }
     const panel=node("section",undefined,"source pair-limits");
     panel.append(node("h3","Hva kildene ikke avgjør"));
     for(const limit of limitRows){
