@@ -150,6 +150,19 @@ def _add_units(index, rows, registry_path):
         index[uid] = (unit, registry_path)
 
 
+# The technology pathways use this literal editorial instruction as the
+# Knowledge field. It names an anchor and framework but asserts no fact.
+# Match the complete known template, not arbitrary instructional wording.
+_INSTRUCTION_ONLY_KNOWLEDGE = re.compile(
+    r"riktig svar må begrunnes med .+, det konkrete ankeret .+ og minst én eksplisitt begrepsrelasjon\.?",
+    re.IGNORECASE)
+
+
+def instruction_only_knowledge(value):
+    return isinstance(value, str) and bool(
+        _INSTRUCTION_ONLY_KNOWLEDGE.fullmatch(" ".join(value.split())))
+
+
 def canonical_review_preflight(raw, path, revision, snapshot):
     """Metadata only; flags describe identity integrity, never factual or training approval."""
     if snapshot["revision"] != revision or path not in snapshot["quiz_files"]:
@@ -184,6 +197,10 @@ def canonical_review_preflight(raw, path, revision, snapshot):
             reasons.append("canonical_unit_subject_mismatch")
         if isinstance(quiz_id, str) and set(ids) != snapshot["reverse"].get(quiz_id, set()):
             reasons.append("canonical_reverse_quiz_reference_mismatch")
+        if instruction_only_knowledge(pending[key]["explanation"]):
+            reasons.append("instruction_only_knowledge")
+        if any(instruction_only_knowledge(u.get("canonical_claim")) for u, _ in found.values()):
+            reasons.append("canonical_claim_is_instruction")
         out[key] = {"quiz_id": quiz_id, "primary_knowledge_unit_id": primary,
                     "source_knowledge_unit_ids": ids,
                     "resolved_units": [{"knowledge_unit_id": uid, "registry_path": reg, "upstream_status": u.get("status")}
@@ -228,6 +245,8 @@ def export(raw, review):
         if not isinstance(facts, list) or not facts:
             raise ValueError(f"Reviewed fact IDs required: {key}")
         q = questions[key]
+        if instruction_only_knowledge(q["explanation"]):
+            raise ValueError(f"Instruction-only Knowledge is not a factual explanation: {key}")
         stable_id = hashlib.sha256((path + "#" + key).encode()).hexdigest()
         row = {
             "id": "history-go:quiz:" + stable_id,

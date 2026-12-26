@@ -587,3 +587,32 @@ Lokale tester omfatter riktig pakke, kapittel- og ledgeridentitet, duplikater, m
 Den eksisterende direkte svarruten krevde konseptdefinisjon også for et kildebehandlet dokumentnotat. Et historisk dokument er ikke en definisjon. Behold den strenge konseptporten, og la de allerede lokale, eksplisitt gjennomgåtte spørsmåls- og avsnittsrutene akseptere claim-supported originalnotater bare når hver kildebinding oppgir en faktisk registrert kanonisk avgrensning, identisk på tvers av kildebelegg, eksplisitt kildeplassering og gjennomgått fullstendig avsnitt. Ingen generisk synonym- eller produksjonsaktivering. Eksakt spørsmål, kildebelegg og avgrensning kontrolleres og gjenavspilles; kollisjoner, forfalskning og manglende gjennomgang avvises. Ved oppfølgingen «Hva kan kilden ikke fastslå?» skal den eksisterende avgrensningsruten brukes, ikke en ny motor.
 
 En separat lokal prøve med tre selvskrevne redaksjonelle notater undersøkte forskjellen mellom førsteutgavens avslutning av Et dukkehjem (1879), det alternative manuskriptet (1880) og Ibsens egen forklaring i brevet til Nationaltidende 17. februar 1880. Kildeplasseringen ble kontrollert i Henrik Ibsens skrifter; den eksisterende tematiske Knowledge-identiteten ble bevart. Før rettelsen svarte ruten direkte på 0/6 eksakt gjennomgåtte formuleringer; etter rettelsen 6/6, tre kildeoppfølginger og tre kildeavgrensninger. Tre forfalskede ankere og tre uavklarte spørsmål fikk ikke et sikkert svar. Ingen prøveinnhold er kanonisert, aktivert i produksjon eller lagt i treningsgrunnlaget. Den permanente testen bruker syntetisk verkstedlogg, ingen av disse kildeutdragene.
+
+### Teknologifagets faktiske Knowledge-kvalitetsport (26. desember)
+
+Direkte revisjon av den eksisterende aktive teknologipakken
+`data/quiz/teknologi/teknologi_subject_pathways_v1.json` ved History-Go
+`5b6c435606a6ba66d2e4e7a2466407e923142b36` (Git-blob
+`f07ac32d2d66497d69130b01b8140afdc0277528`) fant 12 fagforløp og 60 spørsmål.
+Alle 60 har korrekt svar i første posisjon i kildefilen (uavhengig av
+eventuell visningsblanding). Alle 60 Knowledge-felter består av samme
+instruksjonsmal som navngir et anker og et kunnskapsobjekt, men ikke
+selve faktapåstanden. De eksakte 56 eksisterende primære Knowledge-ID-ene
+er faktisk til stede i den låste kanoniske registerversjonen; fire ID-er
+brukes av to faglig forskjellige spørsmål hver. Kilde- og returpekerne
+er formelt gyldige, men dette er ikke semantisk identitet eller godkjent
+læringstekst.
+
+Den eksisterende canonical_review_preflight holder nå den presise
+instruksjonsmalen både i kilde- og kanonisk claim-felt, uten å blokkere
+andre legitime begrunnelser. Eksport av et slikt valgt Knowledge-felt
+avvises selv med manuelt utfylte tillatelsesflagg. Lokalt på de faktiske
+60 spørsmålene: 60/60 strukturelt klare før, 60/60 holdt etter. En
+separat redaksjonell kandidat har balansert svarposisjoner 20/20/20 med
+uendrede spørsmål, svar, alternativer og identitetsreferanser. Ti
+kildeavgrensede fagforklaringer er foreslått for design og mekanikk,
+inkludert COP-ankeret som feilaktig viser til sykkeldrivverk, og de fire
+delt-ID-gruppene er lagt til i den manuelle identitetsrevisjonen. Ingen
+quizdata, kilder, Knowledge-ID-er eller modellvekter er endret i
+produksjon. Revisjon, eksplisitte kilde-/ankerbindinger og kanonisk
+identitetsbeslutning må gjennomføres før import eller trening.

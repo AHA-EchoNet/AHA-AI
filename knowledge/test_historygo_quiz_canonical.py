@@ -54,6 +54,31 @@ class CanonicalQuizPreflightTests(unittest.TestCase):
         for fn in (approved_export,export):
             with self.assertRaisesRegex(ValueError,'pending review'):
                 fn(self.quizraw,q)
+    def test_template_is_held_even_with_exact_existing_id_and_reverse_links(self):
+        from historygo_quiz import instruction_only_knowledge
+        generic="Riktig svar må begrunnes med Fiktiv modell, det konkrete ankeret Fiktivt verksted og minst én eksplisitt begrepsrelasjon."
+        self.assertTrue(instruction_only_knowledge(generic))
+        self.assertFalse(instruction_only_knowledge("En forklaring viser hvordan moment og vinkelhastighet gir effekt."))
+        self.quiz['sets'][0]['questions'][0]['knowledge']=generic
+        self.by['units'][0]['canonical_claim']=generic
+        q=self.prepare(self.snapshot())
+        first=q['questions']['local-1']['canonical_identity']
+        self.assertEqual(first['identity_status'],'hold')
+        self.assertEqual(set(first['hold_reasons']),{'instruction_only_knowledge','canonical_claim_is_instruction'})
+        self.assertEqual(q['questions']['local-2']['canonical_identity']['identity_status'],'ready_for_factual_review')
+        # Even a manually signed review that omits preflight metadata cannot
+        # export a source whose Knowledge field is this editorial instruction.
+        simple=prepare(self.quizraw,'quiz_sets',REPO,REV,PATH)
+        simple['questions']={'local-1':dict(training_approved=True,redistribution_approved=True,
+            public_content=True,canonical_fact_ids=['ku_by_one'],group_id='synthetic',rights='test',reviewer='test')}
+        with self.assertRaisesRegex(ValueError,'Instruction-only Knowledge'):
+            export(self.quizraw,simple)
+        # A question whose own text was repaired still needs a repaired
+        # canonical parent; its former generic ID is not factual approval.
+        self.quiz['sets'][0]['questions'][0]['knowledge']='Et avgrenset system har en definert systemgrense.'
+        q=self.prepare(self.snapshot())
+        self.assertEqual(q['questions']['local-1']['canonical_identity']['hold_reasons'],['canonical_claim_is_instruction'])
+
     def test_duplicate_quiz_id_held_even_when_both_linked(self):
         self.quiz['sets'][0]['questions'][1]['quiz_id']='q1'
         self.global_doc['units'][0]['quiz_refs']=['q1']
