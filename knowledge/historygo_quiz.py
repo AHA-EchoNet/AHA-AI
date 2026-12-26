@@ -300,6 +300,68 @@ def _source_binding_digest(value):
     return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
 
+def _structured_quiz_source_resolution(declared,doc,found,path,revision):
+    """Validate structured question references against local and canonical IDs.
+
+    The three references must carry the same explicit URL. This proves only
+    metadata consistency in a pinned snapshot, not retrieval or fact support.
+    A source's question-specific locator is preserved as metadata, not proof.
+    """
+    bindings=[];unresolved=[]
+    local=doc.get("sources")
+    if (not isinstance(local,list) or any(not isinstance(row,dict)
+            or not isinstance(row.get("id"),str) or not row["id"] for row in local)):
+        return {"status":"pending","bindings":[],"unresolved":[{"reason":"malformed_structured_local_source_inventory"}],
+                "factual_review_approved":False,"training_approved":False}
+    inventory=defaultdict(list)
+    for row in local:
+        inventory[row["id"]].append(row)
+    counts=Counter(row.get("source_id") for row in declared
+                   if isinstance(row.get("source_id"),str) and row["source_id"])
+    for row in declared:
+        sid=row.get("source_id")
+        if not isinstance(sid,str) or not sid or counts[sid]!=1:
+            unresolved.append({"reason":"invalid_or_duplicate_structured_question_source_id"})
+            continue
+        base={"label":sid,"upstream_source_id":sid}
+        url=_exact_public_url(row.get("url"))
+        if url is None:
+            unresolved.append({**base,"reason":"missing_or_invalid_structured_question_url"})
+            continue
+        entries=inventory.get(sid,[])
+        if len(entries)!=1 or _exact_public_url(entries[0].get("url"))!=url:
+            unresolved.append({**base,"reason":"missing_duplicate_or_conflicting_structured_local_source"})
+            continue
+        matched=[]
+        for uid,(unit,_) in found.items():
+            refs=unit.get("sources",[])
+            for ref in refs if isinstance(refs,list) else []:
+                if isinstance(ref,dict) and ref.get("source_id")==sid:
+                    matched.append((uid,ref))
+        if not matched:
+            unresolved.append({**base,"reason":"no_explicit_matching_structured_canonical_source_id"})
+            continue
+        if (len({uid for uid,_ in matched})!=len(matched)
+                or any(_exact_public_url(ref.get("url"))!=url for _,ref in matched)):
+            unresolved.append({**base,"reason":"duplicate_or_conflicting_structured_canonical_source"})
+            continue
+        locator=row.get("locator")
+        if locator is not None and not isinstance(locator,str):
+            unresolved.append({**base,"reason":"invalid_structured_question_source_locator"})
+            continue
+        for uid,ref in matched:
+            binding={"revision":revision,"quiz_path":path,"source_label":sid,"exact_url":url}
+            bindings.append({**base,**binding,"knowledge_unit_id":uid,
+                             "scoped_binding_sha256":_source_binding_digest(binding),
+                             "exact_url_sha256":hashlib.sha256(url.encode()).hexdigest(),
+                             "structured_source_id":sid,
+                             **({"question_source_locator":locator} if locator is not None else {})})
+    return {"status":"pending" if unresolved or not bindings else "resolved_for_review",
+            "bindings":bindings,"unresolved":unresolved,"upstream_source_id_is_global_identity":False,
+            "source_retrieved":False,"factual_review_approved":False,"independence_verified":False,
+            "training_approved":False}
+
+
 def quiz_source_resolution(q,doc,found,path,revision):
     """Resolve only explicit local source labels in the exact locked quiz.
 
@@ -311,6 +373,8 @@ def quiz_source_resolution(q,doc,found,path,revision):
     declared=q.get("source",[])
     if isinstance(declared,str):
         declared=[declared]
+    if isinstance(declared,list) and declared and all(isinstance(row,dict) for row in declared):
+        return _structured_quiz_source_resolution(declared,doc,found,path,revision)
     if not isinstance(declared,list) or any(not isinstance(a,str) or not a for a in declared):
         return {"status":"pending","bindings":[],"unresolved":[{"reason":"malformed_quiz_source_inventory"}],
                 "factual_review_approved":False,"training_approved":False}
