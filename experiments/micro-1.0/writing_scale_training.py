@@ -54,10 +54,10 @@ def scores(model,tok,rows,train):
                 diagnostics=summarize(details))
 
 
-def fit_arm(train,tok,seed,steps):
+def fit_arm(train,tok,seed,steps,*,width=64,layers=2):
     torch.manual_seed(seed)
     rng=random.Random(seed)
-    model=Micro(tok.vocab_size,block=BLOCK,width=64,heads=4,layers=2)
+    model=Micro(tok.vocab_size,block=BLOCK,width=width,heads=4,layers=layers)
     initial=state_digest(model)
     encoded=[encode(r,tok) for r in train]
     before=measure(model,encoded)
