@@ -126,3 +126,123 @@ def compare_exams(arms, baseline):
                 exam_sha256=inventories[baseline][0], summaries=summaries,
                 comparisons=comparisons, independent_verification=False,
                 production_ready=False, training_authorized=False)
+
+
+# Reuse the exact PR #5 lexical overlap implementation, not another scanner.
+OVERLAP_REVISION = "c48763fd4b884b0d28b1b7ca4265e4d0950d29af"
+OVERLAP_BLOBS = {
+    "overlap.py": "d463f6683ef9fa8e2e5e679eebf5094719ca3d5d",
+    "catalog.py": "5fa2fd01a5bb6904386cf6c780f2f72176d9dcb6",
+    "places.py": "2f95aa3c40d66a5519fb5a62dba5239524af8e61",
+    "inventory.py": "2d5b04749b3262cbf5c2d14d7d2dd0c7e9205eab",
+}
+PRIOR_PARTITIONS = {"train", "development", "source_inventory"}
+
+
+def _pinned_overlap(rows, code_dir):
+    """Run only the four pinned upstream blobs in a disposable interpreter."""
+    import hashlib
+    import json
+    from pathlib import Path
+    import subprocess
+    import sys
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory(prefix="aha-overlap-") as temp:
+        for name, expected in OVERLAP_BLOBS.items():
+            raw = (Path(code_dir) / name).read_bytes()
+            require(hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest() == expected)
+            (Path(temp) / name).write_bytes(raw)
+        script = ("import json,sys; sys.path.insert(0,sys.argv[1]); "
+                  "from overlap import measure; "
+                  "print(json.dumps(measure(json.load(sys.stdin))))")
+        result = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "-c", script, temp],
+                                input=json.dumps(rows, ensure_ascii=False),
+                                encoding="utf-8", capture_output=True, timeout=120)
+        require(result.returncode == 0)
+        return json.loads(result.stdout)
+
+
+def overlap_preflight(cases, prior, code_dir):
+    """Private lexical screen; no raw text, IDs, or approval in the receipt.
+
+    Prior rows must cover training, examined development and source inventory.
+    Caller must independently verify completeness, rights and semantic overlap.
+    """
+    import re
+    from collections import Counter
+
+    require(isinstance(cases, list) and len(cases) == 48)
+    require(isinstance(prior, list) and bool(prior))
+    rows, groups, partitions = [], set(), Counter()
+
+    def group_id(value):
+        value = string(value, 200)
+        require(bool(re.fullmatch(r"[A-Za-z0-9_.:/-]+", value)))
+        return value
+
+    def texts(value):
+        require(isinstance(value, list) and 1 <= len(value) <= 100)
+        for item in value:
+            string(item, 160000)
+            require(bool(re.search(r"[^\W_]", item)))
+        return value
+
+    for record in prior:
+        exact(record, ("partition", "group", "texts"))
+        require(isinstance(record["partition"], str)
+                and record["partition"] in PRIOR_PARTITIONS)
+        partitions[record["partition"]] += 1
+        groups.add(group_id(record["group"]))
+        rows.extend(("prior", t) for t in texts(record["texts"]))
+    require(set(partitions) == PRIOR_PARTITIONS)
+
+    ids, candidate_groups, coverage = set(), set(), Counter()
+    group_conflicts = 0
+    for i, case in enumerate(cases):
+        exact(case, ("id", "category", "group", "texts"))
+        ident = string(case["id"], 200)
+        require(ident == case["id"] and ident not in ids)
+        ids.add(ident)
+        require(isinstance(case["category"], str) and case["category"] in CATEGORIES)
+        coverage[case["category"]] += 1
+        group = group_id(case["group"])
+        group_conflicts += int(group in groups or group in candidate_groups)
+        candidate_groups.add(group)
+        rows.extend((f"case-{i}", t) for t in texts(case["texts"]))
+    require(coverage == Counter(dict.fromkeys(CATEGORIES, 6)))
+
+    report = _pinned_overlap(rows, code_dir)
+    banks = report["banks"]
+    require(set(banks) == {"prior"} | {f"case-{i}" for i in range(48)})
+    candidate_banks = [banks[f"case-{i}"] for i in range(48)]
+    exact_count = sum(b.get("other", 0) > 0 for b in candidate_banks)
+    partial_count = sum(b.get("partial_other", 0) > 0 for b in candidate_banks)
+    overlap_count = sum(b.get("other", 0) > 0 or b.get("partial_other", 0) > 0
+                        for b in candidate_banks)
+    return dict(format="aha-writing-overlap-preflight-v1",
+                algorithm_revision=OVERLAP_REVISION,
+                exam_sha256=fingerprint(cases), prior_sha256=fingerprint(prior),
+                tasks=48, prior_records=dict(partitions),
+                exact_overlap_cases=exact_count, partial_overlap_cases=partial_count,
+                lexical_overlap_cases=overlap_count, source_group_conflicts=group_conflicts,
+                screen_clear=not (overlap_count or group_conflicts),
+                inventory_completeness_verified=False, semantic_independence_verified=False,
+                independent_verification=False, production_ready=False,
+                training_authorized=False)
+
+
+def compare_preflighted_exams(arms, baseline, cases, prior, code_dir, *, frozen_prior_sha256):
+    """Recompute private preflight and bind all arms to the same case set."""
+    receipt = overlap_preflight(cases, prior, code_dir)
+    require(receipt["screen_clear"] and receipt["prior_sha256"] == frozen_prior_sha256)
+    inventory = sorted((c["id"], c["category"]) for c in cases)
+    require(isinstance(arms, dict) and baseline in arms)
+    for arm in arms.values():
+        exact(arm, ("revision", "exam_sha256", "cases"))
+        require(arm["exam_sha256"] == receipt["exam_sha256"])
+        require(sorted((c["id"], c["category"]) for c in arm["cases"]) == inventory)
+        require(all("response" in c for c in arm["cases"]))
+    report = compare_exams(arms, baseline)
+    report["overlap_preflight"] = receipt
+    return report
