@@ -179,6 +179,15 @@
           "sources": "research/studies/AHA-0009/sources.json",
           "analysis": "research/studies/AHA-0009/evidence-matrix-v06.json",
           "remaining": "Uttømmende screening, fulltekst- og biasvurdering, uavhengig medisinsk og redaksjonell godkjenning"
+        },
+        {
+          "version": "1.0",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/synthesis-v06.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "analysis": "research/studies/AHA-0009/evidence-matrix-v06.json",
+          "manuscript": "research/studies/AHA-0009/paradisavisa-article.md",
+          "remaining": "Uavhengig medisinsk og redaksjonell godkjenning; full systematisk gjennomgang ikke utført; norsk innleggelsesstatistikk ikke verifisert"
         }
       ],
       "publications": [],
@@ -188,6 +197,12 @@
           "outlet": "Paradisavisa",
           "status": "not_published",
           "path": "research/studies/AHA-0009/paradisavisa-draft.md"
+        },
+        {
+          "outlet": "Paradisavisa",
+          "status": "not_published",
+          "path": "research/studies/AHA-0009/paradisavisa-article.md",
+          "version": "1.0"
         }
       ]
     }

@@ -20,6 +20,6 @@ AHA Research er et tverrgående forskningsregister og en forskningsfunksjon for 
 - Ingen automatiske appskriv, synkronisering, persondataimport eller publisering aktiveres av denne piloten.
 
 ## Status
-Ni pilotspørsmål har protokollutkast. AHA-0009 har en eksplorativ litteraturkartlegging av fysiologiske helseutfall ved vegetarisk og vegansk kost; fulltekstsjekk, systematisk gjennomgang og medisinsk/redaksjonell vurdering gjenstår. AHA-0002 har en eksplorativ, ikke fagfellevurdert kataloganalyse med låst datagrunnlag og redaksjonelt utkast; hele bydelssammenligningen og godkjenning gjenstår. Øvrige undersøkelser er forslag. Ingen ekstern publisering er godkjent.
+Ni pilotspørsmål har protokollutkast. AHA-0009 har ferdigstilt et [redaksjonelt manus v1.0](studies/AHA-0009/paradisavisa-article.md) basert på en eksplorativ litteraturkartlegging av helseutfall ved vegetarisk og vegansk kost. Uttømmende systematisk gjennomgang er ikke utført; uavhengig medisinsk/redaksjonell godkjenning gjenstår. AHA-0002 har en eksplorativ, ikke fagfellevurdert kataloganalyse med låst datagrunnlag og redaksjonelt utkast; hele bydelssammenligningen og godkjenning gjenstår. Øvrige undersøkelser er forslag. Ingen ekstern publisering er godkjent.
 
 Se [forskningsregister](projects.json), [protokoller](protocols/v1.md) og [første delstudie](studies/AHA-0002/report.md).
