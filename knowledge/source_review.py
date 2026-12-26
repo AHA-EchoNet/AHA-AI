@@ -110,6 +110,16 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                 "excluded_candidates":descriptor["analytical_cases_held"]+len(descriptor["unbound_fields_held"])}
     if psychology_claim_ledgers is not None:
         raise ValueError("Six psychology ledgers apply only to psychology articles")
+    if kind=="fagverk" and historygo_text.is_naeringsliv_work_path(path):
+        if source_registry_raw is not None or registry_path is not None or canonical_snapshot is not None or psychology_claim_ledgers is not None:
+            raise ValueError("Næringsliv claims-v1 uses the pinned chapter ledger and Fagverket index")
+        descriptor,records=historygo_text.naeringsliv_work_pending(raw,path,revision,registry_raw,chapter_descriptor_raw,academic_index_raw)
+        return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
+                "path":path,"sha256":sha(raw),"layout":layout,"naeringsliv_work_review":descriptor,
+                "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
+                "excluded_candidates":descriptor["other_learning_items_held"]}
+    if kind=="fagverk" and historygo_text.is_naeringsliv_work_document(json.loads(raw)):
+        raise ValueError("Næringsliv claims-v1 requires genuine chapter path and pinned source review")
     if kind=="fagverk" and historygo_text.is_film_source_path(path):
         if source_registry_raw is not None or registry_path is not None or canonical_snapshot is not None:
             raise ValueError("Film review requires the existing chapter ledger and Fagverket index")
@@ -263,6 +273,9 @@ def approved_export(raw,review,registry_raw=None):
     if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
         raise ValueError("Review source mismatch")
     _,export,field,layout=ADAPTERS[kind]
+    if kind=="fagverk" and ("naeringsliv_work_review" in review or historygo_text.is_naeringsliv_work_path(review.get("path"))
+                            or historygo_text.is_naeringsliv_work_document(json.loads(raw))):
+        raise ValueError("Næringsliv claims-v1 chapter is pending review; no approved corpus")
     if kind=="fagverk" and ("film_module_review" in review or historygo_text.is_film_source_path(review.get("path"))
                             or historygo_text.is_film_module_document(json.loads(raw))):
         raise ValueError("Film Fagverket review is pending; no corpus import")
@@ -356,6 +369,9 @@ def batch_local_retrieval(jobs,out):
         if (review.get("format")!="aha-pending-review-v1" or review.get("adapter")!="fagverk"
                 or review.get("layout")!="fagverk" or review.get("sha256")!=sha(raw)):
             raise ValueError("Unsupported local retrieval review")
+        if ("naeringsliv_work_review" in review or historygo_text.is_naeringsliv_work_path(review.get("path"))
+                or historygo_text.is_naeringsliv_work_document(json.loads(raw))):
+            raise ValueError("Næringsliv claims-v1 chapter pending review cannot activate local retrieval")
         if ("film_module_review" in review or historygo_text.is_film_source_path(review.get("path"))
                 or historygo_text.is_film_module_document(json.loads(raw))):
             raise ValueError("Film Fagverket pending review cannot activate local retrieval")
@@ -412,7 +428,7 @@ def main():
     q.add_argument("--claim-registry-path",help="Canonical repository path of the pinned religion area ledger")
     q.add_argument("--source-registry",type=Path)
     q.add_argument("--chapter-descriptor",type=Path,help="Pinned canonical chapter descriptor")
-    q.add_argument("--academic-index",type=Path,help="Pinned literature or Film Fagverket index")
+    q.add_argument("--academic-index",type=Path,help="Pinned Fagverket index for supported bounded chapter reviews")
     q.add_argument("--psychology-claim-ledger",nargs=2,action="append",default=[],metavar=("CHAPTER","FILE"),help="One entry per pinned psychology chapter ledger")
     q.add_argument("--canonical-snapshot",type=Path)
     q.add_argument("--canonical-lock",type=Path)

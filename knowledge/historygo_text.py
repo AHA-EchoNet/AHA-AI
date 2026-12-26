@@ -1006,6 +1006,222 @@ def film_module_pending(raw, path, revision, registry_raw, chapter_descriptor_ra
     return descriptor, result
 
 
+# Deliberately bounded to the reviewed existing Næringsliv chapter. Other
+# chapters have their own legacy conventions and require separate inspection.
+NAERING_WORK_CHAPTER = "arbeid-produksjon-verdiskaping"
+NAERING_WORK_ROOT = "data/fagverk/naeringsliv/" + NAERING_WORK_CHAPTER
+NAERING_WORK_PATHS = {
+    NAERING_WORK_ROOT + "/01-grunnlag.json": "arbeid-grunnlag-",
+    NAERING_WORK_ROOT + "/02-fordypning.json": "arbeid-fordypning-",
+    NAERING_WORK_ROOT + "/03-anvendelse.json": "arbeid-anvendelse-",
+}
+NAERING_WORK_SECTIONS = {prefix + str(n) for prefix in NAERING_WORK_PATHS.values()
+                         for n in (1, 2, 3)}
+
+
+def is_naeringsliv_work_path(path):
+    return isinstance(path, str) and path.startswith(NAERING_WORK_ROOT + "/")
+
+
+def is_naeringsliv_work_document(doc):
+    """Recognize actual legacy work chapter content even without a review tag."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("sections"), list):
+        return False
+    for section in doc["sections"]:
+        if not isinstance(section, dict):
+            continue
+        if isinstance(section.get("id"), str) and section["id"] in NAERING_WORK_SECTIONS:
+            return True
+        refs = section.get("paragraphClaimIds")
+        if isinstance(refs, list) and any(isinstance(row, list)
+                and any(isinstance(cid, str) and re.fullmatch(r"arbeid-[0-9]{2}", cid)
+                        for cid in row) for row in refs):
+            return True
+    return False
+
+
+def naeringsliv_work_pending(raw, path, revision, registry_raw, chapter_descriptor_raw, index_raw):
+    """Inventory existing claims-v1 chapter for editorial review only.
+
+    An upstream verified status, a source locator, and a paragraph/claim hint
+    are separate observations. Missing used_in bindings remain explicit holds.
+    No alias to registered_claim_chain and no approved fact identity creation.
+    """
+    if (path not in NAERING_WORK_PATHS or not re.fullmatch(r"[0-9a-f]{40}", revision)
+            or any(x is None for x in (registry_raw, chapter_descriptor_raw, index_raw))):
+        raise ValueError("Expected pinned Næringsliv module, chapter, claims-v1 ledger and index")
+    module, ledger, chapter, index = map(json.loads, (raw, registry_raw, chapter_descriptor_raw, index_raw))
+    if not all(isinstance(x, dict) for x in (module, ledger, chapter, index)):
+        raise ValueError("Expected Næringsliv objects")
+    cid = NAERING_WORK_CHAPTER
+    ledger_path = NAERING_WORK_ROOT + "/claims.json"
+    chapter_path = NAERING_WORK_ROOT + ".json"
+    if (chapter.get("schema") != "history_go_fagverk_chapter_v1"
+            or chapter.get("subject_id") != "naeringsliv" or chapter.get("id") != cid
+            or chapter.get("chapter_id") != cid or chapter.get("claimsFile") != ledger_path
+            or chapter.get("primary_domain_id") != "arbeid_produksjon_verdiskaping"
+            or chapter.get("claimTraceRequired") is not True
+            or ledger.get("schema") != "history_go_fagverk_claims_v1"
+            or ledger.get("subject_id") != "naeringsliv" or ledger.get("chapter_id") != cid
+            or module.get("schema") is not None
+            or module.get("subject_id", "naeringsliv") != "naeringsliv"
+            or module.get("chapter_id", cid) != cid
+            or index.get("schema") != "history_go_fagverk_registry_v1"):
+        raise ValueError("Næringsliv chapter/module/ledger schema or identity mismatch")
+
+    def ids(values, label, *, empty=False):
+        if (not isinstance(values, list) or (not values and not empty)
+                or any(not isinstance(x, str) or not x or x.strip() != x for x in values)
+                or len(set(values)) != len(values)):
+            raise ValueError("Invalid or duplicate Næringsliv " + label)
+        return values
+
+    def rows(values, label):
+        if not isinstance(values, list) or not values or any(not isinstance(x, dict) for x in values):
+            raise ValueError("Invalid Næringsliv " + label + " rows")
+        keys = ids([x.get("id") for x in values], label + " IDs")
+        return dict(zip(keys, values))
+
+    subjects = index.get("subjects")
+    if not isinstance(subjects, dict) or not isinstance(subjects.get("naeringsliv"), dict):
+        raise ValueError("Missing indexed Næringsliv subject")
+    indexed = rows(subjects["naeringsliv"].get("chapters"), "indexed chapters")
+    owner = indexed.get(cid, {})
+    module_paths = ids(chapter.get("moduleFiles"), "chapter module paths")
+    topics = ids(chapter.get("emne_ids"), "chapter topic IDs")
+    methods = ids(chapter.get("method_ids"), "chapter method IDs")
+    if (set(module_paths) != set(NAERING_WORK_PATHS)
+            or owner.get("file") != chapter_path or owner.get("claimsFile") != ledger_path
+            or owner.get("primary_domain_id") != chapter["primary_domain_id"]
+            or owner.get("claimTraceRequired") is not True
+            or ids(owner.get("moduleFiles"), "indexed module paths") != module_paths
+            or ids(owner.get("emne_ids"), "indexed topics") != topics
+            or ids(owner.get("method_ids"), "indexed methods") != methods
+            or any(not x.startswith("em_naering_") for x in topics)
+            or any(not x.startswith("met_naering_") for x in methods)):
+        raise ValueError("Næringsliv module is not the indexed chapter owner")
+
+    def digest_text(value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Empty Næringsliv source text")
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+    def digest_row(row):
+        return hashlib.sha256(json.dumps(row, ensure_ascii=False, sort_keys=True,
+                                         separators=(",", ":")).encode("utf-8")).hexdigest()
+
+    provenance = {}
+    for sid, row in rows(ledger.get("sources"), "sources").items():
+        fields = ("label", "publisher", "type", "source_location")
+        url = row.get("url")
+        if not isinstance(url, str):
+            raise ValueError("Missing Næringsliv source URL")
+        parsed = urlparse(url)
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+                or parsed.password is not None or any(c.isspace() for c in url)
+                or any(not isinstance(row.get(k), str) or not row[k].strip() for k in fields)):
+            raise ValueError("Unsafe or incomplete Næringsliv source provenance")
+        provenance[sid] = {"source_id": sid, "url": url, **{k: row[k] for k in fields},
+                           "source_row_sha256": digest_row(row),
+                           "exact_url_sha256": digest_text(url),
+                           "external_source_retrieved": False}
+
+    if path.endswith("/03-anvendelse.json") and "sources" not in module:
+        raise ValueError("Missing Næringsliv application module source mirror")
+    if "sources" in module:
+        mirrors = module["sources"]
+        if not isinstance(mirrors, list) or any(not isinstance(x, dict) for x in mirrors):
+            raise ValueError("Malformed Næringsliv source mirror")
+        mirrored = ids([x.get("source_id") for x in mirrors], "mirrored source IDs")
+        if set(mirrored) != set(provenance) or any(
+                any(row.get(k) != provenance[row["source_id"]][k] for k in ("url", "label", "type"))
+                for row in mirrors):
+            raise ValueError("Næringsliv source mirror does not match ledger")
+
+    claims = rows(ledger.get("claims"), "claims")
+    # All IDs and source links remain local to the chapter ledger.
+    claim_meta = {}
+    for local_id, row in claims.items():
+        if not re.fullmatch(r"arbeid-[0-9]{2}", local_id):
+            raise ValueError("Unexpected Næringsliv claim ID")
+        refs = ids(row.get("source_ids"), "claim source IDs")
+        if set(refs) - set(provenance):
+            raise ValueError("Unknown Næringsliv claim source")
+        bindings = ids(row.get("used_in", []), "claim section bindings", empty=True)
+        if set(bindings) - NAERING_WORK_SECTIONS:
+            raise ValueError("Foreign Næringsliv claim section binding")
+        status = row.get("status")
+        if not isinstance(status, str) or not status.strip():
+            raise ValueError("Missing upstream Næringsliv claim status")
+        claim_meta[local_id] = {"claim_id": local_id, "scoped_claim_key": ledger_path + "#" + local_id,
+            "claim_sha256": digest_text(row.get("claim")), "claim_row_sha256": digest_row(row),
+            "upstream_status": status, "upstream_used_in": bindings,
+            "sources": [provenance[sid] for sid in sorted(refs)]}
+
+    prefix = NAERING_WORK_PATHS[path]
+    sections = rows(module.get("sections"), "sections")
+    if set(sections) != {prefix+str(n) for n in (1, 2, 3)}:
+        raise ValueError("Foreign or missing Næringsliv module section")
+    result = {}
+    used = set()
+    missing_bindings = 0
+    held_paragraphs = 0
+    for sid, section in sections.items():
+        paragraphs, refs = section.get("paragraphs"), section.get("paragraphClaimIds")
+        if (not isinstance(paragraphs, list) or not paragraphs or not isinstance(refs, list)
+                or len(paragraphs) != len(refs)):
+            raise ValueError("Næringsliv paragraph/claim alignment")
+        if "keyPoints" in section or "keyPointClaimIds" in section:
+            points, point_refs = section.get("keyPoints"), section.get("keyPointClaimIds")
+            if (not isinstance(points, list) or not isinstance(point_refs, list)
+                    or len(points) != len(point_refs)):
+                raise ValueError("Næringsliv key point/claim alignment")
+            for refs_row in point_refs:
+                if set(ids(refs_row, "key point claim IDs")) - set(claims):
+                    raise ValueError("Unknown Næringsliv key point claim")
+        for i, (paragraph, refs_row) in enumerate(zip(paragraphs, refs)):
+            refs_row = ids(refs_row, "paragraph claim IDs")
+            evidence = []; paragraph_hold = False
+            for local_id in refs_row:
+                if local_id not in claim_meta:
+                    raise ValueError("Unknown Næringsliv paragraph claim")
+                item = claim_meta[local_id]
+                issues = ["independent_factual_review_required", "rights_not_approved",
+                          "canonical_identity_not_approved"]
+                if item["upstream_status"] != "verified":
+                    issues.append("upstream_claim_not_verified");paragraph_hold=True
+                if sid not in item["upstream_used_in"]:
+                    issues.append("missing_used_in_section_binding");missing_bindings+=1;paragraph_hold=True
+                evidence.append({**item, "issues": issues})
+                used.add(local_id)
+            held_paragraphs += int(paragraph_hold)
+            if not isinstance(section.get("title"), str) or not section["title"].strip():
+                raise ValueError("Missing Næringsliv section title")
+            result[sid+":p"+str(i+1)] = {
+                "title": clean(section["title"]), "source_chapter_id": cid,
+                "candidate_trace": {"type": "naeringsliv_claims_v1_paragraph",
+                    "source_claim_ids": refs_row, "source_section_id": sid,
+                    "paragraph_index": i, "paragraph_sha256": digest_text(paragraph)},
+                "pending_claim_sources": evidence,
+                "binding_status": "held_missing_or_unverified_binding" if paragraph_hold else "bound_pending_review"}
+    other_held = sum(len(module.get(key, [])) for key in ("concepts", "workedExamples", "selfCheck",
+                   "commonMisconceptions", "applicationTasks", "relatedPlaces"))
+    other_held += sum(len(section.get("keyPoints", [])) for section in sections.values())
+    descriptor = {
+        "chapter_id": cid, "revision": revision, "ledger_schema": ledger["schema"],
+        "module": {"path": path, "sha256": hashlib.sha256(raw).hexdigest()},
+        "chapter_descriptor": {"path": chapter_path, "sha256": hashlib.sha256(chapter_descriptor_raw).hexdigest()},
+        "chapter_ledger": {"path": ledger_path, "sha256": hashlib.sha256(registry_raw).hexdigest()},
+        "academic_index": {"path": "data/fagverk/fagverk_registry.json", "sha256": hashlib.sha256(index_raw).hexdigest()},
+        "source_topic_ids": topics, "source_method_ids": methods,
+        "paragraph_count": len(result), "scoped_claim_count": len(used),
+        "missing_section_bindings": missing_bindings, "binding_held_paragraphs": held_paragraphs,
+        "other_learning_items_held": other_held,
+        "review_only": True, "training_allowed": False, "local_retrieval_allowed": False,
+        "redistribution_allowed": False, "canonical_write": False}
+    return descriptor, result
+
+
 def registered_claim_chain(raw, path, revision, registry_raw):
     """Resolve only source-local claim references in the pinned chapter registry.
 
@@ -1171,6 +1387,9 @@ def pending_registry_chain(raw, path, revision, registry_raw, source_registry_ra
 
 def export(raw, review, registry_raw=None, *, local_retrieval=False, source_registry_raw=None):
     parsed=json.loads(raw)
+    if ("naeringsliv_work_review" in review or is_naeringsliv_work_path(review.get("path"))
+            or is_naeringsliv_work_document(parsed)):
+        raise ValueError("Næringsliv claims-v1 chapter is pending review; no corpus or retrieval")
     if is_film_source_path(review.get("path")) or is_film_module_document(parsed):
         raise ValueError("Film Fagverket review is pending; no corpus or retrieval")
     if is_health_source_path(review.get("path")) or (isinstance(parsed,dict) and parsed.get("schema")==HEALTH_MODULE_SCHEMA):
