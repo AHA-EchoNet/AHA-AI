@@ -5,8 +5,9 @@ from norwegian_sentence_curriculum import records as sentences
 from norwegian_meaning_curriculum import build as meaning
 from academy_semantic_contrast import build as contrasts
 from knowledge import split_for
+from academy_writing_scale import assemble, FIXTURE, EXPANSION, NEW
 
-def inventory():
+def inventory(semantic_pairs):
     rows=[]
     for family, source in (("grammar",grammar),("sentence",sentences)):
         for r in source():
@@ -16,6 +17,15 @@ def inventory():
         for r in source()[field]:
             rows.append(dict(id=r["id"],family=family,group=None,
                 split="unassigned",training_authorized=False))
+    for split in ("train","validation","test"):
+        for pair in semantic_pairs(split):
+            for task in pair["tasks"]:
+                rows.append(dict(id=task["id"],family="contextual",group="semantic:"+pair["word"],
+                    split=split,training_authorized=False))
+    for split, items in assemble(FIXTURE.read_bytes(),EXPANSION.read_bytes(),NEW.read_bytes()).items():
+        for r in items:
+            rows.append(dict(id=r["id"],family="writing",group="writing:"+r["group"],
+                split=split,training_authorized=False))
     if len({r["id"] for r in rows})!=len(rows):
         raise ValueError("Duplicate exercise identity")
     groups={}
