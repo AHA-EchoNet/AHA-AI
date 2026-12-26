@@ -575,6 +575,160 @@ def religion_article_pending(raw,path,revision,registry_raw,source_registry_raw,
     return descriptor,result
 
 
+
+PSYCHOLOGY_ARTICLE_SCHEMA = "history_go_psykologi_topic_article_v1"
+PSYCHOLOGY_CHAPTER_BY_DOMAIN = {
+    "fagtradisjoner_teori_sinnet": "fagtradisjoner-teori-og-sinnet",
+    "kognisjon_folelser_atferd": "kognisjon-folelser-og-atferd",
+    "utvikling_oppvekst_laring": "utvikling-oppvekst-og-laring",
+    "sosialpsykologi_normalitet_stigma": "sosialpsykologi-normalitet-og-stigma",
+    "psykisk_helse_institusjoner_behandling": "psykisk-helse-institusjoner-og-behandling",
+    "traume_krise_resiliens_omsorg": "traume-krise-resiliens-og-omsorg",
+}
+
+
+def is_psychology_article_path(path):
+    return isinstance(path, str) and re.fullmatch(
+        r"data/fagverk/psykologi/emneartikler/em_psy_[a-z0-9_]+\.json", path) is not None
+
+
+def psychology_article_pending(raw, path, revision, ledgers):
+    """Review real article-level claim references across all six pinned ledgers.
+
+    The source owner is the original chapter. A topic can reuse a claim from
+    a neighbor without rewriting either ID. Article prose without explicit
+    bindings is held; educational scenarios are not observations or facts.
+    """
+    if (not is_psychology_article_path(path) or not re.fullmatch(r"[0-9a-f]{40}", revision)
+            or not isinstance(ledgers, dict)
+            or set(ledgers) != set(PSYCHOLOGY_CHAPTER_BY_DOMAIN.values())):
+        raise ValueError("Pinned psychology article and all six chapter ledgers required")
+    article = json.loads(raw)
+    if not isinstance(article, dict):
+        raise ValueError("Expected psychology article object")
+    topic = article.get("emne_id")
+    domain = article.get("domain_id")
+    if (article.get("schema") != PSYCHOLOGY_ARTICLE_SCHEMA or article.get("subject_id") != "psykologi"
+            or not isinstance(topic, str) or path.rsplit("/", 1)[1] != topic + ".json"
+            or domain not in PSYCHOLOGY_CHAPTER_BY_DOMAIN or article.get("article_status") != "complete"):
+        raise ValueError("Psychology article identity or status mismatch")
+
+    def ids(values, label, allow_empty=False):
+        if (not isinstance(values, list) or (not values and not allow_empty)
+                or any(not isinstance(x,str) or not x or x != x.strip() for x in values)
+                or len(values) != len(set(values))):
+            raise ValueError("Invalid or duplicate " + label)
+        return values
+    def index(rows, label):
+        if not isinstance(rows, list) or not rows or any(not isinstance(x,dict) for x in rows):
+            raise ValueError("Invalid " + label)
+        return dict(zip(ids([x.get("id") for x in rows], label+" IDs"), rows))
+    def digest(value):
+        return hashlib.sha256(plain(value).encode("utf-8")).hexdigest()
+
+    claims = {}
+    global_sources = {}
+    sources_by_chapter = {}
+    manifests = []
+    for chapter, data in sorted(ledgers.items()):
+        if not isinstance(data, bytes):
+            raise ValueError("Psychology ledger must be pinned raw bytes")
+        obj = json.loads(data)
+        if (not isinstance(obj, dict) or obj.get("schema") != "history_go_fagverk_chapter_claims_v1"
+                or obj.get("subject_id") != "psykologi" or obj.get("chapter_id") != chapter):
+            raise ValueError("Psychology ledger chapter identity mismatch: "+chapter)
+        sources = index(obj.get("sources"), "source")
+        sources_by_chapter[chapter] = sources
+        for sid, row in sources.items():
+            for f in ("url","label","publisher","type","source_location"):
+                if not isinstance(row.get(f),str) or not row[f].strip():
+                    raise ValueError("Missing psychology source metadata: "+sid)
+            # Reuse the same source ID only for the same document; locators
+            # are kept separately in each chapter and are not interchangeable.
+            identity = tuple(row.get(f) for f in ("url","label","publisher","type","title"))
+            if sid in global_sources and global_sources[sid] != identity:
+                raise ValueError("Psychology source ID conflict: "+sid)
+            global_sources[sid] = identity
+        local_claims = index(obj.get("claims"), "claim")
+        for cid, row in local_claims.items():
+            if cid in claims:
+                raise ValueError("Duplicate psychology claim across ledgers: "+cid)
+            refs = ids(row.get("source_ids"), "claim sources")
+            if set(refs)-set(sources):
+                raise ValueError("Psychology claim missing its owner source: "+cid)
+            if not isinstance(row.get("claim"), str) or not row["claim"].strip():
+                raise ValueError("Empty psychology claim: "+cid)
+            claims[cid]=(chapter,row)
+        manifests.append({"chapter_id":chapter,"path":f"data/fagverk/psykologi/{chapter}/claims.json",
+                          "sha256":hashlib.sha256(data).hexdigest()})
+
+    declared_claims = set(ids(article.get("claim_ids"),"article claims"))
+    declared_sources = set(ids(article.get("source_ids"),"article sources"))
+    if declared_claims-set(claims) or declared_sources-set(global_sources):
+        raise ValueError("Unresolved psychology article claim or source")
+    sections = {cid:[] for cid in declared_claims}
+    scenarios = 0
+    for field, text_field in (("theories_and_findings","content"),
+                              ("models_or_researchers","role"),("examples","analysis")):
+        rows=article.get(field)
+        if not isinstance(rows,list) or not rows or any(not isinstance(x,dict) for x in rows):
+            raise ValueError("Missing psychology article section: "+field)
+        for i,row in enumerate(rows):
+            local_claims=ids(row.get("claim_ids"),"section claims")
+            local_sources=set(ids(row.get("source_ids"),"section sources"))
+            if set(local_claims)-declared_claims or local_sources-declared_sources:
+                raise ValueError("Psychology section escapes article scope")
+            for cid in local_claims:
+                if set(claims[cid][1]["source_ids"])-local_sources:
+                    raise ValueError("Psychology section omits claim citations")
+            if field=="examples":
+                if row.get("case_status")!="analytical_teaching_scenario":
+                    raise ValueError("Unsupported psychology case type requires review")
+                scenarios+=1
+                continue
+            for cid in local_claims:
+                sections[cid].append({"field":field,"index":i,"text_sha256":digest(row[text_field]),
+                                     "section_source_ids":sorted(local_sources)})
+    results={}
+    primary=PSYCHOLOGY_CHAPTER_BY_DOMAIN[domain]
+    for cid in sorted(declared_claims):
+        chapter,row=claims[cid]
+        refs=ids(row.get("source_ids"),"claim sources")
+        if set(refs)-declared_sources:raise ValueError("Psychology claim escapes article source scope")
+        evidence=[]; issues=["independent_factual_review_required","canonical_identity_not_approved","rights_not_approved"]
+        for sid in sorted(refs):
+            src=sources_by_chapter[chapter][sid]
+            url=src["url"]; parsed=urlparse(url)
+            if src["type"]=="internal_place_record":
+                if (not url.startswith("data/places/") or not url.endswith(".json")
+                        or any(p in ("",".","..") for p in url.split("/")) or "\\" in url
+                        or any(c.isspace() for c in url)):
+                    raise ValueError("Unsafe internal psychology locator")
+                issues.append({"source_id":sid,"reason":"internal_place_reference_requires_review","repository_path":url})
+                continue
+            if parsed.scheme!="https" or not parsed.hostname or parsed.username is not None or parsed.password is not None or any(c.isspace() for c in url):
+                raise ValueError("Unsafe psychology evidence URL")
+            evidence.append({"source_id":sid,**{k:src[k] for k in ("url","label","publisher","type","source_location")}})
+        if not sections[cid]:
+            issues.append("no_explicit_prose_binding")
+        results[cid]={"title":clean(article["title"]),"source_topic_id":topic,"source_domain_id":domain,
+            "source_claim_owner_chapter":chapter,"cross_chapter":chapter!=primary,
+            "candidate_trace":{"type":"psychology_article_claim","source_claim_ids":[cid],
+                "claim_sha256":digest(row["claim"]),"article_sections":sections[cid]},
+            "pending_claim_sources":[{"claim_id":cid,"sources":evidence,"issues":issues}]}
+    # Include provenance for unbound fields, but do not present them as claims.
+    unbound=["definition","background","methods","boundaries_and_disagreements","learning_outcomes","key_questions"]
+    unbound_hashes={field:hashlib.sha256(json.dumps(article[field],ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+                    for field in unbound}
+    descriptor={"schema":PSYCHOLOGY_ARTICLE_SCHEMA,"revision":revision,"topic_id":topic,
+        "domain_id":domain,"claim_ledgers":manifests,"global_claim_count":len(claims),
+        "global_source_count":len(global_sources),"claim_count":len(results),
+        "cross_chapter_claim_count":sum(r["cross_chapter"] for r in results.values()),
+        "analytical_cases_held":scenarios,"unbound_fields_held":unbound_hashes,
+        "review_only":True,"training_allowed":False,"local_retrieval_allowed":False,"canonical_write":False}
+    return descriptor,results
+
+
 LITERATURE_MODULE_SCHEMA="history_go_literature_foundation_module_v1"
 LITERATURE_PACKAGE_PREFIX="data/fag/litteratur/litteraturvitenskap_canonical_v1/"
 LITERATURE_MODULE_ROOT=LITERATURE_PACKAGE_PREFIX+"foundation_texts/"
@@ -1029,6 +1183,8 @@ def export(raw, review, registry_raw=None, *, local_retrieval=False, source_regi
         raise ValueError("Philosophy article inventory is not an approved corpus")
     if isinstance(parsed,dict) and parsed.get("schema")==RELIGION_ARTICLE_SCHEMA:
         raise ValueError("Religion article inventory is not an approved corpus")
+    if is_psychology_article_path(review.get("path")) or (isinstance(parsed,dict) and parsed.get("schema")==PSYCHOLOGY_ARTICLE_SCHEMA):
+        raise ValueError("Psychology article inventory is not an approved corpus")
     pending="pending_claim_registry" in review or any("pending_claim_sources" in item for item in review["records"].values())
     if pending and not local_retrieval:
         raise ValueError("Pending legacy claim registry is review-only")

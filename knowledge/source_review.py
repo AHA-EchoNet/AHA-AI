@@ -55,7 +55,7 @@ def pending():
             "group_id":"","canonical_fact_ids":[]}
 
 
-def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None,*,canonical_snapshot=None,registry_path=None,chapter_descriptor_raw=None,academic_index_raw=None):
+def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None,*,canonical_snapshot=None,registry_path=None,chapter_descriptor_raw=None,academic_index_raw=None,psychology_claim_ledgers=None):
     source_identity(kind,repo,revision,path)
     _,_,field,layout=ADAPTERS[kind]
     entries={}
@@ -71,6 +71,16 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
         raise ValueError("Claim registry applies only to Fagverk")
     if registry_path is not None and kind!="fagverk":
         raise ValueError("Explicit area ledger path applies only to religion articles")
+    if kind=="fagverk" and historygo_text.is_psychology_article_path(path):
+        if any(x is not None for x in (registry_raw,source_registry_raw,registry_path,canonical_snapshot,chapter_descriptor_raw,academic_index_raw)):
+            raise ValueError("Psychology article requires only its six pinned claim ledgers")
+        descriptor,records=historygo_text.psychology_article_pending(raw,path,revision,psychology_claim_ledgers)
+        return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
+                "path":path,"sha256":sha(raw),"layout":layout,"psychology_article_review":descriptor,
+                "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
+                "excluded_candidates":descriptor["analytical_cases_held"]+len(descriptor["unbound_fields_held"])}
+    if psychology_claim_ledgers is not None:
+        raise ValueError("Six psychology ledgers apply only to psychology articles")
     if kind=="fagverk" and historygo_text.is_film_source_path(path):
         if source_registry_raw is not None or registry_path is not None or canonical_snapshot is not None:
             raise ValueError("Film review requires the existing chapter ledger and Fagverket index")
@@ -157,6 +167,8 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                     "path":path,"sha256":sha(raw),"layout":layout,"philosophy_article_review":descriptor,
                     "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
                     "excluded_candidates":descriptor["paragraphs_held_without_explicit_claim_binding"]+1}
+        if kind=="fagverk" and doc.get("schema")==historygo_text.PSYCHOLOGY_ARTICLE_SCHEMA:
+            raise ValueError("Psychology article requires its canonical path and pinned ledgers")
         if kind=="fagverk" and doc.get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA:
             if canonical_snapshot is not None:
                 raise ValueError("Religion canonical identity requires separate review")
@@ -245,6 +257,8 @@ def approved_export(raw,review,registry_raw=None):
         raise ValueError("Health education review is pending; no corpus import")
     if "philosophy_article_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA):
         raise ValueError("Philosophy article review is pending; no corpus import")
+    if "psychology_article_review" in review or (kind=="fagverk" and (historygo_text.is_psychology_article_path(review.get("path")) or json.loads(raw).get("schema")==historygo_text.PSYCHOLOGY_ARTICLE_SCHEMA)):
+        raise ValueError("Psychology article review is pending; no corpus import")
     if "religion_article_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA):
         raise ValueError("Religion article review is pending; no corpus import")
     if "strict_biology_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA):
@@ -336,6 +350,8 @@ def batch_local_retrieval(jobs,out):
             raise ValueError("Health education pending review cannot activate local retrieval")
         if "philosophy_article_review" in review or json.loads(raw).get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA:
             raise ValueError("Philosophy article pending review cannot activate local retrieval")
+        if "psychology_article_review" in review or historygo_text.is_psychology_article_path(review.get("path")) or json.loads(raw).get("schema")==historygo_text.PSYCHOLOGY_ARTICLE_SCHEMA:
+            raise ValueError("Psychology article pending review cannot activate local retrieval")
         if "religion_article_review" in review or json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA:
             raise ValueError("Religion article pending review cannot activate local retrieval")
         if "strict_biology_review" in review or json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:
@@ -381,6 +397,7 @@ def main():
     q.add_argument("--source-registry",type=Path)
     q.add_argument("--chapter-descriptor",type=Path,help="Pinned canonical chapter descriptor")
     q.add_argument("--academic-index",type=Path,help="Pinned literature or Film Fagverket index")
+    q.add_argument("--psychology-claim-ledger",nargs=2,action="append",default=[],metavar=("CHAPTER","FILE"),help="One entry per pinned psychology chapter ledger")
     q.add_argument("--canonical-snapshot",type=Path)
     q.add_argument("--canonical-lock",type=Path)
     b=sub.add_parser("import")
@@ -396,13 +413,16 @@ def main():
     if args.command=="prepare":
         if bool(args.canonical_snapshot)!=bool(args.canonical_lock):
             p.error("Canonical snapshot directory and lock are both required")
+        if len({k for k,v in args.psychology_claim_ledger})!=len(args.psychology_claim_ledger):
+            p.error("Duplicate psychology chapter ledger")
         canonical=historygo_quiz.load_canonical_snapshot(args.canonical_snapshot,args.canonical_lock.read_bytes(),args.revision) if args.canonical_snapshot else None
         review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path,
                        args.claim_registry.read_bytes() if args.claim_registry else None,
                        args.source_registry.read_bytes() if args.source_registry else None,
                        canonical_snapshot=canonical,registry_path=args.claim_registry_path,
                        chapter_descriptor_raw=args.chapter_descriptor.read_bytes() if args.chapter_descriptor else None,
-                       academic_index_raw=args.academic_index.read_bytes() if args.academic_index else None)
+                       academic_index_raw=args.academic_index.read_bytes() if args.academic_index else None,
+                       psychology_claim_ledgers={k:Path(v).read_bytes() for k,v in args.psychology_claim_ledger} if args.psychology_claim_ledger else None)
         with args.out.open("x",encoding="utf-8") as f:
             json.dump(review,f,ensure_ascii=False,indent=2)
             f.write("\n")
