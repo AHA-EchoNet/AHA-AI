@@ -1,0 +1,64 @@
+{
+  "format": "aha-language-curriculum-connector-snapshot-v1",
+  "checked": "2026-12-12",
+  "plan_commit": "4ba260c80771e32564245902867a8ab5617796e1",
+  "method": "Read pinned GitHub file contents; compared returned blob IDs against complete tree; counted source-status conditions and heading-delimited ranges in connector session. Local Git/Python audit not yet executed on these real files.",
+  "files": 38,
+  "bytes_tree_metadata": 2831111,
+  "language": {
+    "entries": 1170,
+    "source_checked_definition_candidates": 875,
+    "other_entries": 295,
+    "all_entries_word_classes": 901,
+    "all_entries_domains": 919,
+    "all_entries_etymology": 532,
+    "all_entries_register": 54,
+    "candidate_lanes": {
+      "definition": 875,
+      "word_class_candidate": 875,
+      "source_checked_word_class": 594,
+      "domain_candidate": 869,
+      "etymology_candidate": 532,
+      "register_candidate": 54,
+      "idiom_link_candidate": 16
+    }
+  },
+  "idiom": {
+    "entries": 1005,
+    "editorial_drafts": 1005,
+    "meaning_evidence_candidates": 441,
+    "variant_candidates_with_meaning_evidence": 255,
+    "editorially_ready": 0
+  },
+  "writing": {
+    "files": 36,
+    "candidate_passages": 260,
+    "by_subject": {
+      "avistegning": {
+        "files": 19,
+        "passages": 115
+      },
+      "historieskriving": {
+        "files": 5,
+        "passages": 41
+      },
+      "journalistikk": {
+        "files": 5,
+        "passages": 41
+      },
+      "retorikk": {
+        "files": 4,
+        "passages": 37
+      },
+      "skrivekunst": {
+        "files": 3,
+        "passages": 26
+      }
+    }
+  },
+  "review_candidates": 1576,
+  "training_approved": 0,
+  "source_text_exported": false,
+  "production_ready": false,
+  "note": "Candidate lanes overlap and are descriptive only. Existing exports include reviewed definitions and teaching passages, not lexical metadata or editorial idiom hypotheses. The six approved writing adapter subject names include klisjefangeriet but this snapshot has no eligible Markdown file in that directory."
+}

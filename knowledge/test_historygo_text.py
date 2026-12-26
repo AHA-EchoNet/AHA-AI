@@ -53,6 +53,68 @@ class HistoryGoTextTests(unittest.TestCase):
         self.review["records"] = {"concept:c": self.decision}
         self.assertEqual(self.run_export()[0]["content"]["text"], "Definition.")
 
+    def test_reviewed_concept_trace_survives_normalization(self):
+        from knowledge import normalize
+        self.fagverk()
+        self.review["records"] = {"concept:c": self.decision}
+        normalized = normalize(self.run_export()[0])
+        self.assertEqual(normalized["evidence"][0]["origin"],
+                         {"record_key":"concept:c","claim_ids":[],"trace_type":"concept_definition"})
+        self.review["records"] = {"s:p1": self.decision}
+        self.assertEqual(normalize(self.run_export()[0])["evidence"][0]["origin"]["trace_type"],
+                         "legacy_claim_reference")
+
+    def test_concept_trace_does_not_relabel_other_source(self):
+        from knowledge import normalize
+        self.fagverk()
+        row=self.run_export()[0]
+        row["origin"]["trace_type"]="concept_definition"
+        with self.assertRaises(ValueError):
+            normalize(row)
+        self.review["records"]={"concept:c":self.decision}
+        row=self.run_export()[0]
+        row["origin"]["trace_type"]="analytical"
+        with self.assertRaises(ValueError):
+            normalize(row)
+
+    def test_explicit_analytical_passages_are_not_fact_candidates(self):
+        self.fagverk()
+        s = self.doc["sections"][0]
+        s["paragraphs"].insert(0, "Interpretation requires separate review.")
+        s["paragraphClaimIds"].insert(0, [])
+        s["paragraphTraceTypes"] = ["analytical", "claim_supported", "claim_supported"]
+        self.doc["claimIds"] = ["source:1", "source:2"]
+        records = candidates(self.doc, "fagverk")
+        self.assertEqual(set(records), {"s:p2", "s:p3", "concept:c"})
+        self.assertEqual(records["s:p2"]["trace_type"], "claim_supported")
+        from source_review import prepare
+        queue = prepare(json.dumps(self.doc).encode(), "fagverk", "Paradispartiet/History-Go", "a"*40, "data/fagverk/demo.json")
+        self.assertEqual(queue["excluded_candidates"], 1)
+        self.assertEqual(set(queue["records"]), set(records))
+        self.review["records"] = {"s:p2": self.decision}
+        self.assertEqual(self.run_export()[0]["origin"]["trace_type"], "claim_supported")
+        self.review["records"] = {"s:p1": self.decision}
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_trace_mismatch_and_unknown_claim_block(self):
+        self.fagverk()
+        s = self.doc["sections"][0]
+        for trace in (["analytical", "claim_supported"], ["claim_supported"], ["unknown", "claim_supported"], ["legacy_claim_reference", "claim_supported"]):
+            s["paragraphTraceTypes"] = trace
+            with self.assertRaises(ValueError):
+                candidates(self.doc, "fagverk")
+        s["paragraphTraceTypes"] = ["claim_supported", "claim_supported"]
+        self.doc["claimIds"] = ["source:1"]
+        with self.assertRaisesRegex(ValueError, "undeclared"):
+            candidates(self.doc, "fagverk")
+
+    def test_legacy_empty_claim_list_is_not_implicitly_analytical(self):
+        self.fagverk()
+        self.doc["sections"][0]["paragraphClaimIds"][0] = []
+        with self.assertRaises(ValueError):
+            candidates(self.doc, "fagverk")
+
     def test_claim_alignment(self):
         self.fagverk()
         self.doc["sections"][0]["paragraphClaimIds"].pop()

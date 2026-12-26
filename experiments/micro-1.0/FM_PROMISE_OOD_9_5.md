@@ -1,0 +1,7 @@
+# FM 9.5 — unseen numerical states and relative season normalization
+
+9.4 completed successfully: run 49759838934, both relational models 144/144 and 72/72 pairs, raw models 124/144 and 120/144. Both raw models answered 80/144 with zero observed errors after validation-only calibration. However, every 9.4 test vector also appeared in training. This is not numerical generalization.
+
+9.5 enumerates all 5,064 feasible integer states on a fixed grid of seasons, season gaps, match counts and aggregate playing minutes, then excludes every exact vector from the entire prior corpus. FM derives labels using its actual engines at cf2b9c21e4f147dd89d6e92b488f30375681ceae; prior corpus is regenerated unchanged from 9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37. The training and checkpoint/calibration protocol is exactly the original 9.4 protocol. Compare unmodified inference to a deterministic, label-independent relative-season normalization of the same weights (whether the opening season has elapsed). Report coverage, errors, near-boundary cases, large totals, new seasons and each status. No new exam examples influence weights, checkpoint or calibration. The exact rule is a baseline, not a neural model. This synthetic audit is not a real-world benchmark or language test. No deployment or real game save data.
+
+The five tested 9.0–9.4 research packages are separately reconciled with Academy 14.3 in PR #10.

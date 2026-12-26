@@ -5,7 +5,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from knowledge import citations, clean
+from knowledge import citations, clean, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
 
 INDEX="retrieval/search.jsonl"
 
@@ -30,7 +30,7 @@ def load_rows(root, corpus_id, allow_demo=False):
     return [json.loads(line) for line in raw.splitlines() if line.strip()],mode
 
 
-def build_graph(rows):
+def build_graph(rows, *, local_retrieval=False):
     nodes={}
     edges=set()
     records={}
@@ -44,7 +44,16 @@ def build_graph(rows):
         nodes[ident]=value
         return ident
     for row in rows:
-        if row["split"]!="train" or row["kind"] not in ("language","writing","subject","place"):
+        if local_retrieval:
+            auth=row.get("authorization")
+            if (row.get("split")!=LOCAL_RETRIEVAL_SCOPE or row.get("use_scope")!=LOCAL_RETRIEVAL_SCOPE
+                    or row.get("kind") not in ("subject","place") or not row.get("canonical_fact_ids")
+                    or row.get("qa") is not None or not isinstance(auth,dict)
+                    or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
+                    or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())):
+                raise ValueError("Non-local or unauthorized retrieval record")
+        elif (row.get("split")!="train" or row.get("kind") not in ("language","writing","subject","place")
+                or "use_scope" in row or "authorization" in row):
             raise ValueError("Non-retrieval record")
         key=clean(row["id"])
         if key in records:
@@ -71,7 +80,7 @@ def build_graph(rows):
     return graph,records
 
 
-def related(graph, records, record_id, limit=10):
+def related(graph, records, record_id, limit=10, *, same_source_only=False):
     if type(limit) is not int or not 1<=limit<=100:
         raise ValueError("Limit must be 1..100")
     if record_id not in records:
@@ -85,7 +94,7 @@ def related(graph, records, record_id, limit=10):
     hits=defaultdict(set)
     for edge in by_record[rid]:
         # Sharing a source is provenance, not semantic relatedness.
-        if edge["relation"]=="has_source":
+        if (edge["relation"]=="has_source") != same_source_only:
             continue
         for other in by_target[edge["to"]]:
             if other["from"]!=rid and other["relation"]==edge["relation"]:
@@ -101,7 +110,8 @@ def related(graph, records, record_id, limit=10):
                        "connections":[{"relation":t,"via":v} for t,v in sorted(links)]})
     return {"status":"related_records" if result else "no_related_records",
             "record_id":record_id,"related":result,
-            "warning":"Shared review metadata is not proof of a semantic or causal relation."}
+            "warning":("Shared exact source URL and revision is provenance only, not a semantic or causal relation."
+                       if same_source_only else "Shared review metadata is not proof of a semantic or causal relation.")}
 
 
 def main():

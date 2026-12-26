@@ -36,7 +36,7 @@ def speech(folder):
             yield group["group_id"], filename, "nb", by_name[filename]["transcription"]
 
 
-def literature(folder):
+def literature(folder, *, held_out=False):
     raw = archive_bytes(folder / "literature")
     if digest(raw) != PINNED_SHA256:
         raise ValueError("Literature digest")
@@ -49,7 +49,7 @@ def literature(folder):
         if status == "conflict" or len(labels) != 1:
             continue
         group = "literature:" + sha(next(iter(labels)))
-        if split_for(group) == "test":
+        if (split_for(group) == "test") != held_out:
             continue
         for row in passages(data)[0]:
             if "work_index" not in row and 90 <= len(row["text"]) <= 600:

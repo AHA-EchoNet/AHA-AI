@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from collections import Counter
 
-from knowledge import build, read_jsonl
+from knowledge import build, read_jsonl, collect_records, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
 
 SPLITS = ("train", "validation", "test")
 
@@ -95,6 +95,48 @@ def freeze(inputs, out, demo=False):
         (out/"manifest.json").write_bytes(manifest_bytes)
         (out/"manifest.sha256").write_text(corpus_id+"\n", encoding="ascii")
         return {"corpus_id": corpus_id, **manifest}
+
+
+def freeze_local_retrieval(inputs,out):
+    """Retrieval-only immutable package: deliberately no trainer or exam files.
+
+    Reuse canonical normalization and exact-text/fact deduplication, not the
+    trainer split machinery. Only explicit local factual/rights review admits
+    a record. The caller must never treat this scope as training permission.
+    """
+    out=Path(out)
+    if out.exists() or not inputs: raise ValueError("Expected new output and reviewed retrieval inputs")
+    inventory=[]
+    with tempfile.TemporaryDirectory() as temp:
+        snapshots=[]; hashes=set()
+        for i,path in enumerate(inputs):
+            raw=Path(path).read_bytes(); sha=digest(raw)
+            if sha in hashes: raise ValueError("Duplicate retrieval input")
+            hashes.add(sha)
+            snap=Path(temp)/f"input-{i}.jsonl";snap.write_bytes(raw)
+            rows=list(read_jsonl(snap,local_retrieval=True))
+            if not rows: raise ValueError("Empty retrieval input")
+            for row in rows:
+                host=urlparse(row["source"]["url"]).hostname
+                if host=="invalid" or host.endswith(".invalid"):
+                    raise ValueError("Local reviewed retrieval requires genuine source URLs")
+            inventory.append({"sha256":sha,"records":len(rows)})
+            snapshots.append((sha,snap))
+        records,ids,facts=collect_records([p for _,p in sorted(snapshots)],local_retrieval=True)
+    data="".join(json.dumps(r,ensure_ascii=False,sort_keys=True)+"\n" for r in records).encode()
+    manifest={"format":"aha-local-retrieval-v1","mode":LOCAL_RETRIEVAL_SCOPE,
+              "authorization":dict(LOCAL_RETRIEVAL_AUTH),
+              "inputs":sorted(inventory,key=lambda v:v["sha256"]),
+              "report":{"records":len(records),"duplicates_removed":len(ids)-len(records),"canonical_facts_checked":len(facts)},
+              "files":{"retrieval/search.jsonl":{"sha256":digest(data),"bytes":len(data)}}}
+    raw=(json.dumps(manifest,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode()
+    corpus_id=digest(raw)
+    out.mkdir(parents=True,exist_ok=False,mode=0o700)
+    dest=out/"retrieval";dest.mkdir(mode=0o700)
+    for path,payload in ((dest/"search.jsonl",data),(out/"manifest.json",raw),(out/"manifest.sha256",(corpus_id+"\n").encode())):
+        with path.open("xb") as f: f.write(payload)
+        path.chmod(0o600)
+    return {"corpus_id":corpus_id,**manifest}
 
 
 def verify(root):

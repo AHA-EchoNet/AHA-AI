@@ -1,0 +1,19 @@
+{
+  "n": 71166,
+  "testDigest": "abecc86a6c4e09e19e17fa4c6edd23e403c22aed58c8dc065f42bd726d045555",
+  "v147": {
+    "bits": 3.480483,
+    "hits": 23164,
+    "accuracy": 0.325493
+  },
+  "v148": {
+    "bits": 2.411103,
+    "hits": 38133,
+    "accuracy": 0.535832
+  },
+  "v148neural": {
+    "bits": 3.004576,
+    "hits": 28659,
+    "accuracy": 0.402706
+  }
+}

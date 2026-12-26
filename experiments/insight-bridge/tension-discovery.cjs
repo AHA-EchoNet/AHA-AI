@@ -42,7 +42,8 @@ function discover(root,input,previous=[]){
     if(!priorId)continue;
     const newId=priorId===left?right:left;
     if(!incoming.has(decisions.get(newId).source_id))continue;
-    const conflicts=["polarity_conflict","direction_conflict","causal_conflict"].filter(k=>signal[k]===true);
+    const conflicts=["polarity_conflict","direction_conflict","causal_conflict",
+      "literal_quantity_change","literal_time_change","literal_scope_change","literal_status_change"].filter(k=>signal[k]===true);
     // Conservative retrieval threshold, NOT a probability or proof.
     if(!conflicts.length||signal.overlap<0.45)continue;
     const old=describe(priorId),fresh=describe(newId);
@@ -58,6 +59,6 @@ function discover(root,input,previous=[]){
     new_challenges:candidates.filter(c=>!seen.has(c.key)),unchanged_count:candidates.filter(c=>seen.has(c.key)).length,
     next_keys:candidates.map(c=>c.key).sort(),review_required:true,
     canonical_write:false,persistent_write:false,model_called:false,
-    warning:"Lexical conflict flags retrieve candidates only. Negation, direction and causal labels do not establish contradiction. A missing flag does not establish agreement."};
+    warning:"Lexical conflict and literal difference flags retrieve candidates only. Compare amounts, time, scope and observation status in the sources; no flag establishes contradiction or agreement."};
 }
 module.exports={discover};

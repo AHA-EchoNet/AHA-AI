@@ -1,0 +1,271 @@
+{
+  "format": "aha-private-review-plan-v1",
+  "sources": [
+    {
+      "adapter": "idiom",
+      "repository": "EchoNetAHA/AHA-EchoNet",
+      "revision": "46863f42193929d0601b9505b89c5bb8da8b0a08",
+      "path": "knowledge/klisjebibliotek/nb.json",
+      "git_blob": "c95c9de415aed0fe005131615a8b439ab5fd154a"
+    },
+    {
+      "adapter": "language",
+      "repository": "EchoNetAHA/AHA-EchoNet",
+      "revision": "46863f42193929d0601b9505b89c5bb8da8b0a08",
+      "path": "knowledge/sprakbibliotek/intake.nb.json",
+      "git_blob": "fb43f598346eda1933253e79b5fa26523f84d42a"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/01-tradisjon.md",
+      "git_blob": "1996d55c83457a631a48fbbec31c23a17a7b4b0a"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/02-visuell-retorikk.md",
+      "git_blob": "65964252f5a08d7c5462bd87d8181ecf6b16f738"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/03-arbeidsmetode.md",
+      "git_blob": "d811e3417cb396a883e0503e6f33cf4986c44e20"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/04-verksted.md",
+      "git_blob": "9b42792c292a44a1e21a5cfddf0a161fc3fe3910"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/05-verkstudier.md",
+      "git_blob": "fef4b82ede1ddffc8c202f368679186a993365be"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/06-budskap-og-komikk.md",
+      "git_blob": "fc17b4cbb96aafc4167ae4c1b8cd7c6a1b567bb3"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/07-boligmarked-verksted.md",
+      "git_blob": "072013ff9aae55c8776208c7c2bedcb19b3ce526"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/08-fortellergrep.md",
+      "git_blob": "7597019a70452099b14068079ecfebaa16430247"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/09-visuell-grammatikk.md",
+      "git_blob": "3a7d26e06f9239eb68afd1b389e22ffff1d5b963"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/10-redaksjonelt-laboratorium.md",
+      "git_blob": "5a83b33287dfb93ae0409e540068251a861d77ee"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/11-illustrert-laerebok.md",
+      "git_blob": "460cebb2fd40281bcf4ad33f7154f82ac85f208f"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/12-strek-og-materialer.md",
+      "git_blob": "508c01b4a925f7e1f6ce8f90a5db3c7da517a012"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/13-kunstneriske-uttrykk.md",
+      "git_blob": "6388ba82ff174401c0b2d771a40a08b375f57d14"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/14-stilverksted.md",
+      "git_blob": "1b05c5ff0178e5184135886c5d240576d5235774"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/15-originalitet.md",
+      "git_blob": "10ebb1acd46981295ebd6986ef965cd4035b9c0c"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/16-underfundighet.md",
+      "git_blob": "902b1258704d1ec19abe9f015f40fd3fec95ebbb"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/17-idelaboratorium.md",
+      "git_blob": "722feb1224aaca4f40ad5468a614db930cb5a0ee"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/18-bildekritikk.md",
+      "git_blob": "6c03a2e5b80f232753018bcceed9182ed018da0d"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/avistegning/19-bildekritikk-paradisavisa.md",
+      "git_blob": "efe4a447c505b902658a5854d11bd969044eb34e"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/fagbibliotek.md",
+      "git_blob": "e91e2f8b6de86ea099c32c5db492ca586df43bc6"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/handbok.md",
+      "git_blob": "a3f74a02cd2e3b0a185422823ecdb43862cfb15e"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/history-go.md",
+      "git_blob": "64208f7e32e78f4adfd596a76af47432a2e1f8e8"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/researchprotokoll.md",
+      "git_blob": "6bc475358065c841c7cd3eeadf325adbcaa6241c"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/historieskriving/undervisning.md",
+      "git_blob": "0fb6d029222bf9142308ad87c5e3c562fe70ce24"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/fagbibliotek.md",
+      "git_blob": "a221de3a540408cd42b98c6f21bb42fa90cd9092"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/handbok.md",
+      "git_blob": "fd2cad7103e2f678212eced9c91469af069f9409"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/presseetikk.md",
+      "git_blob": "30848ac5257cefdbbb6b00c5114997ab633df91b"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/undervisning.md",
+      "git_blob": "f63a8df0bc1f6f3772be69287d6b76389352e4df"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/journalistikk/verksted.md",
+      "git_blob": "ed44c99ec6f24fbd80fcb2618482509f8474568f"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/retorikk/analyseverksted.md",
+      "git_blob": "91e34a9e68a7f4aa551d9e64246ef44140a9c6b0"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/retorikk/fagbibliotek.md",
+      "git_blob": "5ff06f671a8331e4431fb013d29a3c93e62e23c7"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/retorikk/handbok.md",
+      "git_blob": "085c7053a55f694182ae87ba8ec37ca21314b6db"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/retorikk/undervisning.md",
+      "git_blob": "47323701685c1661d9f2a75cd26be391331fe664"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/skrivekunst/fagbibliotek.md",
+      "git_blob": "9221776531f3b0e2fe966fd0a208c1300f19cda2"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/skrivekunst/handbok.md",
+      "git_blob": "5d9cd4593ba796c6ff5e9e1e63bd315348422bf9"
+    },
+    {
+      "adapter": "writing",
+      "repository": "Paradispartiet/Skrivekunstakademiet",
+      "revision": "8b71eed3368d0701064df453442bda86461b1ed0",
+      "path": "fag/skrivekunst/undervisning.md",
+      "git_blob": "d2d167605e133166b4978ec9d82d78dfda4ca66d"
+    }
+  ]
+}

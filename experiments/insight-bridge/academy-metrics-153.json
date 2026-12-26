@@ -1,0 +1,29 @@
+{
+  "previous": {
+    "attempts": 120,
+    "complete": 120,
+    "first": 97,
+    "both": 85,
+    "mixed": 59,
+    "flags": 56,
+    "distinct": 120
+  },
+  "current": {
+    "attempts": 120,
+    "complete": 120,
+    "first": 99,
+    "both": 90,
+    "mixed": 69,
+    "flags": 24,
+    "distinct": 120
+  },
+  "guided": {
+    "attempts": 120,
+    "complete": 120,
+    "first": 100,
+    "both": 0,
+    "mixed": 0,
+    "flags": 0,
+    "distinct": 33
+  }
+}

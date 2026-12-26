@@ -1,11 +1,12 @@
 import json
+import random
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 from freeze_corpus import freeze
-from aha_tokenizer import BOS, EOS, Tokenizer, learn, fit, load, evaluate
+from aha_tokenizer import BOS, EOS, Tokenizer, learn, fit, load, evaluate, merge, FIRST_MERGE
 
 DEMO = Path(__file__).parent/"examples"/"demo.jsonl"
 
@@ -22,6 +23,30 @@ class TokenizerTests(unittest.TestCase):
         path = self.root/"corpus"
         freeze([DEMO], path, demo=True)
         return path
+
+    @staticmethod
+    def slow_reference(tok, text, boundaries=False):
+        seq = list(text.encode("utf-8"))
+        for i, pair in enumerate(tok.merges):
+            seq = merge(seq, pair, FIRST_MERGE+i)
+        return [BOS]+seq+[EOS] if boundaries else seq
+
+    def test_exact_merge_rank_and_overlap(self):
+        tok = Tokenizer([(97,97),(259,98),(259,259),(260,97)])
+        for text in ["", "a", "aaa", "aaaaa", "aabaabaa", "aabaaaab", "baaaaab", "æaaa😀aab"]:
+            for boundaries in [False,True]:
+                self.assertEqual(tok.encode(text,boundaries),self.slow_reference(tok,text,boundaries))
+
+    def test_exact_token_ids_with_learned_tables(self):
+        rng = random.Random(37041)
+        alphabet = "aaabbbæøåÅ é漢🙂\n"
+        for _ in range(6):
+            data=["".join(rng.choice(alphabet) for _ in range(rng.randrange(16,75))) for _ in range(12)]
+            tok=learn(data,330,min_frequency=2)
+            for text in data + ["".join(rng.choice(alphabet) for _ in range(rng.randrange(0,150))) for _ in range(22)]:
+                self.assertEqual(tok.encode(text),self.slow_reference(tok,text))
+                self.assertEqual(tok.decode(tok.encode(text)),text)
+                self.assertEqual(tok.encode(text,True),self.slow_reference(tok,text,True))
 
     def test_norwegian_and_unknown_unicode(self):
         tok = learn(["blåbær blåbær blåbær"], 280)

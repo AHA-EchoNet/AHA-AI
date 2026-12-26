@@ -15,6 +15,12 @@ function source(hit,quote=hit.text){
   return article;
 }
 function groundedReply(result,reply,text){
+  if(result.status==="compared"){
+    reply.append(node("h3","To faglige beskrivelser","grounded-answer"),
+      node("p","Slik beskriver demokildene begrepene. Dette er ikke en bekreftet analyse av forskjellen."));
+    for(const side of result.sides)reply.append(source(side.source,side.quote));
+    return;
+  }
   if(result.status==="answered"){
     reply.append(node("h3","Svar: "+result.answer,"grounded-answer"),
                  source(result.source,result.quote));

@@ -1,6 +1,7 @@
 """Small deterministic byte BPE tokenizer trained only on AHA training records."""
 import argparse
 import hashlib
+import heapq
 import json
 from collections import Counter
 from pathlib import Path
@@ -47,16 +48,59 @@ class Tokenizer:
             self.bytes[FIRST_MERGE+len(self.merges)] = self.bytes[pair[0]]+self.bytes[pair[1]]
             self.merges.append(pair)
             seen.add(pair)
+        self._merge_rank = {pair: FIRST_MERGE + i for i, pair in enumerate(self.merges)}
 
     @property
     def vocab_size(self):
         return FIRST_MERGE+len(self.merges)
 
     def encode(self, text, boundaries=False):
+        # The original encoder scans every vocabulary merge in rank order.
+        # A newly formed token can participate only in later-ranked merges:
+        # every pair references earlier token IDs. Thus a priority queue of
+        # currently adjacent pairs produces precisely the same sequence.
+        # Original byte positions break ties left-to-right, preserving
+        # non-overlapping merges such as "aaa" with the pair ("a", "a").
         seq = list(text.encode("utf-8"))
-        for i, pair in enumerate(self.merges):
-            seq = merge(seq, pair, FIRST_MERGE+i)
-        return [BOS]+seq+[EOS] if boundaries else seq
+        n = len(seq)
+        if n < 2 or not self._merge_rank:
+            return [BOS]+seq+[EOS] if boundaries else seq
+        prev = list(range(-1, n-1))
+        following = list(range(1, n+1))
+        following[-1] = -1
+        live = [True] * n
+        pending = []
+        def offer(i):
+            if i < 0 or not live[i]:
+                return
+            j = following[i]
+            if j < 0:
+                return
+            rank = self._merge_rank.get((seq[i], seq[j]))
+            if rank is not None:
+                heapq.heappush(pending, (rank, i, j))
+        for i in range(n-1):
+            offer(i)
+        while pending:
+            rank, i, j = heapq.heappop(pending)
+            # A neighboring merge may have invalidated this queued pair.
+            if (not live[i] or not live[j] or following[i] != j
+                    or self._merge_rank.get((seq[i], seq[j])) != rank):
+                continue
+            seq[i] = rank
+            live[j] = False
+            k = following[j]
+            following[i] = k
+            if k >= 0:
+                prev[k] = i
+            offer(prev[i])
+            offer(i)
+        out = []
+        i = 0
+        while i >= 0:
+            out.append(seq[i])
+            i = following[i]
+        return [BOS]+out+[EOS] if boundaries else out
 
     def decode(self, ids, strip_special=False):
         pieces = []
@@ -111,7 +155,7 @@ def checked_trainer_rows(root, split):
     if sha(data) != info["sha256"] or len(data) != info["bytes"]:
         raise ValueError(f"Split checksum mismatch: {split}")
     records = [json.loads(line) for line in data.splitlines() if line.strip()]
-    if not records or any(r["split"] != split or not isinstance(r["text"], str)
+    if not records or any("use_scope" in r or "authorization" in r or r["split"] != split or not isinstance(r["text"], str)
                           or not r["text"].strip() for r in records):
         raise ValueError("Invalid trainer records")
     return corpus_id, manifest["mode"], records, info["sha256"]

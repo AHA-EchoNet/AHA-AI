@@ -3,7 +3,13 @@ import unittest
 import torch
 from torch.nn import functional as F
 
-from academy_pilot import expanded_pairs
+# Load the sibling experiment explicitly; knowledge has an identically named module.
+import importlib.util
+from pathlib import Path
+_spec = importlib.util.spec_from_file_location("micro_academy_pilot_local", Path(__file__).with_name("academy_pilot.py"))
+_pilot = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_pilot)
+expanded_pairs = _pilot.expanded_pairs
 from train import Micro, PAD, total_loss
 
 

@@ -1,0 +1,48 @@
+name: AHA Micro FM structured evidence experiment
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aha-fm-structured-training.yml'
+      - 'experiments/micro-1.0/fm_structured_training.py'
+permissions:
+  contents: read
+jobs:
+  structured:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 73]
+        arm: [text_only, typed_facts, hybrid]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: 7f04e2c3c3cf7f4d4b0ecd7754e7bb06295b4dcb
+          path: fm-structured-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate structured fictional evidence
+        working-directory: fm-structured-source
+        run: |
+          test "$(git rev-parse HEAD)" = "7f04e2c3c3cf7f4d4b0ecd7754e7bb06295b4dcb"
+          node scripts/export-aha-fm-structured-curriculum.mjs /tmp/fm-structured.json
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Fit and evaluate matched evidence arm
+        run: python experiments/micro-1.0/fm_structured_training.py --corpus /tmp/fm-structured.json --source-commit 7f04e2c3c3cf7f4d4b0ecd7754e7bb06295b4dcb --seed ${{ matrix.seed }} --arm ${{ matrix.arm }} --steps 400 --out /tmp/aha-fm-structured
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-fm-structured-${{ matrix.arm }}-${{ matrix.seed }}
+          path: |
+            /tmp/aha-fm-structured/
+            /tmp/fm-structured.json
+          retention-days: 14

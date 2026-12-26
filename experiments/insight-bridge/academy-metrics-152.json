@@ -1,0 +1,139 @@
+{
+  "original": {
+    "4": {
+      "correct": 19,
+      "ties": 42,
+      "correctNoRepeat": 18,
+      "tiesNoRepeat": 43
+    },
+    "32": {
+      "correct": 52,
+      "ties": 7,
+      "correctNoRepeat": 52,
+      "tiesNoRepeat": 7
+    },
+    "n": 78
+  },
+  "extra": {
+    "4": {
+      "correct": 36,
+      "ties": 159,
+      "correctNoRepeat": 43,
+      "tiesNoRepeat": 156
+    },
+    "32": {
+      "correct": 91,
+      "ties": 80,
+      "correctNoRepeat": 100,
+      "tiesNoRepeat": 77
+    },
+    "n": 228
+  },
+  "strict": {
+    "4": {
+      "correct": 35,
+      "ties": 143,
+      "correctNoRepeat": 42,
+      "tiesNoRepeat": 140
+    },
+    "32": {
+      "correct": 80,
+      "ties": 76,
+      "correctNoRepeat": 90,
+      "tiesNoRepeat": 73
+    },
+    "n": 213
+  },
+  "topics": [
+    {
+      "bg": "jernbanen stasjonen tog",
+      "previous": {
+        "outputs": 20,
+        "hits": 0,
+        "indirect": 0,
+        "mixed": 0
+      },
+      "current": {
+        "outputs": 20,
+        "hits": 16,
+        "indirect": 13,
+        "mixed": 14
+      }
+    },
+    {
+      "bg": "kirken kirkegård prest",
+      "previous": {
+        "outputs": 20,
+        "hits": 5,
+        "indirect": 5,
+        "mixed": 0
+      },
+      "current": {
+        "outputs": 20,
+        "hits": 20,
+        "indirect": 18,
+        "mixed": 0
+      }
+    },
+    {
+      "bg": "film kino publikum",
+      "previous": {
+        "outputs": 20,
+        "hits": 0,
+        "indirect": 0,
+        "mixed": 0
+      },
+      "current": {
+        "outputs": 20,
+        "hits": 13,
+        "indirect": 12,
+        "mixed": 5
+      }
+    },
+    {
+      "bg": "teater scene skuespillere",
+      "previous": {
+        "outputs": 20,
+        "hits": 1,
+        "indirect": 1,
+        "mixed": 0
+      },
+      "current": {
+        "outputs": 20,
+        "hits": 18,
+        "indirect": 0,
+        "mixed": 5
+      }
+    },
+    {
+      "bg": "fabrikk industri arbeidere",
+      "previous": {
+        "outputs": 20,
+        "hits": 0,
+        "indirect": 0,
+        "mixed": 0
+      },
+      "current": {
+        "outputs": 20,
+        "hits": 12,
+        "indirect": 7,
+        "mixed": 9
+      }
+    },
+    {
+      "bg": "havn skip sjøfart",
+      "previous": {
+        "outputs": 20,
+        "hits": 1,
+        "indirect": 1,
+        "mixed": 0
+      },
+      "current": {
+        "outputs": 20,
+        "hits": 18,
+        "indirect": 2,
+        "mixed": 9
+      }
+    }
+  ]
+}

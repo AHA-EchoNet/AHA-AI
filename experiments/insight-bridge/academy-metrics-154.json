@@ -1,0 +1,48 @@
+{
+  "order": {
+    "n": 310,
+    "original": 188,
+    "tied": 88,
+    "swapped": 34
+  },
+  "dev": {
+    "v153": {
+      "attempts": 120,
+      "complete": 120,
+      "first": 99,
+      "both": 90,
+      "mixed": 69,
+      "flags": 24,
+      "distinct": 120
+    },
+    "v154": {
+      "attempts": 120,
+      "complete": 120,
+      "first": 94,
+      "both": 80,
+      "mixed": 45,
+      "flags": 10,
+      "distinct": 120
+    }
+  },
+  "transfer": {
+    "v153": {
+      "attempts": 180,
+      "complete": 180,
+      "first": 148,
+      "both": 131,
+      "mixed": 54,
+      "flags": 27,
+      "distinct": 180
+    },
+    "v154": {
+      "attempts": 180,
+      "complete": 180,
+      "first": 160,
+      "both": 148,
+      "mixed": 49,
+      "flags": 9,
+      "distinct": 180
+    }
+  }
+}

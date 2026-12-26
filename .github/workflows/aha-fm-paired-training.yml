@@ -1,0 +1,48 @@
+name: AHA Micro FM paired evidence curriculum
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aha-fm-paired-training.yml'
+      - 'experiments/micro-1.0/fm_paired_training.py'
+permissions:
+  contents: read
+jobs:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 73]
+        arm: [paired_ce, paired_margin, no_source_control]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: 2e91ae253c86f7dc95698dd2a364fd2967d336d0
+          path: fm-paired-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate fictional paired curriculum
+        working-directory: fm-paired-source
+        run: |
+          test "$(git rev-parse HEAD)" = "2e91ae253c86f7dc95698dd2a364fd2967d336d0"
+          node scripts/export-aha-fm-paired-curriculum.mjs /tmp/fm-paired.json
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Fit ranker and report fresh held-out pairs
+        run: python experiments/micro-1.0/fm_paired_training.py --corpus /tmp/fm-paired.json --source-commit 2e91ae253c86f7dc95698dd2a364fd2967d336d0 --seed ${{ matrix.seed }} --arm ${{ matrix.arm }} --steps 320 --out /tmp/aha-fm-paired
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-fm-paired-${{ matrix.arm }}-${{ matrix.seed }}
+          path: |
+            /tmp/aha-fm-paired/
+            /tmp/fm-paired.json
+          retention-days: 14

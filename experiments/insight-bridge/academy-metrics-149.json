@@ -1,0 +1,63 @@
+{
+  "syntax": {
+    "original": {
+      "n": 16,
+      "base": 6,
+      "ranked": 16,
+      "ties": 0,
+      "repairs": 16,
+      "changedCorrect": 0
+    },
+    "inversion": {
+      "n": 16,
+      "base": 5,
+      "ranked": 11,
+      "ties": 0,
+      "repairs": 8,
+      "changedCorrect": 0
+    },
+    "main": {
+      "n": 16,
+      "base": 11,
+      "ranked": 15,
+      "ties": 0,
+      "repairs": 12,
+      "changedCorrect": 0
+    },
+    "sub": {
+      "n": 16,
+      "base": 5,
+      "ranked": 13,
+      "ties": 0,
+      "repairs": 12,
+      "changedCorrect": 0
+    },
+    "natural": {
+      "n": 52,
+      "base": 46,
+      "ranked": 52,
+      "ties": 0,
+      "repairs": 0,
+      "changedCorrect": 0
+    }
+  },
+  "continuity": {
+    "prefix": {
+      "n": 81,
+      "base": 45,
+      "ranked": 56,
+      "ties": 35
+    },
+    "full": {
+      "n": 81,
+      "base": 46,
+      "ranked": 61,
+      "ties": 7
+    }
+  },
+  "paragraphs": {
+    "n": 30,
+    "base": 14,
+    "ranked": 28
+  }
+}

@@ -1,0 +1,48 @@
+name: AHA FM promise classification and abstention
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aha-fm-promise-calibration.yml'
+      - 'experiments/micro-1.0/fm_promise_calibration.py'
+permissions:
+  contents: read
+jobs:
+  promise:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 73]
+        arm: [raw, relations]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: 9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37
+          path: fm-promise-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate fictional promise observations
+        working-directory: fm-promise-source
+        run: |
+          test "$(git rev-parse HEAD)" = "9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37"
+          node scripts/export-aha-fm-promise-curriculum.mjs /tmp/fm-promises.json
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Fit classifier and calibrate abstention on validation
+        run: python experiments/micro-1.0/fm_promise_calibration.py --corpus /tmp/fm-promises.json --source-commit 9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37 --arm ${{ matrix.arm }} --seed ${{ matrix.seed }} --steps 240 --out /tmp/aha-fm-promise
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-fm-promise-${{ matrix.arm }}-${{ matrix.seed }}
+          path: |
+            /tmp/aha-fm-promise/
+            /tmp/fm-promises.json
+          retention-days: 14

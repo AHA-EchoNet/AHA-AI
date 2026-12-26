@@ -1,0 +1,67 @@
+name: AHA FM portable neural model parity
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/aha-fm-portable-model.yml'
+      - 'experiments/micro-1.0/fm_portable_export.py'
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: e5ceabb348388ef030ccfd7839defba498fb303d
+          path: fm-browser
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: 9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37
+          path: fm-corpus
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/HistoryGo-FootballManager
+          ref: cf2b9c21e4f147dd89d6e92b488f30375681ceae
+          path: fm-exam
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Regenerate unchanged fictional training corpus
+        working-directory: fm-corpus
+        run: |
+          test "$(git rev-parse HEAD)" = "9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37"
+          node scripts/export-aha-fm-promise-curriculum.mjs /tmp/fm-promises.json
+      - name: Regenerate unseen synthetic exam
+        working-directory: fm-exam
+        run: |
+          test "$(git rev-parse HEAD)" = "cf2b9c21e4f147dd89d6e92b488f30375681ceae"
+          node scripts/export-aha-fm-promise-ood.mjs /tmp/fm-promises.json /tmp/fm-promise-ood.json
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Reproduce the original relational specialist
+        run: python experiments/micro-1.0/fm_promise_calibration.py --corpus /tmp/fm-promises.json --source-commit 9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37 --arm relations --seed 42 --steps 240 --out /tmp/aha-specialist
+      - name: Export actual weights and PyTorch reference predictions
+        run: python experiments/micro-1.0/fm_portable_export.py --checkpoint /tmp/aha-specialist/fm-promise-classifier.pt --corpus /tmp/fm-promises.json --exam /tmp/fm-promise-ood.json --out /tmp/aha-portable
+      - name: Verify JavaScript inference against PyTorch
+        working-directory: fm-browser
+        run: |
+          test "$(git rev-parse HEAD)" = "e5ceabb348388ef030ccfd7839defba498fb303d"
+          node scripts/simulate-manager-portable-model.mjs /tmp/aha-portable/portable-model.json /tmp/aha-portable/parity.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aha-fm-verified-portable-specialist
+          path: |
+            /tmp/aha-portable/portable-model.json
+            /tmp/aha-portable/report.json
+          retention-days: 30

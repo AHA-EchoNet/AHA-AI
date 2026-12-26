@@ -1,0 +1,142 @@
+[
+  {
+    "path": "data/places/by/oslo/places/torggata.json",
+    "sha": "ce9cd8f0524079502236b136e3999283e5f4f53e",
+    "parts": [
+      "Ombyggingen fra 2010 til 2014",
+      "gjorde",
+      "gaten til et prioritert rom for gående og syklende med begrenset biladkomst"
+    ],
+    "split": "train"
+  },
+  {
+    "path": "data/places/by/oslo/places/gronland_basarene.json",
+    "sha": "abc124988eb7082ec577395f3ab23d4715446f81",
+    "parts": [
+      "Innganger fra Grønland, Norbygata og Tøyengata",
+      "gjør",
+      "passasjen til en mulig snarvei mellom flere gater"
+    ],
+    "split": "train"
+  },
+  {
+    "path": "data/places/by/oslo/places/radhusplassen.json",
+    "sha": "668864932ecfb6c96e612eb6e12c8b730428dd0c",
+    "parts": [
+      "Skulpturer, kaifronter og rådhustårnene",
+      "gir",
+      "orienteringspunkter i en flate som ellers er uvanlig åpen til å ligge midt i sentrum"
+    ],
+    "split": "train"
+  },
+  {
+    "path": "data/places/by/oslo/places/bjorvika.json",
+    "sha": "510da9586cb3a0f320721d754ffcace74b54e881",
+    "parts": [
+      "Høyden og tettheten",
+      "utløste",
+      "sterke protester, blant annet en underskriftsaksjon med mer enn 30 000 navn"
+    ],
+    "split": "train"
+  },
+  {
+    "path": "data/places/by/oslo/places/bjorvika.json",
+    "sha": "510da9586cb3a0f320721d754ffcace74b54e881",
+    "parts": [
+      "Det skrånende marmortaket",
+      "gjorde",
+      "bygningen til både kulturinstitusjon, utsiktspunkt og offentlig byrom"
+    ],
+    "split": "train"
+  },
+  {
+    "path": "data/places/by/oslo/places/majorstuen_krysset.json",
+    "sha": "087461f48bde9adb3525b9903e2c024c42c50c1e",
+    "parts": [
+      "Ulykken",
+      "førte til",
+      "at det ble anlagt en stasjon på stedet"
+    ],
+    "split": "train"
+  },
+  {
+    "path": "data/places/by/oslo/places/majorstuen_krysset.json",
+    "sha": "087461f48bde9adb3525b9903e2c024c42c50c1e",
+    "parts": [
+      "kombinasjonen av trikk, forstadsbane og nye bygårder",
+      "gjorde",
+      "området til et raskt voksende knutepunkt"
+    ],
+    "split": "train"
+  },
+  {
+    "path": "data/places/by/oslo/places/vulkan_energisentral.json",
+    "sha": "24b7195a53b3e95dd0ec464e04a961a2892d5ad6",
+    "parts": [
+      "Nærhet mellom bygg",
+      "gjør",
+      "deling mulig å forestille seg"
+    ],
+    "split": "train"
+  },
+  {
+    "path": "data/places/by/oslo/places/jernbanetorget.json",
+    "sha": "f98f09b27fc570e4b0469c77c51aa1c68c86f222",
+    "parts": [
+      "åpningen av Hovedbanen i 1854",
+      "gjorde",
+      "plassen til et nytt ankomstrom for Christiania"
+    ],
+    "split": "test"
+  },
+  {
+    "path": "data/places/by/oslo/places/akerselva.json",
+    "sha": "8de29c9e7fd4bc140c62351a9019ee28e70c9bda",
+    "parts": [
+      "Trelast, fløting og sagbruk",
+      "skapte",
+      "store formuer på 1600-tallet"
+    ],
+    "split": "test"
+  },
+  {
+    "path": "data/places/by/oslo/places/akerselva.json",
+    "sha": "8de29c9e7fd4bc140c62351a9019ee28e70c9bda",
+    "parts": [
+      "Omkring 20 fosser",
+      "ga",
+      "kraft til møller, sagbruk, papirfabrikker, spinnerier og verksteder"
+    ],
+    "split": "test"
+  },
+  {
+    "path": "data/places/by/oslo/places/akerselva.json",
+    "sha": "8de29c9e7fd4bc140c62351a9019ee28e70c9bda",
+    "parts": [
+      "Fabrikkgjerder og lukkede tomter",
+      "gjorde",
+      "dessuten mange deler av elvebredden utilgjengelige"
+    ],
+    "split": "test"
+  },
+  {
+    "path": "data/places/by/oslo/places/akerselva.json",
+    "sha": "8de29c9e7fd4bc140c62351a9019ee28e70c9bda",
+    "parts": [
+      "Avindustrialiseringen",
+      "gjorde",
+      "det mulig å gi fabrikkene nye funksjoner"
+    ],
+    "split": "test"
+  },
+  {
+    "path": "data/places/naeringsliv/innlandet/brumunddal_molle_industri/brumunddal_molle_industri.json",
+    "sha": "3068ce8f3acd8432f5c1ac45c7edb2e14910222a",
+    "parts": [
+      "Møller og småindustri",
+      "gjorde",
+      "jordbrukslandskapet til produksjon, handel og arbeidsplasser"
+    ],
+    "split": "test"
+  }
+]

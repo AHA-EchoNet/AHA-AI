@@ -31,6 +31,40 @@ class HistoryGoQuizTests(unittest.TestCase):
         self.assertEqual(rows[0]["origin"]["knowledge_unit"], "demo-math")
         self.assertIn("a"*40, rows[0]["source"]["url"])
 
+    def test_legacy_set_without_display_title_keeps_canonical_identity(self):
+        original = self.run_export()[0]
+        self.doc["sets"][0].pop("title")
+        row = self.run_export()[0]
+        self.assertEqual(row["title"], "s1")
+        for field in ("id", "content", "origin", "canonical_fact_ids", "group_id"):
+            self.assertEqual(row[field], original[field])
+
+    def test_empty_explicit_title_and_missing_card_title_rejected(self):
+        self.doc["sets"][0]["title"] = ""
+        with self.assertRaises(ValueError):
+            self.run_export()
+        self.doc = {"cards": [{"card_id": "c1", "questions": [self.q]}]}
+        self.review["layout"] = "cards"
+        self.review["path"] = "data/quizcards/demo.json"
+        self.review["questions"]["c1:1"] = self.review["questions"].pop("q1")
+        with self.assertRaises(KeyError):
+            self.run_export()
+
+    def test_missing_knowledge_is_not_filled_by_set_id(self):
+        self.doc["sets"][0].pop("title")
+        for field in ("knowledge", "primary_knowledge_unit_id", "id", "answer"):
+            with self.subTest(field=field):
+                original = self.q.pop(field)
+                with self.assertRaises(KeyError):
+                    self.run_export()
+                self.q[field] = original
+
+    def test_legacy_title_does_not_remove_approval_gate(self):
+        self.doc["sets"][0].pop("title")
+        self.review["questions"]["q1"]["training_approved"] = False
+        with self.assertRaises(ValueError):
+            self.run_export()
+
     def test_card(self):
         self.doc = {"cards": [{"card_id": "c1", "title": "Demo", "questions": [self.q]}]}
         self.review["layout"] = "cards"

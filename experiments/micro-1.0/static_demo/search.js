@@ -28,11 +28,31 @@ function search(data,question,limit=3,topic=""){
 }
 function findGrounded(data,question,topic=""){
   validate(data,question);
-  const q=question.trim().toLowerCase().replace(/\s+/g," ");
+  const q=question.normalize("NFC").trim().toLowerCase().replace(/\s+/g," ");
+  const prefix=data.routes?.comparison_prefixes?.find(p=>q===p||q.startsWith(p+" ")||q.startsWith(p+"?"));
+  if(prefix){
+    const match=q.slice(prefix.length).trim().match(/^(?:«([^«»<>?\n]{1,120})»|([^«»<>?\n]{1,120}?)) og (?:«([^«»<>?\n]{1,120})»|([^«»<>?\n]{1,120}?))\??$/u);
+    if(!match)return {status:"needs_review"};
+    const a=(match[1]||match[2]).trim(),b=(match[3]||match[4]).trim();
+    if(!a||!b||a===b||data.routes.comparison_pronouns.includes(a)||data.routes.comparison_pronouns.includes(b)||
+       (match[2]&&a.includes(" og "))||(match[4]&&b.includes(" og ")))return {status:"needs_review"};
+    const sides=[];
+    for(const term of [a,b]){
+      const found=findGrounded(data,"forklar «"+term+"»",topic);
+      if(!found||found.status!=="answered")return {status:found?.status||"not_in_source"};
+      if(found.source.kind!=="subject"||found.source.title.normalize("NFC").toLowerCase()!==term||
+         found.answer!==found.quote)return {status:"needs_review"};
+      sides.push(found);
+    }
+    if(sides[0].source.id===sides[1].source.id)return {status:"needs_review"};
+    return {status:"compared",sides};
+  }
   if(!data.routes||!Object.hasOwn(data.routes.questions,q))return null;
-  const outcomes=data.routes.outcomes[data.routes.questions[q]];
+  const key=data.routes.questions[q];
+  const outcomes=data.routes.outcomes[key];
   const rows=scoped(data.rows,topic);
   const candidates=rows.filter(row=>Object.hasOwn(outcomes,row.id)).map(row=>({row,...outcomes[row.id]}));
+  if((key.startsWith("topic:")||key.startsWith("definition:"))&&!candidates.length)return null;
   const clear=candidates.filter(entry=>entry.status==="answered");
   const possible=candidates.filter(entry=>entry.status!=="not_in_source");
   const titles=[...possible].sort((a,b)=>a.row.id<b.row.id?-1:a.row.id>b.row.id?1:0)

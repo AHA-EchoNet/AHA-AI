@@ -1,0 +1,51 @@
+name: Academy authentic Fagverket inspection
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-fagverk-inspection.yml'
+      - 'knowledge/fagverk_dialectical_review.py'
+      - 'knowledge/historygo_text.py'
+      - 'knowledge/academy-historygo-audit-6.6.json'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'AHA-EchoNet/AHA-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Paradispartiet/History-Go
+          ref: af10ff8f7715f34af6c23b98252d64c2e89c2aa1
+          path: upstream-historygo
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/fagverk/by/administrasjon-plan-kontroll-beredskap/01-grunnlag.json
+            /data/fagverk/film_tv/kinoer-visningssteder-og-publikum/01-grunnlag.json
+            /data/fagverk/historie/byhistorie_stedsendring/01-grunnlag.json
+            /data/fagverk/kunst/estetisk-sprak-og-form/01-grunnlag.json
+            /data/fagverk/media/kilder-kritikk-og-sannhet/01-grunnlag.json
+            /data/fagverk/naeringsliv/arbeid-produksjon-verdiskaping/01-grunnlag.json
+            /data/fagverk/politikk/fordeling-velferd-ulikhet/01-grunnlag.json
+            /data/fagverk/psykologi/psykisk-helse-institusjoner-og-behandling/01-grunnlag.json
+            /data/fagverk/subkultur/fellesskap_scener_egenorganisering/01-grunnlag.json
+            /data/fagverk/vitenskap/vitenskap-fra-observasjon-til-etterprovbar-kunnskap/01-grunnlag.json
+            /data/fagverk/by/arbeid-naering-handel-logistikk/01-grunnlag.json
+            /data/fagverk/film_tv/produksjon-studio-og-filmarbeid/01-grunnlag.json
+            /data/fagverk/historie/forhistorie_arkeologi/01-grunnlag.json
+            /data/fagverk/kunst/felt-og-institusjon/01-grunnlag.json
+            /data/fagverk/media/medieokonomi-eierskap-og-arbeid/01-grunnlag.json
+            /data/fagverk/naeringsliv/forretningsjus-skatt-compliance/01-grunnlag.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify public pinned source and print aggregate counts only
+        run: |
+          test "$(git -C upstream-historygo rev-parse HEAD)" = "af10ff8f7715f34af6c23b98252d64c2e89c2aa1"
+          python knowledge/fagverk_dialectical_review.py knowledge/academy-historygo-audit-6.6.json upstream-historygo

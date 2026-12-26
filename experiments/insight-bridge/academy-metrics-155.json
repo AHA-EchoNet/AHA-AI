@@ -1,0 +1,46 @@
+{
+  "dev": {
+    "v154": {
+      "attempts": 120,
+      "complete": 120,
+      "first": 94,
+      "both": 80,
+      "mixed": 45,
+      "links": 109,
+      "flags": 10,
+      "distinct": 120
+    },
+    "v155": {
+      "attempts": 120,
+      "complete": 120,
+      "first": 94,
+      "both": 88,
+      "mixed": 42,
+      "links": 119,
+      "flags": 10,
+      "distinct": 120
+    }
+  },
+  "transfer": {
+    "v154": {
+      "attempts": 180,
+      "complete": 180,
+      "first": 160,
+      "both": 148,
+      "mixed": 49,
+      "links": 170,
+      "flags": 9,
+      "distinct": 180
+    },
+    "v155": {
+      "attempts": 180,
+      "complete": 180,
+      "first": 162,
+      "both": 149,
+      "mixed": 45,
+      "links": 175,
+      "flags": 14,
+      "distinct": 180
+    }
+  }
+}

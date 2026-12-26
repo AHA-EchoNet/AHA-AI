@@ -1,0 +1,29 @@
+name: Academy private beta access
+on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-private-beta-access.yml'
+      - 'experiments/micro-1.0/private_beta_access.py'
+      - 'experiments/micro-1.0/private_beta_browser_login.py'
+      - 'experiments/micro-1.0/test_private_beta*.py'
+      - 'experiments/micro-1.0/private_beta_launch.py'
+      - 'experiments/micro-1.0/private_beta_preflight.py'
+      - 'experiments/micro-1.0/alpha_launch.py'
+      - 'experiments/micro-1.0/aha_web.py'
+      - 'knowledge/examples/demo.jsonl'
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify synthetic beta authorization and TLS test proxy
+        run: python -m unittest discover -s experiments/micro-1.0 -p 'test_private_beta*.py' -v
