@@ -41,6 +41,14 @@ CASES = (
     ("register","Jeg stikker innom etter jobb.","Jeg kommer på et kort besøk etter arbeidstid.","Jeg kommer før arbeidstid."),
     ("association","Lukten av nybakt brød minnet henne om barndommen.","Brødlukten vekket minner om barndommen hos henne.","Brødlukten beviste at hun hadde hatt en lykkelig barndom."),
     ("association","Ordet vinter fikk ham til å tenke på mørke kvelder.","Han forbandt vinter med mørke kvelder.","Han sa at han mislikte vinteren."),
+    ("argument","Hun støttet forslaget fordi det ville redusere ventetiden.","Kortere ventetid var hennes begrunnelse for å støtte forslaget.","Hun støttet forslaget til tross for at det ville øke ventetiden."),
+    ("argument","Han avviste begrunnelsen, men støttet konklusjonen.","Han var enig i konklusjonen uten å godta argumentet.","Han avviste konklusjonen."),
+    ("concession","Selv om tiltaket var dyrt, anbefalte utvalget det.","Utvalget anbefalte tiltaket til tross for kostnaden.","Utvalget frarådet tiltaket på grunn av kostnaden."),
+    ("concession","Hun medga at kritikken var berettiget, men forsvarte beslutningen.","Hun godtok kritikken uten å trekke støtten til beslutningen.","Hun mente kritikken var grunnløs."),
+    ("evidence","Undersøkelsen viste en sammenheng, men fastslo ingen årsak.","Undersøkelsen påviste samvariasjon uten å etablere årsakssammenheng.","Undersøkelsen beviste årsakssammenhengen."),
+    ("evidence","Rapporten fant ingen dokumentasjon for påstanden.","Rapporten fant ikke belegg for påstanden.","Rapporten beviste at påstanden var usann."),
+    ("rhetoric","Hun spurte retorisk: Hvem ønsker vel lengre køer?","Hun brukte et spørsmål for å uttrykke motstand mot lengre køer.","Hun ba om en liste over personer som ønsker lengre køer."),
+    ("rhetoric","Taleren gjentok ordet ansvar for å understreke poenget.","Gjentakelsen skulle fremheve betydningen av ansvar.","Taleren gjentok ordet fordi han hadde glemt resten av talen."),
 )
 
 def build():
