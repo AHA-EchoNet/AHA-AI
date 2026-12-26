@@ -839,3 +839,71 @@ Further review found the Danish FA's official match record, which independently 
 The follow-up candidate generalizes the existing report-conflict selector from two to a bounded complete group of two to eight exact reviewed records. All target, scope and unit identities must match. All URL sets must be mutually disjoint and at least two reported integer values must differ; agreement by a majority is not a truth decision. A third unannotated, competing-scope, or unsupported record prevents the group; an over-limit group must abstain, not truncate. Full evidence and report values are replayed. The comparison context binds all evidence hashes; partial replay is rejected. A multi-value question about the numeric difference reports the minimum-to-maximum range, not an unlabeled pairwise difference; directional comparisons without two identified sources abstain. Exact cause follow-ups preserve the complete evidence and distinguish unresolved possible explanations from confirmed mechanisms. Suggested checks seek original counting records, measurement definitions, and corrections; none is claimed to exist or to resolve the disagreement. Each source's reviewed limitation remains explicit.
 
 The extended official-source private HTTP pilot passes 45/45 checks (18 direct/cross-fact calls, eight individual limits, eight individual source replays, and eleven other group/abstention/forgery checks). The actual local retrieval corpus remains non-training, non-redistributable, and not activated. The extended synthetic browser fixture and Chromium/WebKit smoke assertions cover all three reports, range, source limits, unresolved cause, replay, and no overflow. Local browser binary is unavailable; the new browser assertions require CI verification. The existing History Go quiz and Knowledge target are unchanged pending source-owner review. The short original Ullevaal book is an editorial candidate, not an already-approved corpus.
+
+### Editorial scope is not academic evidence (2026-12-26, next review)
+
+The six exact History Go Knowledge registries at revision
+`ca391499381ded81485852b845dd4c96a58d73c9` contain 13,857 existing IDs.
+A conservative editorial screen found 242 units with explicit
+game/authoring context, local story attribution, generator-rule
+provenance, an editorial note or a still unresolved citation
+marker. 144 have upstream status `reviewed`, 98 `draft`.
+These are review candidates, not 242 independently adjudicated false
+statements. A sentence about what a game story depicts can contain a
+valid historical core, but it is not automatically a freestanding
+factual claim. Product-specific tutorials remain useful in the game;
+none of their original IDs are renamed or removed.
+
+The existing quiz source-review adapter now records editorial-scope
+flags in the pending queue, and the exact canonical preflight checks
+both the raw question/explanation and the resolved old claim's own
+provenance. The existing general quiz training export recomputes delivery
+context on the original pinned source bytes rather than trusting an
+edited review flag. Explicit production instructions and metadata cannot
+be exported as factual quiz explanations. References to fictional
+stories in actual literary analysis, or the use of a player in a real
+sports rule, do not alone trigger a hold. A mere match to the screen
+does not determine factual truth, authorization or a replacement ID.
+
+Actual source preflight on 23 exact GitHub quiz blobs, 500 questions:
+194 have editorial-context flags; 269 have at least one hold including
+other existing reasons; 231 remain ready for factual review only. All
+115 initial manual keyword candidates linked to held questions.
+Source and old IDs remain untouched. The private editorial follow-up
+reuses the original MET and Norsk Teknisk Museum places and stories,
+with authoritative institutional history and method sources. Both
+original sets contain 18 questions, all originally first answer slot;
+12 scoped editorial revisions retain their original primary Knowledge
+IDs and correct answers; 24 remaining questions retain their game or
+conceptual identity and await further subject-matter review. Actual
+current MET contact address is separately scoped from the historic
+Blindern building. No place coordinates, canonical claims, active quiz
+or model training permissions have been changed.
+
+Local targeted quiz/source tests: 51 pass. Full Knowledge suite: 868
+tests, 850 pass plus the identical 18 pre-existing local worktree
+privacy-guard errors (no guard changes). Production CI required.
+
+The two original place stories were expanded in the private candidate
+from 142 and 147 words to approximately 1,000 and 968 words,
+respectively. The separate readable educational chapters total 2,639
+words, with institutional sources and explicit limitations. All 36
+quiz IDs and primary/positional Knowledge IDs were replayed against the
+existing exact `splitClaims`/`stableId` generator functions; 36/36
+retained their claim counts, old identities and correct answers. The
+proposed answer placement is 6/6/6 in each 18-question set rather
+than 18/0/0. The unrevised game-dominant questions are not academic
+approvals. The existing source links and story relationships are
+retained; tests do not prove the complete production book is approved.
+
+A private pilot on seven individually inspected official-source notes
+for MET and Norsk Teknisk Museum uses existing reviewed Knowledge target
+IDs and original editorial summaries. 41/41 bounded HTTP checks passed:
+21 directly scoped or chained answers, seven source limitations, seven
+source replays and six unsupported queries without fabricated answers.
+The narrower Henrik Mohn statement is first director rather than the
+unverified superlative "first professor in Norway"; the existing draft
+Kjelsås date target and current MET office address were deliberately
+not enabled by attaching them to unrelated Knowledge IDs. No new
+training corpus, canonical write, or production retrieval was created.
+Full web regression: 153 tests, 151 pass and two skips.

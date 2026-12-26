@@ -163,6 +163,89 @@ def instruction_only_knowledge(value):
         _INSTRUCTION_ONLY_KNOWLEDGE.fullmatch(" ".join(value.split())))
 
 
+# Editorial scope is separate from source identity and factual truth. A
+# game-facing learning prompt or story attribution can be useful in History
+# Go without being a freestanding academic fact. We preserve the original
+# records and require editorial clarification before exporting such quiz
+# material to a general language/knowledge corpus.
+_PRODUCT_CONTEXT = re.compile(r"\bhistory\s?go\b|\b(?:placecard|storycard|next_scene|story_id|quiz_id|badge_id|knowledge_unit_id|target_id)\b|\b(?:produksjonsregelen|generatorregel|quizzen skal|storyens tags|manifestet bruker)\b", re.I)
+_PLAYER_CONTEXT = re.compile(r"\bspilleren\s+(?:kan|skal|må|får)\s+(?:observere|forstå|møte|lese|lete|samle|ikke eksponeres)\b|\b(?:lar|ber)\s+spilleren\s+(?:lese|lete|spørre)\b|\bdet spilleren kan observere\b", re.I)
+_STORY_ATTRIBUTION = re.compile(r"\bstory(?:en(?:s)?|-data(?:en)?)\b", re.I)
+_QUIZ_EDITORIAL = re.compile(r"\b(?:denne quizen|quizspørsmålet|spørsmålet tester|spørsmålet treffer storyens|trygg quizdata|trygg naturquiz)\b", re.I)
+_SOURCE_PENDING = re.compile(r"\b(?:må kildebelegges|trenger kilde|kilde mangler|skal fylles ut|placeholder|tbd)\b", re.I)
+
+
+def _source_reference_is_story(value):
+    return isinstance(value, str) and value.startswith("data/stories/") and value.endswith(".json")
+
+
+def _source_reference_is_producer_rule(value):
+    return isinstance(value, str) and (value.startswith("data/quiz/regler/") or value == "manual_production_notes")
+
+
+def editorial_context_flags(value, *, story_reference=False):
+    """Explicit delivery/editorial markers; not a truth or rights classifier."""
+    if not isinstance(value, str):
+        return []
+    text = " ".join(value.split())
+    flags = []
+    if _PRODUCT_CONTEXT.search(text):
+        flags.append("product_or_authoring_context")
+    if _PLAYER_CONTEXT.search(text):
+        flags.append("player_observation_or_delivery_context")
+    if story_reference and _STORY_ATTRIBUTION.search(text):
+        flags.append("local_story_attribution_requires_factual_rewrite")
+    if _QUIZ_EDITORIAL.search(text):
+        flags.append("quiz_editorial_context")
+    if _SOURCE_PENDING.search(text):
+        flags.append("explicit_unresolved_editorial_note")
+    return flags
+
+
+def _canonical_editorial_flags(unit):
+    sources = unit.get("sources", [])
+    # A malformed sources value must not silently gain factual approval.
+    refs = [s for s in sources if isinstance(s, dict)] if isinstance(sources, list) else []
+    flags = editorial_context_flags(unit.get("canonical_claim"), story_reference=any(
+        _source_reference_is_story(s.get("title")) for s in refs))
+    if any(s.get("claim_basis") == "generator_rule" or _source_reference_is_producer_rule(s.get("title")) for s in refs):
+        flags.append("generator_rule_not_factual_evidence")
+    return sorted(set(flags))
+
+
+def quiz_editorial_scope(doc, layout):
+    """Classify explicit question/explanation context from original bytes.
+
+    This preserves quiz identity and produces review-only reasons. A real
+    film-analysis use of 'storyen' and a sports rule involving a player
+    do not count by themselves.
+    """
+    if layout not in ("sets", "cards"):
+        raise ValueError("Unsupported quiz layout")
+    out = {}
+    for section in doc[layout]:
+        parent = clean(section["set_id" if layout == "sets" else "card_id"])
+        for q in section["questions"]:
+            key = clean(q["id"] if layout == "sets" else f'{parent}:{q["number"]}')
+            values = q.get("source", [])
+            if isinstance(values, str):
+                values = [values]
+            if not isinstance(values, list):
+                values = []
+            values = list(values)
+            aliases = doc.get("sources", {})
+            if isinstance(aliases, dict):
+                values += [aliases.get(v) for v in values if isinstance(v, str) and isinstance(aliases.get(v), str)]
+            story = any(_source_reference_is_story(v) for v in values)
+            flags = editorial_context_flags(q.get("knowledge"), story_reference=story)
+            flags += editorial_context_flags(q.get("question"), story_reference=story)
+            if q.get("claim_basis") == "generator_rule" or any(_source_reference_is_producer_rule(v) for v in values):
+                flags.append("generator_rule_not_factual_evidence")
+            if flags:
+                out[key] = sorted(set(flags))
+    return out
+
+
 def canonical_review_preflight(raw, path, revision, snapshot):
     """Metadata only; flags describe identity integrity, never factual or training approval."""
     if snapshot["revision"] != revision or path not in snapshot["quiz_files"]:
@@ -170,6 +253,7 @@ def canonical_review_preflight(raw, path, revision, snapshot):
     _verify_locked_bytes(raw, snapshot["quiz_files"][path])
     doc = json.loads(raw)
     pending = candidates(doc, "sets")  # existing answer and source record checks
+    delivery_flags = quiz_editorial_scope(doc, "sets")
     questions = [q for section in doc["sets"] for q in section["questions"]]
     frequencies = Counter(q.get("quiz_id") for q in questions if isinstance(q.get("quiz_id"), str))
     out = {}
@@ -201,12 +285,20 @@ def canonical_review_preflight(raw, path, revision, snapshot):
             reasons.append("instruction_only_knowledge")
         if any(instruction_only_knowledge(u.get("canonical_claim")) for u, _ in found.values()):
             reasons.append("canonical_claim_is_instruction")
+        unit_flags = {uid: flags for uid, (u, _) in found.items() if (flags := _canonical_editorial_flags(u))}
+        if key in delivery_flags:
+            reasons.append("quiz_delivery_context_requires_editorial_review")
+        if unit_flags:
+            reasons.append("canonical_claim_delivery_context_requires_editorial_review")
         out[key] = {"quiz_id": quiz_id, "primary_knowledge_unit_id": primary,
                     "source_knowledge_unit_ids": ids,
                     "resolved_units": [{"knowledge_unit_id": uid, "registry_path": reg, "upstream_status": u.get("status")}
                                        for uid, (u, reg) in found.items()],
                     "missing_unit_ids": missing, "identity_status": "hold" if reasons else "ready_for_factual_review",
-                    "hold_reasons": reasons}
+                    "hold_reasons": reasons,
+                    **({"editorial_scope_review": {"question_flags": delivery_flags.get(key, []),
+                        "unit_flags": unit_flags, "academic_import_approved": False}}
+                       if key in delivery_flags or unit_flags else {})}
     return {"format": "aha-historygo-quiz-canonical-preflight-v1", "revision": revision,
             "lock_sha256": snapshot["lock_sha256"], "registry_count": snapshot["registry_count"],
             "unit_count": snapshot["unit_count"], "questions": out,
@@ -230,7 +322,9 @@ def export(raw, review):
         raise ValueError("Source must have a pinned revision and allowed quiz path")
     source_url = ("https://github.com/Paradispartiet/History-Go/blob/"
                   + revision + "/" + quote(path, safe="/"))
-    questions = candidates(json.loads(raw), layout)
+    doc = json.loads(raw)
+    questions = candidates(doc, layout)
+    delivery_flags = quiz_editorial_scope(doc, layout)
     selected = review["questions"]
     if not isinstance(selected, dict) or not selected:
         raise ValueError("Select explicitly reviewed questions")
@@ -247,6 +341,9 @@ def export(raw, review):
         q = questions[key]
         if instruction_only_knowledge(q["explanation"]):
             raise ValueError(f"Instruction-only Knowledge is not a factual explanation: {key}")
+        # Recompute from pinned source, never trust edited review flags.
+        if key in delivery_flags:
+            raise ValueError(f"Quiz delivery/editorial context requires factual rewrite: {key}")
         stable_id = hashlib.sha256((path + "#" + key).encode()).hexdigest()
         row = {
             "id": "history-go:quiz:" + stable_id,

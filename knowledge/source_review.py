@@ -219,6 +219,9 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
             candidates=(historygo_text.candidates(doc,layout) if kind in ("place","fagverk")
                         else historygo_quiz.candidates(doc,layout))
             entries={key:pending() for key in sorted(candidates)}
+            if kind in ("quiz_sets","quiz_cards"):
+                for key, flags in historygo_quiz.quiz_editorial_scope(doc, layout).items():
+                    entries[key]["editorial_scope_review"]={"question_flags":flags,"academic_import_approved":False}
             if canonical_snapshot is not None:
                 canonical_preflight=historygo_quiz.canonical_review_preflight(raw,path,revision,canonical_snapshot)
                 for key, identity in canonical_preflight.pop("questions").items():
