@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "researchId": "AHA-0009",
   "retrievedOn": "2026-12-22",
-  "scope": "Eksplorativ kartlegging v0.5; utvalgte fulltekstseksjoner og bibliografiske sammendrag, ikke fullstendig systematisk screening.",
+  "scope": "Eksplorativ kartlegging v0.6; syntese av v0.1–0.5 med målrettet oppdatering 26.12.2026; ikke uttømmende systematisk review.",
   "sources": [
     {
       "sourceId": "S01",
@@ -322,6 +322,24 @@
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6389979/",
       "design": "EPIC-Oxford prospective study (2019)",
       "summary": "45,314 adults; vegan diabetes hospitalization/death HR 0.53 (0.36–0.79), BMI-adjusted 0.99 (0.66–1.48); ascertainment does not capture all diabetes."
+    },
+    {
+      "sourceId": "S53",
+      "url": "https://doi.org/10.1186/s12916-022-02468-0",
+      "design": "UK Women's Cohort Study (2022), prospective",
+      "summary": "26,318 women, 822 hip fractures, median 22.3 years; vegetarian vs regular meat eater HR 1.33 (1.03–1.71); no separate vegan estimate."
+    },
+    {
+      "sourceId": "S54",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37501206/",
+      "design": "UK Biobank prospective cohort (2023)",
+      "summary": "413,914 adults, 3,503 hip fractures, median 12.5 years; vegetarian HR 1.50 (1.18–1.91); modelled absolute excess 3.2 (1.2–5.8) per 1000 over 10 years; no separate vegan estimate."
+    },
+    {
+      "sourceId": "S55",
+      "url": "https://www.helsedirektoratet.no/rapporter/vegetar-og-vegankost-ekspertuttalelse-fra-nasjonalt-rad-for-ernaering/hva-er-helseeffekten-av-vegetarisk-eller-vegansk-kosthold",
+      "design": "Norwegian expert statement on health effects",
+      "summary": "Discusses health outcomes, lifestyle confounding and adequacy of well-planned diets; contextual guidance, not independent cohort."
     }
   ]
 }
