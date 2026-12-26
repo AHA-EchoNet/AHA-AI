@@ -314,6 +314,7 @@ def reviewed_direct_answer(row,question):
 
 
 REVIEWED_REPORT_CONFLICT_SELECTOR = "exact-reviewed-source-report-conflict-v1"
+REVIEWED_YEAR_SCOPE_SELECTOR = "exact-reviewed-calendar-year-scope-v1"
 
 def _reviewed_report_binding(row, question, result):
     """Return explicit same-scope source-report metadata, never infer it from
@@ -341,7 +342,8 @@ def _reviewed_report_binding(row, question, result):
     b=bindings[0]
     return {"record_id":row["id"],"scope":b["scope"],"unit":b["unit"],
             "value_text":b["value_text"],"value":int(b["value_text"].replace(" ","")),
-            "target_fact_id":b["target_fact_id"],"answer":result["answer"]},urls
+            "target_fact_id":b["target_fact_id"],"answer":result["answer"],
+            **({"kind":b["kind"]} if "kind" in b else {})},urls
 
 
 REVIEWED_POLARITY_SELECTOR = "exact-reviewed-local-polarity-v1"
@@ -673,7 +675,16 @@ def find_grounded(rows, question, *, indexed_terms=None):
                     distinct_documents=False
                     break
                 used_urls.update(urls)
-            if (distinct_documents and len({x["target_fact_id"] for x in reports})==1
+            common_target=(distinct_documents and len({x["target_fact_id"] for x in reports})==1
+                           and len({row["group_id"] for row,_,_ in ordered})==1)
+            if (common_target and all(x.get("kind")=="calendar_year" for x in reports)
+                    and len({x["scope"] for x in reports})>=2):
+                # Same historical topic, different expressly registered event
+                # scopes. A different calendar label is NOT itself a conflict.
+                return {**base,"method":REVIEWED_YEAR_SCOPE_SELECTOR,"status":"scoped_reports",
+                        "answer":None,"evidence":[_exact_evidence_hit(row,res) for row,res,_ in ordered],
+                        "reports":reports}
+            if (common_target and all("kind" not in x for x in reports)
                     and len({x["scope"] for x in reports})==1 and len({x["unit"] for x in reports})==1
                     and len({x["value"] for x in reports})>=2
                     and len({row["group_id"] for row,_,_ in ordered})==1):

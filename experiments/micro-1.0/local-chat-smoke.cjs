@@ -608,9 +608,23 @@ if(localBase&&!/^http:\/\/127\.0\.0\.1:\d+$/.test(localBase))throw Error("Invali
         const reportReplay=await ask("Vis kildene");
         assert.equal(await reportReplay.locator("article.source").count(),3);
         await reportGroup.screenshot({path:path.join(shots,"report-group-"+engine+"-"+width+".png")});
+        const yearScopes=await ask("Hvilke årstall oppgir kildene for den fiktive markedsplassen?");
+        assert.equal(await yearScopes.locator(".grounded-answer").innerText(),"Årstall med ulike avgrensninger");
+        assert.deepEqual(await yearScopes.locator("article.source .source-polarity").allTextContents(),["Årstall: 1272","Årstall: 1273"]);
+        assert.match(await yearScopes.innerText(),/Avgrensning: Fiktiv markedsplass, tradisjonens tidlige år/);
+        assert.match(await yearScopes.innerText(),/Avgrensning: Fiktiv markedsplass, forordningens år/);
+        assert.doesNotMatch(await yearScopes.innerText(),/Ingen av tallene er valgt som det korrekte/);
+        const yearCause=await ask("Er kildene motstridende?");
+        assert.match(await yearCause.innerText(),/Ingen årsaksforklaring er bekreftet/);
+        assert.equal(await yearCause.locator(".pair-limits strong").count(),2);
+        const yearDifference=await ask("Hvor stor er tallforskjellen?");
+        assert.match(await yearDifference.innerText(),/ikke i seg selv en dokumentert varighet/);
+        assert.equal(await yearDifference.locator(".pair-limits strong").count(),2);
+        await yearScopes.screenshot({path:path.join(shots,"year-scopes-"+engine+"-"+width+".png")});
+
         assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,natural_numeric_pair:true,natural_third_pair:true,anchored_comparison:true,fragment_comparison:true,source_report_group:true,source_report_range:true,source_report_limits:true,source_report_cause_hold:true,no_model:true});
+        localRetrievalChecks.push({width,height,source_only:true,definition:true,replay:true,comparison:true,same_source:true,candidate_navigation:true,explicit_candidate_choice:true,pending_connections:true,pending_comparison:true,explicit_location_binding:true,reviewed_limit_followup:true,source_polarity_conflict:true,reviewed_editorial_polarity:true,reviewed_pair_limits:true,pending_investigation:true,pending_evidence_assessment:true,pending_evidence_update:true,pending_numeric_comparison:true,pending_numeric_observation:true,natural_numeric_pair:true,natural_third_pair:true,anchored_comparison:true,fragment_comparison:true,source_report_group:true,source_report_range:true,source_report_limits:true,source_report_cause_hold:true,calendar_scope_separation:true,calendar_scope_no_arithmetic:true,no_model:true});
         await ctx.close();
       }
     }

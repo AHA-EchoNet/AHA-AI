@@ -907,3 +907,29 @@ Kjelsås date target and current MET office address were deliberately
 not enabled by attaching them to unrelated Knowledge IDs. No new
 training corpus, canonical write, or production retrieval was created.
 Full web regression: 153 tests, 151 pass and two skips.
+
+### Calendar-year reports with distinct event scopes (26 December 2026)
+
+An integer is not always a count. A historical year can refer to a tradition,
+a legal decision, the first documented event, a move, or a later institution.
+The existing reviewed local source-report path now accepts explicitly
+annotated four-digit calendar years with a source-checked event scope. A
+bounded group of distinct source documents attached to the same existing topic
+anchor may be displayed together when the event scopes differ, without
+labelling the values a factual contradiction or calculating a historical
+duration. Both exact source passages and their limitations are replayed; no
+canonical or training approval is implied. Count reports retain their original
+strict same-scope and same-unit behavior.
+
+Private source pilot: Lisboa Comércio describes Afonso III's specific fair
+order in 1273, whereas Visit Lisboa gives 1272 in a general account of the
+market tradition. This does not establish that the same event occurred in two
+different years. Ask what document and event each date describes, rather than
+choosing a date or inventing a reason. Source: [municipal trade history](https://comercio.lisboa.pt/feiras-e-mercados/)
+and [Visit Lisboa](https://www.visitlisboa.com/pt-pt/eventos/feira-da-ladra).
+The exact question routing and year/scope annotations are editorially supplied;
+this is not autonomous discovery of events or independent historical proof.
+Existing Knowledge identities remain unmodified, and the private source notes
+stay outside the training and publication foundation. Synthetic negative and
+browser tests cover same-scope, mixed types, duplicate sources, forged context,
+and refusal to turn the year difference into a verified duration.

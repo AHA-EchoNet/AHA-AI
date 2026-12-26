@@ -388,14 +388,16 @@ def _start_exercise():
 def _comparison_context(question, result, topic):
     evidence=result.get("evidence",[])
     audit=result.get("answer_audit",{})
-    if ((result.get("status"),audit.get("kind")) not in {("grounded_comparison","source_comparison"),("grounded_conflict","source_conflict")}
-            or (not 2<=len(evidence)<=8 if result.get("source_report_values") else len(evidence)!=2)
+    if ((result.get("status"),audit.get("kind")) not in {("grounded_comparison","source_comparison"),("grounded_conflict","source_conflict"),("grounded_scoped_reports","source_scope_comparison")}
+            or (not 2<=len(evidence)<=8 if result.get("source_report_values") or result.get("scoped_source_reports") else len(evidence)!=2)
             or audit.get("extraction_replayed") is not True):
         return None
     bound={"question":question,"scope":topic or "",
             "evidence_sha256":[fingerprint(hit) for hit in evidence]}
     if result.get("source_report_values"):
         bound["report_conflict"]=True
+    if result.get("scoped_source_reports"):
+        bound["scoped_year_reports"]=True
     if result.get("reviewed_contrast"):
         bound["contrast_sha256"]=fingerprint(result["reviewed_contrast"])
     if result.get("pending_comparison"):
@@ -432,6 +434,8 @@ PAIR_NUMERIC_FOLLOWUPS = {"hvor stor er tallforskjellen", "regn ut forskjellen m
 REPORT_CAUSE_FOLLOWUPS = {"hvorfor er tallene forskjellige", "hvorfor er de to tallene forskjellige", "hvorfor er de tre tallene forskjellige",
                           "hva kan forklare at kildene oppgir forskjellige tall", "hvordan kan vi avklare tallforskjellen"}
 
+YEAR_SCOPE_FOLLOWUPS = {"hvorfor er årstallene forskjellige","er kildene motstridende","hvilket år er riktig","betyr det at en kilde tar feil","er dette samme hendelse","hva bør vi undersøke for å avklare årstallene"}
+
 PAIR_UPDATE_FOLLOWUPS = {"har du en tredje kilde", "hva endrer den tredje kilden", "vis den tredje kilden", "hva vet vi nå med den tredje kilden"}
 
 PAIR_EVIDENCE_FOLLOWUPS = {"hva er forskjellen i kildenes faktiske resultater", "hva endrer den nye kilden", "sammenlign kildenes faktiske resultater"}
@@ -466,8 +470,9 @@ def _pair_limits(evidence, report_group=False):
 def _comparison_followup(question,context,topic,draft,search,contrast,pending=None):
     bound=context["comparison_context"]
     if (set(context)!={"comparison_context"} or not isinstance(bound,dict)
-            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256","report_conflict"}
-            or ("report_conflict" in bound and (bound["report_conflict"] is not True or any(k in bound for k in ("contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256"))))
+            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256","report_conflict","scoped_year_reports"}
+            or ("report_conflict" in bound and (bound["report_conflict"] is not True or any(k in bound for k in ("contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256","scoped_year_reports"))))
+            or ("scoped_year_reports" in bound and (bound["scoped_year_reports"] is not True or any(k in bound for k in ("contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256","report_conflict"))))
             or ("contrast_sha256" in bound and (not isinstance(bound["contrast_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["contrast_sha256"])))
             or ("pending_relation_sha256" in bound and (pending is None or "contrast_sha256" in bound
                  or not isinstance(bound["pending_relation_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["pending_relation_sha256"])))
@@ -479,14 +484,15 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
                  or len(set(bound["selected_observation_ids"]))!=2
                  or not isinstance(bound.get("selected_source_sha256"),list) or len(bound["selected_source_sha256"])!=2
                  or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["selected_source_sha256"])))
-            or not isinstance(bound["question"],str) or not (comparison_query(bound["question"]) or polarity_question(bound["question"]) or bound.get("report_conflict") is True)
+            or not isinstance(bound["question"],str) or not (comparison_query(bound["question"]) or polarity_question(bound["question"]) or bound.get("report_conflict") is True or bound.get("scoped_year_reports") is True)
             or not isinstance(bound["scope"],str) or len(bound["scope"])>160
             or not isinstance(bound["evidence_sha256"],list)
-            or (not 2<=len(bound["evidence_sha256"])<=8 if bound.get("report_conflict") is True else len(bound["evidence_sha256"])!=2)
+            or (not 2<=len(bound["evidence_sha256"])<=8 if bound.get("report_conflict") is True or bound.get("scoped_year_reports") is True else len(bound["evidence_sha256"])!=2)
             or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["evidence_sha256"])):
         raise DialogueError("Invalid comparison context")
     q=_followup(question)
     if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
+            YEAR_SCOPE_FOLLOWUPS if bound.get("scoped_year_reports") else set(),
             {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS,PAIR_UPDATE_FOLLOWUPS,PAIR_NUMERIC_FOLLOWUPS,REPORT_CAUSE_FOLLOWUPS):
         return None
     if (topic or "")!=bound["scope"]:
@@ -543,6 +549,28 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
             return result
     # Explicit pair-only requests return to the original two-source view.
     context={"comparison_context":base_bound}
+    if live.get("scoped_source_reports"):
+        reports=live["scoped_source_reports"]
+        limits=_pair_limits(live["evidence"],report_group=True)
+        if limits is None:
+            result=_reply("Jeg mangler en komplett kildeavgrensning og trekker ikke en ny konklusjon.",[])
+            result["dialogue"]=context
+            return result
+        if q in PAIR_NUMERIC_FOLLOWUPS:
+            message="Årstallene beskriver forskjellig avgrensede historiske opplysninger. Differansen mellom dem er ikke i seg selv en dokumentert varighet eller en kildekonflikt."
+        elif q in REPORT_CAUSE_FOLLOWUPS or q in PAIR_INVESTIGATION_FOLLOWUPS or q in YEAR_SCOPE_FOLLOWUPS:
+            message="Ulike avgrensninger er registrert i kildene. Undersøk om de identifiserer samme hendelse, hvilke dokumenter årstallene bygger på og om det finnes samtidige dokumenter. Ingen årsaksforklaring er bekreftet."
+        else:
+            message="Her er de samme kildeutsagnene med hver sin tids- og hendelsesavgrensning. Jeg kan ikke trekke en felles konklusjon om en bestemt hendelse."
+        result=_reply(message,[])
+        result["evidence"]=live["evidence"]
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
+        result["scoped_source_reports"]=reports
+        result["reviewed_source_limits" if len(limits)>2 else "reviewed_pair_limits"]=limits
+        result["truth_verified"]=False
+        result["canonical_write"]=False
+        result["dialogue"]=context
+        return result
     if q in REPORT_CAUSE_FOLLOWUPS:
         reports=live.get("source_report_values")
         if not reports:
@@ -993,7 +1021,7 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
     # literal title fragments in an existing validated relation.
     args = comparison_query(question)
     if (not topic and args and local_pending_pair_query is not None
-            and result.get("status") not in ("grounded_answer", "grounded_comparison", "grounded_conflict")):
+            and result.get("status") not in ("grounded_answer", "grounded_comparison", "grounded_conflict", "grounded_scoped_reports")):
         proposal = local_pending_pair_query(*args)
         pair = _replay_resolved_pair(question, proposal, search, local_pending_comparison)
         if pair is not None:

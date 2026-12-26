@@ -1,8 +1,8 @@
 """Check source provenance and response boundaries, not factual truth."""
 from knowledge import citations, LOCAL_RETRIEVAL_SCOPE
-from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query, compare_topics, reviewed_question_match, location_question, limit_question, polarity_question, reviewed_polarity_mentions, REVIEWED_REPORT_CONFLICT_SELECTOR
+from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query, compare_topics, reviewed_question_match, location_question, limit_question, polarity_question, reviewed_polarity_mentions, REVIEWED_REPORT_CONFLICT_SELECTOR, REVIEWED_YEAR_SCOPE_SELECTOR
 
-STATUSES = {"grounded_comparison","grounded_conflict","grounded_answer","sources_found","no_relevant_source",
+STATUSES = {"grounded_comparison","grounded_scoped_reports","grounded_conflict","grounded_answer","sources_found","no_relevant_source",
             "ambiguous","needs_review","not_in_source"}
 
 
@@ -37,7 +37,17 @@ def audit(result, rows, question, corpus_id, mode):
         raise ValueError("Source polarity labels require audited conflict")
     if "source_report_values" in result and status!="grounded_conflict":
         raise ValueError("Source-report labels require audited conflict")
-    if status == "grounded_conflict":
+    if "scoped_source_reports" in result and status!="grounded_scoped_reports":
+        raise ValueError("Scoped report labels require audited scope separation")
+    if status == "grounded_scoped_reports":
+        selected=find_grounded(rows,question)
+        if (mode!=LOCAL_RETRIEVAL_SCOPE or not 2<=len(evidence)<=8 or result.get("answer") is not None
+                or "experimental_generation" in result or not selected or selected["status"]!="scoped_reports"
+                or selected["method"]!=REVIEWED_YEAR_SCOPE_SELECTOR or result.get("grounded")!=selected
+                or evidence!=selected["evidence"] or result.get("scoped_source_reports")!=selected["reports"]):
+            raise ValueError("Scoped calendar reports mismatch")
+        kind="source_scope_comparison"
+    elif status == "grounded_conflict":
         selected=find_grounded(rows,question)
         common=(2<=len(evidence)<=8 and result.get("answer") is None
                 and "experimental_generation" not in result and selected and selected["status"]=="conflict"
@@ -89,7 +99,7 @@ def audit(result, rows, question, corpus_id, mode):
                 or type(draft.get("valid_utf8")) is not bool):
             raise ValueError("Invalid draft content")
     return dict(format="aha-answer-audit-v1",kind=kind,source_count=len(evidence),
-                source_binding_checked=True,extraction_replayed=status in ("grounded_answer","grounded_comparison","grounded_conflict"),
+                source_binding_checked=True,extraction_replayed=status in ("grounded_answer","grounded_comparison","grounded_conflict","grounded_scoped_reports"),
                 factual_truth_verified=False,model_draft_verified=False,
                 synthetic_demo=mode=="demo",
                 **({"local_retrieval_only":True} if mode==LOCAL_RETRIEVAL_SCOPE else {}))

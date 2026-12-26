@@ -183,6 +183,8 @@ class WebTests(unittest.TestCase):
             from test_reviewed_source_reports import fixture as report_fixture
             rows.extend(report_fixture(name,value) for name,value in
                         [("source-report-A","1 200"),("source-report-B","1 180"),("source-report-C","1 450")])
+            from test_reviewed_year_scopes import year as year_fixture,YEAR_A,YEAR_B
+            rows.extend([year_fixture("year-A","1272",YEAR_A),year_fixture("year-B","1273",YEAR_B)])
             payload=root/"navigation-fixture.jsonl"
             payload.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in rows),encoding="utf-8")
             out=root/"local-navigation";cid=freeze_local_retrieval([payload],out)["corpus_id"]

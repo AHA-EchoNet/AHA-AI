@@ -262,7 +262,7 @@ def reviewed_source_report(body, note):
     Only exact answer-prefix spans and whole nonnegative counts are allowed.
     """
     report=note.get("reviewed_source_report")
-    if (not isinstance(report,dict) or set(report)!={"scope","unit","value_text"}
+    if (not isinstance(report,dict) or set(report) not in ({"scope","unit","value_text"},{"scope","unit","value_text","kind"})
             or note.get("reviewed_paragraph") is not True
             or not isinstance(report["scope"],str) or not 12<=len(report["scope"])<=160
             or clean(report["scope"])!=report["scope"] or any(c in report["scope"] for c in "<>\r\n")
@@ -273,6 +273,17 @@ def reviewed_source_report(body, note):
         raise ValueError("Invalid reviewed source report")
     prefix=reviewed_direct_prefix(body,note.get("reviewed_limit"),
                                   note.get("reviewed_direct_questions"),note.get("reviewed_questions"))
+    if "kind" in report:
+        # Explicit calendar years are not measured counts. The editor must
+        # register the specific event/source scope and the year must occur
+        # exactly once as a standalone token in the audited direct answer.
+        if (report["kind"]!="calendar_year" or report["unit"]!="årstall"
+                or not re.fullmatch(r"[1-9][0-9]{3}",report["value_text"])
+                or len(re.findall(r"(?<![\w+−-])(?<![0-9][.,])"+re.escape(report["value_text"])+r"(?![\w−-]|[.,][0-9])",prefix))!=1):
+            raise ValueError("Invalid reviewed calendar year report")
+        return dict(report)
+    if report["unit"]=="årstall":
+        raise ValueError("Calendar year reports require explicit kind")
     phrase=report["value_text"]+" "+report["unit"]
     if len(re.findall(r"(?<![-−+0-9])(?<![0-9][ \u00a0\u202f.,])"+re.escape(phrase)+r"(?!\w)",prefix))!=1:
         raise ValueError("Reported count must occur exactly in the reviewed answer prefix")

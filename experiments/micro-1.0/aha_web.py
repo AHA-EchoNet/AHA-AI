@@ -467,7 +467,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                             # numeric question with two exact linked sources,
                             # use the existing comparison and follow-up path.
                             baseline=search(question,topic)
-                            if baseline.get("status") in ("grounded_answer","grounded_conflict"):
+                            if baseline.get("status") in ("grounded_answer","grounded_conflict","grounded_scoped_reports"):
                                 natural_pair=None
                             elif baseline.get("status")=="grounded_comparison" and {h["record_id"] for h in baseline.get("evidence",[])}!=set(natural_pair["record_ids"]):
                                 natural_pair=None
@@ -529,7 +529,7 @@ def make_server(root,corpus_id,allow_demo=False,port=8765,predict=None,budget=No
                 if selected:
                     # Do not displace a normal verified answer or explicit comparison.
                     baseline=search(question,topic)
-                    if baseline.get("status") in ("grounded_answer","grounded_comparison","grounded_conflict"):selected=None
+                    if baseline.get("status") in ("grounded_answer","grounded_comparison","grounded_conflict","grounded_scoped_reports"):selected=None
                 if selected:
                     from academy_dialogue import _grounded_context
                     scoped="Forklar "+row["title"]
