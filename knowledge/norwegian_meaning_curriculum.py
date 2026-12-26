@@ -49,6 +49,18 @@ CASES = (
     ("evidence","Rapporten fant ingen dokumentasjon for påstanden.","Rapporten fant ikke belegg for påstanden.","Rapporten beviste at påstanden var usann."),
     ("rhetoric","Hun spurte retorisk: Hvem ønsker vel lengre køer?","Hun brukte et spørsmål for å uttrykke motstand mot lengre køer.","Hun ba om en liste over personer som ønsker lengre køer."),
     ("rhetoric","Taleren gjentok ordet ansvar for å understreke poenget.","Gjentakelsen skulle fremheve betydningen av ansvar.","Taleren gjentok ordet fordi han hadde glemt resten av talen."),
+    ("symbolism","I fortellingen symboliserer den låste døren hovedpersonens ufrihet.","Den låste døren representerer hovedpersonens mangel på frihet.","Døren beviser at hovedpersonen sitter i fengsel."),
+    ("symbolism","Forfatteren bruker våren som symbol på en ny begynnelse.","Våren representerer muligheten for å begynne på nytt.","Fortellingen må foregå i mars."),
+    ("personification","Vinden hvisket mellom husene.","Vinden beskrives med en menneskelig handling.","En person hvisket mellom husene."),
+    ("personification","Byen våknet langsomt til liv.","Byen fremstilles som om den kunne våkne.","Alle innbyggerne våknet samtidig."),
+    ("foreshadowing","Den løse trappen nevnes tidlig og får betydning når den senere kollapser.","Den tidlige detaljen fungerer som et frempek mot kollapsen.","Trappen kollapser allerede første gang den nevnes."),
+    ("foreshadowing","Fortelleren antyder en kommende konflikt uten å avsløre utfallet.","Leseren får et varsel om konflikten, men ikke løsningen.","Leseren får vite nøyaktig hvordan konflikten ender."),
+    ("subtext","Hun svarte kort og så bort; teksten antyder ubehag uten å forklare hvorfor.","Atferden kan tyde på ubehag, men årsaken er ikke fastslått.","Teksten bekrefter at hun skjuler en forbrytelse."),
+    ("subtext","Han sa at alt var bra, men hendene skalv.","Skjelvingen kan stå i kontrast til utsagnet hans.","Skjelvingen beviser at han lyver."),
+    ("allegory","I fabelen representerer dyrenes strid en konflikt om makt.","Dyrenes konflikt uttrykker et mer overordnet tema om makt.","Fabelen dokumenterer en virkelig konflikt mellom dyr."),
+    ("allegory","Reisen gjennom den oppdiktede skogen er uttrykkelig fremstilt som et bilde på personlig utvikling.","Skogreisen representerer en indre utviklingsprosess.","Teksten er en faktarapport om skogbruk."),
+    ("repetition","Diktet gjentar ordet aldri for å fremheve en følelse av endelighet.","Gjentakelsen understreker følelsen av at noe er ugjenkallelig.","Gjentakelsen viser at dikteren mangler ordforråd."),
+    ("repetition","Hvert avsnitt begynner med Vi husker for å binde teksten sammen.","Den gjentatte innledningen skaper sammenheng mellom avsnittene.","Alle avsnittene har identisk innhold."),
 )
 
 def build():
