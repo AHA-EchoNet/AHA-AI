@@ -9,3 +9,11 @@ Status: utviklingsbeslutning, ikke produksjonsgodkjenning. Inventar på ecc2c9b8
 - Neste port: uavhengig redaksjonell prøve før nytt treningsvalg. Gjenbruk eksisterende korpus- og overlappsrevisjon i #5. Frys kildeidentitet, rettigheter, modellversjon og rubrikk. Vurder mening, kildetrohet, språkflyt, anker og usikkerhet; to uavhengige vurderere og tredje ved uenighet. Hold Tidevann skjermet som negativ kontroll. Ingen råtekster i Git.
 - Større modellkapasitet kan undersøkes etter denne porten under nytt versjonsnavn. Ingen produksjonsaktivering, ingen merge av samlet PR #3, ingen endring av EchoNet PR #1676 i denne puljen.
 - Dot-historikk er ikke fullstendig tilgjengelig; Git-inventaret er autoritativt for hva som er integrert på dette hodet. Samordne nye commits før neste endring.
+
+## Academy 16.1 – felles evalueringsport (plan, ikke testresultat)
+
+- Referanser: 14.8 hybrid og 16.0 tegnmodell for tegnprediksjon; Micro 3.7 for redaksjonelle oppgaver. Ikke sammenlign tokenperpleksitet direkte med biter per tegn. 14.8 nevral alene: 40,27 %; 16.0: 38,73 %. Det tidligere testsettet for 16.0 var kjent før treningen ble forlenget, og er derfor ikke en ny blind prøve.
+- Gjenbruk #5 for kilde- og overlappskontroll. Frys 48 nye oppgave-ID-er før generering: 12 faktasammendrag, 12 omskrivinger, 12 sammenhengende avsnitt, 12 kildekonflikt/usikkerhet. Fordelingen er et forslag; ingen oppgaver er ennå godkjent eller frosset. Tidevann holdes separat og skjermet.
+- Frys modellhash, dekodingsinnstillinger, kildehash, rettighetsstatus og rubrikk før kjøring. Registrer tomme svar som feil; ingen utelatelse eller ny generering etter vurdering. Samme oppgaver og tilgjengelige kilder for alle sammenlignbare modeller.
+- Rubrikk 0–2 per dimensjon: mening, kildetrohet, språkflyt, bevart anker, kalibrert usikkerhet. 0 = vesentlig svikt, 1 = delvis, 2 = tilfredsstillende. To uavhengige blindede vurderere; tredje ved uenighet. Rapporter hver dimensjon, tomme svar, kildefeil og uenighet separat. Ingen produksjonsgodkjenning ved alvorlige kildefeil. Ikke velg treningsoppsett på denne prøven og kall samme prøve blind senere.
+- Publiser kun aggregerte målinger, metode, kode og tillatte modellartefakter etter memoriseringskontroll. Råtekster, skjermede oppgaver og individuelle svar holdes utenfor Git. Ingen ny modell eller parallell reviewer i denne puljen.
