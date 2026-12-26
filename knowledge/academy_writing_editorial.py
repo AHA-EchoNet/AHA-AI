@@ -57,3 +57,34 @@ def summarize_exam(cases):
                 review_sha256=fingerprint(sorted(rows,key=lambda r:r["id"])),
                 independent_verification=False, production_ready=False,
                 training_authorized=False)
+
+
+def compare_exams(arms, baseline):
+    """Compare matched reviewed cases, not independently verified competence."""
+    require(isinstance(arms, dict) and len(arms) >= 2 and baseline in arms)
+    summaries, inventories = {}, {}
+    for name, arm in arms.items():
+        string(name, 200)
+        exact(arm, ("revision", "exam_sha256", "cases"))
+        string(arm["revision"], 200)
+        digest = arm["exam_sha256"]
+        require(isinstance(digest, str) and len(digest)==64
+                and all(c in "0123456789abcdef" for c in digest))
+        summaries[name] = summarize_exam(arm["cases"])
+        inventories[name] = (digest, sorted((c["id"],c["category"]) for c in arm["cases"]))
+    require(all(v == inventories[baseline] for v in inventories.values()))
+    base = summaries[baseline]["overall"]
+    comparisons = {}
+    for name, report in summaries.items():
+        current = report["overall"]
+        comparisons[name] = dict(revision=arms[name]["revision"],
+            mean_total_delta=current["mean_total"]-base["mean_total"],
+            critical_cases_delta=current["critical_cases"]-base["critical_cases"],
+            anchors_delta=current["anchors"]-base["anchors"],
+            dimension_deltas={k:current["dimensions"][k]-base["dimensions"][k] for k in DIMENSIONS},
+            category_deltas={k:report["categories"][k]["mean_total"]-
+                             summaries[baseline]["categories"][k]["mean_total"] for k in CATEGORIES})
+    return dict(format="aha-writing-editorial-comparison-v1", baseline=baseline,
+                exam_sha256=inventories[baseline][0], summaries=summaries,
+                comparisons=comparisons, independent_verification=False,
+                production_ready=False, training_authorized=False)
