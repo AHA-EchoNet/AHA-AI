@@ -58,6 +58,8 @@ class LanguageCurriculumTests(unittest.TestCase):
             report=build(plan,checkouts,out)
             self.assertEqual(report["files"],3)
             self.assertEqual(report["candidates"],5)
+            self.assertEqual(sum(report["lane_combinations"].values()),5)
+            self.assertEqual(report["lane_combinations"]["subject:skrivekunst+teaching_passage"],2)
             self.assertEqual(report["training_approved"],0)
             self.assertEqual(out.stat().st_mode & 0o777,0o600)
             self.assertNotIn("secret source text",out.read_text())
@@ -66,6 +68,20 @@ class LanguageCurriculumTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build(dict(plan,sources=items+items[:1]),checkouts,Path(td)/"bad.json")
             self.assertFalse((Path(td)/"bad.json").exists())
+
+    def test_joint_language_coverage(self):
+        doc=json.loads(LANG)
+        doc["entries"][0]["lexical"]=dict(word_classes=["noun"],domains=["test"],
+            classification_status="ordklasse_kildekontrollert")
+        _,r=inspect_source(json.dumps(doc).encode(),item("language"))
+        self.assertEqual(r["lane_combinations"],{
+            "definition+domain_candidate+source_checked_word_class+word_class_candidate":1})
+        self.assertEqual(sum(r["lane_combinations"].values()),r["candidates"])
+        self.assertEqual(r["training_approved"],0)
+
+    def test_joint_writing_coverage(self):
+        _,r=inspect_source(RAW,item("writing"))
+        self.assertEqual(r["lane_combinations"],{"subject:skrivekunst+teaching_passage":2})
 
     def test_actual_review_plan_uses_supported_pinned_sources(self):
         from source_review import source_identity
