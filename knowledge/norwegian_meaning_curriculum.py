@@ -23,6 +23,14 @@ CASES = (
     ("scope","Bare Nora fikk invitasjonen.","Ingen andre enn Nora fikk invitasjonen.","Nora fikk også invitasjonen."),
     ("condition","Vi går ut hvis regnet stopper.","Dersom regnet stopper, går vi ut.","Vi går ut uansett vær."),
     ("condition","Du får adgang bare hvis du har billett.","Billett er en nødvendig betingelse for adgang.","Alle med billett er garantert adgang."),
+    ("metaphor","Etter avslaget gikk luften ut av prosjektgruppen.","Prosjektgruppen mistet entusiasmen etter avslaget.","Prosjektgruppen fikk problemer med ventilasjonen."),
+    ("metaphor","Hun bygde bro mellom de to uenige gruppene.","Hun bidro til å skape kontakt mellom gruppene.","Hun bygde en fysisk bro for gruppene."),
+    ("idiom","Han holdt kortene tett til brystet under forhandlingene.","Han avslørte lite om sine egne planer under forhandlingene.","Han viste frem alle planene sine under forhandlingene."),
+    ("idiom","Da feilen ble oppdaget, tok hun tyren ved hornene.","Da feilen ble oppdaget, tok hun tak i problemet.","Da feilen ble oppdaget, unngikk hun problemet."),
+    ("implication","På spørsmål om alle hadde levert, svarte hun: To mangler fortsatt.","To av dem som skulle levere, hadde ennå ikke levert.","Alle hadde levert."),
+    ("implication","Han sa at han ikke visste hvem som hadde skrevet brevet.","Han oppga at avsenderens identitet var ukjent for ham.","Han bekreftet at ingen hadde skrevet brevet."),
+    ("literal_context","Bonden tok tak i hornene på tyren for å undersøke dyret.","Bonden grep fysisk om tyrens horn for å undersøke dyret.","Bonden løste et abstrakt problem uten å berøre dyret."),
+    ("literal_context","Ingeniøren tegnet en bro over elven.","Ingeniøren tegnet et fysisk byggverk som skulle krysse elven.","Ingeniøren forsøkte å forsone to grupper."),
 )
 
 def build():
