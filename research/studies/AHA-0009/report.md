@@ -1,0 +1,17 @@
+# AHA-0009 – første kunnskapsoversikt (v0.1)
+
+Dato: 22.12.2026. Eksplorativ litteraturkartlegging, ikke systematisk review, egen klinisk undersøkelse eller fagfellevurdering. Åpne bibliografiske sammendrag og veiledning, ikke alle fulltekster. Se sources.json; referanse-ID S01–S09, S11–S14. Funnene er ikke en samlet metaanalyse.
+
+## Resultater
+- **Mangel og blod:** S01, 141 studier, viser lavere gjennomsnittlig status/inntak av flere næringsstoffer hos vegetariske/veganske grupper, men også ernæringsmessige mangler blant kjøttspisere. S02 og S12 støtter å undersøke jernlager og klinisk anemi separat. Blekhet og tretthet er mulige anemisymptomer, ikke bevis for at en person er vegetarianer eller underernært. S13 understreker behovet for tilstrekkelig B12, jod og D-vitamin.
+- **Muskelmasse og styrke:** S03 samlet 30 randomiserte forsøk for muskelmasse; planteprotein versus animalsk protein SMD −0,20 (95 % KI −0,37 til −0,03). Ingen tydelig forskjell for soya versus melk eller i styrke/fysisk funksjon. S04 fant ingen statistisk signifikant forskjell i fettfri masse, fettmasse eller styrke ved langvarig tilskudd (i stor grad soyaprotein), 18 forsøk, 1 893 deltakere. Tilskuddsforsøk er ikke bevis om alle vegetariske kosthold. S05 fant ingen samlet signifikant forskjell i idrettsprestasjon.
+- **Skjelett:** S06, prospektiv kohort med gjennomsnitt 17,6 års oppfølging. Justert HR for hoftebrudd vegetarianere 1,25 (95 % KI 1,04–1,50), veganere 2,31 (1,66–3,22), sammenlignet med kjøttspisere. Absolutt forskjell per 1 000 på ti år 2,9 (0,9–5,2) og 14,9 (7,9–24,5). Dette er observerte forbundne risikoer, ikke en kausal effekt eller risikoestimat for hvert individ.
+- **Barn:** S07 fant utilstrekkelig evidens til sikker konklusjon om normal vekst på streng vegansk kost; anbefaler oppfølging. S08 (31 artikler) peker særlig på risiko ved svært restriktiv kost i kritiske utviklingsperioder, med variasjon etter alder og tilskudd, og normal vekst hos lakto-ovo-vegetariske førskolebarn i det gjennomgåtte materialet.
+- **Kliniske innleggelser:** S09, 85 norske spedbarn med B12-mangel og 252 kontroller, viser alvorlige symptomer men ingen vegetariske mødre blant kasus. S14 dokumenterer forskningssamarbeid om dette. Mangel kan være alvorlig, men disse dataene bekrefter ikke påstanden om organsvikt hos vegetarianere ved Rikshospitalet.
+- **Motvirkende funn:** S11 rapporterte assosiasjon med lavere hjerte- og karsykdomsforekomst (RR 0,85, KI 0,79–0,92) og dødelighet (HR 0,92, KI 0,85–0,99); primært observasjonsgrunnlag. Flere utfall må vurderes samlet, men kan ikke summeres til ett enkelt helsemål.
+
+## Foreløpig vurdering
+Det er dokumenterte ernæringsutfordringer, spesielt ved streng vegansk kost uten adekvat næringsdekning, men påstanden om generell sykdom, energimangel, utilstrekkelig muskel-/fettmasse eller organsvikt hos vegetarianere støttes ikke som generell konklusjon. Vi må måle kliniske utfall, ikke tolke folks utseende. Risiko kan avhenge av livsfase, kostsammensetning og annen sykdom. Ingen uavhengig kvalitetssikring eller publiseringsgodkjenning er gjennomført.
+
+## Neste steg
+Fulltekstsjekk, systematisk søkelogg og screening, risiko-for-bias, kildeinteresser, egne strata for vegetarisk/vegansk/tilskudd, aldersgrupper og faktisk kliniske utfall. Verifiser Rikshospitalet-påstanden med anonymiserte aggregerte kilder, hvis tilgjengelig. Ikke bruk innleggelseskasuistikker som frekvensestimater.
