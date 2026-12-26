@@ -61,6 +61,16 @@ CASES = (
     ("allegory","Reisen gjennom den oppdiktede skogen er uttrykkelig fremstilt som et bilde på personlig utvikling.","Skogreisen representerer en indre utviklingsprosess.","Teksten er en faktarapport om skogbruk."),
     ("repetition","Diktet gjentar ordet aldri for å fremheve en følelse av endelighet.","Gjentakelsen understreker følelsen av at noe er ugjenkallelig.","Gjentakelsen viser at dikteren mangler ordforråd."),
     ("repetition","Hvert avsnitt begynner med Vi husker for å binde teksten sammen.","Den gjentatte innledningen skaper sammenheng mellom avsnittene.","Alle avsnittene har identisk innhold."),
+    ("rhythm","Hun stanset. Hun lyttet. Hun ventet.","Tre korte setninger gir handlingene tydelige rytmiske skiller.","En lang setning binder handlingene sammen uten punktum."),
+    ("rhythm","Setningen veksler mellom korte og lange ledd for å variere rytmen.","Variasjonen i leddlengde påvirker tekstens rytme.","Alle leddene har samme lengde."),
+    ("pace","Fortellingen oppsummerer tre år i én setning.","Fortellertiden er kort sammenlignet med tiden hendelsene dekker.","Fortellingen skildrer hvert øyeblikk gjennom tre år."),
+    ("pace","Fortelleren bruker en hel side på å beskrive ett sekund.","Et kort øyeblikk får stor plass i fortellingen.","Fortelleren hopper over øyeblikket."),
+    ("perspective","Jeg så henne gå, men visste ikke hva hun tenkte.","Jeg-fortelleren beskriver en observasjon uten tilgang til hennes tanker.","Fortelleren kjenner hennes tanker."),
+    ("perspective","Fortelleren gjengir tankene til både Nora og Emil.","Fortelleren har tilgang til begge personenes tanker.","Fortelleren gjengir bare Noras tanker."),
+    ("cohesion","Det regnet. Derfor ble kampen utsatt.","Overgangen uttrykker en årsakssammenheng.","Overgangen uttrykker en motsetning."),
+    ("cohesion","Det regnet. Likevel fortsatte kampen.","Overgangen markerer at kampen fortsatte til tross for regnet.","Overgangen forklarer at kampen ble avlyst."),
+    ("composition","Artikkelen åpner med en scene og forklarer bakgrunnen senere.","Scenen kommer før bakgrunnsinformasjonen.","Bakgrunnsinformasjonen kommer før scenen."),
+    ("composition","Fortellingen begynner ved slutten av reisen og går deretter tilbake til avreisen.","Hendelsene presenteres utenfor kronologisk rekkefølge.","Hendelsene presenteres fra avreise til ankomst i kronologisk rekkefølge."),
 )
 
 def build():
