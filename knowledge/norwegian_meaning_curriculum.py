@@ -15,6 +15,14 @@ CASES = (
     ("attribution","Vitnet sa at bilen var blå.","Ifølge vitnet var bilen blå.","Det er bekreftet at bilen var blå."),
     ("causality","Veien ble stengt på grunn av flommen.","Flommen førte til at veien ble stengt.","Flommen oppstod fordi veien ble stengt."),
     ("causality","Hun gikk hjem fordi hun var sliten.","Trettheten var grunnen til at hun gikk hjem.","Hun ble sliten fordi hun gikk hjem."),
+    ("contrast","Hun var kritisk, men ikke avvisende.","Hun uttrykte kritikk uten å avvise forslaget.","Hun avviste forslaget."),
+    ("contrast","Han var uenig, men respekterte beslutningen.","Han respekterte beslutningen selv om han var uenig.","Han var enig i beslutningen."),
+    ("degree","Hun var litt bekymret.","Hun følte en viss bekymring.","Hun var svært bekymret."),
+    ("degree","Arbeidet var nesten ferdig.","Det gjenstod litt arbeid.","Arbeidet var helt ferdig."),
+    ("scope","Ikke alle deltakerne svarte.","Minst én deltaker lot være å svare.","Ingen av deltakerne svarte."),
+    ("scope","Bare Nora fikk invitasjonen.","Ingen andre enn Nora fikk invitasjonen.","Nora fikk også invitasjonen."),
+    ("condition","Vi går ut hvis regnet stopper.","Dersom regnet stopper, går vi ut.","Vi går ut uansett vær."),
+    ("condition","Du får adgang bare hvis du har billett.","Billett er en nødvendig betingelse for adgang.","Alle med billett er garantert adgang."),
 )
 
 def build():
