@@ -9,7 +9,7 @@ from academy_hypothesis_review import analyze
 from academy_review_feedback import plan as plan_checks
 from pilot_rights_registry import fingerprint
 from knowledge import reviewed_paragraph_text, reviewed_limit_text
-from role_find import subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, REVIEWED_POLARITY_SELECTOR, LIMIT_SELECTOR, location_question, limit_question, polarity_question
+from role_find import reviewed_question_key, subject_query, topic_description_query, mechanism_question_from_topic, language_query, generic_definition_query, comparison_query, REVIEWED_QUESTION_SELECTOR, REVIEWED_POLARITY_SELECTOR, LIMIT_SELECTOR, location_question, limit_question, polarity_question
 
 class DialogueError(ValueError):
     pass
@@ -760,6 +760,58 @@ def _replay_resolved_pair(question, proposal, search, pending, anchored_hit=None
     return live
 
 
+def _reviewed_cross_fact_followup(question,title,bound,topic,search):
+    """Replay an existing reviewed note's explicit cross-fact question binding.
+
+    A client cannot provide a target, alias, citation, or entity. Resolve the
+    expanded question through the existing audited exact-question selector.
+    Unreviewed pronouns, ambiguous candidates, and foreign claim IDs fail closed.
+    """
+    if not bound or (topic and topic.casefold()!=title.casefold()):
+        return None
+    key=reviewed_question_key(question)
+    if key is None:
+        return None
+    live=_replay_bound_source(bound,title,search)
+    if live is None:
+        return None
+    if live.get("answer_audit",{}).get("local_retrieval_only") is not True:
+        return None
+    sources=live["evidence"][0].get("citations",[])
+    entries=[]
+    for ref in sources:
+        note=ref.get("origin",{}).get("local_editorial_summary",{})
+        choices=note.get("reviewed_followups",[])
+        matches=[x for x in choices if reviewed_question_key(x["question"])==key]
+        entries.append(matches)
+    if not any(entries):
+        return None
+    def refused():
+        return _source_replay_response(title,bound,live,
+            "Jeg finner ikke én entydig gjennomgått kilde til oppfølgingsspørsmålet. Still det med fullt navn.")
+    if any(len(x)!=1 for x in entries):
+        return refused()
+    mapping=entries[0][0]
+    if any(x[0]!=mapping for x in entries):
+        return refused()
+    expanded=mapping["expanded_question"];target=mapping["target_fact_id"]
+    result=search(expanded,None)
+    hits=result.get("evidence",[])
+    new_bound=_grounded_context(expanded,result)
+    if (not new_bound or result.get("grounded",{}).get("method")!=REVIEWED_QUESTION_SELECTOR
+            or result.get("answer_audit",{}).get("local_retrieval_only") is not True or len(hits)!=1
+            or hits[0]["record_id"]==bound["record_id"]):
+        return refused()
+    refs=hits[0].get("citations",[])
+    if not refs or any(ref.get("origin",{}).get("local_editorial_summary",{}).get("source_claim_reference")!=target
+                       for ref in refs):
+        return refused()
+    result["contextual_question"]={"original":question,"resolved":expanded,"prior_record_id":bound["record_id"]}
+    result["message"]="Jeg knytter spørsmålet til den gjennomgåtte forbindelsen: "+expanded
+    result["dialogue"]={"title":hits[0]["title"],"grounded_context":new_bound}
+    return result
+
+
 def _local_retrieval_dialogue(question,context,topic,search,local_source_connections=None,local_pending_connections=None,local_pending_comparison=None,local_pending_pair_query=None):
     """Existing verified extraction/replay only; no synthetic exercises or model.
 
@@ -878,6 +930,9 @@ def _local_retrieval_dialogue(question,context,topic,search,local_source_connect
                     related["dialogue"]={"title":title,"grounded_context":new_bound}
                     return related
         return _source_replay_response(title,bound,live,"Den samme kilden gir ikke et sikkert nytt svar på dette. Jeg viser belegg, ikke en oppdiktet slutning.")
+    if bound:
+        related=_reviewed_cross_fact_followup(question,title,bound,topic,search)
+        if related is not None:return related
     result=_with_pending_comparison(search(question,topic),local_pending_comparison)
     # A failed exact-title lookup may be resolved via two unambiguous
     # literal title fragments in an existing validated relation.

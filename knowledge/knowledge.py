@@ -303,7 +303,7 @@ def normalize(row, *, local_retrieval=False):
         note=raw_origin["local_editorial_summary"]
         if (not local_retrieval or kind!="subject" or "local_reviewed_legacy_claims" in origin or "claim_registry" in origin
                 or not isinstance(note,dict) or not {"note_type","source_locator","source_claim_reference"} <= set(note)
-                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit","reviewed_polarities"}
+                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit","reviewed_polarities","reviewed_followups"}
                 or note["note_type"]!="original_editorial_summary"
                 or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
             raise ValueError("Original editorial summary requires scoped source claim reference")
@@ -326,6 +326,28 @@ def normalize(row, *, local_retrieval=False):
             if note.get("reviewed_paragraph") is not True or not isinstance(note["reviewed_limit"],str):
                 raise ValueError("A reviewed limit requires complete reviewed source context")
             origin["local_editorial_summary"]["reviewed_limit"]=note["reviewed_limit"]
+        if "reviewed_followups" in note:
+            # Explicit, locally reviewed source-to-source question bindings.
+            # An elliptical question never becomes a global retrieval alias.
+            # The target must also resolve to an independently reviewed exact
+            # explicit question and the declared canonical claim at replay.
+            links = note["reviewed_followups"]
+            def valid_question(q):
+                return (isinstance(q,str) and 12<=len(q)<=200 and q.endswith("?")
+                        and "?" not in q[:-1] and not any(c in q for c in "<>\r\n")
+                        and clean(q)==q)
+            if (note.get("reviewed_paragraph") is not True or not isinstance(links,list)
+                    or not 1<=len(links)<=12 or any(not isinstance(x,dict)
+                    or set(x)!={"question","expanded_question","target_fact_id"}
+                    or not valid_question(x["question"]) or not valid_question(x["expanded_question"])
+                    or x["question"].casefold()==x["expanded_question"].casefold()
+                    or not isinstance(x["target_fact_id"],str)
+                    or not re.fullmatch(r"[a-zA-Z0-9_:.\-]{1,200}",x["target_fact_id"])
+                    or x["target_fact_id"]==note["source_claim_reference"] for x in links)
+                    or len({x["question"].casefold() for x in links})!=len(links)
+                    or any(x["question"].casefold() in {q.casefold() for q in note.get("reviewed_questions",[])} for x in links)):
+                raise ValueError("Invalid locally reviewed cross-fact follow-up")
+            origin["local_editorial_summary"]["reviewed_followups"]=[dict(x) for x in links]
         if "reviewed_polarities" in note:
             if note.get("reviewed_paragraph") is not True:
                 raise ValueError("Reviewed polarity requires complete reviewed source context")

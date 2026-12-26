@@ -109,6 +109,69 @@ class ReviewedQuestionsTest(unittest.TestCase):
         out,cid=self.corpus([row,other],"ambiguous-document")
         self.assertEqual(ask(out,cid,q,local_retrieval=True)["status"],"ambiguous")
 
+    def test_reviewed_cross_fact_followup_and_replay(self):
+        q1="Når åpnet det fiktive arkivet?"
+        q2="Hvor ligger det fiktive arkivet?"
+        q3="Hvem eier det fiktive arkivet?"
+        follow="Og hvor ligger det?"
+        a=fixture("opening","Fiktivt arkiv – åpning",q1)
+        b=fixture("location","Fiktivt arkiv – sted",q2)
+        c=fixture("ownership","Fiktivt arkiv – eier",q3)
+        texts=["Arkivet åpnet i et illustrativt år. Dette er en fiktiv test.",
+               "Arkivet ligger i en oppdiktet gate. Dette er en fiktiv test.",
+               "Arkivet eies av en tenkt forening. Dette er en fiktiv test."]
+        for row,text in zip((a,b,c),texts):
+            claim=row["canonical_fact_ids"][0]
+            row["origin"].update(record_key="local:"+row["id"],trace_type="claim_supported",claim_ids=[claim])
+            row["origin"]["local_editorial_summary"]["reviewed_paragraph"]=True
+            row["content"]["text"]=text
+        na=a["origin"]["local_editorial_summary"];nb=b["origin"]["local_editorial_summary"]
+        na["reviewed_followups"]=[dict(question=follow,expanded_question=q2,target_fact_id=b["canonical_fact_ids"][0])]
+        nb["reviewed_followups"]=[dict(question="Og hvem eier det?",expanded_question=q3,target_fact_id=c["canonical_fact_ids"][0])]
+        def run(rows,name,scenario):
+            out,cid=self.corpus(rows,name)
+            server=make_server(out,cid,port=0,local_retrieval=True)
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            def post(q,ctx=None):
+                conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+                try:
+                    conn.request("POST","/api/ask",json.dumps({"question":q,"dialogue":ctx or {}}),headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                    r=conn.getresponse();self.assertEqual(r.status,200);return json.loads(r.read())
+                finally:conn.close()
+            try:scenario(post)
+            finally:server.shutdown();server.server_close();thread.join()
+        def happy(post):
+            first=post(q1);self.assertEqual(first["status"],"grounded_answer")
+            second=post(follow,first["dialogue"])
+            self.assertEqual(second["answer"],texts[1])
+            self.assertEqual(second["evidence"][0]["record_id"],b["id"])
+            self.assertEqual(second["contextual_question"]["resolved"],q2)
+            third=post("Og hvem eier det?",second["dialogue"])
+            self.assertEqual(third["answer"],texts[2])
+            self.assertEqual(post("Vis kildene",third["dialogue"])["evidence"],third["evidence"])
+            self.assertNotEqual(post(follow)["status"],"grounded_answer")
+            self.assertNotEqual(post("Og hvor ligger det i 2025?",first["dialogue"])["status"],"grounded_answer")
+            forged=copy.deepcopy(first["dialogue"]);forged["grounded_context"]["evidence_sha256"]="0"*64
+            self.assertNotEqual(post(follow,forged)["status"],"grounded_answer")
+        run([a,b,c],"cross-fact",happy)
+        def denied(post):
+            first=post(q1);self.assertEqual(first["status"],"grounded_answer")
+            second=post(follow,first["dialogue"])
+            self.assertNotEqual(second["status"],"grounded_answer")
+            self.assertNotIn("contextual_question",second)
+        wrong=copy.deepcopy(a);wrong["origin"]["local_editorial_summary"]["reviewed_followups"][0]["target_fact_id"]="synthetic:wrong"
+        run([wrong,b,c],"cross-wrong",denied)
+        duplicate=copy.deepcopy(b);duplicate["id"]="synthetic:duplicate";duplicate["title"]="Et annet fiktivt arkiv"
+        duplicate["content"]["text"]="Et annet arkiv ligger i en annen gate. Dette er en fiktiv test."
+        run([a,b,c,duplicate],"cross-ambiguous",denied)
+        run([a,c],"cross-absent",denied)
+        for mutated in ([],[{"question":follow,"expanded_question":q2,"target_fact_id":"x?"}],
+                        [{"question":follow,"expanded_question":follow,"target_fact_id":"synthetic:location"}],
+                        [{"question":follow,"expanded_question":q2,"target_fact_id":a["canonical_fact_ids"][0]}]):
+            invalid=copy.deepcopy(a);invalid["origin"]["local_editorial_summary"]["reviewed_followups"]=mutated
+            with self.assertRaises(ValueError):normalize(invalid,local_retrieval=True)
+        with self.assertRaises(ValueError):normalize(a)
+
     def test_alias_collision_fails_closed(self):
         out,cid=self.corpus([fixture(),fixture("two","En annen fiktiv studie")])
         r=ask(out,cid,QUESTION,local_retrieval=True)

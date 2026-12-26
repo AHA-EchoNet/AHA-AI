@@ -738,3 +738,38 @@ Eldre kall uten kapitteldokument merkes not_checked, ikke bestått.
 Ingen automatiske erstatninger av method/limit med distinction/reply,
 ingen kanoniske ID-er allokeres eller slettes. Samordning må undersøke
 tidligere semantikk og referanser før eventuelle aliaser.
+
+### Kildebundet samtale over flere faktanotater (26. desember 2026)
+
+En privat, faktisk kildekontroll med fire etablerte Litteratur-Knowledge-ID-er
+om Alf Prøysen (fødselsdato, fødested, romanutgivelse og ærespris) viste
+at eksplisitte spørsmål fungerte, mens tre naturlige oppfølgingsspørsmål
+med pronomen eller referanse til romanen ikke ga et direkte svar.
+Prøysenhusets offisielle biografi og Kulturdirektoratets vinnerliste
+underbygger de fire eksisterende enhetene. Det ble ikke opprettet nye
+kanoniske fakta eller brukt sangtekster, musikk eller tredjeparts
+kildetekst i treningsdata.
+
+Den eksisterende `local_editorial_summary` kan nå registrere en avgrenset
+`reviewed_followups`-liste for et komplett lokalt gjennomgått notat:
+eksakt oppfølgingsspørsmål, eksplisitt gjennomgått målspørsmål og
+eksisterende mål-claim-ID. Identiteten til den forrige kilden
+etterprøves ved å kjøre den opprinnelige uthentingen på nytt. Alle
+proveniensbindinger må gi samme eksplisitte forbindelse. Målspørsmålet
+må deretter bestå den eksisterende exact-reviewed-local-question
+selektoren og revisjon av kildebelegget, og referere til den
+gjennomgåtte identiteten. Samtalens kildeanker skifter til det
+nye notatet først når dette er verifisert. Klientdata, løs tittel-
+likhet eller en isolert pronomenfrase er ikke grunnlag for å velge
+en annen kilde. Ukjent, tvetydig eller manipulert forbindelse
+fører til avståelse; nåværende trening og produksjon sperres uendret.
+
+I den private piloten består 7/7 tverrfaktiske oppfølginger
+(3 fra samme startanker og 4 i én sammenhengende spørrekjede),
+13/13 direkte kontroller, 4/4 kilderepriser, 4/4 kildebegrensninger,
+5/5 manipulasjonskontroller, 1/1 siste kilde i kjeden og 4/4
+spørsmål uten gjennomgått svar. En synlig kildeliste ved et
+ubesvart spørsmål er ikke et direkte svar. Piloten er
+utviklerkonstruert, ikke en uavhengig test av fri språkforståelse.
+Ingen lokale notater eller eksterne tekster er publisert eller
+ført inn i treningsgrunnlaget.
