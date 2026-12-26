@@ -673,7 +673,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         reports=live.get("source_report_values")
         limits=_pair_limits(live["evidence"],report_group=bool(reports)) if live.get("status")=="grounded_comparison" or reports else None
         if limits is None:
-            result=_reply("Jeg har ikke en komplett gjennomgått begrensning for hver kilde og kan ikke sammenfatte dem.",[])
+            result=_reply("Jeg har ikke en komplett gjennomgått begrensning for hver kilde og kan ikke sammenfatte dem." if len(live["evidence"])>2 else "Jeg har ikke to eksplisitt gjennomgåtte kildebegrensninger og kan derfor ikke sammenfatte dem som et par.",[])
             result["dialogue"]=context
             return result
         result=_reply(("Fagnotatene avgrenser ulike påstander:" if len(limits)>2 else "De to fagnotatene avgrenser ulike påstander:")+"\n"+"\n".join(
