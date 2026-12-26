@@ -55,6 +55,31 @@ def pending():
             "group_id":"","canonical_fact_ids":[]}
 
 
+def annotate_canonical_claim_candidates(records, descriptor, claims, canonical_snapshot, revision):
+    """Use the existing locked Knowledge index, only for exact identity candidates.
+
+    This records possible pre-existing identities, not semantic equivalence,
+    a source approval, or a new Knowledge ID.
+    """
+    if canonical_snapshot.get("revision") != revision:
+        raise ValueError("Canonical snapshot revision mismatch")
+    import unicodedata
+    def exact(value): return unicodedata.normalize("NFC", str(value).strip())
+    existing={}
+    for uid,(unit,registry_path) in canonical_snapshot["index"].items():
+        existing.setdefault(exact(unit["canonical_claim"]),[]).append({
+            "knowledge_unit_id":uid,"subject_id":unit["subject_id"],
+            "registry_path":registry_path,"upstream_status":unit.get("status")})
+    for cid,record in records.items():
+        matches=existing.get(exact(claims[cid]),[])
+        record["canonical_identity_preflight"]={
+            "status":"exact_existing_claim_candidates" if matches else "no_exact_existing_claim",
+            "existing_matches":sorted(matches,key=lambda x:x["knowledge_unit_id"]),
+            "canonical_id_allocated":False,"approved":False}
+    descriptor["canonical_snapshot"]={"revision":revision,"lock_sha256":canonical_snapshot["lock_sha256"],
+        "registry_count":canonical_snapshot["registry_count"],"unit_count":canonical_snapshot["unit_count"]}
+
+
 def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None,*,canonical_snapshot=None,registry_path=None,chapter_descriptor_raw=None,academic_index_raw=None,psychology_claim_ledgers=None):
     source_identity(kind,repo,revision,path)
     _,_,field,layout=ADAPTERS[kind]
@@ -64,7 +89,7 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
     candidate_registry=None
     canonical_preflight=None
     if canonical_snapshot is not None and kind not in ("quiz_sets","fagverk"):
-        raise ValueError("Canonical Knowledge preflight applies only to quiz sets or strict Fagverk Biology")
+        raise ValueError("Canonical Knowledge preflight applies only to quiz sets or supported Fagverk reviews")
     if source_registry_raw is not None and (registry_raw is None or kind!="fagverk"):
         raise ValueError("Source registry requires a Fagverk claim registry")
     if registry_raw is not None and kind!="fagverk":
@@ -72,9 +97,13 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
     if registry_path is not None and kind!="fagverk":
         raise ValueError("Explicit area ledger path applies only to religion articles")
     if kind=="fagverk" and historygo_text.is_psychology_article_path(path):
-        if any(x is not None for x in (registry_raw,source_registry_raw,registry_path,canonical_snapshot,chapter_descriptor_raw,academic_index_raw)):
-            raise ValueError("Psychology article requires only its six pinned claim ledgers")
+        if any(x is not None for x in (registry_raw,source_registry_raw,registry_path,chapter_descriptor_raw,academic_index_raw)):
+            raise ValueError("Psychology article requires only its six pinned claim ledgers and optional canonical snapshot")
         descriptor,records=historygo_text.psychology_article_pending(raw,path,revision,psychology_claim_ledgers)
+        if canonical_snapshot is not None:
+            claims={row["id"]:row["claim"] for ledger in psychology_claim_ledgers.values()
+                    for row in json.loads(ledger)["claims"]}
+            annotate_canonical_claim_candidates(records,descriptor,claims,canonical_snapshot,revision)
         return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
                 "path":path,"sha256":sha(raw),"layout":layout,"psychology_article_review":descriptor,
                 "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
@@ -136,24 +165,8 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                 raise ValueError("Strict Biology review requires exactly its pinned subject source registry")
             descriptor,records=historygo_text.strict_biology_pending(raw,path,revision,registry_raw)
             if canonical_snapshot is not None:
-                if canonical_snapshot.get("revision")!=revision:
-                    raise ValueError("Strict Biology canonical snapshot revision mismatch")
-                # Same authoritative snapshot loader as quiz preflight. This
-                # is exact existing claim identity, not new IDs or semantics.
-                import unicodedata
-                def exact(value):return unicodedata.normalize("NFC",str(value).strip())
-                existing={}
-                for uid,(unit,registry_path) in canonical_snapshot["index"].items():
-                    existing.setdefault(exact(unit["canonical_claim"]),[]).append({"knowledge_unit_id":uid,
-                        "subject_id":unit["subject_id"],"registry_path":registry_path,"upstream_status":unit.get("status")})
                 claims={row["id"]:row["claim"] for row in doc["verifiedClaims"]}
-                for cid,record in records.items():
-                    matches=existing.get(exact(claims[cid]),[])
-                    record["canonical_identity_preflight"]={"status":"exact_existing_claim_candidates" if matches else "no_exact_existing_claim",
-                        "existing_matches":sorted(matches,key=lambda x:x["knowledge_unit_id"]),
-                        "canonical_id_allocated":False,"approved":False}
-                descriptor["canonical_snapshot"]={"revision":revision,"lock_sha256":canonical_snapshot["lock_sha256"],
-                    "registry_count":canonical_snapshot["registry_count"],"unit_count":canonical_snapshot["unit_count"]}
+                annotate_canonical_claim_candidates(records,descriptor,claims,canonical_snapshot,revision)
             return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
                     "path":path,"sha256":sha(raw),"layout":layout,
                     "strict_biology_review":descriptor,
@@ -181,7 +194,7 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
         if registry_path is not None:
             raise ValueError("Explicit area ledger path applies only to religion articles")
         if canonical_snapshot is not None and kind=="fagverk":
-            raise ValueError("Canonical snapshot supported only for strict Biology Fagverk")
+            raise ValueError("Canonical snapshot supported only for strict Biology and psychology article Fagverk")
         if kind=="language":
             if doc["schema_version"]!=1 or not isinstance(doc["entries"],list):
                 raise ValueError("Unsupported dictionary schema")

@@ -68,6 +68,24 @@ class PsychologyArticleReviewTests(unittest.TestCase):
         self.assertNotIn("Fictional learning scenario",json.dumps(result))
         self.assertNotIn("Unbound definition test",json.dumps(result))
 
+    def test_canonical_identity_uses_same_locked_snapshot_and_never_allocates(self):
+        snapshot={"revision":REV,"lock_sha256":"b"*64,"registry_count":6,"unit_count":2,
+            "index":{"ku_psykologi_exact":({"subject_id":"psykologi","canonical_claim":"Original test claim 1","status":"draft"},"knowledge_units.generated.json"),
+                     "ku_psykologi_other":({"subject_id":"psykologi","canonical_claim":"Different fact","status":"reviewed"},"knowledge_units.generated.json")}}
+        result=self.review(canonical_snapshot=snapshot)
+        self.assertEqual(result["psychology_article_review"]["canonical_snapshot"]["unit_count"],2)
+        exact=result["records"]["claim-1"]["canonical_identity_preflight"]
+        self.assertEqual(exact["status"],"exact_existing_claim_candidates")
+        self.assertEqual(exact["existing_matches"][0]["upstream_status"],"draft")
+        self.assertEqual(exact["existing_matches"][0]["knowledge_unit_id"],"ku_psykologi_exact")
+        self.assertIs(exact["approved"],False)
+        self.assertIs(exact["canonical_id_allocated"],False)
+        self.assertEqual(result["records"]["claim-2"]["canonical_identity_preflight"]["status"],"no_exact_existing_claim")
+
+    def test_different_snapshot_revision_rejected(self):
+        with self.assertRaisesRegex(ValueError,"snapshot revision mismatch"):
+            self.review(canonical_snapshot={"revision":"c"*40})
+
     def test_all_six_ledgers_required(self):
         del self.ledgers[self.chapters[-1]]
         with self.assertRaisesRegex(ValueError,"all six"):self.review()
