@@ -573,3 +573,11 @@ is missing from the article's declared source IDs. All six claims in that
 article remain held until an editor resolves the binding. This is an evidence
 scope check, not a claim that the source or the article is false. No content
 has been approved, imported, served, trained or newly canonized.
+
+### Litteraturvitenskapelig fagpakke – kanonisk kildeinntak (26. desember)
+
+Den eksisterende `literature_intake.py` behandler eksterne tekstarkiver og litterære dokumenter. Den er ikke en adapter for Fagverkets egen vitenskapelige pakke. Den eksisterende `source_review prepare --adapter fagverk` gjenbrukes derfor for den presist avgrensede stien `data/fag/litteratur/litteraturvitenskap_canonical_v1/foundation_texts/<chapter>/<module>.json`. Les den faktiske pakkeindeksen (`--academic-index`), kapitteldeskriptoren (`--chapter-descriptor`) og den lokale påstandsledgeren (`--claim-registry`). Fag, kapittel, modulsti, oppgitte emner, avsnittsbinding, kildeidentitet og HTTPS-proveniens kontrolleres. Påstandsidentiteten er kapittellokal; samme lokal-ID i to kapitler blir aldri til samme faktum uten selvstendig identitetskontroll.
+
+Direkte kontroll av samtlige 141 GitHub-blobs ved History-Go `26e6d3ce7c94712d845077f194253bc08edfbcb6` (én indeks, 28 kapitteldeskriptorer, 28 ledgere og 84 moduler) ga 28/28 dekkede kapitler, 168 emner, 1 290 avsnitt med 1 348 kilde-/påstandsbindinger til alle 1 344 kapittelavgrensede påstander; 385 kilderader. Ingen moduler holdt på strukturelle kriterier. Fire påstander forekommer i mer enn ett avsnitt; disse er ikke fire nye fakta. 336 workedExamples/commonMisconceptions er holdt utenfor den faktuelle køen. Kandidatene inneholder hash, kildeproveniens og lokal claim-ID, ikke avsnitts- eller påstandsprosa. Status "verified" i oppstrømsdata er ikke faglig, juridisk eller kanonisk godkjenning i AHA. Schema- og stiporten avviser alle forsøk på autogodkjenning, direkte eksport, lokal svaraktivering eller trening. Ingen nye Knowledge-ID-er opprettes.
+
+Lokale tester omfatter riktig pakke, kapittel- og ledgeridentitet, duplikater, manglende kilder, sikker URL, forfalsket godkjenning og avvisning av bytte av schema. Eksisterende litteraturarkiv, Religion, streng Biologi og øvrige eksportregler beholdes.

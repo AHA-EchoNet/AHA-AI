@@ -281,6 +281,103 @@ def religion_article_pending(raw,path,revision,registry_raw,source_registry_raw,
     return descriptor,result
 
 
+LITERATURE_MODULE_SCHEMA="history_go_literature_foundation_module_v1"
+LITERATURE_PACKAGE_PREFIX="data/fag/litteratur/litteraturvitenskap_canonical_v1/"
+LITERATURE_MODULE_ROOT=LITERATURE_PACKAGE_PREFIX+"foundation_texts/"
+
+def is_literature_module_path(path):
+    return isinstance(path,str) and re.fullmatch(re.escape(LITERATURE_MODULE_ROOT)+r"[a-z0-9_]+/[0-9]{2}-[a-z0-9-]+\.json",path) is not None
+
+def literature_module_pending(raw,path,revision,registry_raw,chapter_descriptor_raw,academic_index_raw):
+    """Review the canonical Fagverket literature package, not external literature archives.
+
+    Claim IDs are local to a chapter. The paragraph binds to registered
+    citations, but a verified upstream flag does not give rights or
+    independent factual approval. This lane is metadata only.
+    """
+    if (not is_literature_module_path(path) or not re.fullmatch(r"[0-9a-f]{40}",revision)
+            or registry_raw is None or chapter_descriptor_raw is None or academic_index_raw is None):
+        raise ValueError("Pinned literature module, chapter, claim ledger and index required")
+    module=json.loads(raw);chapter=json.loads(chapter_descriptor_raw);ledger=json.loads(registry_raw);index=json.loads(academic_index_raw)
+    if not all(isinstance(x,dict) for x in (module,chapter,ledger,index)):
+        raise ValueError("Invalid literature document")
+    chapter_id=PurePosixPath(path).parent.name
+    chapter_path=LITERATURE_MODULE_ROOT+chapter_id+".json";ledger_path=LITERATURE_MODULE_ROOT+chapter_id+"/claims.json"
+    if (module.get("schema")!=LITERATURE_MODULE_SCHEMA
+            or chapter.get("schema")!="history_go_literature_foundation_chapter_v1"
+            or chapter.get("subject")!="litteratur" or chapter.get("id")!=chapter_id
+            or chapter.get("claimsFile")!=ledger_path
+            or ledger.get("schema")!="history_go_fagverk_claims_v1"
+            or ledger.get("subject_id")!="litteratur" or ledger.get("chapter_id")!=chapter_id
+            or index.get("schema")!="history_go_literature_scientific_package_v1" or index.get("subject_id")!="litteratur"):
+        raise ValueError("Literature module/chapter/ledger identity mismatch")
+    def ids(values,label):
+        if (not isinstance(values,list) or not values or any(not isinstance(x,str) or not x or x.strip()!=x for x in values)
+                or len(values)!=len(set(values))):
+            raise ValueError("Invalid or duplicate "+label)
+        return values
+    def objindex(rows,label):
+        if not isinstance(rows,list) or not rows or any(not isinstance(r,dict) for r in rows):
+            raise ValueError("Invalid "+label+" rows")
+        keys=ids([r.get("id") for r in rows],label+" IDs")
+        return dict(zip(keys,rows))
+    chapter_paths=ids(index.get("files",{}).get("foundation_chapters"),"indexed chapter paths")
+    if chapter_path.removeprefix(LITERATURE_PACKAGE_PREFIX) not in chapter_paths:
+        raise ValueError("Literature chapter is not present in canonical index")
+    module_paths=ids(chapter.get("moduleFiles"),"chapter module paths")
+    if path not in module_paths or any(not is_literature_module_path(p) or PurePosixPath(p).parent.name!=chapter_id for p in module_paths):
+        raise ValueError("Module escapes canonical chapter")
+    topics=set(ids(chapter.get("coverage_topics"),"chapter topics"))
+    claims=objindex(ledger.get("claims"),"claim");sources=objindex(ledger.get("sources"),"source")
+    if ledger.get("verification_status")!="verified":
+        raise ValueError("Unverified literature ledger")
+    bound_sources={}
+    for sid,row in sources.items():
+        url=row.get("url")
+        if not isinstance(url,str):raise ValueError("Missing literature source URL")
+        parsed=urlparse(url)
+        fields=("label","publisher","type","source_location")
+        if (parsed.scheme!="https" or not parsed.hostname or parsed.username is not None or parsed.password is not None
+                or any(c.isspace() for c in url) or any(not isinstance(row.get(k),str) or not row[k].strip() for k in fields)):
+            raise ValueError("Invalid literature source provenance")
+        bound_sources[sid]={"source_id":sid,"url":url,**{k:row[k] for k in fields}}
+    sections=objindex(module.get("sections"),"section")
+    result={};used=set()
+    def sh(text):return hashlib.sha256(plain(text).encode("utf-8")).hexdigest()
+    for sid,section in sections.items():
+        if section.get("coverageTopic") not in topics or section.get("editorialStatus")!="editorial_ready_v1":
+            raise ValueError("Literature section escapes chapter topic or status")
+        paras,refs=section.get("paragraphs"),section.get("paragraphClaimIds")
+        if not isinstance(paras,list) or not paras or not isinstance(refs,list) or len(paras)!=len(refs):
+            raise ValueError("Literature paragraph/claim arrays must align")
+        for i,(paragraph,claim_ids) in enumerate(zip(paras,refs)):
+            claim_ids=ids(claim_ids,"paragraph claim IDs")
+            evidence=[]
+            for cid in claim_ids:
+                c=claims.get(cid)
+                if (not c or c.get("status")!="verified" or not isinstance(c.get("claim"),str) or not c["claim"].strip()):
+                    raise ValueError("Unresolved literature claim "+cid)
+                source_ids=ids(c.get("source_ids"),"claim source IDs")
+                if set(source_ids)-set(sources):raise ValueError("Unresolved literature source")
+                evidence.append({"claim_id":cid,"claim_sha256":sh(c["claim"]),
+                  "scoped_claim_key":chapter_id+":"+cid,"sources":[bound_sources[x] for x in sorted(source_ids)],
+                  "issues":["independent_factual_review_required","canonical_identity_not_approved","rights_not_approved"]})
+                used.add(cid)
+            if not isinstance(paragraph,str) or not paragraph.strip():raise ValueError("Empty literature paragraph")
+            key=f"{sid}:p{i+1}"
+            result[key]={"title":clean(section.get("title","")),"source_chapter_id":chapter_id,"source_topic_id":section["coverageTopic"],
+                "candidate_trace":{"type":"literature_foundation_paragraph","source_claim_ids":claim_ids,"paragraph_sha256":sh(paragraph)},
+                "pending_claim_sources":evidence}
+    excluded=sum(len(module.get(k,[])) for k in ("workedExamples","commonMisconceptions"))
+    descriptor={"schema":LITERATURE_MODULE_SCHEMA,"chapter_id":chapter_id,"revision":revision,
+        "chapter_descriptor":{"path":chapter_path,"sha256":hashlib.sha256(chapter_descriptor_raw).hexdigest()},
+        "area_ledger":{"path":ledger_path,"sha256":hashlib.sha256(registry_raw).hexdigest()},
+        "academic_index":{"path":LITERATURE_PACKAGE_PREFIX+"index.json","sha256":hashlib.sha256(academic_index_raw).hexdigest()},
+        "paragraph_count":len(result),"scoped_claim_count":len(used),"worked_examples_and_misconceptions_held":excluded,
+        "review_only":True,"training_allowed":False,"local_retrieval_allowed":False,"canonical_write":False}
+    return descriptor,result
+
+
 def registered_claim_chain(raw, path, revision, registry_raw):
     """Resolve only source-local claim references in the pinned chapter registry.
 
@@ -446,6 +543,8 @@ def pending_registry_chain(raw, path, revision, registry_raw, source_registry_ra
 
 def export(raw, review, registry_raw=None, *, local_retrieval=False, source_registry_raw=None):
     parsed=json.loads(raw)
+    if is_literature_module_path(review.get("path")) or (isinstance(parsed,dict) and parsed.get("schema")==LITERATURE_MODULE_SCHEMA):
+        raise ValueError("Literature foundation module inventory is not an approved corpus")
     if isinstance(parsed,dict) and parsed.get("schema")==STRICT_BIOLOGY_SCHEMA:
         raise ValueError("Strict Biology inventory is not an approved corpus")
     if isinstance(parsed,dict) and parsed.get("schema")==RELIGION_ARTICLE_SCHEMA:

@@ -44,7 +44,7 @@ def source_identity(kind, repo, revision, path):
     else:
         prefix={"place":"data/places/","fagverk":"data/fagverk/",
                 "quiz_sets":"data/quiz/","quiz_cards":"data/quizcards/"}[kind]
-        valid=path.startswith(prefix) and path.endswith(".json")
+        valid=(path.startswith(prefix) and path.endswith(".json")) or (kind=="fagverk" and historygo_text.is_literature_module_path(path))
     if not valid:
         raise ValueError("Invalid adapter source path")
 
@@ -55,7 +55,7 @@ def pending():
             "group_id":"","canonical_fact_ids":[]}
 
 
-def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None,*,canonical_snapshot=None,registry_path=None):
+def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None,*,canonical_snapshot=None,registry_path=None,chapter_descriptor_raw=None,academic_index_raw=None):
     source_identity(kind,repo,revision,path)
     _,_,field,layout=ADAPTERS[kind]
     entries={}
@@ -71,6 +71,16 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
         raise ValueError("Claim registry applies only to Fagverk")
     if registry_path is not None and kind!="fagverk":
         raise ValueError("Explicit area ledger path applies only to religion articles")
+    if kind=="fagverk" and historygo_text.is_literature_module_path(path):
+        if source_registry_raw is not None or registry_path is not None or canonical_snapshot is not None:
+            raise ValueError("Literature module review requires its own canonical chapter and index")
+        descriptor,records=historygo_text.literature_module_pending(raw,path,revision,registry_raw,chapter_descriptor_raw,academic_index_raw)
+        return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
+                "path":path,"sha256":sha(raw),"layout":layout,"literature_module_review":descriptor,
+                "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
+                "excluded_candidates":descriptor["worked_examples_and_misconceptions_held"]}
+    if chapter_descriptor_raw is not None or academic_index_raw is not None:
+        raise ValueError("Chapter descriptor and academic index apply only to canonical literature modules")
     if kind=="writing":
         lines=raw.decode("utf-8").splitlines()
         # Suggest nonoverlapping heading-delimited ranges, not approved text.
@@ -191,6 +201,8 @@ def approved_export(raw,review,registry_raw=None):
     if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
         raise ValueError("Review source mismatch")
     _,export,field,layout=ADAPTERS[kind]
+    if "literature_module_review" in review or historygo_text.is_literature_module_path(review.get("path")) or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.LITERATURE_MODULE_SCHEMA):
+        raise ValueError("Literature module review is pending; no corpus import")
     if "religion_article_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA):
         raise ValueError("Religion article review is pending; no corpus import")
     if "strict_biology_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA):
@@ -272,6 +284,8 @@ def batch_local_retrieval(jobs,out):
         if (review.get("format")!="aha-pending-review-v1" or review.get("adapter")!="fagverk"
                 or review.get("layout")!="fagverk" or review.get("sha256")!=sha(raw)):
             raise ValueError("Unsupported local retrieval review")
+        if "literature_module_review" in review or historygo_text.is_literature_module_path(review.get("path")) or json.loads(raw).get("schema")==historygo_text.LITERATURE_MODULE_SCHEMA:
+            raise ValueError("Literature module pending review cannot activate local retrieval")
         if "religion_article_review" in review or json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA:
             raise ValueError("Religion article pending review cannot activate local retrieval")
         if "strict_biology_review" in review or json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:
@@ -315,6 +329,8 @@ def main():
     q.add_argument("--claim-registry",type=Path)
     q.add_argument("--claim-registry-path",help="Canonical repository path of the pinned religion area ledger")
     q.add_argument("--source-registry",type=Path)
+    q.add_argument("--chapter-descriptor",type=Path,help="Pinned canonical literature chapter descriptor")
+    q.add_argument("--academic-index",type=Path,help="Pinned literature academic package index")
     q.add_argument("--canonical-snapshot",type=Path)
     q.add_argument("--canonical-lock",type=Path)
     b=sub.add_parser("import")
@@ -334,7 +350,9 @@ def main():
         review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path,
                        args.claim_registry.read_bytes() if args.claim_registry else None,
                        args.source_registry.read_bytes() if args.source_registry else None,
-                       canonical_snapshot=canonical,registry_path=args.claim_registry_path)
+                       canonical_snapshot=canonical,registry_path=args.claim_registry_path,
+                       chapter_descriptor_raw=args.chapter_descriptor.read_bytes() if args.chapter_descriptor else None,
+                       academic_index_raw=args.academic_index.read_bytes() if args.academic_index else None)
         with args.out.open("x",encoding="utf-8") as f:
             json.dump(review,f,ensure_ascii=False,indent=2)
             f.write("\n")
