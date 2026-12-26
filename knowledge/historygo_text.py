@@ -181,6 +181,106 @@ def strict_biology_pending(raw,path,revision,registry_raw):
           "review_only":True,"local_retrieval_allowed":False,"training_allowed":False,"canonical_write":False}
     return desc,result
 
+RELIGION_ARTICLE_SCHEMA="history_go_religion_topic_article_v1"
+RELIGION_SOURCE_REGISTRY="data/fag/religion/kilder_religion_canonical_v1.json"
+
+def religion_article_pending(raw,path,revision,registry_raw,source_registry_raw,registry_path):
+    """Preserve the existing article-backed facts for review, not retrieval/training.
+
+    The article and scoped ledger are pinned inputs, as in the existing
+    Fagverk adapter. No claim is assigned a fresh Knowledge identity, nor is
+    the upstream editorial review treated as factual or rights approval.
+    """
+    parts=PurePosixPath(path).parts
+    if (len(parts)!=5 or parts[:4]!=("data","fagverk","religion","emneartikler")
+            or not re.fullmatch(r"[a-z0-9_]+\.json",parts[-1])
+            or not re.fullmatch(r"[0-9a-f]{40}",revision)
+            or registry_raw is None or source_registry_raw is None
+            or not isinstance(registry_path,str)
+            or not re.fullmatch(r"data/fagverk/religion/[a-z0-9-]+/claims\.json",registry_path)):
+        raise ValueError("Pinned religion article, area ledger and canonical source registry required")
+    article=json.loads(raw);ledger=json.loads(registry_raw);registry=json.loads(source_registry_raw)
+    if not all(isinstance(x,dict) for x in (article,ledger,registry)):
+        raise ValueError("Invalid religion source objects")
+    topic=article.get("topic_id");area=article.get("area_id")
+    if (article.get("schema")!=RELIGION_ARTICLE_SCHEMA or article.get("subject_id")!="religion"
+            or not isinstance(topic,str) or topic+".json"!=parts[-1]
+            or not isinstance(area,str) or not area or article.get("article_status")!="complete"
+            or ledger.get("schema")!="history_go_religion_topic_claims_v1"
+            or ledger.get("subject_id")!="religion" or ledger.get("area_id")!=area
+            or registry.get("schema")!="history_go_religion_source_registry_v1"
+            or registry.get("subject_id")!="religion"):
+        raise ValueError("Religion article/ledger identity mismatch")
+    def ids(values,label):
+        if (not isinstance(values,list) or not values or
+                any(not isinstance(x,str) or not x or x.strip()!=x for x in values)
+                or len(values)!=len(set(values))):
+            raise ValueError("Invalid or duplicate "+label)
+        return values
+    if registry_path not in ids(registry.get("source_documents"),"registry document paths"):
+        raise ValueError("Religion area ledger not listed by canonical source registry")
+    def index(rows,label):
+        if not isinstance(rows,list) or not rows or any(not isinstance(r,dict) for r in rows):
+            raise ValueError("Invalid "+label+" rows")
+        keys=ids([r.get("id") for r in rows],label+" IDs")
+        return dict(zip(keys,rows))
+    sources=index(ledger.get("sources"),"source");claims=index(ledger.get("claims"),"claim")
+    source_ids=set(ids(article.get("source_ids"),"article sources"))
+    claim_ids=set(ids(article.get("claim_ids"),"article claims"))
+    if source_ids-set(sources) or claim_ids!={k for k,v in claims.items() if v.get("topic_id")==topic}:
+        raise ValueError("Religion claim/source scope mismatch")
+    source_meta={}
+    for sid,row in sources.items():
+        url=row.get("url")
+        if not isinstance(url,str):
+            raise ValueError("Missing religion source URL")
+        parsed=urlparse(url)
+        if parsed.scheme!="https" or not parsed.hostname or parsed.username is not None or parsed.password is not None or any(c.isspace() for c in url):
+            raise ValueError("Unsafe religion source URL")
+        fields=("publisher","author","title","type","source_location")
+        if any(not isinstance(row.get(k),str) or not row[k].strip() for k in fields):
+            raise ValueError("Missing religion source provenance")
+        source_meta[sid]={"source_id":sid,"url":url,**{k:row[k] for k in fields}}
+    def digest(text):
+        return hashlib.sha256(plain(text).encode("utf-8")).hexdigest()
+    sections={cid:[] for cid in claim_ids}
+    excluded=0
+    for field,text_key in (("theories_researchers_and_findings","content"),("documented_cases_or_teaching_scenarios","analysis")):
+        rows=article.get(field)
+        if not isinstance(rows,list) or not rows:raise ValueError("Missing religion section rows")
+        for i,row in enumerate(rows):
+            local_claims=ids(row.get("claim_ids"),"section claims")
+            local_sources=ids(row.get("source_ids"),"section sources")
+            if set(local_claims)-claim_ids or set(local_sources)-source_ids:
+                raise ValueError("Religion section escapes article claim/source scope")
+            if field=="documented_cases_or_teaching_scenarios":
+                if row.get("case_status") not in ("documented_method_case","analytical_teaching_scenario"):
+                    raise ValueError("Unmarked religion case")
+                if row["case_status"]=="analytical_teaching_scenario":
+                    excluded+=1
+                    continue
+            for cid in local_claims:
+                sections[cid].append({"field":field,"index":i,"text_sha256":digest(row[text_key]),
+                                      "section_source_ids":local_sources})
+    result={}
+    for cid in sorted(claim_ids):
+        c=claims[cid];refs=ids(c.get("source_ids"),"claim sources")
+        if set(refs)-source_ids:raise ValueError("Religion claim escapes article source scope")
+        if not isinstance(c.get("claim"),str) or not c["claim"].strip():
+            raise ValueError("Missing religion claim")
+        result[cid]={"title":clean(article["title"]),"source_topic_id":topic,"source_area_id":area,
+          "candidate_trace":{"type":"religion_article_claim","source_claim_ids":[cid],
+            "claim_sha256":digest(c["claim"]),"article_sections":sections[cid]},
+          "pending_claim_sources":[{"claim_id":cid,"sources":[source_meta[i] for i in sorted(refs)],
+               "issues":["independent_factual_review_required","canonical_identity_not_approved","rights_not_approved"]}]}
+    descriptor={"schema":RELIGION_ARTICLE_SCHEMA,"revision":revision,"topic_id":topic,"area_id":area,
+       "area_ledger":{"path":registry_path,"sha256":hashlib.sha256(registry_raw).hexdigest()},
+       "source_registry":{"path":RELIGION_SOURCE_REGISTRY,"sha256":hashlib.sha256(source_registry_raw).hexdigest()},
+       "claim_count":len(result),"analytical_cases_held":excluded,
+       "review_only":True,"training_allowed":False,"local_retrieval_allowed":False,"canonical_write":False}
+    return descriptor,result
+
+
 def registered_claim_chain(raw, path, revision, registry_raw):
     """Resolve only source-local claim references in the pinned chapter registry.
 
@@ -348,6 +448,8 @@ def export(raw, review, registry_raw=None, *, local_retrieval=False, source_regi
     parsed=json.loads(raw)
     if isinstance(parsed,dict) and parsed.get("schema")==STRICT_BIOLOGY_SCHEMA:
         raise ValueError("Strict Biology inventory is not an approved corpus")
+    if isinstance(parsed,dict) and parsed.get("schema")==RELIGION_ARTICLE_SCHEMA:
+        raise ValueError("Religion article inventory is not an approved corpus")
     pending="pending_claim_registry" in review or any("pending_claim_sources" in item for item in review["records"].values())
     if pending and not local_retrieval:
         raise ValueError("Pending legacy claim registry is review-only")

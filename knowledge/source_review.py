@@ -55,7 +55,7 @@ def pending():
             "group_id":"","canonical_fact_ids":[]}
 
 
-def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None,*,canonical_snapshot=None):
+def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=None,*,canonical_snapshot=None,registry_path=None):
     source_identity(kind,repo,revision,path)
     _,_,field,layout=ADAPTERS[kind]
     entries={}
@@ -66,9 +66,11 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
     if canonical_snapshot is not None and kind not in ("quiz_sets","fagverk"):
         raise ValueError("Canonical Knowledge preflight applies only to quiz sets or strict Fagverk Biology")
     if source_registry_raw is not None and (registry_raw is None or kind!="fagverk"):
-        raise ValueError("Source registry requires historical Fagverk claim registry")
+        raise ValueError("Source registry requires a Fagverk claim registry")
     if registry_raw is not None and kind!="fagverk":
         raise ValueError("Claim registry applies only to Fagverk")
+    if registry_path is not None and kind!="fagverk":
+        raise ValueError("Explicit area ledger path applies only to religion articles")
     if kind=="writing":
         lines=raw.decode("utf-8").splitlines()
         # Suggest nonoverlapping heading-delimited ranges, not approved text.
@@ -84,7 +86,7 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
     else:
         doc=json.loads(raw)
         if kind=="fagverk" and doc.get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:
-            if registry_raw is None or source_registry_raw is not None:
+            if registry_raw is None or source_registry_raw is not None or registry_path is not None:
                 raise ValueError("Strict Biology review requires exactly its pinned subject source registry")
             descriptor,records=historygo_text.strict_biology_pending(raw,path,revision,registry_raw)
             if canonical_snapshot is not None:
@@ -111,6 +113,17 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                     "strict_biology_review":descriptor,
                     "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
                     "excluded_candidates":descriptor["questions_held"]+descriptor["cases_held"]}
+        if kind=="fagverk" and doc.get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA:
+            if canonical_snapshot is not None:
+                raise ValueError("Religion canonical identity requires separate review")
+            descriptor,records=historygo_text.religion_article_pending(raw,path,revision,registry_raw,source_registry_raw,registry_path)
+            return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
+                    "path":path,"sha256":sha(raw),"layout":layout,
+                    "religion_article_review":descriptor,
+                    "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
+                    "excluded_candidates":descriptor["analytical_cases_held"]}
+        if registry_path is not None:
+            raise ValueError("Explicit area ledger path applies only to religion articles")
         if canonical_snapshot is not None and kind=="fagverk":
             raise ValueError("Canonical snapshot supported only for strict Biology Fagverk")
         if kind=="language":
@@ -178,6 +191,8 @@ def approved_export(raw,review,registry_raw=None):
     if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
         raise ValueError("Review source mismatch")
     _,export,field,layout=ADAPTERS[kind]
+    if "religion_article_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA):
+        raise ValueError("Religion article review is pending; no corpus import")
     if "strict_biology_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA):
         raise ValueError("Strict Biology review is pending; no corpus import")
     if "canonical_quiz_preflight" in review or any("canonical_identity" in item for item in review[field].values()):
@@ -257,6 +272,8 @@ def batch_local_retrieval(jobs,out):
         if (review.get("format")!="aha-pending-review-v1" or review.get("adapter")!="fagverk"
                 or review.get("layout")!="fagverk" or review.get("sha256")!=sha(raw)):
             raise ValueError("Unsupported local retrieval review")
+        if "religion_article_review" in review or json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA:
+            raise ValueError("Religion article pending review cannot activate local retrieval")
         if "strict_biology_review" in review or json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:
             raise ValueError("Strict Biology pending review cannot activate local retrieval")
         expected=prepare(raw,"fagverk",review["repository"],review["revision"],review["path"],reg,source_reg)
@@ -296,6 +313,7 @@ def main():
     q.add_argument("--path",required=True)
     q.add_argument("--out",type=Path,required=True)
     q.add_argument("--claim-registry",type=Path)
+    q.add_argument("--claim-registry-path",help="Canonical repository path of the pinned religion area ledger")
     q.add_argument("--source-registry",type=Path)
     q.add_argument("--canonical-snapshot",type=Path)
     q.add_argument("--canonical-lock",type=Path)
@@ -316,7 +334,7 @@ def main():
         review=prepare(args.source.read_bytes(),args.adapter,args.repo,args.revision,args.path,
                        args.claim_registry.read_bytes() if args.claim_registry else None,
                        args.source_registry.read_bytes() if args.source_registry else None,
-                       canonical_snapshot=canonical)
+                       canonical_snapshot=canonical,registry_path=args.claim_registry_path)
         with args.out.open("x",encoding="utf-8") as f:
             json.dump(review,f,ensure_ascii=False,indent=2)
             f.write("\n")

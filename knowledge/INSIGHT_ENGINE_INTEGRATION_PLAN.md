@@ -547,3 +547,29 @@ rangering uendret. Det konkrete vitenskapelige oppfølgingsproblemet
 er dermed løst for manuell gjennomgang, men semantisk retrieval uten
 ordtreff er ikke automatisk løst. Det historiske produksjonsbeviset
 i #1304 er ikke endret; begge kandidater fortsetter som drafts.
+
+### Existing Religion university collection: article-backed intake (26 December 2026)
+
+The canonical 12-area Religion university collection uses standalone
+article files, not a generic Fagverk module. Reuse the existing
+`source_review prepare --adapter fagverk` lane with the pinned article,
+its area claim ledger (`--claim-registry` and explicit
+`--claim-registry-path`) and the existing canonical Religion source-registry
+index (`--source-registry`). This stages claim identity, scoped bibliographic
+metadata and hashes of the specifically linked article sections. It neither
+copies source prose to a corpus nor manufactures a new Knowledge identity.
+Hypothetical teaching cases are excluded from the factual review bindings.
+The upstream editorial completion flag does not constitute independent
+factual review, redistribution rights, training rights or local retrieval
+approval. Export and local retrieval explicitly reject this schema.
+
+A pinned metadata-only run against History-Go revision
+`26e6d3ce7c94712d845077f194253bc08edfbcb6` verified all 85 input Git blobs
+(72 articles, 12 claim ledgers and the existing source registry).
+71 articles produced 426 pending claim records. One article,
+`majority_minority_power_and_discrimination`, is held: claim `lim-025`
+refers to `src-rel-jenkins-social-identity`, an area-registered source that
+is missing from the article's declared source IDs. All six claims in that
+article remain held until an editor resolves the binding. This is an evidence
+scope check, not a claim that the source or the article is false. No content
+has been approved, imported, served, trained or newly canonized.
