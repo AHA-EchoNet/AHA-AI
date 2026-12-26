@@ -3,7 +3,7 @@ const {words}=require("./academy-lm-150.cjs");
 const base=require("./academy-lm-151.cjs"),ctx=require("./academy-lm-152.cjs");
 const {faults}=require("./academy-lm-153.cjs");
 const {tag,syntax}=require("./academy-structure-154.cjs");
-function line(g,data,prompt,seed,bg,previous=""){
+function line(g,data,prompt,seed,bg,previous="",adjust=null){
   const start=words(prompt),prior=new Set(words(previous));
   const terms=words(bg+" "+prompt).slice(-32);
   const focus=ctx.profile(g,words(bg).slice(-(32-start.length)).join(" "));
@@ -32,7 +32,7 @@ function line(g,data,prompt,seed,bg,previous=""){
       else if(focus.size&&g.graph.has(id))score-=.8;
       if(prior.has(t)&&g.graph.has(id))score-=.6;
     }
-    return score+best;
+    return score+best+(adjust?adjust(w):0);
   },weights);
   const a=draw(seed),b=draw(seed+7919);
   return !a.text||(b.text&&b.score>a.score)?b:a;
@@ -49,4 +49,4 @@ if(require.main===module){
   const [p,b,s]=process.argv.slice(2);
   console.log(generate(ctx.open(base.open()),p||"stedet",Number(s||154),b));
 }
-module.exports={generate};
+module.exports={generate,line};

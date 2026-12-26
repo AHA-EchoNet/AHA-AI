@@ -1,0 +1,900 @@
+{
+  "version": 159,
+  "previousDocuments": 4017,
+  "added": 1218,
+  "addedWords": 15764,
+  "documents": 5232,
+  "characters": 1681786,
+  "testDocuments": 294,
+  "testCharacters": 71166,
+  "holdoutDigest": "46b51e2101e399fb5e4e919154f658ca075695a4f80638917748d0a90c211c31",
+  "trainDigest": "c361c705ca5d4c34960ca76e480132fc655bffc64ea72ab1455b4d2c5185e850",
+  "testDigest": "abecc86a6c4e09e19e17fa4c6edd23e403c22aed58c8dc065f42bd726d045555",
+  "sources": [
+    {
+      "path": "data/places/by/oslo/places/akerselva.json",
+      "sha": "8de29c9e7fd4bc140c62351a9019ee28e70c9bda",
+      "count": 2
+    },
+    {
+      "path": "data/places/by/oslo/places/barcode.json",
+      "sha": "ccffb49ba45db7b211fc5666f3e23f9767d0b568",
+      "count": 2
+    },
+    {
+      "path": "data/places/by/oslo/places/birkelunden.json",
+      "sha": "7d612c5865b5812d4d991677783d2b05c73bcf51",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/places/botsparken.json",
+      "sha": "5a6b2dabefb87777a4a96a6a691cc70d7d3a70db",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/oslo/places/carl_berner_plass.json",
+      "sha": "5ae02306eb4e0fa58333be9c51dd04ad081e5260",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/oslo/places/christiania_torv.json",
+      "sha": "44a411a1d83c4bc08e6ffe09586b5770a38ec879",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/places/gronlandsleiret.json",
+      "sha": "d94427dfeb0e1eb3116bbba0c60bda7a7ea49090",
+      "count": 12
+    },
+    {
+      "path": "data/places/by/oslo/places/grorud.json",
+      "sha": "0dc6c3e1720a12598cc4ec954634964b72b858be",
+      "count": 2
+    },
+    {
+      "path": "data/places/by/oslo/places/majorstuen_tbanestasjon.json",
+      "sha": "4a11cbe941fa4810dce87fbf51d93b44be76d0ef",
+      "count": 3
+    },
+    {
+      "path": "data/places/by/oslo/places/nationaltheatret_stasjon.json",
+      "sha": "e3d8ff1e1e5180add6b5b6a6cc6e0467d4d34753",
+      "count": 3
+    },
+    {
+      "path": "data/places/by/oslo/places/okern.json",
+      "sha": "9c9ceed6b188b3a9a2169a9439a13b024cadeb92",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/oslo/places/olaf_ryes_plass.json",
+      "sha": "c6d03b464f080cde7a0c632f5f56de8df87a8f3e",
+      "count": 7
+    },
+    {
+      "path": "data/places/by/oslo/places/romsaås.json",
+      "sha": "66e9b2b4bc7a8dbc5d853556a8d4735d9d856e9b",
+      "count": 12
+    },
+    {
+      "path": "data/places/by/oslo/places/skoyen.json",
+      "sha": "de487480c496515bbb163438a67c80d8e79b4f22",
+      "count": 2
+    },
+    {
+      "path": "data/places/by/oslo/places/slottsparken.json",
+      "sha": "5b41e64f1e03196fb6cac0c749da9ea3a4a78b2f",
+      "count": 12
+    },
+    {
+      "path": "data/places/by/oslo/places/sorenga.json",
+      "sha": "1b52cb002687b327fd72eff0cb558947a579b217",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/oslo/places/spikersuppa.json",
+      "sha": "18a6cf862e484bbca8b63aec0ecf3be3e8ced881",
+      "count": 12
+    },
+    {
+      "path": "data/places/by/oslo/places/stensparken.json",
+      "sha": "3013f22c9aebb501c25a2623718a316e80b5e777",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/oslo/places/storgata.json",
+      "sha": "f06fc81515593a7992a69094c1475533cf810307",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/places/tjuvholmen.json",
+      "sha": "d9132ff2e79d4f01332bb828aa6af44b1310382e",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/oslo/places/torshov.json",
+      "sha": "c0467d86acd4673cc850ea81770bcd016e55b91a",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/oslo/places/ullern.json",
+      "sha": "60717e039330c4516453f020f5fb60f746531aa5",
+      "count": 12
+    },
+    {
+      "path": "data/places/by/oslo/places/ullevål_hageby.json",
+      "sha": "67da76da04bb275c9c078c245a24d21e6038ba01",
+      "count": 12
+    },
+    {
+      "path": "data/places/by/oslo/places/universitetsplassen.json",
+      "sha": "475004906c8a814aa1e652751e20225f81111176",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/places/vaalerenga.json",
+      "sha": "7bc816c88b846e4e6333ce20e6f5f16d50439417",
+      "count": 11
+    },
+    {
+      "path": "data/places/by/oslo/places/vigelandsparken.json",
+      "sha": "fcd3ac85b248f15b805f52ad6b900b0efe387985",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/oslo/places/vinderen.json",
+      "sha": "ad9c0cf2d59581169110d78ddd315ea209ad5ba0",
+      "count": 12
+    },
+    {
+      "path": "data/places/by/oslo/places/voienvolden.json",
+      "sha": "977418307d9fdc4644847509cd60cd201d218aa6",
+      "count": 3
+    },
+    {
+      "path": "data/places/film/oslo/places/vika_kino.json",
+      "sha": "9d8a60401067fb21c7ffa0dcc91f8329deea9d10",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/akershus/holen_ladested/holen_ladested.json",
+      "sha": "aea564d0e460922dac12e76812ad72ea394f4f43",
+      "count": 2
+    },
+    {
+      "path": "data/places/by/akershus/hvitsten_sjobodene/hvitsten_sjobodene.json",
+      "sha": "9e8dba252062c3ddc47ed34f65030ea6a1e389e3",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/akershus/kjeller_flyplass/kjeller_flyplass.json",
+      "sha": "34366b60986e7949b92583ef08841be5ee27b2c5",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/akershus/son_ladested/son_ladested.json",
+      "sha": "94954df0db8c17686b6d81d02bb7ef2d28973d81",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/akershus/tertitten_urskog_holandsbanen/tertitten_urskog_holandsbanen.json",
+      "sha": "c9832c8c0948d7944c89f837a29f5c9e83172875",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/buskerud/drammen_tollbod_havn/drammen_tollbod_havn.json",
+      "sha": "fa79d92727ea8350cbee91d23699ed1ec93467c1",
+      "count": 2
+    },
+    {
+      "path": "data/places/by/buskerud/gamle_nesbyen/gamle_nesbyen.json",
+      "sha": "f930d8612716726273ec903ef8d7c896d316c3be",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/buskerud/kroderbanen_kroderen_stasjon/kroderbanen_kroderen_stasjon.json",
+      "sha": "25130598903bdf0043cf2a0e062e9da20d4af3c6",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/buskerud/riddergarden_honefoss/riddergarden_honefoss.json",
+      "sha": "2824c47c2929618cebcbf9614e4866006aab7f9b",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/buskerud/vikersund_stasjon_randsfjordbanen/vikersund_stasjon_randsfjordbanen.json",
+      "sha": "c7d5819188e879e69d2b3154528b76e3181b1531",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/innlandet/dokka_stasjon_valdresbanen/dokka_stasjon_valdresbanen.json",
+      "sha": "fddc70a8a63f9d6b9478c5353a341638ae445c46",
+      "count": 5
+    },
+    {
+      "path": "data/places/by/innlandet/dombas_stasjon_jernbaneknutepunkt/dombas_stasjon_jernbaneknutepunkt.json",
+      "sha": "192ee587aa85eead780bb023e25b1a9e22ad0c7e",
+      "count": 5
+    },
+    {
+      "path": "data/places/by/innlandet/eina_stasjon_totenbanen/eina_stasjon_totenbanen.json",
+      "sha": "02e9e7ac835e939dfac21bc417073fd604a0edbd",
+      "count": 2
+    },
+    {
+      "path": "data/places/by/innlandet/elverum_stasjon_jernbanemiljo/elverum_stasjon_jernbanemiljo.json",
+      "sha": "c2c4416dabeaf849eb44be36733acd0229528ee8",
+      "count": 5
+    },
+    {
+      "path": "data/places/by/innlandet/fagernes_stasjon_valdresbanen/fagernes_stasjon_valdresbanen.json",
+      "sha": "56084b8f5a0f867aad9c356c942fc3c02d5bf464",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/innlandet/hamar_stasjon_jernbanebyen/hamar_stasjon_jernbanebyen.json",
+      "sha": "33bf93e245c78a49f0f3f93aaf2990d05ffb4f64",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/innlandet/lena_stasjon_totenbanen/lena_stasjon_totenbanen.json",
+      "sha": "b9bd77e5461944969d932f6c60d5d31b94edb457",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/innlandet/lillehammer_stasjon/lillehammer_stasjon.json",
+      "sha": "093f6275847706577fb0046283ac204a21d7fcd9",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/innlandet/moelv_stasjon_mjoslinjen/moelv_stasjon_mjoslinjen.json",
+      "sha": "eb2c48beaabcc95388dc653093df472436f5685d",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/innlandet/otta_stasjon_gudbrandsdalen/otta_stasjon_gudbrandsdalen.json",
+      "sha": "edc7486a6b422deb2e791b13e33271960552754b",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/innlandet/reinsvoll_stasjon_totenbanen/reinsvoll_stasjon_totenbanen.json",
+      "sha": "dcafaaabc4f5229e6cb613c1b89bf6a7e0b5fe55",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/innlandet/skarnes_stasjon_kongsvingerbanen/skarnes_stasjon_kongsvingerbanen.json",
+      "sha": "9bd20ec925fb39c9831e1fb8ba4e49574795d7c6",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/innlandet/skibladner_gjovik/skibladner_gjovik.json",
+      "sha": "144ad425ebed89fe44d2d1bd22ec42504ba3fbce",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/innlandet/stange_stasjon_dovrebanen/stange_stasjon_dovrebanen.json",
+      "sha": "4c5cf302472fc8cb4a883b922af43901b1a04228",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/innlandet/tynset_stasjon_rorosbanen/tynset_stasjon_rorosbanen.json",
+      "sha": "b1793eea3675f9c2c49c255a53a6b70ee35445eb",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/oslo/damstredet_telthusbakken/damstredet_telthusbakken.json",
+      "sha": "9acadff57592fe462f12db196eaba72cccb7fe0c",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/gamle_radhus/gamle_radhus.json",
+      "sha": "a2b7c0c030c1fbcbc5b2ee63d40d5648d80487c7",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/gamle_trikkestallen/gamle_trikkestallen.json",
+      "sha": "6cc51402280413ccca6f16412e3fb0c8409cfbf8",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/oslo_domkirke/oslo_domkirke.json",
+      "sha": "2fee4495e26f812b40d8d461e363693b6d80bdec",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/ostfold/kornsjo_grensestasjon/kornsjo_grensestasjon.json",
+      "sha": "6b87e8e17e3525c6707b545aa3eb59a10ed3501c",
+      "count": 2
+    },
+    {
+      "path": "data/places/by/ostfold/orje_sluser_haldenkanalen/orje_sluser_haldenkanalen.json",
+      "sha": "649ec5d34ba5e9b56059aa2f1988a03ca9a3ab78",
+      "count": 1
+    },
+    {
+      "path": "data/places/by/ostfold/stromsfoss_sluser/stromsfoss_sluser.json",
+      "sha": "28948fdb15559b46bce68a491222ff42fedeac75",
+      "count": 1
+    },
+    {
+      "path": "data/places/historie/akershus/grini_fangeleir.json",
+      "sha": "4114ef3cf7be440ec16aa7629a4ab1656634b31b",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie/akershus_festning.json",
+      "sha": "775d44da2905214ac3259fa351824ff4ee40ed2d",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie/gamle_aker_kirke.json",
+      "sha": "88491ce2d888f318837127f506e6a8798cb4999f",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie/mollergata_19.json",
+      "sha": "9c05346a10c6133c9e87d81b1fca7a7162ffa874",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie/var_frelsers_gravlund.json",
+      "sha": "54e7c44b521954ac9fdaebd0ff00d606db635a1b",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie/villa_grande.json",
+      "sha": "a6945e0b09985ebaeeaf695b2dd4ceb2bcf0ab06",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_added_batch_01/oslo_hospital.json",
+      "sha": "6ff666879f0f78cbcd89a9439ffd36ad28c9dd0b",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_added_batch_01/peststotten_krist_kirkegard.json",
+      "sha": "df2c8a3f1897c8e7a65e13f8a37fdad85a99299e",
+      "count": 11
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_added_batch_01/prinds_christian_augusts_minde.json",
+      "sha": "b1bd1a882677641382a5018194b8d9c651b03921",
+      "count": 11
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_added_batch_01/villa_stenersen.json",
+      "sha": "49beef070d1c74f0ee3ed411d07fd41fc57cbbc8",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/slottet/slottet.json",
+      "sha": "cc6e0875d8aea32d5d5e586bea9bd49e99806878",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/innlandet/skreia_stasjon_totenbanen/skreia_stasjon_totenbanen.json",
+      "sha": "65e909a7eeb95bdfbf0226413e9d17b0cdb1b042",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/innlandet/flisa_stasjon_solorbanen/flisa_stasjon_solorbanen.json",
+      "sha": "d6c9396a5e481c58a0cbe6ca1ecf472bbf51b843",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/innlandet/os_stasjon_rorosbanen/os_stasjon_rorosbanen.json",
+      "sha": "676b4a9e19520b9b658fa4d5a3b4a8419620b7a1",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/vestfold/faerder_fyr/faerder_fyr.json",
+      "sha": "1e12d947d374f49ddc52171bc3c4e5ddb7526100",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/vestfold/tollerodden_larvik/tollerodden_larvik.json",
+      "sha": "4f4639ef91172bc06a63083e017c2f47da21819f",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/vestfold/horten_stasjon_vestfoldbanen/horten_stasjon_vestfoldbanen.json",
+      "sha": "f68c75208a84999530613924e6f57a14ddb0fa3f",
+      "count": 4
+    },
+    {
+      "path": "data/places/by/vestfold/tonsberg_stasjon_vestfoldbanen/tonsberg_stasjon_vestfoldbanen.json",
+      "sha": "cbea32303ec43f67541a4e10f2c3885fd07ad209",
+      "count": 4
+    },
+    {
+      "path": "data/places/scenekunst/oslo/places_scenekunst/black_box_teater.json",
+      "sha": "2a30571450a1260705c17161fa4f812423f72da3",
+      "count": 12
+    },
+    {
+      "path": "data/places/litteratur/oslo/places_litteratur/tronsmo_bokhandel.json",
+      "sha": "b0bc6c9f024804c9c555995ae4e03ea66a3e8852",
+      "count": 11
+    },
+    {
+      "path": "data/places/litteratur/oslo/places_litteratur/eldorado_bokhandel.json",
+      "sha": "09b4340c902a4878f26a39cd972637ae99cf261f",
+      "count": 9
+    },
+    {
+      "path": "data/places/litteratur/oslo/places_litteratur/gamle_deichman.json",
+      "sha": "1d12c80ea0186235dd69e114c569e4b4ec741958",
+      "count": 12
+    },
+    {
+      "path": "data/places/musikk/oslo/places_musikk/kulturkirken_jakob_litteratur.json",
+      "sha": "1177d5f44bdfe8abecb3a69abb93e3cb64d3da73",
+      "count": 11
+    },
+    {
+      "path": "data/places/media/oslo/places_oslo_media/vg_huset.json",
+      "sha": "7e1113c59270e72a9f75947a8eae9cb051a7a837",
+      "count": 13
+    },
+    {
+      "path": "data/places/media/oslo/places_oslo_media/aftenposten_akersgata.json",
+      "sha": "a589d90f8d3b19ead1b4d45e1d465be4a0697be0",
+      "count": 9
+    },
+    {
+      "path": "data/places/media/oslo/places_oslo_media/dagbladet_akersgata.json",
+      "sha": "427687e415a7a55b7c77150be600b246526806ed",
+      "count": 4
+    },
+    {
+      "path": "data/places/media/oslo/places_oslo_media/klassekampen_redaksjon.json",
+      "sha": "dc42c1d8ee118d7afa1f03a48e55ac7f281afca4",
+      "count": 8
+    },
+    {
+      "path": "data/places/musikk/oslo/places_musikk/salt.json",
+      "sha": "eb8614e3fc2eb8f98188d685ea4e9f3215e2e4ab",
+      "count": 10
+    },
+    {
+      "path": "data/places/musikk/oslo/places_musikk/blaa.json",
+      "sha": "ac8c636ea177b951cd41c56d6d6ce5071d143cf5",
+      "count": 10
+    },
+    {
+      "path": "data/places/musikk/oslo/places_musikk/rockefeller.json",
+      "sha": "530214f109ea36bffebedb74ca67a57d106f7b39",
+      "count": 8
+    },
+    {
+      "path": "data/places/musikk/oslo/places_musikk/sentrum_scene.json",
+      "sha": "7d9ce909e722fff5d99ee6eebc17d49be2933426",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/havnelageret.json",
+      "sha": "15fd5762e00c4dd9343988bb26c1036d93bebf39",
+      "count": 6
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/tollbukaia.json",
+      "sha": "b67baabc85c8c30b73e34f2e636e59b979327596",
+      "count": 6
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/oslo_posthus.json",
+      "sha": "d9111a41905d685662f45f99d9efbb7b0b791558",
+      "count": 8
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/telegrafbygningen.json",
+      "sha": "15f12dcb804c71d9c394bfa1d46ad51a8fed7ae2",
+      "count": 8
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/vinmonopolet_lager.json",
+      "sha": "758a2e4524df6c4ca615644fdde9c78f9be69f8a",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/jernbaneverkstedet_lodalen.json",
+      "sha": "b9be8be50f482c6a050f8fa45c5e84870ce6ec69",
+      "count": 6
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/grunnlovsbygget_bankplassen.json",
+      "sha": "95f7cf782c527d3d0a06c912fd3e2d1161e4f765",
+      "count": 3
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/ovre_foss.json",
+      "sha": "5b2d267343facf7ccf5ea672d127bd25e864576a",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/oslo_mek.json",
+      "sha": "5c8646be096bd2564364d541a8a130463f8d8f29",
+      "count": 3
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/schous_bryggeri.json",
+      "sha": "a4dc91a2d4e799cd6c0f8a9e68bf35f076a32cda",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/ringnes_bryggeri.json",
+      "sha": "65a65272a0ec807f364d0183962713d8bdb8c00f",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/vippetangen_fisketorg.json",
+      "sha": "ae17718b1a2c27392722a526db32e9ac38e96ac7",
+      "count": 3
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/frysja_industriomrade.json",
+      "sha": "5689224cb3d0e8bb086615e80a2b7e89b710c218",
+      "count": 3
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/norges_varemesse.json",
+      "sha": "b925b16518f82331ad810c562f6549fe0ec8b218",
+      "count": 3
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/bryn_industriomrade.json",
+      "sha": "280eb23637e694ab00062a2dacf4f1ca612160c2",
+      "count": 3
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/gronlikaia.json",
+      "sha": "1b57ef4fdbbab41158719d60a98b22e4cb05b0dc",
+      "count": 3
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/myrens_verksted.json",
+      "sha": "354cdf9ad8418570320400a3477b6b66be0abd8f",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/christiania_seildugsfabrik.json",
+      "sha": "e1d6ca68fec5a3e3f1668f6df622e5da6d0aa319",
+      "count": 3
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv/lilleborg_fabrikker.json",
+      "sha": "51bc1631e8d97051b57a905c5c7a28455c9aaec9",
+      "count": 9
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_akerselvarute/nydalsdammen.json",
+      "sha": "80b00ed00ede06b63b3fbbbca9fee79b7e035bf2",
+      "count": 9
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_akerselvarute/voienfossen.json",
+      "sha": "6d91a53ed7887549c72c57ee77f5b81c647b4f70",
+      "count": 9
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_akerselvarute/vulkan_industriomrade.json",
+      "sha": "5dd0d1ff583bb2857f26d2947d10b092ab8b1999",
+      "count": 9
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_akerselvarute/ankerbrua.json",
+      "sha": "0d3c3a5f26790303be6cbfd51cc1e5f967839567",
+      "count": 9
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_akerselvarute/vaterlandsparken.json",
+      "sha": "6e1830c1d1036e38655026d33853e1ff2ef16f95",
+      "count": 11
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_akerselvarute/vaterland_historisk_elvelop.json",
+      "sha": "332e04c503a2607ecc2d5a9f136a4a598b715541",
+      "count": 9
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_hovedsteder/ostensjovannet.json",
+      "sha": "aa732afe37788cc18fe41710dc57a49632d8995a",
+      "count": 8
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_hovedsteder/ljanselva.json",
+      "sha": "df56ad0fc8e3af17c1ed9b864b6fe716b7e6f6c1",
+      "count": 8
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_hovedsteder/maridalsvannet.json",
+      "sha": "eadb91f7e3a481972e99f5d465eaa48ad3428a85",
+      "count": 6
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_hovedsteder/noklevann.json",
+      "sha": "574e5b243f7b9c76bdd2c52772ef5b7802546cad",
+      "count": 8
+    },
+    {
+      "path": "data/places/natur/oslo/places_oslo_natur_ljanselva_rute/skraperudtjern.json",
+      "sha": "11a80afb4291d25e57af1449dd1323e86232c614",
+      "count": 8
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/stortinget.json",
+      "sha": "18219ced205c87c9934637c75f3c4d8e08c5e20d",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/youngstorget.json",
+      "sha": "6a65c4466bc763819e25f1e54028e224020a9d9d",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/oslo_radhus.json",
+      "sha": "887d3c7d97fac5147a89bb363dfe98aecf06ec7a",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/eidsvolls_plass.json",
+      "sha": "86c53c7cb83436fb4d79e95d7c3efbd6b6dc8ce9",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/tinghuset.json",
+      "sha": "1a43d7515d93d040820a03bb8c2ea7de3acaa769",
+      "count": 11
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/hoyesteretts_hus.json",
+      "sha": "a6c04fcaf4f4d54e738ee2d931b71ac554f8ef3a",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/politihuset_gronland.json",
+      "sha": "44caa861a43c441a6c2fb9d46a65c4ae81582de0",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/folkets_hus_oslo.json",
+      "sha": "eece12f6b1ad68ad00829a47d8b1b54ae8ba6398",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/22_juli_senteret.json",
+      "sha": "af84705d901c52d676511484eebcc8cb7e652179",
+      "count": 12
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/hoyblokka.json",
+      "sha": "4617643f850f0d9a7db3390a6d22fa0ab527cf48",
+      "count": 6
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/y_blokka.json",
+      "sha": "1067516cdccf5dc903562fc90e8fcdd591171718",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/victoria_terrasse.json",
+      "sha": "56cf4f95a071fdc728cc7f070b6786014d4cd03a",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/statsministerboligen.json",
+      "sha": "c7047bfdb78697784b704ba1e0c65ee2080b12f7",
+      "count": 9
+    },
+    {
+      "path": "data/places/politikk/oslo/places_politikk/hoyres_hus.json",
+      "sha": "2b70b54f56d5c97022d6c8d9c1758b39bfc869c2",
+      "count": 9
+    },
+    {
+      "path": "data/places/sport/europa/norway/oslo_sport/daelenenga_idrettspark.json",
+      "sha": "f383eb08f77e706a856744abeea84181cbb19815",
+      "count": 9
+    },
+    {
+      "path": "data/places/subkultur/oslo/places_subkultur/hausmania.json",
+      "sha": "cbe086d400d06a7212e4b3726bb5f0b7ebeef032",
+      "count": 11
+    },
+    {
+      "path": "data/places/subkultur/oslo/places_subkultur/torggata_blad.json",
+      "sha": "56f9f427afc4907f3cfe171998a0404197f961a4",
+      "count": 11
+    },
+    {
+      "path": "data/places/subkultur/oslo/places_subkultur/vaterland_bar_scene.json",
+      "sha": "d6299d06e780c4b35a68dfe0af3e0fa516a266c9",
+      "count": 11
+    },
+    {
+      "path": "data/places/subkultur/oslo/places_subkultur/revolver_oslo.json",
+      "sha": "5e1fcbba465e544820f966564b6e11712e572a0c",
+      "count": 10
+    },
+    {
+      "path": "data/places/subkultur/oslo/places_subkultur/the_villa.json",
+      "sha": "315c2f7ec2eb63e48d80c98915f5521b0f324e19",
+      "count": 12
+    },
+    {
+      "path": "data/places/subkultur/oslo/places_subkultur/jaeger_oslo.json",
+      "sha": "0f1112c30e2466f05596383c67224bf57532ba68",
+      "count": 10
+    },
+    {
+      "path": "data/places/subkultur/oslo/places_subkultur/mir_grunerlokka_lufthavn.json",
+      "sha": "0909100f406d0c9d0f56827f2a679c0a45b1b69a",
+      "count": 7
+    },
+    {
+      "path": "data/places/subkultur/oslo/places_subkultur/brugata_storgata_rusmiljo.json",
+      "sha": "860ecc54fb6c2d35cfe8ae4705f6e29e401978cc",
+      "count": 9
+    },
+    {
+      "path": "data/places/vitenskap/oslo/places_vitenskap/universitetets_gamle_hovedbygning.json",
+      "sha": "e2e44b799eaf016bb770af88bff09a0e67c5e877",
+      "count": 6
+    },
+    {
+      "path": "data/places/vitenskap/oslo/places_vitenskap/universitetets_gamle_kjemi.json",
+      "sha": "2b7f143e5cefd648ea5960514eac55f345f23077",
+      "count": 6
+    },
+    {
+      "path": "data/places/vitenskap/oslo/places_vitenskap/universitetet_i_oslo_blindern.json",
+      "sha": "963e32e6726122ec37649f80a0e54fdd83b41566",
+      "count": 6
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_atlas_obscura_museum_batch_06/norges_hjemmefrontmuseum.json",
+      "sha": "96b7ff2dd99232432e42b6dc730bdf6c06894d02",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_atlas_obscura_museum_batch_06/forsvarsmuseet.json",
+      "sha": "f87d030de19b7c7eb34ceab271c155a21ccc0924",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv_oslo_kultureiendommer_batch_04/toyen_trafo.json",
+      "sha": "2bedade91e2f1f043333d5f8dda13024ca50a5d8",
+      "count": 7
+    },
+    {
+      "path": "data/places/kunst/oslo/places_kunst_oslo_kultureiendommer_batch_05/villa_furulund.json",
+      "sha": "1912db64ab12b12131c5ac5a39d4a9651d38cc3f",
+      "count": 9
+    },
+    {
+      "path": "data/places/kunst/oslo/places_kunst_oslo_kultureiendommer_batch_06/villa_romsli.json",
+      "sha": "0a729dd93e77b6cd87616c045acfeeba317ec645",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_kultureiendommer_batch_08/trosterudvillaen.json",
+      "sha": "240e7f31c5f7cb414f359d78faa1257ae8bc9ea4",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_kultureiendommer_batch_10/tveten_gard.json",
+      "sha": "38e79bc724944b1ee037966a9b419cca393dd997",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_kultureiendommer_batch_11/minneparken_gamlebyen.json",
+      "sha": "d0d0ae3e51cfea2cca2beb588969957fef72497e",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv_oslo_oppdag_kvadraturen_batch_01/treschowgarden.json",
+      "sha": "e21af6a6c343afa65a647697cd23517992282c7a",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_batch_01/kirkeristen_basarene_brannvakten.json",
+      "sha": "b9c9b4c662e6bf507c63e48eaa7e9971166ac152",
+      "count": 11
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_batch_01/den_gamle_krigsskolen.json",
+      "sha": "55ee84a9fa51b8f975198fc3cb3caa68fdbc31d9",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv_oslo_oppdag_kvadraturen_batch_02/hotel_du_nord.json",
+      "sha": "0618386cbad6d22cabd748eb7ca6b441497d2663",
+      "count": 9
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv_oslo_oppdag_kvadraturen_batch_02/cafe_engebret.json",
+      "sha": "2d6686584ae825991211be239257027e0667f4d7",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_batch_02/garmanngarden.json",
+      "sha": "dcbb9be9539ad8ad89a11e97c05980548c5bca7d",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_batch_02/stattholdergarden.json",
+      "sha": "911b927ccec7937f83ec221566124d9c716d59e4",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_batch_02/waisenhuset_kongens_gate.json",
+      "sha": "a09b3d0b4230d9de0349fb088162e18f729794b4",
+      "count": 8
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_batch_02/myntgatakvartalet.json",
+      "sha": "f636333f38cac1817907d4c23c83ac4f477472ef",
+      "count": 8
+    },
+    {
+      "path": "data/places/by/oslo/places_by_oslo_oppdag_kvadraturen_batch_03/egertorget.json",
+      "sha": "65c12d8b3e4a01e50f44f8f83e78983658719c45",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/places_by_oslo_oppdag_kvadraturen_batch_03/stortorget.json",
+      "sha": "9e13d8402b55c6371968841fec7eae482b2b6177",
+      "count": 3
+    },
+    {
+      "path": "data/places/by/oslo/places_by_oslo_oppdag_kvadraturen_batch_03/grev_wedels_plass.json",
+      "sha": "93bb73812f29fff111db479507aa4ad6f1df33cc",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_batch_04/kontraskjaeret.json",
+      "sha": "def3737b4ab64a136b20226be009fb8d73b162e7",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_batch_04/palehaven_paleet.json",
+      "sha": "e4f2c00c2d2592e2cdf268f95dc852c0285f1e88",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/places_by_oslo_oppdag_kvadraturen_batch_04/ostbanestasjonen.json",
+      "sha": "475b83c616766c0ae7d1f64830bf3cc52fae30c5",
+      "count": 6
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv_oslo_oppdag_kvadraturen_batch_04/tollboden_oslo.json",
+      "sha": "3b04d0d0b1920e8633cd871450abe2d70b01d9cd",
+      "count": 8
+    },
+    {
+      "path": "data/places/naeringsliv/oslo/places_naeringsliv_oslo_oppdag_kvadraturen_batch_04/norges_bank_bankplassen_4.json",
+      "sha": "494c5371a17d5153397c8749ba31f405e878f369",
+      "count": 6
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_art_sites_batch_01/mustadgarden_kongens_gate_3.json",
+      "sha": "29fc84157410f0034f0202f4147981754bcf4012",
+      "count": 9
+    },
+    {
+      "path": "data/places/kunst/oslo/places_kunst_oslo_oppdag_kvadraturen_art_sites_batch_01/skulptursonen_ovre_slottsgate.json",
+      "sha": "fa334a54e2813ad9b324d4a42d7d9ca27f2bcc6c",
+      "count": 9
+    },
+    {
+      "path": "data/places/historie/oslo/places_historie_oslo_oppdag_kvadraturen_hovedstaden_batch_01/avisen_tiden_radhusgata_10.json",
+      "sha": "902badd017c4f68161aad7d802d09649572f9793",
+      "count": 9
+    },
+    {
+      "path": "data/places/by/oslo/places_by_oslo_oppdag_kvadraturen_hovedstaden_batch_02/schiollgarden_prinsens_gate_26.json",
+      "sha": "1a39c29f2399bab6e6ee99dba8aa1e63fa0772c7",
+      "count": 9
+    }
+  ]
+}
