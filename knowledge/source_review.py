@@ -123,6 +123,14 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                     "strict_biology_review":descriptor,
                     "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
                     "excluded_candidates":descriptor["questions_held"]+descriptor["cases_held"]}
+        if kind=="fagverk" and doc.get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA:
+            if canonical_snapshot is not None or registry_path is not None:
+                raise ValueError("Philosophy requires its pinned article index and source registry")
+            descriptor,records=historygo_text.philosophy_article_pending(raw,path,revision,registry_raw,source_registry_raw)
+            return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
+                    "path":path,"sha256":sha(raw),"layout":layout,"philosophy_article_review":descriptor,
+                    "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
+                    "excluded_candidates":descriptor["paragraphs_held_without_explicit_claim_binding"]+1}
         if kind=="fagverk" and doc.get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA:
             if canonical_snapshot is not None:
                 raise ValueError("Religion canonical identity requires separate review")
@@ -203,6 +211,8 @@ def approved_export(raw,review,registry_raw=None):
     _,export,field,layout=ADAPTERS[kind]
     if "literature_module_review" in review or historygo_text.is_literature_module_path(review.get("path")) or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.LITERATURE_MODULE_SCHEMA):
         raise ValueError("Literature module review is pending; no corpus import")
+    if "philosophy_article_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA):
+        raise ValueError("Philosophy article review is pending; no corpus import")
     if "religion_article_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA):
         raise ValueError("Religion article review is pending; no corpus import")
     if "strict_biology_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA):
@@ -286,6 +296,8 @@ def batch_local_retrieval(jobs,out):
             raise ValueError("Unsupported local retrieval review")
         if "literature_module_review" in review or historygo_text.is_literature_module_path(review.get("path")) or json.loads(raw).get("schema")==historygo_text.LITERATURE_MODULE_SCHEMA:
             raise ValueError("Literature module pending review cannot activate local retrieval")
+        if "philosophy_article_review" in review or json.loads(raw).get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA:
+            raise ValueError("Philosophy article pending review cannot activate local retrieval")
         if "religion_article_review" in review or json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA:
             raise ValueError("Religion article pending review cannot activate local retrieval")
         if "strict_biology_review" in review or json.loads(raw).get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:

@@ -616,3 +616,28 @@ delt-ID-gruppene er lagt til i den manuelle identitetsrevisjonen. Ingen
 quizdata, kilder, Knowledge-ID-er eller modellvekter er endret i
 produksjon. Revisjon, eksplisitte kilde-/ankerbindinger og kanonisk
 identitetsbeslutning må gjennomføres før import eller trening.
+
+### Filosofi: eksisterende artikler og kildeavgrensede argumenter (26. desember)
+
+Direkte etterkontroll av History-Go `5b6c435606a6ba66d2e4e7a2466407e923142b36`
+fant 68/68 eksakt låste filosofiartikler, 428 lokale claim-ID-er og 1 554
+tekstparagrafer (indeksen har en eldre deklarasjon om 1 534). Fagets
+eksisterende artikkelindeks angir 20 kapitler og 110 kilder. Alle 68
+artikler bruker samme kildebunt for samtlige claims i den enkelte
+artikkelen. Det er artikkelnivåproveniens, ikke presis kildeplassering
+for hver påstand. Fire lengre standardsetninger forekommer i alle 68
+artiklene. Alle disse forholdene krever redaksjonell vurdering; en
+repetisjon er ikke alene bevis for faglig feil.
+
+Gjenbruk `source_review prepare --adapter fagverk` med eksisterende
+`filosofi_article_registry_v1.json` som claim-registry-argument og
+`filosofi_sources_v1.json` som source-registry. Identitet, kapittel-
+eierskap, metadata, kilde-URL og artikkelavgrensning kontrolleres.
+Kandidaten beholder claim-ID, claim-type, hash og registrert
+kildeproveniens. Probleminnramming, posisjonsrekonstruksjon, innvending,
+metode og normative argumenter er ikke automatisk faktapåstander.
+Ingen avsnitt får fabrikkert påstandskobling. Alle 1 554 avsnitt, og
+definisjonene, holdes utenfor godkjent tekstimport inntil en faktisk
+faglig, rettighetsmessig og kanonisk vurdering. Ingen ny ID, trening,
+lokal svaraktivering eller produksjonsaktivering. Strippet metadata og
+forfalskede godkjenningsflagg omgår ikke schema-porten.

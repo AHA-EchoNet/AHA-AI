@@ -181,6 +181,126 @@ def strict_biology_pending(raw,path,revision,registry_raw):
           "review_only":True,"local_retrieval_allowed":False,"training_allowed":False,"canonical_write":False}
     return desc,result
 
+PHILOSOPHY_ARTICLE_SCHEMA = "history_go_fagverk_filosofi_article_v1"
+PHILOSOPHY_ARTICLE_INDEX = "data/fagverk/filosofi/filosofi_article_registry_v1.json"
+PHILOSOPHY_SOURCE_REGISTRY = "data/fagverk/filosofi/filosofi_sources_v1.json"
+
+
+def philosophy_article_pending(raw, path, revision, registry_raw, source_registry_raw):
+    """Preserve existing philosophy claim identities, without importing argument prose.
+
+    The article index provides identity and source scope, not claim-specific
+    evidence locators. Sections lack explicit paragraph-to-claim bindings.
+    In particular, reconstructed positions and objections are not facts merely
+    because the article's editorial status says complete.
+    """
+    if (not re.fullmatch(r"data/fagverk/filosofi/articles/em_filosofi_[a-z0-9_]+\.json", path)
+            or not re.fullmatch(r"[0-9a-f]{40}", revision)
+            or registry_raw is None or source_registry_raw is None):
+        raise ValueError("Pinned Philosophy article, article index and source registry required")
+    article, index, registry = map(json.loads, (raw, registry_raw, source_registry_raw))
+    if (article.get("schema") != PHILOSOPHY_ARTICLE_SCHEMA
+            or article.get("subject_id") != "filosofi"
+            or index.get("schema") != "history_go_fagverk_filosofi_article_registry_v1"
+            or index.get("subject_id") != "filosofi"
+            or index.get("sources_file") != PHILOSOPHY_SOURCE_REGISTRY
+            or registry.get("schema") != "history_go_fagverk_filosofi_sources_v1"
+            or registry.get("subject_id") != "filosofi"):
+        raise ValueError("Philosophy article/index/source identity mismatch")
+
+    def unique_ids(items, label):
+        if (not isinstance(items, list) or not items
+                or any(not isinstance(x, str) or not x or x != x.strip() for x in items)
+                or len(items) != len(set(items))):
+            raise ValueError("Invalid Philosophy " + label)
+        return set(items)
+
+    def indexed(items, label):
+        if not isinstance(items, list) or not items or any(not isinstance(x, dict) for x in items):
+            raise ValueError("Missing Philosophy " + label)
+        unique_ids([x.get("id") for x in items], label + " IDs")
+        return {x["id"]: x for x in items}
+
+    article_id = article.get("id")
+    meta = indexed(index.get("articles"), "articles").get(article_id)
+    if (not meta or meta.get("file") != path or not path.endswith("/" + article_id + ".json")
+            or any(meta.get(x) != article.get(x) for x in ("title", "domain_id", "editorial_quality"))):
+        raise ValueError("Philosophy article identity not in pinned index")
+    owners = [x for x in indexed(index.get("chapters"), "chapters").values()
+              if article_id in x.get("article_ids", [])]
+    if (len(owners) != 1 or owners[0].get("primary_domain_id") != article.get("domain_id")
+            or article_id not in owners[0].get("emne_ids", [])):
+        raise ValueError("Philosophy article chapter ownership mismatch")
+    source_ids = unique_ids(article.get("source_ids"), "article source IDs")
+    if source_ids != unique_ids(meta.get("source_ids"), "index source IDs"):
+        raise ValueError("Philosophy article source scope mismatch")
+    sources = indexed(registry.get("sources"), "sources")
+    if not source_ids <= set(sources):
+        raise ValueError("Philosophy article references absent source")
+    evidence = {}
+    for sid in sorted(source_ids):
+        row = sources[sid]
+        url = row.get("url")
+        if not isinstance(url, str):
+            raise ValueError("Missing Philosophy source URL")
+        u = urlparse(url)
+        if (u.scheme != "https" or not u.hostname or u.username is not None
+                or u.password is not None or any(c.isspace() for c in url)):
+            raise ValueError("Unsafe Philosophy source URL")
+        fields = ("title", "publisher", "kind", "access", "use")
+        if any(not isinstance(row.get(k), str) or not row[k].strip() for k in fields):
+            raise ValueError("Incomplete Philosophy source metadata")
+        evidence[sid] = {"source_id": sid, "url": url, **{k: row[k] for k in fields}}
+    claims = indexed(article.get("claims"), "claims")
+    if meta.get("claim_count") != len(claims):
+        raise ValueError("Philosophy article claim count mismatch")
+    permitted_types = {"problem_framing", "position_reconstruction", "concept_distinction",
+                       "rival_position", "source_boundary", "philosophical_argument",
+                       "historical_position", "methodological", "limitation"}
+    records = {}
+    bundles = set()
+    for cid, claim in claims.items():
+        if not cid.startswith(article_id + "_claim_") or claim.get("type") not in permitted_types:
+            raise ValueError("Philosophy claim ownership or type mismatch")
+        text = plain(claim.get("text"))
+        if not text:
+            raise ValueError("Empty Philosophy claim")
+        refs = unique_ids(claim.get("source_ids"), "claim source IDs")
+        if not refs <= source_ids:
+            raise ValueError("Philosophy claim escapes article source scope")
+        bundles.add(tuple(sorted(refs)))
+        records[cid] = {
+            "candidate_trace": {"type": "philosophy_article_claim",
+                                "source_claim_ids": [cid],
+                                "claim_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                                "paragraph_bindings": []},
+            "claim_type": claim["type"],
+            "pending_claim_sources": [{"claim_id": cid,
+                "sources": [evidence[x] for x in sorted(refs)],
+                "issues": ["claim_specific_locator_required", "independent_factual_or_argument_review_required",
+                           "canonical_identity_not_approved", "rights_not_approved"]}],
+        }
+    sections = indexed(article.get("sections"), "sections")
+    paragraph_count = 0
+    for s in sections.values():
+        paragraphs = s.get("paragraphs")
+        if (not isinstance(paragraphs, list) or not paragraphs
+                or any(not isinstance(p, str) or not plain(p) for p in paragraphs)):
+            raise ValueError("Invalid Philosophy paragraph inventory")
+        paragraph_count += len(paragraphs)
+    descriptor = {"schema": PHILOSOPHY_ARTICLE_SCHEMA, "revision": revision,
+                  "article_id": article_id, "chapter_id": owners[0]["id"],
+                  "article_index": {"path": PHILOSOPHY_ARTICLE_INDEX,
+                                    "sha256": hashlib.sha256(registry_raw).hexdigest()},
+                  "source_registry": {"path": PHILOSOPHY_SOURCE_REGISTRY,
+                                      "sha256": hashlib.sha256(source_registry_raw).hexdigest()},
+                  "claim_count": len(records), "paragraphs_held_without_explicit_claim_binding": paragraph_count,
+                  "all_claims_share_one_source_bundle": len(bundles) == 1,
+                  "canonical_definition_held": True, "upstream_editorial_status": article.get("editorial_quality"),
+                  "scope": "pending_claim_review_only"}
+    return descriptor, records
+
+
 RELIGION_ARTICLE_SCHEMA="history_go_religion_topic_article_v1"
 RELIGION_SOURCE_REGISTRY="data/fag/religion/kilder_religion_canonical_v1.json"
 
@@ -547,6 +667,8 @@ def export(raw, review, registry_raw=None, *, local_retrieval=False, source_regi
         raise ValueError("Literature foundation module inventory is not an approved corpus")
     if isinstance(parsed,dict) and parsed.get("schema")==STRICT_BIOLOGY_SCHEMA:
         raise ValueError("Strict Biology inventory is not an approved corpus")
+    if isinstance(parsed,dict) and parsed.get("schema")==PHILOSOPHY_ARTICLE_SCHEMA:
+        raise ValueError("Philosophy article inventory is not an approved corpus")
     if isinstance(parsed,dict) and parsed.get("schema")==RELIGION_ARTICLE_SCHEMA:
         raise ValueError("Religion article inventory is not an approved corpus")
     pending="pending_claim_registry" in review or any("pending_claim_sources" in item for item in review["records"].values())
