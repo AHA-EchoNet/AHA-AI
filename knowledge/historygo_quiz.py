@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import re
+import unicodedata
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 from collections import Counter, defaultdict
@@ -202,6 +203,38 @@ def editorial_context_flags(value, *, story_reference=False):
     return flags
 
 
+# A correct quiz answer can be a name, a number, or a date without
+# carrying the question's subject and relation. This is valid for game
+# delivery, but not a freestanding academic Knowledge proposition.
+_FRAGMENT_QUESTION = re.compile(r"^(?:hvem|når|hvor mange|hvor mye|hvilket år|hvilken dato|(?:i )?hvilken (?:bygning|institusjon|person)|hva er museet fysisk avgrenset til)\b",re.I)
+def _normalized_answer_fragment(value):
+    if not isinstance(value,str): return ""
+    return " ".join(unicodedata.normalize("NFC",value).split()).rstrip(" .")
+
+def answer_fragment_requires_context(unit, question):
+    """Conservative review-only screen; not automatic paraphrase or dedup.
+
+    Compare the exact answer to the existing atomic claim. A fragment is
+    not a false answer and its original quiz and fact IDs remain untouched.
+    """
+    claim=_normalized_answer_fragment(unit.get("canonical_claim"))
+    answer=_normalized_answer_fragment(question.get("answer"))
+    prompt=question.get("question","")
+    if not claim or claim.casefold()!=answer.casefold() or not isinstance(prompt,str) or not _FRAGMENT_QUESTION.match(prompt.strip()):
+        return False
+    if re.fullmatch(r"[^\W_]+(?:[-’'][^\W_]+)*",claim,re.UNICODE): return True
+    if re.fullmatch(r"[0-9]{1,4}\.? (?:januar|februar|mars|april|mai|juni|juli|august|september|oktober|november|desember)(?: [0-9]{1,4})?",claim,re.I):
+        return True
+    if re.fullmatch(r"[0-9]+(?:[ ,.]?[0-9]+)*(?: (?:kr|kroner|meter|km|år|personer|lag|dager))?",claim,re.I):
+        return True
+    parts=claim.split()
+    if 2<=len(parts)<=7 and parts[0][0].isupper() and all(
+        (p[0].isupper() and p.replace("-","").replace("’","").isalpha())
+        or p in {"de","da","van","von","av","der","den","og","hus","gate","plass","park","villa","museum"} for p in parts):
+        return True
+    return False
+
+
 def _canonical_editorial_flags(unit):
     sources = unit.get("sources", [])
     # A malformed sources value must not silently gain factual approval.
@@ -239,6 +272,8 @@ def quiz_editorial_scope(doc, layout):
             story = any(_source_reference_is_story(v) for v in values)
             flags = editorial_context_flags(q.get("knowledge"), story_reference=story)
             flags += editorial_context_flags(q.get("question"), story_reference=story)
+            if answer_fragment_requires_context({"canonical_claim":q.get("knowledge")},q):
+                flags.append("quiz_answer_fragment_requires_question_context")
             if q.get("claim_basis") == "generator_rule" or any(_source_reference_is_producer_rule(v) for v in values):
                 flags.append("generator_rule_not_factual_evidence")
             if flags:
@@ -290,12 +325,17 @@ def canonical_review_preflight(raw, path, revision, snapshot):
             reasons.append("quiz_delivery_context_requires_editorial_review")
         if unit_flags:
             reasons.append("canonical_claim_delivery_context_requires_editorial_review")
+        fragments=[uid for uid,(u,_) in found.items() if answer_fragment_requires_context(u,q)]
+        if fragments:
+            reasons.append("canonical_answer_fragment_requires_question_context")
         out[key] = {"quiz_id": quiz_id, "primary_knowledge_unit_id": primary,
                     "source_knowledge_unit_ids": ids,
                     "resolved_units": [{"knowledge_unit_id": uid, "registry_path": reg, "upstream_status": u.get("status")}
                                        for uid, (u, reg) in found.items()],
                     "missing_unit_ids": missing, "identity_status": "hold" if reasons else "ready_for_factual_review",
                     "hold_reasons": reasons,
+                    **({"answer_fragment_review":{"unit_ids":fragments,"academic_import_approved":False}}
+                       if fragments else {}),
                     **({"editorial_scope_review": {"question_flags": delivery_flags.get(key, []),
                         "unit_flags": unit_flags, "academic_import_approved": False}}
                        if key in delivery_flags or unit_flags else {})}

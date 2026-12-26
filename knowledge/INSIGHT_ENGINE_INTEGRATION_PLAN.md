@@ -933,3 +933,17 @@ Existing Knowledge identities remain unmodified, and the private source notes
 stay outside the training and publication foundation. Synthetic negative and
 browser tests cover same-scope, mixed types, duplicate sources, forged context,
 and refusal to turn the year difference into a verified duration.
+
+### Answer fragments are not standalone atomic propositions
+
+A correct answer such as a person, institution, count or date can be a
+valuable game response, but multiple unrelated questions can have that same
+answer. The reviewed source adapter now conservatively flags an exact answer
+fragment where the question supplies the missing subject and predicate. The
+canonical preflight checks pinned atomic claims separately from each raw quiz
+explanation; rewriting only the explanation cannot approve the old fragment.
+The existing export guard recomputes raw quiz editorial flags rather than
+trusting an edited review. The original quiz IDs, answer identities and
+canonical references remain untouched; the next step is source-grounded
+editorial clarification, not automatic ID merging. A fragment classification
+is a structural review condition, not a claim that the quiz answer is false.
