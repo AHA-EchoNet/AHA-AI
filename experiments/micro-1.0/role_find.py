@@ -341,7 +341,7 @@ def _reviewed_report_binding(row, question, result):
         return None
     b=bindings[0]
     return {"record_id":row["id"],"scope":b["scope"],"unit":b["unit"],
-            "value_text":b["value_text"],"value":int(b["value_text"].replace(" ","")),
+            "value_text":b["value_text"],"value":(" og ".join(sorted(n.casefold() for n in b["value_text"].split(" og "))) if b.get("kind")=="named_attribution" else int(b["value_text"].replace(" ",""))),
             "target_fact_id":b["target_fact_id"],"answer":result["answer"],
             **({"kind":b["kind"]} if "kind" in b else {})},urls
 
@@ -684,7 +684,11 @@ def find_grounded(rows, question, *, indexed_terms=None):
                 return {**base,"method":REVIEWED_YEAR_SCOPE_SELECTOR,"status":"scoped_reports",
                         "answer":None,"evidence":[_exact_evidence_hit(row,res) for row,res,_ in ordered],
                         "reports":reports}
-            if (common_target and all("kind" not in x for x in reports)
+            named_attributions=all(x.get("kind")=="named_attribution" for x in reports)
+            name_sets=[set(x["value"].split(" og ")) for x in reports] if named_attributions else []
+            nonoverlapping=all(left==right or left.isdisjoint(right)
+                    for i,left in enumerate(name_sets) for right in name_sets[i+1:])
+            if (common_target and (all("kind" not in x for x in reports) or (named_attributions and nonoverlapping))
                     and len({x["scope"] for x in reports})==1 and len({x["unit"] for x in reports})==1
                     and len({x["value"] for x in reports})>=2
                     and len({row["group_id"] for row,_,_ in ordered})==1):

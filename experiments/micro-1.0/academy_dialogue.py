@@ -434,6 +434,7 @@ PAIR_NUMERIC_FOLLOWUPS = {"hvor stor er tallforskjellen", "regn ut forskjellen m
 REPORT_CAUSE_FOLLOWUPS = {"hvorfor er tallene forskjellige", "hvorfor er de to tallene forskjellige", "hvorfor er de tre tallene forskjellige",
                           "hva kan forklare at kildene oppgir forskjellige tall", "hvordan kan vi avklare tallforskjellen"}
 
+ATTRIBUTION_FOLLOWUPS = {"hvem har rett","hvorfor oppgir kildene forskjellige navn","hvorfor er navnene forskjellige","hvem utførte arbeidet egentlig","hvordan kan vi undersøke hvem som utførte arbeidet"}
 YEAR_SCOPE_FOLLOWUPS = {"hvorfor er årstallene forskjellige","er kildene motstridende","hvilket år er riktig","betyr det at en kilde tar feil","er dette samme hendelse","hva bør vi undersøke for å avklare årstallene"}
 
 PAIR_UPDATE_FOLLOWUPS = {"har du en tredje kilde", "hva endrer den tredje kilden", "vis den tredje kilden", "hva vet vi nå med den tredje kilden"}
@@ -493,7 +494,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     q=_followup(question)
     if q not in SOURCE_FOLLOWUPS.union(DESCRIPTION_FOLLOWUPS,MECHANISM_FOLLOWUPS,
             YEAR_SCOPE_FOLLOWUPS if bound.get("scoped_year_reports") else set(),
-            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS,PAIR_UPDATE_FOLLOWUPS,PAIR_NUMERIC_FOLLOWUPS,REPORT_CAUSE_FOLLOWUPS):
+            {"hva er forskjellen","hva skiller dem","hva henger dette sammen med","hva henger det sammen med","hva bør jeg lære først"},PAIR_LIMIT_FOLLOWUPS,PAIR_INVESTIGATION_FOLLOWUPS,PAIR_EVIDENCE_FOLLOWUPS,PAIR_UPDATE_FOLLOWUPS,PAIR_NUMERIC_FOLLOWUPS,REPORT_CAUSE_FOLLOWUPS,ATTRIBUTION_FOLLOWUPS):
         return None
     if (topic or "")!=bound["scope"]:
         return _reply("Emneavgrensningen er endret. Still sammenligningsspørsmålet på nytt.",[])
@@ -571,26 +572,33 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         result["canonical_write"]=False
         result["dialogue"]=context
         return result
-    if q in REPORT_CAUSE_FOLLOWUPS:
+    if q in REPORT_CAUSE_FOLLOWUPS or q in ATTRIBUTION_FOLLOWUPS:
         reports=live.get("source_report_values")
         if not reports:
             return None
+        named=reports[0].get("kind")=="named_attribution"
+        if q in ATTRIBUTION_FOLLOWUPS and not named:
+            return None
         limits=_pair_limits(live["evidence"],report_group=True)
         if limits is None:
-            result=_reply("Jeg har ikke gjennomgått kildebegrensningene for hele tallgrunnlaget. Jeg kan ikke forklare avviket.",[])
+            result=_reply("Jeg har ikke gjennomgått kildebegrensningene for hele grunnlaget. Jeg kan ikke forklare avviket.",[])
             result["dialogue"]=context
             return result
-        result=_reply("Ingen av de gjennomgåtte kildene fastslår hvorfor tallene er forskjellige. Avrunding og forskjellige registreringsmåter kan undersøkes, men er ikke dokumenterte forklaringer her. Finn om mulig den opprinnelige registreringen for hver kilde, presis definisjon av målet og eventuelle senere korreksjoner. Først da kan vi sammenligne hvilke personer eller hendelser som faktisk ble telt.",[])
+        result=_reply("Kildene navngir ulike utførere. Jeg kan ikke avgjøre hvorfor uten mer dokumentasjon. Undersøk hvem som utformet arbeidet, hvem som faktisk utførte det, samtidige dokumenter, og om kildehistorien viser en senere rettelse." if named else "Ingen av de gjennomgåtte kildene fastslår hvorfor tallene er forskjellige. Avrunding og forskjellige registreringsmåter kan undersøkes, men er ikke dokumenterte forklaringer her. Finn om mulig den opprinnelige registreringen for hver kilde, presis definisjon av målet og eventuelle senere korreksjoner. Først da kan vi sammenligne hvilke personer eller hendelser som faktisk ble telt.",[])
         result["evidence"]=live["evidence"]
         result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
         result["source_report_values"]=reports
         result["source_report_investigation"]={"status":"unresolved","hypotheses_not_confirmed":True,
-                  "evidence_to_seek":["opprinnelig registrering","målets definisjon og avgrensning","kildehistorikk og eventuelle korreksjoner"],
+                  "evidence_to_seek":(["samtidige dokumenter","rolle og oppgavefordeling","kildehistorikk og eventuelle korreksjoner"] if named else ["opprinnelig registrering","målets definisjon og avgrensning","kildehistorikk og eventuelle korreksjoner"]),
                   "truth_verified":False,"canonical_write":False}
         result["dialogue"]=context
         return result
     if q in PAIR_NUMERIC_FOLLOWUPS and live.get("source_report_values"):
         reports=live["source_report_values"]
+        if reports[0].get("kind")=="named_attribution":
+            result=_reply("Dette er navngitte utførere, ikke tall. Jeg kan ikke beregne en tallforskjell ut fra dem.",[])
+            result["dialogue"]=context
+            return result
         if len(reports)>2 and q in {"hvor mye større","hvor mye lavere","hvor mye mindre","hvor mye høyere"}:
             result=_reply("Jeg har flere enn to rapporterte verdier og kan ikke velge hvilke du mener. Jeg kan vise spennet mellom laveste og høyeste rapporterte tall.",[])
             result["dialogue"]=context
@@ -715,7 +723,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         result["dialogue"]=context
         return result
     if live.get("source_report_values"):
-        message="Dette er de samme kildeoppføringene med forskjellige rapporterte tall. Jeg kan ikke avgjøre om forskjellen skyldes avrunding, registreringsmåte eller noe annet uten mer dokumentasjon."
+        message=("Dette er de samme kildeoppføringene med ulike navngitte utførere. Jeg har ikke fastslått hvem som faktisk utførte arbeidet." if live["source_report_values"][0].get("kind")=="named_attribution" else "Dette er de samme kildeoppføringene med forskjellige rapporterte tall. Jeg kan ikke avgjøre om forskjellen skyldes avrunding, registreringsmåte eller noe annet uten mer dokumentasjon.")
     elif live.get("status")=="grounded_conflict":
         message="Dette er de samme to kildeoppføringene med motsatte utsagn. Jeg har ikke grunnlag for å avgjøre hvilken som er riktig."
     elif q in SOURCE_FOLLOWUPS:

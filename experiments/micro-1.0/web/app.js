@@ -55,7 +55,7 @@ function render(result,target){
     target.append(node("h3","Ulike kildeutsagn","grounded-answer"));
     if(Array.isArray(result.source_report_values)&&result.source_report_values.length>=2){
       target.append(node("p","Sammenligningsgrunnlag: "+result.source_report_values[0].scope,"source-limit"),
-        node("p","Kildene oppgir forskjellige tall. Ingen av tallene er valgt som det korrekte.","source-limit"));
+        node("p",result.source_report_values[0].kind==="named_attribution"?"Kildene navngir ulike utførere. Ingen attribusjon er valgt som den korrekte.":"Kildene oppgir forskjellige tall. Ingen av tallene er valgt som det korrekte.","source-limit"));
     }
   }
   if(audit?.format==="aha-answer-audit-v1"&&audit.source_binding_checked===true&&audit.factual_truth_verified===false){
@@ -317,7 +317,7 @@ function render(result,target){
     }
     const reportValue=result.source_report_values?.find(x=>x.record_id===hit.record_id);
     if(reportValue&&typeof reportValue.value_text==="string"&&typeof reportValue.unit==="string"){
-      section.append(node("strong","Kildens oppgitte verdi: "+reportValue.value_text+" "+reportValue.unit,"source-polarity"));
+      section.append(node("strong",reportValue.kind==="named_attribution"?"Kildens oppgitte utfører: "+reportValue.value_text:"Kildens oppgitte verdi: "+reportValue.value_text+" "+reportValue.unit,"source-polarity"));
     }
     const polarity=result.source_polarities?.find(x=>x.record_id===hit.record_id);
     if(polarity?.answer==="Ja."||polarity?.answer==="Nei.")section.append(node("strong",polarity.answer==="Ja."?"Kilden bekrefter":"Kilden motsier","source-polarity"));

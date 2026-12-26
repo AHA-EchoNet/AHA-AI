@@ -255,11 +255,11 @@ def reviewed_direct_prefix(body,limit,questions,aliases):
 
 
 def reviewed_source_report(body, note):
-    """Explicit bounded integer report in an original local editorial note.
+    """Explicit bounded integer, calendar year, or named attribution report.
 
     This is metadata about a source's reported value for an existing fact
     target, not an approval of the target or a finding of independent truth.
-    Only exact answer-prefix spans and whole nonnegative counts are allowed.
+    Only exact reviewed answer-prefix spans are allowed; attribution is not a count.
     """
     report=note.get("reviewed_source_report")
     if (not isinstance(report,dict) or set(report) not in ({"scope","unit","value_text"},{"scope","unit","value_text","kind"})
@@ -269,10 +269,24 @@ def reviewed_source_report(body, note):
             or not isinstance(report["unit"],str)
             or not re.fullmatch(r"[^\W\d_]+(?: [^\W\d_]+){0,2}",report["unit"])
             or not isinstance(report["value_text"],str)
-            or not re.fullmatch(r"(?:0|[1-9]\d{0,8}|[1-9]\d{0,2}(?: \d{3}){1,2})",report["value_text"])):
+            or not 1<=len(report["value_text"])<=120):
         raise ValueError("Invalid reviewed source report")
     prefix=reviewed_direct_prefix(body,note.get("reviewed_limit"),
                                   note.get("reviewed_direct_questions"),note.get("reviewed_questions"))
+    if report.get("kind")=="named_attribution":
+        # Only explicitly reviewed names in the exact answer prefix, never
+        # infer actors, roles or exclusivity from arbitrary text. A list
+        # is limited to four independently named people in the same scope.
+        names=report["value_text"].split(" og ")
+        name=r"[A-ZÆØÅÉ][^\W\d_]*(?:[-’'][A-ZÆØÅÉ][^\W\d_]*)?(?: [A-ZÆØÅÉ][^\W\d_]*(?:[-’'][A-ZÆØÅÉ][^\W\d_]*)?){0,3}"
+        if (report["unit"]!="oppgitt utfører" or not 1<=len(names)<=4
+                or any(not re.fullmatch(name,n) for n in names)
+                or len({n.casefold() for n in names})!=len(names)
+                or len(re.findall(r"(?<!\w)(?:oppgir|navngir) "+re.escape(report["value_text"])+r" som utfører(?!\w)",prefix))!=1):
+            raise ValueError("Invalid reviewed named attribution")
+        return dict(report)
+    if not re.fullmatch(r"(?:0|[1-9]\d{0,8}|[1-9]\d{0,2}(?: \d{3}){1,2})",report["value_text"]):
+        raise ValueError("Invalid reviewed numeric report")
     if "kind" in report:
         # Explicit calendar years are not measured counts. The editor must
         # register the specific event/source scope and the year must occur

@@ -947,3 +947,37 @@ trusting an edited review. The original quiz IDs, answer identities and
 canonical references remain untouched; the next step is source-grounded
 editorial clarification, not automatic ID merging. A fragment classification
 is a structural review condition, not a claim that the quiz answer is false.
+
+### Named attribution is not a number (2026-12-26, follow-up)
+
+The source-report comparison path now supports a narrow, expressly reviewed
+named-attribution report. A complete local editorial summary must bind an
+existing fact target, exact question, explicit event/role scope, distinct
+source URLs, and an exact answer-prefix phrase naming the person or people
+as the reported performers. The normalized name lists are order-insensitive;
+partial overlap is not promoted to conflict, and differing roles or scopes,
+mixed numeric/named reports, repeated URLs and incomplete competing records
+must abstain. The route compares reported labels, not verified identities or
+exclusive authorship. It neither creates canonical facts nor establishes
+source independence.
+
+The response preserves the existing evidence audit, replay context and
+source limitations. Numeric comparison of names abstains; follow-up questions
+about who is right return an unresolved investigation and suggest primary
+documentation, role clarification and source revision history. The web
+presentation distinguishes names from counts.
+
+A private source review of Stortinget's public historical articles identified
+a concrete difference between a general account and a detailed, archival-
+referenced account of the material carving of the parliamentary lions.
+The existing History Go fact target for the artist who modeled the lions is
+not the same proposition. No exact canonical target for the contested
+carvers was found in the pinned snapshot; the source review remains outside
+the runtime corpus pending archival work, independent review and the existing
+canonical identity process. The permanent tests are synthetic, not a claim
+that the actual historical disagreement is resolved.
+
+Local named/numeric/year report suite: 20 passed; complete local Micro web
+suite: 163 tests, 161 passed and two skipped. Browser execution and GitHub
+checks must be verified separately. No production activation or training
+approval is implied.
