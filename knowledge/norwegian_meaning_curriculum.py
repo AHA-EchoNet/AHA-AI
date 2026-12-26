@@ -31,6 +31,16 @@ CASES = (
     ("implication","Han sa at han ikke visste hvem som hadde skrevet brevet.","Han oppga at avsenderens identitet var ukjent for ham.","Han bekreftet at ingen hadde skrevet brevet."),
     ("literal_context","Bonden tok tak i hornene på tyren for å undersøke dyret.","Bonden grep fysisk om tyrens horn for å undersøke dyret.","Bonden løste et abstrakt problem uten å berøre dyret."),
     ("literal_context","Ingeniøren tegnet en bro over elven.","Ingeniøren tegnet et fysisk byggverk som skulle krysse elven.","Ingeniøren forsøkte å forsone to grupper."),
+    ("irony","Etter tredje strømbrudd sa hun ironisk: For en pålitelig strømforsyning!","Hun uttrykte kritikk av strømforsyningens pålitelighet.","Hun roste strømforsyningens pålitelighet."),
+    ("irony","Han sa sarkastisk om den ødelagte koppen: Den holdt jo lenge.","Han gjorde narr av koppens korte levetid.","Han mente oppriktig at koppen hadde vart lenge."),
+    ("connotation","Anmelderen kalte rommet spartansk, men ikke ubehagelig.","Anmelderen beskrev rommet som enkelt uten å kalle det ubehagelig.","Anmelderen beskrev rommet som ubehagelig."),
+    ("connotation","Hun beskrev forslaget som dristig, uten å ta stilling til om det var godt.","Hun mente forslaget var vågalt, men vurderte ikke kvaliteten.","Hun mente forslaget var godt."),
+    ("emotion","Han sa at han var skuffet, men ikke sint.","Han uttrykte skuffelse uten å uttrykke sinne.","Han sa at han var rasende."),
+    ("emotion","Hun gledet seg til reisen, men gruet seg til flyturen.","Hun hadde positive forventninger til reisen og negative til flyturen.","Hun gruet seg til hele reisen."),
+    ("register","Vi ber Dem vennligst om å vente utenfor.","Vi ber deg om å vente utenfor.","Du kan komme inn nå."),
+    ("register","Jeg stikker innom etter jobb.","Jeg kommer på et kort besøk etter arbeidstid.","Jeg kommer før arbeidstid."),
+    ("association","Lukten av nybakt brød minnet henne om barndommen.","Brødlukten vekket minner om barndommen hos henne.","Brødlukten beviste at hun hadde hatt en lykkelig barndom."),
+    ("association","Ordet vinter fikk ham til å tenke på mørke kvelder.","Han forbandt vinter med mørke kvelder.","Han sa at han mislikte vinteren."),
 )
 
 def build():
