@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"knowledge"))
 from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH
-from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, LOCATION_SELECTOR, LIMIT_SELECTOR, POLARITY_SELECTOR, REVIEWED_POLARITY_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph
+from role_find import find_grounded, scope_rows, TOPIC_DESCRIPTION_SELECTOR, LOCATION_SELECTOR, LIMIT_SELECTOR, POLARITY_SELECTOR, REVIEWED_POLARITY_SELECTOR, REVIEWED_REPORT_CONFLICT_SELECTOR, compare_topics, comparison_query, reviewed_local_paragraph
 from answer_audit import audit
 
 INDEX = "retrieval/search.jsonl"
@@ -235,6 +235,10 @@ def ask(root, corpus_id, question, allow_demo=False, limit=3, predict=None, toke
                         "message":"Jeg fant mulige gjennomgåtte emner, men kan ikke gi et sikkert svar på akkurat denne formuleringen. Velg et emne for å lese den avgrensede fagteksten."})
     if grounded is not None:
         status=grounded["status"]
+        if status=="conflict" and grounded["method"]==REVIEWED_REPORT_CONFLICT_SELECTOR:
+            return checked({**base,"status":"grounded_conflict","answer":None,
+                "evidence":grounded["evidence"],"source_report_values":grounded["reports"],"grounded":grounded,
+                "message":"De to kildene oppgir ulike tall for samme avgrensede spørsmål. Jeg viser begge rapporterte verdier; kildene alene avgjør ikke hvilket tall som er riktig eller hvorfor de skiller seg."})
         if status=="conflict" and grounded["method"]==POLARITY_SELECTOR:
             return checked({**base,"status":"grounded_conflict","answer":None,
                 "evidence":grounded["evidence"],"source_polarities":grounded["polarities"],"grounded":grounded,

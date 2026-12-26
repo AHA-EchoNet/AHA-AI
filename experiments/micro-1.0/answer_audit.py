@@ -1,6 +1,6 @@
 """Check source provenance and response boundaries, not factual truth."""
 from knowledge import citations, LOCAL_RETRIEVAL_SCOPE
-from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query, compare_topics, reviewed_question_match, location_question, limit_question, polarity_question, reviewed_polarity_mentions
+from role_find import extract_answer, find_grounded, language_query, subject_query, topic_description_query, generic_definition_query, compare_topics, reviewed_question_match, location_question, limit_question, polarity_question, reviewed_polarity_mentions, REVIEWED_REPORT_CONFLICT_SELECTOR
 
 STATUSES = {"grounded_comparison","grounded_conflict","grounded_answer","sources_found","no_relevant_source",
             "ambiguous","needs_review","not_in_source"}
@@ -35,11 +35,20 @@ def audit(result, rows, question, corpus_id, mode):
             raise ValueError("Retrieval excerpt changed")
     if "source_polarities" in result and status!="grounded_conflict":
         raise ValueError("Source polarity labels require audited conflict")
+    if "source_report_values" in result and status!="grounded_conflict":
+        raise ValueError("Source-report labels require audited conflict")
     if status == "grounded_conflict":
         selected=find_grounded(rows,question)
-        if (not polarity_question(question) or len(evidence)!=2 or result.get("answer") is not None
-                or "experimental_generation" in result or not selected or selected["status"]!="conflict"
-                or result.get("grounded")!=selected or evidence!=selected["evidence"]
+        common=(len(evidence)==2 and result.get("answer") is None
+                and "experimental_generation" not in result and selected and selected["status"]=="conflict"
+                and result.get("grounded")==selected and evidence==selected["evidence"])
+        if not common:
+            raise ValueError("Opposed source statements mismatch")
+        if selected["method"]==REVIEWED_REPORT_CONFLICT_SELECTOR:
+            if (mode!=LOCAL_RETRIEVAL_SCOPE or "source_polarities" in result
+                    or result.get("source_report_values")!=selected["reports"]):
+                raise ValueError("Reviewed report statements mismatch")
+        elif (not polarity_question(question) or "source_report_values" in result
                 or result.get("source_polarities")!=selected["polarities"]):
             raise ValueError("Opposed source statements mismatch")
         kind="source_conflict"

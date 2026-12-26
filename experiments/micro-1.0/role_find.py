@@ -5,7 +5,7 @@ import unicodedata
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question, location_question, location_mentions, location_answer, polarity_question, polarity_mentions, polarity_answer
 from role_source import cited_result
-from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text, reviewed_polarity_entries, reviewed_direct_prefix
+from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text, reviewed_polarity_entries, reviewed_direct_prefix, reviewed_source_report
 
 SELECTOR = "exact-action-in-verified-index-v1"
 LOCATION_SELECTOR = "explicit-source-location-binding-v1"
@@ -311,6 +311,37 @@ def reviewed_direct_answer(row,question):
     if len(set(prefixes))!=1:
         return {"status":"unsupported","reason":"reviewed_direct_citations_disagree"}
     return {"status":"answered","answer":prefixes[0],"quote":row["text"]}
+
+
+REVIEWED_REPORT_CONFLICT_SELECTOR = "exact-reviewed-source-report-conflict-v1"
+
+def _reviewed_report_binding(row, question, result):
+    """Return explicit same-scope source-report metadata, never infer it from
+    arbitrary numbers or topic similarity. All citations must agree.
+    """
+    if not reviewed_local_paragraph(row) or not reviewed_question_match(row,question):
+        return None
+    key=reviewed_question_key(question);bindings=[];urls=set()
+    for ref in citations(row):
+        note=ref.get("origin",{}).get("local_editorial_summary",{})
+        try:
+            report=reviewed_source_report(row["text"],note)
+            direct=reviewed_direct_prefix(row["text"],note.get("reviewed_limit"),
+                    note.get("reviewed_direct_questions"),note.get("reviewed_questions"))
+        except ValueError:
+            return None
+        if (key not in {reviewed_question_key(q) for q in note["reviewed_direct_questions"]}
+                or result["answer"]!=direct
+                or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
+            return None
+        bindings.append({**report,"target_fact_id":note["source_claim_reference"]})
+        urls.add(ref["source"]["url"])
+    if not bindings or any(x!=bindings[0] for x in bindings):
+        return None
+    b=bindings[0]
+    return {"record_id":row["id"],"scope":b["scope"],"unit":b["unit"],
+            "value_text":b["value_text"],"value":int(b["value_text"].replace(" ","")),
+            "target_fact_id":b["target_fact_id"],"answer":result["answer"]},urls
 
 
 REVIEWED_POLARITY_SELECTOR = "exact-reviewed-local-polarity-v1"
@@ -631,6 +662,18 @@ def find_grounded(rows, question, *, indexed_terms=None):
     # Two opposite explicit answers to the same scoped question can be
     # displayed as recorded disagreement. Their real-world scopes and
     # independence are not established. Do not adjudicate or generalize.
+    if method==REVIEWED_QUESTION_SELECTOR and len(answers)==2 and not ambiguous and not unsettled:
+        ordered=sorted(answers,key=lambda a:a[0]["id"])
+        bindings=[_reviewed_report_binding(row,question,res) for row,res,_ in ordered]
+        if all(x is not None for x in bindings):
+            (left,left_urls),(right,right_urls)=bindings
+            if (left["target_fact_id"]==right["target_fact_id"]
+                    and left["scope"]==right["scope"] and left["unit"]==right["unit"]
+                    and left["value"]!=right["value"] and left_urls.isdisjoint(right_urls)
+                    and ordered[0][0]["group_id"]==ordered[1][0]["group_id"]):
+                return {**base,"method":REVIEWED_REPORT_CONFLICT_SELECTOR,"status":"conflict",
+                        "answer":None,"evidence":[_exact_evidence_hit(row,res) for row,res,_ in ordered],
+                        "reports":[left,right]}
     if (method==POLARITY_SELECTOR and len(answers)==2 and not ambiguous and not unsettled
             and {result["answer"] for _,result,_ in answers}=={"Ja.","Nei."}):
         ordered=sorted(answers,key=lambda a:0 if a[1]["answer"]=="Ja." else 1)

@@ -786,3 +786,48 @@ The actual History Go psychology articles already have canonical emne identities
 Pinned History Go revision 5debb481c72fc2a783a526b8a313d47d1349cc79: all 58 articles loaded via the real `source_review.prepare` path; 288 article/claim bindings correspond to 157 distinct existing claim IDs, 25 are cross-chapter, and 121 have no explicit theory/researcher prose binding. The full ledger inventory has 162 unique claims. The latter 121 references require editorial work: an article-level ID does not establish that a particular paragraph is independently supported. Hypothetical scenarios and unbound definitions, background, methods, limitations and learning questions are retained by digest but are not exported as facts. Internal place locators are held for separate verification. All article candidates remain review-only: no approved corpus, no local retrieval activation, no canonical write, no Micro training. This also applies if approval flags are artificially toggled. The next step is revising the existing article owners and connecting Psykoakademiet lesson references to those same supported claims; the 111 missing explicit claim/source IDs are not evidence of missing knowledge.
 
 The next step is now wired into the same `source_review.prepare` entry point: a psychology article may receive the existing, fully locked canonical Knowledge snapshot, not an additional registry or generator. Biology and psychology share the same exact NFC claim preflight. The snapshot must match the source revision; candidate identities preserve the existing unit status (including draft) and never allocate or approve an ID. Re-reading all 58 articles and six ledgers at History Go revision ca391499381ded81485852b845dd4c96a58d73c9 gave byte-identical 64/64 files against the previous pinned source. The actual locked snapshot loader read 13,857 units across six registries; 288 article/claim bindings went through the actual adapter with zero exact existing-canonical-claim matches. The separate exact-generator probe over 162 underlying chapter claims also found zero normalized matches or collisions; four weak lexical candidates are not semantic matches. Only six psychology Knowledge units exist in the snapshot, all draft and assigned to the same stress topic. Their own source metadata records that external evidence was not registered. This is a real integration gap, not absence of psychology content: the 58 Fagverket topics already have 35 primary and 23 related Psyko theory links. Two theory references incorrectly use the IDs of different publications on the same topic, and four absent source bindings have verified same-document matches. Preserve all old claim IDs and source documents, do not promote drafts or automatically allocate the 162 proposals. Canonical identity, scoped evidence, rights and source-owner approval remain separately necessary.
+
+### Two documented counts for the same historical event (2026-12-26)
+
+Exact reviewed local editorial question routing now also supports a bounded
+source-report disagreement: each note must explicitly bind a whole
+non-negative integer, its unit and its measurement scope to an existing
+fact target, and the integer/unit must appear exactly once in the
+complete direct-answer prefix. Exactly two eligible, non-competing
+answers must share target, group, scope and unit, report different
+integers and have disjoint source URLs. Disjoint URLs are not a claim of
+independent organizations or independent underlying measurements. The
+existing answer audit replays both complete evidence bindings, refuses
+a fabricated value, and never sets factual truth verified. Two identical
+integers in different formats, different measurement scopes, repeated
+source URLs and additional competing notes do not become a conflict.
+Follow-up difference calculation, source limitations and source replay
+reuse the existing comparison context and exact evidence hashes.
+A forged context, unsupported causal interpretation or missing
+reviewed question must not become a grounded answer.
+
+The private History Go Ullevaal pilot used six pre-existing Knowledge
+targets and their quiz references, with seven original local editorial
+summaries. The five bounded direct facts concern opening, first
+international match, men's cup final venue, women's European
+Championship finals, and the specific 2026 men's cup final ticket
+capacity. For the sixth target, NFF's historical account reports
+37,096 spectators, while the NFF match database for Norway–Denmark
+in September 1949 reports 37,000. The exact reported difference is
+96 spectators. Neither source as inspected establishes which is
+more accurate or how the discrepancy arose. The existing historical
+quiz answer is therefore a review target, not silently overwritten.
+The stadium's technical capacity and event-specific NFF capacity
+are different scopes, not a conflict pair. The evidence is bound
+to original local summaries for review, with training and redistribution
+disabled; no canonical knowledge write or model activation.
+
+The private HTTP pilot passed 40/40 bounded developer checks:
+17 direct (including five sequential calls), seven source limitations,
+seven source replays, one same-scope disagreement, one difference,
+one pair limitation, one pair replay, one rejected forged anchor,
+four unsupported questions. The local full Micro web suite ran 150
+tests, 148 passed and two skipped. These are not independently
+generated language-comprehension scores. Browser execution on the
+local environment is pending because its Chromium wrapper lacks the
+actual browser binary; CI must independently verify browser execution.

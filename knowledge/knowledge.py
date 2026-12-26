@@ -254,6 +254,31 @@ def reviewed_direct_prefix(body,limit,questions,aliases):
 
 
 
+def reviewed_source_report(body, note):
+    """Explicit bounded integer report in an original local editorial note.
+
+    This is metadata about a source's reported value for an existing fact
+    target, not an approval of the target or a finding of independent truth.
+    Only exact answer-prefix spans and whole nonnegative counts are allowed.
+    """
+    report=note.get("reviewed_source_report")
+    if (not isinstance(report,dict) or set(report)!={"scope","unit","value_text"}
+            or note.get("reviewed_paragraph") is not True
+            or not isinstance(report["scope"],str) or not 12<=len(report["scope"])<=160
+            or clean(report["scope"])!=report["scope"] or any(c in report["scope"] for c in "<>\r\n")
+            or not isinstance(report["unit"],str)
+            or not re.fullmatch(r"[^\W\d_]+(?: [^\W\d_]+){0,2}",report["unit"])
+            or not isinstance(report["value_text"],str)
+            or not re.fullmatch(r"(?:0|[1-9]\d{0,8}|[1-9]\d{0,2}(?: \d{3}){1,2})",report["value_text"])):
+        raise ValueError("Invalid reviewed source report")
+    prefix=reviewed_direct_prefix(body,note.get("reviewed_limit"),
+                                  note.get("reviewed_direct_questions"),note.get("reviewed_questions"))
+    phrase=report["value_text"]+" "+report["unit"]
+    if len(re.findall(r"(?<![-−+0-9])(?<![0-9][ \u00a0\u202f.,])"+re.escape(phrase)+r"(?!\w)",prefix))!=1:
+        raise ValueError("Reported count must occur exactly in the reviewed answer prefix")
+    return dict(report)
+
+
 REVIEWED_POLARITY_LABELS = {"Ja.", "Nei.", "Uavklart."}
 # Intentionally narrow editor-authored question contract. Never infer an
 # annotation from a question that merely shares words with this list.
@@ -324,7 +349,7 @@ def normalize(row, *, local_retrieval=False):
         note=raw_origin["local_editorial_summary"]
         if (not local_retrieval or kind!="subject" or "local_reviewed_legacy_claims" in origin or "claim_registry" in origin
                 or not isinstance(note,dict) or not {"note_type","source_locator","source_claim_reference"} <= set(note)
-                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit","reviewed_polarities","reviewed_followups","reviewed_direct_questions"}
+                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit","reviewed_polarities","reviewed_followups","reviewed_direct_questions","reviewed_source_report"}
                 or note["note_type"]!="original_editorial_summary"
                 or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
             raise ValueError("Original editorial summary requires scoped source claim reference")
@@ -351,6 +376,10 @@ def normalize(row, *, local_retrieval=False):
             if note.get("reviewed_paragraph") is not True or "reviewed_limit" not in note:
                 raise ValueError("Direct answer requires a reviewed paragraph and limitation")
             origin["local_editorial_summary"]["reviewed_direct_questions"]=note["reviewed_direct_questions"]
+        if "reviewed_source_report" in note:
+            if "reviewed_direct_questions" not in note or "reviewed_polarities" in note:
+                raise ValueError("Reviewed source report requires a direct reviewed question without polarity annotation")
+            origin["local_editorial_summary"]["reviewed_source_report"]=note["reviewed_source_report"]
         if "reviewed_followups" in note:
             # Explicit, locally reviewed source-to-source question bindings.
             # An elliptical question never becomes a global retrieval alias.
@@ -406,6 +435,8 @@ def normalize(row, *, local_retrieval=False):
         reviewed_direct_prefix(body,local_note.get("reviewed_limit"),
                                local_note["reviewed_direct_questions"],local_note.get("reviewed_questions"))
         local_note["reviewed_direct_questions"]=list(local_note["reviewed_direct_questions"])
+    if "reviewed_source_report" in local_note:
+        local_note["reviewed_source_report"]=reviewed_source_report(body,local_note)
     if "reviewed_polarities" in local_note:
         local_note["reviewed_polarities"]=reviewed_polarity_entries(body,local_note["reviewed_polarities"],local_note["reviewed_questions"])
     group = clean(row['group_id']).casefold()

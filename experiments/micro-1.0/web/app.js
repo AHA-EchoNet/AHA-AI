@@ -47,9 +47,15 @@ function render(result,target){
 
   }else if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
   if(result.status==="grounded_comparison") target.append(node("h3","To faglige beskrivelser","grounded-answer"));
-  if(result.status==="grounded_conflict") target.append(node("h3","Ulike kildeutsagn","grounded-answer"));
+  if(result.status==="grounded_conflict"){
+    target.append(node("h3","Ulike kildeutsagn","grounded-answer"));
+    if(Array.isArray(result.source_report_values)&&result.source_report_values.length===2){
+      target.append(node("p","Sammenligningsgrunnlag: "+result.source_report_values[0].scope,"source-limit"),
+        node("p","Kildene oppgir forskjellige tall. Ingen av tallene er valgt som det korrekte.","source-limit"));
+    }
+  }
   if(audit?.format==="aha-answer-audit-v1"&&audit.source_binding_checked===true&&audit.factual_truth_verified===false){
-    const labels={source_extraction:"Svar fra kildeutdrag",source_comparison:"To kildebelagte beskrivelser",source_conflict:"Motsatte registrerte utsagn",source_replay:"Kildegrunnlag fra tidligere svar",source_candidates:"Mulige kilder – ikke et ferdig svar",source_observation:"Rapportert tall fra én identifisert kilde",abstention:"Uavklart – ingen sikker konklusjon"};
+    const labels={source_extraction:"Svar fra kildeutdrag",source_comparison:"To kildebelagte beskrivelser",source_conflict:"Ulike registrerte kildeutsagn",source_replay:"Kildegrunnlag fra tidligere svar",source_candidates:"Mulige kilder – ikke et ferdig svar",source_observation:"Rapportert tall fra én identifisert kilde",abstention:"Uavklart – ingen sikker konklusjon"};
     const panel=node("details",undefined,"answer-audit");
     panel.append(node("summary",labels[audit.kind]||"Kildekontroll"),
       node("p","Kildeidentitet og tekstutdrag er kontrollert mot det låste registeret."),
@@ -288,6 +294,10 @@ function render(result,target){
     const candidate=!!result.dialogue?.candidate_context;
     if(candidate)section.append(node("p","Emne "+String(index+1),"footnote"));
     section.append(node("h3",hit.title));
+    const reportValue=result.source_report_values?.find(x=>x.record_id===hit.record_id);
+    if(reportValue&&typeof reportValue.value_text==="string"&&typeof reportValue.unit==="string"){
+      section.append(node("strong","Kildens oppgitte verdi: "+reportValue.value_text+" "+reportValue.unit,"source-polarity"));
+    }
     const polarity=result.source_polarities?.find(x=>x.record_id===hit.record_id);
     if(polarity?.answer==="Ja."||polarity?.answer==="Nei.")section.append(node("strong",polarity.answer==="Ja."?"Kilden bekrefter":"Kilden motsier","source-polarity"));
     section.append(node("p",hit.quote));

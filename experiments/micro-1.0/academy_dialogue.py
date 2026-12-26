@@ -393,6 +393,8 @@ def _comparison_context(question, result, topic):
         return None
     bound={"question":question,"scope":topic or "",
             "evidence_sha256":[fingerprint(hit) for hit in evidence]}
+    if result.get("source_report_values"):
+        bound["report_conflict"]=True
     if result.get("reviewed_contrast"):
         bound["contrast_sha256"]=fingerprint(result["reviewed_contrast"])
     if result.get("pending_comparison"):
@@ -459,7 +461,8 @@ def _pair_limits(evidence):
 def _comparison_followup(question,context,topic,draft,search,contrast,pending=None):
     bound=context["comparison_context"]
     if (set(context)!={"comparison_context"} or not isinstance(bound,dict)
-            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256"}
+            or not {"question","scope","evidence_sha256"}<=set(bound)<= {"question","scope","evidence_sha256","contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256","report_conflict"}
+            or ("report_conflict" in bound and (bound["report_conflict"] is not True or any(k in bound for k in ("contrast_sha256","pending_relation_sha256","third_source_sha256","selected_observation_ids","selected_source_sha256"))))
             or ("contrast_sha256" in bound and (not isinstance(bound["contrast_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["contrast_sha256"])))
             or ("pending_relation_sha256" in bound and (pending is None or "contrast_sha256" in bound
                  or not isinstance(bound["pending_relation_sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",bound["pending_relation_sha256"])))
@@ -471,7 +474,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
                  or len(set(bound["selected_observation_ids"]))!=2
                  or not isinstance(bound.get("selected_source_sha256"),list) or len(bound["selected_source_sha256"])!=2
                  or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["selected_source_sha256"])))
-            or not isinstance(bound["question"],str) or not (comparison_query(bound["question"]) or polarity_question(bound["question"]))
+            or not isinstance(bound["question"],str) or not (comparison_query(bound["question"]) or polarity_question(bound["question"]) or bound.get("report_conflict") is True)
             or not isinstance(bound["scope"],str) or len(bound["scope"])>160
             or not isinstance(bound["evidence_sha256"],list) or len(bound["evidence_sha256"])!=2
             or any(not isinstance(h,str) or not re.fullmatch(r"[a-f0-9]{64}",h) for h in bound["evidence_sha256"])):
@@ -534,6 +537,16 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
             return result
     # Explicit pair-only requests return to the original two-source view.
     context={"comparison_context":base_bound}
+    if q in PAIR_NUMERIC_FOLLOWUPS and live.get("source_report_values"):
+        left,right=live["source_report_values"]
+        difference=abs(left["value"]-right["value"])
+        result=_reply(f"De rapporterte tallene skiller {difference:,} {left['unit']}. Dette er differansen mellom de to kildetallene, ikke et bevis for hvilket tall som er korrekt eller årsaken til forskjellen.".replace(","," "),[])
+        result["evidence"]=live["evidence"]
+        result["answer_audit"]={**live["answer_audit"],"kind":"source_replay","numeric_calculation":True}
+        result["source_report_values"]=live["source_report_values"]
+        result["source_report_difference"]={"absolute_difference":difference,"unit":left["unit"],"scope":left["scope"],"truth_verified":False,"canonical_write":False}
+        result["dialogue"]=context
+        return result
     if q in PAIR_NUMERIC_FOLLOWUPS:
         from semantic_links import numeric_comparison
         proposal=live.get("pending_comparison",{})
@@ -620,7 +633,7 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         result["dialogue"]=context
         return result
     if q in PAIR_LIMIT_FOLLOWUPS:
-        limits=_pair_limits(live["evidence"]) if live.get("status")=="grounded_comparison" else None
+        limits=_pair_limits(live["evidence"]) if live.get("status")=="grounded_comparison" or live.get("source_report_values") else None
         if limits is None:
             result=_reply("Jeg har ikke to eksplisitt gjennomgåtte kildebegrensninger og kan derfor ikke sammenfatte dem som et par.",[])
             result["dialogue"]=context
@@ -635,7 +648,9 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
         result["truth_verified"]=False
         result["dialogue"]=context
         return result
-    if live.get("status")=="grounded_conflict":
+    if live.get("source_report_values"):
+        message="Dette er de samme to kildeoppføringene med forskjellige rapporterte tall. Jeg kan ikke avgjøre om forskjellen skyldes avrunding, registreringsmåte eller noe annet uten mer dokumentasjon."
+    elif live.get("status")=="grounded_conflict":
         message="Dette er de samme to kildeoppføringene med motsatte utsagn. Jeg har ikke grunnlag for å avgjøre hvilken som er riktig."
     elif q in SOURCE_FOLLOWUPS:
         message=("Dette er de samme to fagkildene. Jeg kan ikke bekrefte forfatterskapet ut fra utdragene."
@@ -649,7 +664,9 @@ def _comparison_followup(question,context,topic,draft,search,contrast,pending=No
     result=_reply(message,[])
     result["evidence"]=live["evidence"]
     result["answer_audit"]={**live["answer_audit"],"kind":"source_replay"}
-    if live.get("status")=="grounded_conflict":
+    if live.get("source_report_values"):
+        result["source_report_values"]=live["source_report_values"]
+    elif live.get("status")=="grounded_conflict":
         result["source_polarities"]=live["source_polarities"]
     if live.get("reviewed_contrast"):
         result["reviewed_contrast"]=live["reviewed_contrast"]
