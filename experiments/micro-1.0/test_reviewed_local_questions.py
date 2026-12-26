@@ -52,6 +52,65 @@ class ReviewedQuestionsTest(unittest.TestCase):
             self.assertEqual(ask(out,cid,question,local_retrieval=True)["answer"],r["answer"])
         for question in ["Hva beviste den fiktive Byplanstudien?","Hva undersøkte den fiktive Byplanstudien i 2025?","Hva undersøkte den andre fiktive Byplanstudien?"]:
             self.assertIsNone(ask(out,cid,question,local_retrieval=True)["answer"])
+    def test_reviewed_direct_prefix_preserves_qualifiers_and_documentation(self):
+        from role_find import extract_answer
+        from answer_audit import audit
+        from aha_assistant import load_index
+        first="Hva undersøkte den fiktive parkanalysen?"
+        second="Hva beskriver den fiktive parkanalysen?"
+        a=fixture("direct","Fiktiv parkanalyse",first)
+        prefix="Analysen gjelder to parker i den valgte bydelen. Den fastslår bare registrerte besøk i april."
+        limit="Materialet kan ikke brukes som bevis for alle bydeler."
+        a["content"]["text"]=prefix+" "+limit
+        note=a["origin"]["local_editorial_summary"]
+        note.update(reviewed_paragraph=True,reviewed_limit=limit,
+                    reviewed_questions=[first,second],reviewed_direct_questions=[first])
+        out,cid=self.corpus([a])
+        result=ask(out,cid,first,local_retrieval=True)
+        self.assertEqual(result["status"],"grounded_answer")
+        self.assertEqual(result["answer"],prefix)
+        self.assertEqual(result["evidence"][0]["quote"],a["content"]["text"])
+        self.assertEqual(result["grounded"]["method"],REVIEWED_QUESTION_SELECTOR)
+        self.assertEqual(ask(out,cid,second,local_retrieval=True)["answer"],a["content"]["text"])
+        self.assertIsNone(ask(out,cid,"Hvor mange parker finnes i hele landet?",local_retrieval=True)["answer"])
+        rows,mode=load_index(out,cid,local_retrieval=True)
+        bad=copy.deepcopy(result);bad["answer"]="Analysen gjelder to parker i den valgte bydelen."
+        with self.assertRaises(ValueError):audit(bad,rows,first,cid,mode)
+        for mutation in (
+            lambda n:n.update(reviewed_direct_questions=[]),
+            lambda n:n.update(reviewed_direct_questions=[first,first]),
+            lambda n:n.update(reviewed_direct_questions=["Hva undersøkte den andre studien?"]),
+            lambda n:n.pop("reviewed_limit"),
+            lambda n:n.update(reviewed_limit="kan ikke brukes som bevis for alle bydeler."),
+            lambda n:n.update(reviewed_paragraph=False),
+        ):
+            x=copy.deepcopy(a);mutation(x["origin"]["local_editorial_summary"])
+            with self.assertRaises(ValueError):normalize(x,local_retrieval=True)
+        row=copy.deepcopy(rows[0]);other=copy.deepcopy(row["evidence"][0])
+        other["origin"]["local_editorial_summary"].pop("reviewed_direct_questions")
+        row["evidence"].append(other)
+        self.assertEqual(extract_answer(row,first)["status"],"unsupported")
+        row["evidence"][-1]["origin"]["local_editorial_summary"].update(reviewed_direct_questions=[first],
+            reviewed_limit="Den fastslår bare registrerte besøk i april. "+limit)
+        self.assertEqual(extract_answer(row,first)["status"],"unsupported")
+        with self.assertRaises(ValueError):normalize(a)
+        server=make_server(out,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(q,ctx=None):
+            conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                conn.request("POST","/api/ask",json.dumps({"question":q,"dialogue":ctx or {}}),headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=conn.getresponse()
+                return r.status,json.loads(r.read())
+            finally:conn.close()
+        try:
+            st,first_result=post(first);self.assertEqual(st,200);self.assertEqual(first_result["answer"],prefix)
+            st,lim=post("Hva kan kilden ikke fastslå?",first_result["dialogue"]);self.assertEqual(st,200)
+            self.assertEqual(lim["answer"],limit);self.assertEqual(lim["evidence"],first_result["evidence"])
+            st,replay=post("Vis kildene",lim["dialogue"]);self.assertEqual(st,200)
+            self.assertEqual(replay["evidence"],first_result["evidence"])
+        finally:server.shutdown();server.server_close();thread.join()
+
     def test_claim_bound_editorial_case_is_not_a_concept(self):
         from role_find import reviewed_concept_definition, reviewed_local_paragraph
         row=fixture("document","Fiktiv verkstedlogg","Hva dokumenterer den fiktive verkstedloggen?")

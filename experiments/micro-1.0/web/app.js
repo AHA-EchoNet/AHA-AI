@@ -34,6 +34,17 @@ function render(result,target){
   if(localAnswer){
     const answer=node("div",undefined,"grounded-answer local-answer");
     answer.append(node("strong","Svar: "),node("span",result.answer));target.append(answer);
+    // This is the exact reviewed suffix of the same audited evidence, not
+    // a new inference or a hidden qualification. Other answers are unchanged.
+    const hit=result.evidence.length===1?result.evidence[0]:null;
+    const notes=hit?.citations?.map(c=>c.origin?.local_editorial_summary)||[];
+    const limit=notes[0]?.reviewed_limit;
+    if(typeof limit==="string"&&limit&&notes.every(n=>n?.reviewed_limit===limit&&
+          Array.isArray(n.reviewed_direct_questions))&&hit.quote===result.answer+" "+limit){
+      const caveat=node("p",undefined,"source-limit");
+      caveat.append(node("strong","Avgrensning: "),node("span",limit));target.append(caveat);
+    }
+
   }else if(result.status==="grounded_answer") target.append(node("h3","Svar: "+result.answer,"grounded-answer"));
   if(result.status==="grounded_comparison") target.append(node("h3","To faglige beskrivelser","grounded-answer"));
   if(result.status==="grounded_conflict") target.append(node("h3","Ulike kildeutsagn","grounded-answer"));

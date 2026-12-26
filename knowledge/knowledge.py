@@ -233,6 +233,27 @@ def reviewed_limit_text(body, limit):
     return any(limit==" ".join(sentences[-n:]) for n in (1,2) if n<len(sentences))
 
 
+def reviewed_direct_prefix(body,limit,questions,aliases):
+    """Validate an editor-licensed answer prefix without dropping any
+    substantive sentence, qualifier, or condition inside it.
+
+    Only the exact, separately reviewed limitation suffix is split off.
+    The full paragraph remains the replayable evidence and the client
+    displays the limitation beside the direct answer.
+    """
+    if (not reviewed_limit_text(body,limit) or not isinstance(questions,list)
+            or not isinstance(aliases,list) or not 1<=len(questions)<=12
+            or any(not isinstance(q,str) or q not in aliases for q in questions)
+            or len(set(q.casefold() for q in questions))!=len(questions)):
+        raise ValueError("Direct answer requires explicit reviewed questions and complete limitation")
+    prefix=body[:-len(limit)].removesuffix(" ")
+    if not prefix or prefix+" "+limit!=body:
+        raise ValueError("Direct answer does not preserve exact source context")
+    return prefix
+
+
+
+
 REVIEWED_POLARITY_LABELS = {"Ja.", "Nei.", "Uavklart."}
 # Intentionally narrow editor-authored question contract. Never infer an
 # annotation from a question that merely shares words with this list.
@@ -303,7 +324,7 @@ def normalize(row, *, local_retrieval=False):
         note=raw_origin["local_editorial_summary"]
         if (not local_retrieval or kind!="subject" or "local_reviewed_legacy_claims" in origin or "claim_registry" in origin
                 or not isinstance(note,dict) or not {"note_type","source_locator","source_claim_reference"} <= set(note)
-                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit","reviewed_polarities","reviewed_followups"}
+                or set(note)-{"note_type","source_locator","source_claim_reference","reviewed_questions","reviewed_paragraph","reviewed_limit","reviewed_polarities","reviewed_followups","reviewed_direct_questions"}
                 or note["note_type"]!="original_editorial_summary"
                 or note["source_claim_reference"] not in row.get("canonical_fact_ids",[])):
             raise ValueError("Original editorial summary requires scoped source claim reference")
@@ -326,6 +347,10 @@ def normalize(row, *, local_retrieval=False):
             if note.get("reviewed_paragraph") is not True or not isinstance(note["reviewed_limit"],str):
                 raise ValueError("A reviewed limit requires complete reviewed source context")
             origin["local_editorial_summary"]["reviewed_limit"]=note["reviewed_limit"]
+        if "reviewed_direct_questions" in note:
+            if note.get("reviewed_paragraph") is not True or "reviewed_limit" not in note:
+                raise ValueError("Direct answer requires a reviewed paragraph and limitation")
+            origin["local_editorial_summary"]["reviewed_direct_questions"]=note["reviewed_direct_questions"]
         if "reviewed_followups" in note:
             # Explicit, locally reviewed source-to-source question bindings.
             # An elliptical question never becomes a global retrieval alias.
@@ -377,6 +402,10 @@ def normalize(row, *, local_retrieval=False):
     local_note=origin.get("local_editorial_summary",{})
     if "reviewed_limit" in local_note and not reviewed_limit_text(body,local_note["reviewed_limit"]):
         raise ValueError("Reviewed limit must preserve one or two exact final sentences")
+    if "reviewed_direct_questions" in local_note:
+        reviewed_direct_prefix(body,local_note.get("reviewed_limit"),
+                               local_note["reviewed_direct_questions"],local_note.get("reviewed_questions"))
+        local_note["reviewed_direct_questions"]=list(local_note["reviewed_direct_questions"])
     if "reviewed_polarities" in local_note:
         local_note["reviewed_polarities"]=reviewed_polarity_entries(body,local_note["reviewed_polarities"],local_note["reviewed_questions"])
     group = clean(row['group_id']).casefold()

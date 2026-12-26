@@ -78,3 +78,7 @@ textarea,input,select{font-size:16px}
 .source-details{margin:.8rem 0;overflow-wrap:anywhere}
 .source-details summary{min-height:44px;cursor:pointer;padding:.6rem 0;color:var(--accent)}
 .source-details .source{margin:.6rem 0 1rem}
+
+/* Separate the reviewed source boundary without concealing it. */
+.source-limit{margin:.4rem 0 .8rem;color:var(--muted);font-size:.9rem;line-height:1.55}
+.source-limit strong{font-weight:650;color:var(--text)}

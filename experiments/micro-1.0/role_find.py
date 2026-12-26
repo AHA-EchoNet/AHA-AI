@@ -5,7 +5,7 @@ import unicodedata
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question, location_question, location_mentions, location_answer, polarity_question, polarity_mentions, polarity_answer
 from role_source import cited_result
-from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text, reviewed_polarity_entries
+from knowledge import citations, tokens, LOCAL_RETRIEVAL_SCOPE, LOCAL_RETRIEVAL_AUTH, reviewed_paragraph_text, reviewed_limit_text, reviewed_polarity_entries, reviewed_direct_prefix
 
 SELECTOR = "exact-action-in-verified-index-v1"
 LOCATION_SELECTOR = "explicit-source-location-binding-v1"
@@ -288,6 +288,31 @@ def reviewed_local_paragraph(row):
         for c in refs)
 
 
+def reviewed_direct_answer(row,question):
+    """A locally reviewed question may separate a direct answer from the
+    exact limitation, but only if every provenance reference agrees. Never
+    select an arbitrary sentence or remove a substantive qualifier.
+    """
+    key=reviewed_question_key(question)
+    refs=citations(row)
+    notes=[c.get("origin",{}).get("local_editorial_summary",{}) for c in refs]
+    def mentions(note):
+        choices=note.get("reviewed_direct_questions",[])
+        return isinstance(choices,list) and any(reviewed_question_key(q)==key for q in choices)
+    if not any(mentions(note) for note in notes):
+        return None
+    if not reviewed_local_paragraph(row) or not all(mentions(n) for n in notes):
+        return {"status":"unsupported","reason":"reviewed_direct_citations_disagree"}
+    try:
+        prefixes=[reviewed_direct_prefix(row["text"],note.get("reviewed_limit"),
+                    note.get("reviewed_direct_questions"),note.get("reviewed_questions")) for note in notes]
+    except ValueError:
+        return {"status":"unsupported","reason":"reviewed_direct_requires_complete_source"}
+    if len(set(prefixes))!=1:
+        return {"status":"unsupported","reason":"reviewed_direct_citations_disagree"}
+    return {"status":"answered","answer":prefixes[0],"quote":row["text"]}
+
+
 REVIEWED_POLARITY_SELECTOR = "exact-reviewed-local-polarity-v1"
 
 def reviewed_polarity_mentions(row, question):
@@ -420,6 +445,9 @@ def extract_answer(row, question):
     if limit is not None:
         return reviewed_limit_answer(row,limit)
     if reviewed_question_match(row,question):
+        direct=reviewed_direct_answer(row,question)
+        if direct is not None:
+            return direct
         return topic_description_answer(row,unicodedata.normalize("NFC",row["title"]).casefold())
     query = language_query(question)
     if not query and row.get("kind")=="language":
