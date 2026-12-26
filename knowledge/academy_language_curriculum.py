@@ -65,7 +65,9 @@ def inspect_source(raw, item):
         for k in ("training_approved", "redistribution_approved", "public_content")):
         raise ValueError("Unexpected candidate or approval")
     counts = Counter(tag for tags in lanes.values() for tag in tags)
+    combinations = Counter("+".join(sorted(tags)) for tags in lanes.values())
     return queue, dict(candidates=len(lanes), lanes=dict(sorted(counts.items())),
+                       lane_combinations=dict(sorted(combinations.items())),
                        source_sha256=queue["sha256"], training_approved=0)
 
 
@@ -100,6 +102,7 @@ def build(plan, checkouts, out):
     summary = dict(format="aha-language-curriculum-audit-v1",files=len(reports),bytes=total,
                    candidates=sum(r["candidates"] for r in reports),
                    lanes=dict(sorted(sum((Counter(r["lanes"]) for r in reports),Counter()).items())),
+                   lane_combinations=dict(sorted(sum((Counter(r["lane_combinations"]) for r in reports),Counter()).items())),
                    sources=reports,training_approved=0,source_text_exported=False,
                    production_ready=False)
     write_private(out,json.dumps(summary,ensure_ascii=False,indent=2)+"\n")
