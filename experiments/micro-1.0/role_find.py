@@ -343,7 +343,7 @@ def _reviewed_report_binding(row, question, result):
     kind=b.get("kind")
     if kind=="named_attribution":
         value=" og ".join(sorted(n.casefold() for n in b["value_text"].split(" og ")))
-    elif kind in {"calendar_decade","calendar_interval"}:
+    elif kind in CALENDAR_REPORT_KINDS - {"calendar_year"}:
         lower,upper=reviewed_calendar_bounds(b)
         value={"start_year":lower,"end_year":upper}
     else:

@@ -312,7 +312,7 @@ function render(result,target){
     section.append(node("h3",hit.title));
     const scopedReport=result.scoped_source_reports?.find(x=>x.record_id===hit.record_id);
     if(scopedReport&&typeof scopedReport.value_text==="string"&&typeof scopedReport.scope==="string"){
-      section.append(node("strong",(scopedReport.kind==="calendar_interval"||scopedReport.kind==="calendar_decade"?"Tidsangivelse: ":"Årstall: ")+scopedReport.value_text,"source-polarity"),
+      section.append(node("strong",(["calendar_interval","calendar_decade","calendar_century"].includes(scopedReport.kind)?"Tidsangivelse: ":"Årstall: ")+scopedReport.value_text,"source-polarity"),
         node("p","Avgrensning: "+scopedReport.scope,"source-limit"));
     }
     const reportValue=result.source_report_values?.find(x=>x.record_id===hit.record_id);

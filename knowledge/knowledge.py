@@ -254,13 +254,15 @@ def reviewed_direct_prefix(body,limit,questions,aliases):
 
 
 
-CALENDAR_REPORT_KINDS = frozenset({"calendar_year","calendar_decade","calendar_interval"})
+CALENDAR_REPORT_KINDS = frozenset({"calendar_year","calendar_decade","calendar_century","calendar_interval"})
 
 
 def reviewed_calendar_bounds(report):
     """Derive inclusive year bounds from an explicit editorial report.
     No natural-language inference, approximation, or invented endpoints.
-    A decade means its ten calendar years, not a specific year or duration.
+    A decade means its ten calendar years; an explicit Norwegian 1700-tallet
+    means 1700 through 1799 inclusive, not a specific year or duration.
+    Ordinal centuries and vague expressions are not interpreted.
     """
     kind=report.get("kind")
     text=report.get("value_text")
@@ -271,6 +273,9 @@ def reviewed_calendar_bounds(report):
     if kind=="calendar_decade" and re.fullmatch(r"[1-9][0-9]{2}0[-–]årene",text):
         start=int(text[:4])
         return start,start+9
+    if kind=="calendar_century" and re.fullmatch(r"[1-9][0-9]00[-–]tallet",text):
+        start=int(text[:4])
+        return start,start+99
     if kind=="calendar_interval" and re.fullmatch(r"[1-9][0-9]{3}[-–][1-9][0-9]{3}",text):
         start,end=int(text[:4]),int(text[5:])
         if start<end and end-start<=100:
