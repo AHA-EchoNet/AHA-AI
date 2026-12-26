@@ -16,6 +16,7 @@ from semantic_links import validate_links
 from study_reasoning import prerequisites
 from role_auto import answer_unmarked
 from role_evidence import FORM, parse_question
+from role_find import topic_description_query, topic_description_candidate, topic_description_answer, language_query, language_candidate, generic_definition_query, extract_answer, COMPARISON_PREFIXES, TOPIC_PRONOUNS
 
 HERE=Path(__file__).resolve().parent
 DEMO=HERE.parents[1]/"knowledge"/"examples"/"demo.jsonl"
@@ -45,7 +46,50 @@ def source_routes(rows):
                     by_record[row["id"]]={k:result[k] for k in
                                            ("status","answer","quote","reason") if k in result}
                 outcomes[key]=by_record
-    return {"questions":questions,"outcomes":outcomes}
+    # Exact topic descriptions are derived from the same verified extraction
+    # at build time. The browser does not reimplement the source grammar.
+    for title in sorted({r["title"].casefold() for r in rows if r["kind"] in ("subject","writing")}):
+        for phrase in ("hva er","forklar","kan du forklare","fortell om","kan du fortelle om","hva vet vi om"):
+            for spelling in (title,f"«{title}»"):
+                for ending in ("","?"):
+                    q=f"{phrase} {spelling}{ending}"
+                    # Explicit lexical requests take priority even when a
+                    # subject happens to have the same prefixed title.
+                    if language_query(q):
+                        continue
+                    term=topic_description_query(q)
+                    if not term:
+                        continue
+                    key=f"topic:{term}"
+                    questions[q]=key
+                    if key not in outcomes:
+                        outcomes[key]={r["id"]:topic_description_answer(r,term) for r in rows
+                                       if topic_description_candidate(r,term)}
+    # Dictionary definitions use the same literal Python extractor. Do not
+    # replace an existing exact subject description with a lexical definition.
+    for title in sorted({r["title"].casefold() for r in rows if r["kind"]=="language"}):
+        if not any(language_candidate(r,("definition",title,None)) for r in rows):
+            continue
+        for phrase in ("hva betyr","hva betyr ordet","hva er ordet","hva er",
+                       "hva betyr uttrykket","hva er uttrykket","hva betyr ordtaket","hva er ordtaket"):
+            for spelling in (title,f"«{title}»"):
+                for ending in ("","?"):
+                    q=f"{phrase} {spelling}{ending}"
+                    if q in questions:
+                        continue
+                    query=language_query(q) or generic_definition_query(q)
+                    if not query or query!=("definition",title,None):
+                        # A prefix inside the stored title can be interpreted
+                        # as query syntax. Never bind such a query to the
+                        # wrong record; the explicitly quoted form still works.
+                        continue
+                    if phrase=="hva er" and any(topic_description_candidate(r,title) for r in rows):
+                        continue
+                    key=f"definition:{title}"
+                    questions[q]=key
+                    if key not in outcomes:
+                        outcomes[key]={r["id"]:extract_answer(r,q) for r in rows if language_candidate(r,query)}
+    return {"questions":questions,"outcomes":outcomes,"comparison_prefixes":COMPARISON_PREFIXES,"comparison_pronouns":sorted(TOPIC_PRONOUNS)}
 
 
 def study_demo(rows,corpus_id):

@@ -61,3 +61,38 @@ test("existing bridge report retains its public shape",()=>{
   assert.ok(heuristic_signals.length);
   assert.deepEqual(rest,evaluate(root,input));
 });
+
+function literalFixture(left,right){
+  const f=fixture().fixture;
+  for(const [i,text] of [left,right].entries()){
+    const s=f.sources[i],c=s.candidates[0];
+    const a="I rapporten står det: "+text;
+    const b="Opptellingen og den lokale kommentaren ble holdt atskilt i rapporteringen.";
+    s.source_text="Fiktivt eksempel fra et avgrenset prosjekt. "+a+" "+b;
+    s.source_sha256=hash(s.source_text);
+    c.insight=text+" Den lokale kommentaren må vurderes separat.";
+    c.abstraction="Skiller rapportert resultat fra lokal kommentar i et avgrenset prosjekt.";
+    c.evidence=[{quote:a,role:"supports"},{quote:b,role:"supports"}];
+    c.why_it_matters="En rapport med en måleverdi og en kommentar må vurderes ut fra det konkrete grunnlaget.";
+  }
+  return {fixture:f,prior_candidate_ids:["demo-film:0"],incoming_source_ids:["demo-school"]};
+}
+test("discover literal quantity, date, scope and observation differences as questions, never contradictions",()=>{
+ const cases=[
+ ["Samme lokale gruppe registrerte 25 besøk torsdag.","Samme lokale gruppe registrerte 35 besøk torsdag.","literal_quantity_change"],
+ ["Samme lokale gruppe registrerte 25 besøk torsdag.","Samme lokale gruppe registrerte 25 besøk fredag.","literal_time_change"],
+ ["Registreringen gjelder alle deltakere i den avgrensede lokale gruppen.","Registreringen gjelder noen deltakere i den avgrensede lokale gruppen.","literal_scope_change"],
+ ["Prosjektet planla 30 besøk i den avgrensede lokale gruppen.","Prosjektet registrerte 30 besøk i den avgrensede lokale gruppen.","literal_status_change"]
+ ];
+ for(const [a,b,flag] of cases){
+   const input=literalFixture(a,b),report=evaluateWithSignals(root,input.fixture),r=discover(root,input);
+   assert.equal(report.decisions.filter(d=>d.status==="candidate_for_human_review").length,2,JSON.stringify(report));
+   assert.equal(r.new_challenges.length,1,JSON.stringify({flag,r,report}));
+   assert.ok(r.new_challenges[0].signals.includes(flag));
+   assert.equal(r.new_challenges[0].contradiction_verified,false);
+   assert.equal(r.new_challenges[0].revision_allowed,false);
+   assert.equal(report.heuristic_signals[0].literal_changes_are_verified_conflicts,false);
+   assert.equal(report.relations[0].relation,"resonant");
+   assert.equal(discover(root,input,r.next_keys).new_challenges.length,0);
+ }
+});

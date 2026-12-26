@@ -1,0 +1,21 @@
+[
+  {
+    "repo": "Paradispartiet/History-Go",
+    "path": "README.md",
+    "blob": "287f4f8cd4eb7b717d0c69b86050c26178f26658",
+    "lines": [
+      "History GO er et stedbasert kunnskaps- og samlespill der byen fungerer som spillbrett.",
+      "Spilleren oppdager steder, sjekker inn, tar quiz/oppgaver, låser opp kunnskap, personer, funn, badges og ruter, og bygger sin egen samling gjennom profil og Wonderkammer."
+    ]
+  },
+  {
+    "repo": "EchoNetAHA/AHA-EchoNet",
+    "path": "README.md",
+    "blob": "92ab3c8caf15a5e7687acec50477706cf66ddf43",
+    "lines": [
+      "History Go kan sende materiale til AHA, men AHA skal kunne fungere helt uten History Go.",
+      "AHA Home kan vise teknisk status mens produktet bygges, men dette er ikke kjernen i AHA.",
+      "Innsiktskort kan fortsatt legges direkte i AHA-samlinger som referanser."
+    ]
+  }
+]

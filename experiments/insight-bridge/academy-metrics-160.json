@@ -1,0 +1,400 @@
+{
+  "version": 160,
+  "seed": 160,
+  "steps": 15000,
+  "selectedStep": 14750,
+  "parameters": 28105,
+  "trainDocuments": 4971,
+  "validDocuments": 261,
+  "testDocuments": 294,
+  "trainCharacters": 1602763,
+  "initialValidation": {
+    "characters": 79023,
+    "bits": 5.486346,
+    "accuracy": 0.02412
+  },
+  "validation": {
+    "characters": 79023,
+    "bits": 2.743971,
+    "accuracy": 0.439998
+  },
+  "trace": [
+    {
+      "step": 250,
+      "characters": 79023,
+      "bits": 3.656475,
+      "accuracy": 0.255293
+    },
+    {
+      "step": 500,
+      "characters": 79023,
+      "bits": 3.464952,
+      "accuracy": 0.288701
+    },
+    {
+      "step": 750,
+      "characters": 79023,
+      "bits": 3.392734,
+      "accuracy": 0.300874
+    },
+    {
+      "step": 1000,
+      "characters": 79023,
+      "bits": 3.331018,
+      "accuracy": 0.306733
+    },
+    {
+      "step": 1250,
+      "characters": 79023,
+      "bits": 3.280401,
+      "accuracy": 0.320919
+    },
+    {
+      "step": 1500,
+      "characters": 79023,
+      "bits": 3.23468,
+      "accuracy": 0.328613
+    },
+    {
+      "step": 1750,
+      "characters": 79023,
+      "bits": 3.206675,
+      "accuracy": 0.337699
+    },
+    {
+      "step": 2000,
+      "characters": 79023,
+      "bits": 3.168941,
+      "accuracy": 0.346621
+    },
+    {
+      "step": 2250,
+      "characters": 79023,
+      "bits": 3.134971,
+      "accuracy": 0.35086
+    },
+    {
+      "step": 2500,
+      "characters": 79023,
+      "bits": 3.107748,
+      "accuracy": 0.357529
+    },
+    {
+      "step": 2750,
+      "characters": 79023,
+      "bits": 3.082784,
+      "accuracy": 0.361819
+    },
+    {
+      "step": 3000,
+      "characters": 79023,
+      "bits": 3.05673,
+      "accuracy": 0.366539
+    },
+    {
+      "step": 3250,
+      "characters": 79023,
+      "bits": 3.033706,
+      "accuracy": 0.374967
+    },
+    {
+      "step": 3500,
+      "characters": 79023,
+      "bits": 3.024325,
+      "accuracy": 0.377738
+    },
+    {
+      "step": 3750,
+      "characters": 79023,
+      "bits": 3.011244,
+      "accuracy": 0.379409
+    },
+    {
+      "step": 4000,
+      "characters": 79023,
+      "bits": 2.983147,
+      "accuracy": 0.38423
+    },
+    {
+      "step": 4250,
+      "characters": 79023,
+      "bits": 2.962528,
+      "accuracy": 0.390064
+    },
+    {
+      "step": 4500,
+      "characters": 79023,
+      "bits": 2.955394,
+      "accuracy": 0.390304
+    },
+    {
+      "step": 4750,
+      "characters": 79023,
+      "bits": 2.957537,
+      "accuracy": 0.391886
+    },
+    {
+      "step": 5000,
+      "characters": 79023,
+      "bits": 2.950587,
+      "accuracy": 0.394657
+    },
+    {
+      "step": 5250,
+      "characters": 79023,
+      "bits": 2.921552,
+      "accuracy": 0.401073
+    },
+    {
+      "step": 5500,
+      "characters": 79023,
+      "bits": 2.916643,
+      "accuracy": 0.400858
+    },
+    {
+      "step": 5750,
+      "characters": 79023,
+      "bits": 2.910173,
+      "accuracy": 0.401756
+    },
+    {
+      "step": 6000,
+      "characters": 79023,
+      "bits": 2.89795,
+      "accuracy": 0.4053
+    },
+    {
+      "step": 6250,
+      "characters": 79023,
+      "bits": 2.888751,
+      "accuracy": 0.40654
+    },
+    {
+      "step": 6500,
+      "characters": 79023,
+      "bits": 2.880823,
+      "accuracy": 0.408349
+    },
+    {
+      "step": 6750,
+      "characters": 79023,
+      "bits": 2.872756,
+      "accuracy": 0.409412
+    },
+    {
+      "step": 7000,
+      "characters": 79023,
+      "bits": 2.863334,
+      "accuracy": 0.411045
+    },
+    {
+      "step": 7250,
+      "characters": 79023,
+      "bits": 2.863366,
+      "accuracy": 0.413639
+    },
+    {
+      "step": 7500,
+      "characters": 79023,
+      "bits": 2.852133,
+      "accuracy": 0.415676
+    },
+    {
+      "step": 7750,
+      "characters": 79023,
+      "bits": 2.848649,
+      "accuracy": 0.419574
+    },
+    {
+      "step": 8000,
+      "characters": 79023,
+      "bits": 2.840211,
+      "accuracy": 0.416385
+    },
+    {
+      "step": 8250,
+      "characters": 79023,
+      "bits": 2.843946,
+      "accuracy": 0.420751
+    },
+    {
+      "step": 8500,
+      "characters": 79023,
+      "bits": 2.829567,
+      "accuracy": 0.419511
+    },
+    {
+      "step": 8750,
+      "characters": 79023,
+      "bits": 2.826265,
+      "accuracy": 0.423294
+    },
+    {
+      "step": 9000,
+      "characters": 79023,
+      "bits": 2.835809,
+      "accuracy": 0.420574
+    },
+    {
+      "step": 9250,
+      "characters": 79023,
+      "bits": 2.823547,
+      "accuracy": 0.422991
+    },
+    {
+      "step": 9500,
+      "characters": 79023,
+      "bits": 2.814412,
+      "accuracy": 0.424193
+    },
+    {
+      "step": 9750,
+      "characters": 79023,
+      "bits": 2.811384,
+      "accuracy": 0.427369
+    },
+    {
+      "step": 10000,
+      "characters": 79023,
+      "bits": 2.810446,
+      "accuracy": 0.425572
+    },
+    {
+      "step": 10250,
+      "characters": 79023,
+      "bits": 2.80757,
+      "accuracy": 0.425787
+    },
+    {
+      "step": 10500,
+      "characters": 79023,
+      "bits": 2.79486,
+      "accuracy": 0.429445
+    },
+    {
+      "step": 10750,
+      "characters": 79023,
+      "bits": 2.794287,
+      "accuracy": 0.428609
+    },
+    {
+      "step": 11000,
+      "characters": 79023,
+      "bits": 2.787321,
+      "accuracy": 0.430444
+    },
+    {
+      "step": 11250,
+      "characters": 79023,
+      "bits": 2.793136,
+      "accuracy": 0.428521
+    },
+    {
+      "step": 11500,
+      "characters": 79023,
+      "bits": 2.787379,
+      "accuracy": 0.431735
+    },
+    {
+      "step": 11750,
+      "characters": 79023,
+      "bits": 2.782991,
+      "accuracy": 0.43195
+    },
+    {
+      "step": 12000,
+      "characters": 79023,
+      "bits": 2.787866,
+      "accuracy": 0.430141
+    },
+    {
+      "step": 12250,
+      "characters": 79023,
+      "bits": 2.77371,
+      "accuracy": 0.432621
+    },
+    {
+      "step": 12500,
+      "characters": 79023,
+      "bits": 2.777153,
+      "accuracy": 0.435633
+    },
+    {
+      "step": 12750,
+      "characters": 79023,
+      "bits": 2.776156,
+      "accuracy": 0.433899
+    },
+    {
+      "step": 13000,
+      "characters": 79023,
+      "bits": 2.773541,
+      "accuracy": 0.435531
+    },
+    {
+      "step": 13250,
+      "characters": 79023,
+      "bits": 2.765458,
+      "accuracy": 0.436265
+    },
+    {
+      "step": 13500,
+      "characters": 79023,
+      "bits": 2.760087,
+      "accuracy": 0.435266
+    },
+    {
+      "step": 13750,
+      "characters": 79023,
+      "bits": 2.768161,
+      "accuracy": 0.435354
+    },
+    {
+      "step": 14000,
+      "characters": 79023,
+      "bits": 2.754026,
+      "accuracy": 0.439024
+    },
+    {
+      "step": 14250,
+      "characters": 79023,
+      "bits": 2.75211,
+      "accuracy": 0.436063
+    },
+    {
+      "step": 14500,
+      "characters": 79023,
+      "bits": 2.747718,
+      "accuracy": 0.439568
+    },
+    {
+      "step": 14750,
+      "characters": 79023,
+      "bits": 2.743971,
+      "accuracy": 0.439998
+    },
+    {
+      "step": 15000,
+      "characters": 79023,
+      "bits": 2.751439,
+      "accuracy": 0.436961
+    }
+  ],
+  "test": {
+    "characters": 71166,
+    "bits": 3.070441,
+    "accuracy": 0.387264
+  },
+  "bigram": {
+    "characters": 71166,
+    "bits": 3.667018,
+    "accuracy": 0.221033
+  },
+  "trigram": {
+    "characters": 71166,
+    "bits": 3.088777,
+    "accuracy": 0.346022
+  },
+  "trainDigest": "c361c705ca5d4c34960ca76e480132fc655bffc64ea72ab1455b4d2c5185e850",
+  "testDigest": "abecc86a6c4e09e19e17fa4c6edd23e403c22aed58c8dc065f42bd726d045555"
+}

@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EchoNetAHA/AHA-EchoNet
-          ref: 007f27cccf76a4a9aff5c49681a944009798c6d0
+          ref: b9741997b7b3f53ccdd596b8233e15dcf6fa99b0
           path: upstream-insight
           persist-credentials: false
           sparse-checkout: |
@@ -71,13 +71,29 @@ jobs:
         run: |
           python experiments/micro-1.0/alpha_launch.py --upstream "$PWD/upstream-insight" --port 8765 --with-model >/tmp/aha-chat-server.log 2>&1 &
           pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          python experiments/micro-1.0/test_aha_web.py --comparison-smoke-server >/tmp/aha-comparison-fixture.log 2>&1 &
+          fixture_pid=$!
+          python experiments/micro-1.0/test_aha_web.py --local-retrieval-smoke-server >/tmp/aha-local-retrieval-fixture.log 2>&1 &
+          local_pid=$!
+          trap 'kill "$pid" "$fixture_pid" "$local_pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 90); do
             if curl --fail --silent http://127.0.0.1:8765/api/info >/dev/null; then break; fi
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8765/api/info || { cat /tmp/aha-chat-server.log; exit 1; }
-          node experiments/micro-1.0/local-chat-smoke.cjs http://127.0.0.1:8765 ${{ matrix.engine }} /tmp/aha-chat-shots
+          for i in $(seq 1 30); do
+            fixture_url=$(grep -m 1 -E '^http://127[.]0[.]0[.]1:[0-9]+$' /tmp/aha-comparison-fixture.log || true)
+            if [ -n "$fixture_url" ] && curl --fail --silent "$fixture_url/api/info" >/dev/null; then break; fi
+            sleep 1
+          done
+          test -n "$fixture_url" && curl --fail --silent "$fixture_url/api/info" || { cat /tmp/aha-comparison-fixture.log; exit 1; }
+          for i in $(seq 1 30); do
+            local_url=$(grep -m 1 -E '^http://127[.]0[.]0[.]1:[0-9]+$' /tmp/aha-local-retrieval-fixture.log || true)
+            if [ -n "$local_url" ] && curl --fail --silent "$local_url/api/info" >/dev/null; then break; fi
+            sleep 1
+          done
+          test -n "$local_url" && curl --fail --silent "$local_url/api/info" || { cat /tmp/aha-local-retrieval-fixture.log; exit 1; }
+          node experiments/micro-1.0/local-chat-smoke.cjs http://127.0.0.1:8765 ${{ matrix.engine }} /tmp/aha-chat-shots "$fixture_url" "$local_url"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -29,6 +29,102 @@ class StaticDemoTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 build(out)
 
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_two_concept_static_parity(self):
+        from build_static_demo import source_routes
+        from role_find import compare_topics
+        source={"url":"https://example.invalid","revision":"demo"}
+        a=dict(id="first",kind="subject",language="nb",title="Alfa",
+               text="Dette er den første fiktive beskrivelsen.",source=source)
+        b=dict(a,id="second",title="Beta og gamma",text="Dette er den andre fiktive beskrivelsen.")
+        js="""const {findGrounded}=require(process.argv[1]);const x=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(findGrounded(x.data,x.question)));"""
+        for case in ([a,b],[a],[a,b,dict(b,id="duplicate")],[a,dict(b,kind="writing")]):
+            data=dict(mode="demo",routes=source_routes(case),rows=case)
+            for question in ("Sammenlign alfa og «Beta og gamma»",
+                "Hva er forskjellen på «Beta og gamma» og alfa?",
+                "Sammenlign alfa og beta og gamma","Sammenlign alfa og alfa",
+                "Hva er forskjellen mellom alfa og ukjent?"):
+                expected=compare_topics(case,question)
+                result=json.loads(subprocess.run(["node","-e",js,str(Path(__file__).with_name("static_demo")/"search.js")],
+                    input=json.dumps(dict(data=data,question=question)),text=True,capture_output=True,check=True).stdout)
+                self.assertEqual(result["status"],expected["status"],question)
+                if expected["status"]=="compared":
+                    self.assertEqual([x["source"]["id"] for x in result["sides"]],
+                                     [x["record_id"] for x in expected["evidence"]])
+                    self.assertEqual([x["quote"] for x in result["sides"]],
+                                     [x["quote"] for x in expected["evidence"]])
+
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_dictionary_routes_share_literal_backend_selection(self):
+        from build_static_demo import source_routes
+        # Isolated synthetic definitions, not actual language-register data.
+        word="prøve (a, b)"
+        rows=[dict(id="word",kind="language",language="nb",title=word,
+                   text=f"{word} (nb): Et oppdiktet uttrykk.",source={"url":"https://example.invalid","revision":"demo"}),
+              dict(id="subject",kind="subject",language="nb",title=word,
+                   text="Dette er en illustrasjon.",source={"url":"https://example.invalid","revision":"demo"})]
+        definition="Hva betyr «"+word+"»?"
+        subject="Hva er «"+word+"»?"
+        for case in (rows,rows[:1],rows+[dict(rows[0],id="second",text=f"{word} (nb): En annen betydning.")]):
+            data=dict(mode="demo",routes=source_routes(case),rows=case)
+            for question in (definition,subject):
+                r=find_grounded(case,question)
+                js="""const {findGrounded}=require(process.argv[1]);const x=JSON.parse(require('fs').readFileSync(0,'utf8'));const y=findGrounded(x.data,x.question);console.log(JSON.stringify(y));"""
+                result=json.loads(subprocess.run(["node","-e",js,str(Path(__file__).with_name("static_demo")/"search.js")],
+                    input=json.dumps(dict(data=data,question=question)),text=True,capture_output=True,check=True).stdout)
+                self.assertEqual(result["status"],r["status"])
+                if r["status"]=="answered":
+                    self.assertEqual(result["source"]["id"],r["evidence"][0]["record_id"])
+                    self.assertEqual(result["answer"],r["answer"])
+
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_explicit_expression_routes_do_not_get_shadowed(self):
+        from build_static_demo import source_routes
+        term="å samle blå prikker"
+        source={"url":"https://example.invalid","revision":"demo"}
+        word=dict(id="expression",kind="language",language="nb",title=term,
+                  text=f"{term} (nb): Et oppdiktet uttrykk.",source=source)
+        misleading=dict(id="subject",kind="subject",language="nb",title="uttrykket "+term,
+                        text="Dette er ikke selve uttrykket.",source=source)
+        prefixed=dict(word,id="prefixed",title="uttrykket "+term,
+                      text=f"uttrykket {term} (nb): En helt annen demonstrasjon.")
+        q1="Hva betyr uttrykket "+term+"?"
+        q2="Hva er uttrykket "+term+"?"
+        q3="Hva betyr «uttrykket "+term+"»?"
+        js="""const {findGrounded}=require(process.argv[1]);const x=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(findGrounded(x.data,x.question)));"""
+        for case in ([word,misleading,prefixed],[misleading],[prefixed],[word]):
+            data=dict(mode="demo",routes=source_routes(case),rows=case)
+            for question in (q1,q2,q3,"Hva betyr ordtaket «"+term+"»?"):
+                r=find_grounded(case,question)
+                result=json.loads(subprocess.run(["node","-e",js,str(Path(__file__).with_name("static_demo")/"search.js")],
+                    input=json.dumps(dict(data=data,question=question)),text=True,capture_output=True,check=True).stdout)
+                if r is None:
+                    self.assertIsNone(result,question)
+                else:
+                    self.assertEqual(result["status"],r["status"],question)
+                    if r["status"]=="answered":
+                        self.assertEqual(result["source"]["id"],r["evidence"][0]["record_id"],question)
+                        self.assertEqual(result["answer"],r["answer"],question)
+
+    @unittest.skipUnless(shutil.which("node"),"The JS parity test requires Node")
+    def test_qualified_concept_definition_static_parity(self):
+        from build_static_demo import source_routes
+        from knowledge import normalize
+        source={"url":"https://example.invalid","revision":"demo","rights":"synthetic","reviewer":"test"}
+        row=normalize(dict(id="definition",kind="subject",language="nb",title="Måle- og prøvebeskrivelse",
+                 approved=True,public_content=True,group_id="test",canonical_fact_ids=["fixture:concept"],
+                 source=source,origin={"record_key":"concept:c","claim_ids":[],"trace_type":"concept_definition"},
+                 content={"text":"I denne prøven: en beskrivelse, ikke et bevis."}))
+        js="""const {findGrounded}=require(process.argv[1]);const x=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(JSON.stringify(findGrounded(x.data,x.question)));"""
+        for case in ([row],[dict(row,evidence=row["evidence"]+[{"source":source}])]):
+            data=dict(mode="demo",routes=source_routes(case),rows=case)
+            for q in ("Hva er måle- og prøvebeskrivelse?","Forklar «måle- og prøvebeskrivelse»","Hva vet vi om måle- og prøvebeskrivelse?"):
+                r=find_grounded(case,q)
+                res=json.loads(subprocess.run(["node","-e",js,str(Path(__file__).with_name("static_demo")/"search.js")],
+                     input=json.dumps(dict(data=data,question=q)),text=True,capture_output=True,check=True).stdout)
+                self.assertEqual(res["status"],r["status"],q)
+                if r["status"]=="answered":
+                    self.assertEqual(res["answer"],row["text"])
     def test_single_file_has_only_inline_assets_and_hashed_csp(self):
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"site"

@@ -1,5 +1,11 @@
 name: AHA Micro synthetic synthesis experiment
 on:
+  push:
+    branches: [academy-4-0-quality-audit]
+    paths:
+      - '.github/workflows/aha-micro-synthesis.yml'
+      - 'experiments/micro-1.0/academy_synthesis_probe.py'
+      - 'experiments/micro-1.0/test_academy_synthesis_probe.py'
   pull_request:
     paths:
       - 'experiments/micro-1.0/dialectical_synthesis.py'
@@ -14,6 +20,7 @@ permissions:
   contents: read
 jobs:
   synthesis:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -23,12 +30,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: EchoNetAHA/AHA-EchoNet
-          ref: bc0adea6350a66d89bdebced744af5e3a8c780df
+          ref: b9741997b7b3f53ccdd596b8233e15dcf6fa99b0
           path: upstream-canonical-quality
           persist-credentials: false
           sparse-checkout: |
             js/ahaDialecticalComparison.js
             js/ahaDialecticalReview.js
+            js/ahaChatIngestRuntime.js
             js/ahaDialecticalSourceBridge.js
             js/ahaInsightRelationClassifierV2.js
             js/ahaPersonalRetrieval.js
@@ -74,4 +82,33 @@ jobs:
             /tmp/aha-synthesis-before/
             /tmp/aha-synthesis-after/
           if-no-files-found: warn
+          retention-days: 14
+  probe:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Verify exam question protocol
+        run: python -m unittest discover -s experiments/micro-1.0 -p test_academy_synthesis_probe.py -v
+      - name: Train synthetic practice checkpoint
+        run: |
+          python knowledge/norwegian_practice.py --out /tmp/aha-probe-practice.jsonl
+          python knowledge/freeze_corpus.py freeze /tmp/aha-probe-practice.jsonl --out /tmp/aha-probe-corpus --demo
+          python knowledge/aha_tokenizer.py fit /tmp/aha-probe-corpus --out /tmp/aha-probe-tokenizer.json --vocab 512 --allow-demo
+          python experiments/micro-1.0/train.py /tmp/aha-probe-corpus /tmp/aha-probe-tokenizer.json --out /tmp/aha-probe-run --steps 100 --batch 8 --preset wide-insight --allow-demo
+      - name: Run actual neural synthesis and authored exam
+        run: python experiments/micro-1.0/academy_synthesis_probe.py /tmp/aha-probe-corpus /tmp/aha-probe-run/micro-best.pt /tmp/aha-probe-tokenizer.json /tmp/aha-probe-run/report.json /tmp/aha-probe-run/synthesis-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-academy-synthesis-report
+          path: |
+            /tmp/aha-probe-run/report.json
+            /tmp/aha-probe-run/synthesis-report.json
           retention-days: 14

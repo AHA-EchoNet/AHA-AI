@@ -1,0 +1,68 @@
+{
+  "vocabulary": 11692,
+  "contexts": 25759,
+  "original": {
+    "docs": 125,
+    "total": 3750,
+    "known": [
+      2814,
+      3225
+    ],
+    "hits": [
+      659,
+      666
+    ],
+    "shared": 2814,
+    "sharedHits": [
+      659,
+      655
+    ]
+  },
+  "extra": {
+    "docs": 326,
+    "total": 10778,
+    "known": [
+      7128,
+      8652
+    ],
+    "hits": [
+      1237,
+      1475
+    ],
+    "shared": 7128,
+    "sharedHits": [
+      1237,
+      1438
+    ]
+  },
+  "previous": {
+    "attempts": 100,
+    "produced": 100,
+    "unique": 100,
+    "identical": 0,
+    "repeatedPairs": 4,
+    "grams2": {
+      "total": 1284,
+      "seen": 1135
+    },
+    "grams6": {
+      "total": 884,
+      "seen": 80
+    }
+  },
+  "current": {
+    "attempts": 100,
+    "produced": 100,
+    "unique": 97,
+    "identical": 0,
+    "repeatedPairs": 0,
+    "grams2": {
+      "total": 787,
+      "seen": 787
+    },
+    "grams6": {
+      "total": 387,
+      "seen": 0
+    }
+  }
+}

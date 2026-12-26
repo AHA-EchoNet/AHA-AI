@@ -1,0 +1,5 @@
+# FM 10.2 — portable specialist export
+
+Reproduce the existing 9.4 relational classifier with seed 42 and 240 updates, using the pinned synthetic corpus 9ccec38ee72acfe50ff98f91ee3bb9138a6ebb37. Export its 2,324 actual float32 parameters in fixed layer order as base64 little-endian data; no executable model code, no pickle in the browser. AHA produces reference logits and probabilities using the same relative-season normalization as 9.5. JavaScript must match PyTorch on all 144 previous held-out and 5,021 unseen numerical test cases, with bounded logit and confidence error. Test examples never affect training or checkpoint choice. This is a runtime parity check, not a new training benchmark or a claim of correctness on every case.
+
+The validated model JSON is published as a workflow artifact only if parity passes. The FM preview reads it once per page session, locally. A browser-bundled copy is a separate subsequent verification/publishing decision. No network inference, live data, external credentials, save changes or replacement of the main AHA model. Engine results are authoritative; model output is diagnostic only.

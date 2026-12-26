@@ -1,0 +1,55 @@
+{
+  "manifestSha": "66017df472d03f72beb4793e2b6bd17b141e23b8",
+  "digest": "46b51e2101e399fb5e4e919154f658ca075695a4f80638917748d0a90c211c31",
+  "candidates": 332,
+  "all": {
+    "documents": 326,
+    "continuity": {
+      "prefix": {
+        "n": 232,
+        "base": 96,
+        "ranked": 148,
+        "ties": 84
+      },
+      "full": {
+        "n": 232,
+        "base": 98,
+        "ranked": 178,
+        "ties": 13
+      }
+    },
+    "paragraphs": {
+      "n": 159,
+      "base": 87,
+      "ranked": 84,
+      "unstable": 0
+    },
+    "sourceSentences": 778,
+    "suggestions": 0
+  },
+  "noSharedFiveWords": {
+    "documents": 310,
+    "continuity": {
+      "prefix": {
+        "n": 217,
+        "base": 90,
+        "ranked": 139,
+        "ties": 75
+      },
+      "full": {
+        "n": 217,
+        "base": 89,
+        "ranked": 167,
+        "ties": 10
+      }
+    },
+    "paragraphs": {
+      "n": 149,
+      "base": 82,
+      "ranked": 78,
+      "unstable": 0
+    },
+    "sourceSentences": 735,
+    "suggestions": 0
+  }
+}

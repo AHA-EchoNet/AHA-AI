@@ -1,0 +1,134 @@
+{
+  "version": 161,
+  "diagnostic": true,
+  "independentHoldout": false,
+  "trainingPerformed": false,
+  "testDocuments": 294,
+  "testDigest": "abecc86a6c4e09e19e17fa4c6edd23e403c22aed58c8dc065f42bd726d045555",
+  "models": {
+    "academy-148.json": "6e6f4467a05b551d51476c40c74c95b470a1cb296fb0cad3f14ce43d1212c1ae",
+    "academy-160.json": "7d7228118fdd20dec118fe473e985ffc12ae411d66492acdcc50a38a1d50af76"
+  },
+  "metrics": {
+    "v148hybrid": {
+      "all": {
+        "n": 71166,
+        "accuracy": 0.535832,
+        "top3": 0.730082,
+        "bits": 2.411103,
+        "confidence": 0.56845,
+        "ece": 0.044819
+      },
+      "space": {
+        "n": 9801,
+        "accuracy": 0.797776,
+        "top3": 0.935517,
+        "bits": 0.980699
+      },
+      "digit": {
+        "n": 1913,
+        "accuracy": 0.25196,
+        "top3": 0.430737,
+        "bits": 4.941052
+      },
+      "punctuation": {
+        "n": 1420,
+        "accuracy": 0.082394,
+        "top3": 0.497183,
+        "bits": 4.788505
+      },
+      "word_start": {
+        "n": 9540,
+        "accuracy": 0.166143,
+        "top3": 0.316562,
+        "bits": 4.454885
+      },
+      "word_internal": {
+        "n": 48492,
+        "accuracy": 0.580096,
+        "top3": 0.788542,
+        "bits": 2.128707
+      }
+    },
+    "v148neural": {
+      "all": {
+        "n": 71166,
+        "accuracy": 0.402706,
+        "top3": 0.634854,
+        "bits": 3.004576,
+        "confidence": 0.460912,
+        "ece": 0.058206
+      },
+      "space": {
+        "n": 9801,
+        "accuracy": 0.686359,
+        "top3": 0.866952,
+        "bits": 1.536195
+      },
+      "digit": {
+        "n": 1913,
+        "accuracy": 0.22896,
+        "top3": 0.3816,
+        "bits": 5.216793
+      },
+      "punctuation": {
+        "n": 1420,
+        "accuracy": 0.05493,
+        "top3": 0.330986,
+        "bits": 5.200058
+      },
+      "word_start": {
+        "n": 9540,
+        "accuracy": 0.104088,
+        "top3": 0.254822,
+        "bits": 4.413345
+      },
+      "word_internal": {
+        "n": 48492,
+        "accuracy": 0.421162,
+        "top3": 0.681597,
+        "bits": 2.872645
+      }
+    },
+    "v160": {
+      "all": {
+        "n": 71166,
+        "accuracy": 0.387264,
+        "top3": 0.622011,
+        "bits": 3.070441,
+        "confidence": 0.41295,
+        "ece": 0.027923
+      },
+      "space": {
+        "n": 9801,
+        "accuracy": 0.739312,
+        "top3": 0.904091,
+        "bits": 1.420499
+      },
+      "digit": {
+        "n": 1913,
+        "accuracy": 0.211187,
+        "top3": 0.369577,
+        "bits": 5.292183
+      },
+      "punctuation": {
+        "n": 1420,
+        "accuracy": 0.011268,
+        "top3": 0.216197,
+        "bits": 5.749702
+      },
+      "word_start": {
+        "n": 9540,
+        "accuracy": 0.111635,
+        "top3": 0.284277,
+        "bits": 4.318822
+      },
+      "word_internal": {
+        "n": 48492,
+        "accuracy": 0.388291,
+        "top3": 0.653283,
+        "bits": 2.992217
+      }
+    }
+  }
+}
