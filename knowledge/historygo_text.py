@@ -181,6 +181,152 @@ def strict_biology_pending(raw,path,revision,registry_raw):
           "review_only":True,"local_retrieval_allowed":False,"training_allowed":False,"canonical_write":False}
     return desc,result
 
+HEALTH_MODULE_SCHEMA = "history_go_fagverk_health_module_v1"
+HEALTH_SAFETY_PATH = "data/fag/helse/clinical_safety_contract_helse_v1.json"
+HEALTH_CONTROLS = {
+    "population_and_scope_boundary", "evidence_strength_and_uncertainty",
+    "association_not_individual_prediction", "education_not_personal_medical_advice",
+    "urgent_help_signposting_when_relevant",
+}
+HEALTH_FORBIDDEN = {
+    "individuell diagnose eller differensialdiagnose",
+    "individuell prognose, triage eller risikoklassifisering",
+    "personlig dose-, behandlings- eller seponeringsanbefaling",
+    "påstander som erstatter akuttjeneste eller autorisert helsepersonell",
+}
+
+
+def is_health_source_path(path):
+    return isinstance(path, str) and path.startswith("data/fagverk/helse/")
+
+
+def health_module_pending(raw, path, revision, registry_raw, safety_raw, chapter_descriptor_raw):
+    """Clinical education intake for review only; do not serve or train.
+
+    The actual existing health modules have chapter-local claim ledgers.
+    A section's declared citations can differ from its claim's citations.
+    Keep that discrepancy visible, and do not silently merge source scopes.
+    """
+    parts = PurePosixPath(path).parts
+    if (len(parts) != 5 or parts[:3] != ("data", "fagverk", "helse")
+            or not re.fullmatch(r"[a-z0-9-]+", parts[3])
+            or not re.fullmatch(r"\d{2}-[a-z0-9-]+\.json", parts[4])
+            or not re.fullmatch(r"[0-9a-f]{40}", revision)
+            or any(x is None for x in (registry_raw, safety_raw, chapter_descriptor_raw))):
+        raise ValueError("Pinned health module, claim ledger, safety contract and chapter required")
+    module, ledger, safety, chapter = map(json.loads, (raw, registry_raw, safety_raw, chapter_descriptor_raw))
+    cid = parts[3]
+    ledger_path = str(PurePosixPath(path).parent / "claims.json")
+    chapter_path = str(PurePosixPath(path).parent.with_suffix(".json"))
+    if (module.get("schema") != HEALTH_MODULE_SCHEMA or module.get("id") != parts[4][:-5]
+            or chapter.get("schema") != "history_go_fagverk_chapter_v1"
+            or chapter.get("subject_id") != "helse" or chapter.get("id") != cid
+            or chapter.get("chapter_id") != cid or chapter.get("claimsFile") != ledger_path
+            or chapter.get("sourceFirst") is not True or chapter.get("claimTraceRequired") is not True
+            or chapter.get("safetyContractFile") != HEALTH_SAFETY_PATH
+            or ledger.get("schema") != "history_go_fagverk_chapter_claims_v1"
+            or ledger.get("subject_id") != "helse" or ledger.get("chapter_id") != cid
+            or not isinstance(chapter.get("sourceBriefFile"), str)
+            or not chapter["sourceBriefFile"].startswith("data/fag/helse/")
+            or ledger.get("sourceBriefFile") != chapter["sourceBriefFile"]):
+        raise ValueError("Health module/ledger/chapter identity mismatch")
+    if (safety.get("schema") != "history_go_health_education_safety_contract_v1"
+            or safety.get("subject_id") != "helse" or safety.get("status") != "blocking"
+            or not HEALTH_FORBIDDEN <= set(safety.get("forbidden", []))
+            or not HEALTH_CONTROLS <= set(safety.get("required_content_controls", []))):
+        raise ValueError("Health non-individualizing safety contract missing or weakened")
+
+    def distinct(items, label):
+        if (not isinstance(items, list) or not items
+                or any(not isinstance(s, str) or not s.strip() or s != s.strip() for s in items)
+                or len(set(items)) != len(items)):
+            raise ValueError("Invalid health " + label)
+        return set(items)
+
+    def indexed(items, label):
+        if not isinstance(items, list) or not items or any(not isinstance(x, dict) for x in items):
+            raise ValueError("Invalid health " + label)
+        distinct([x.get("id") for x in items], label + " IDs")
+        return {x["id"]: x for x in items}
+
+    if path not in distinct(chapter.get("moduleFiles"), "chapter module list"):
+        raise ValueError("Health module not owned by chapter")
+    emne = distinct(chapter.get("emne_ids"), "chapter topics")
+    sources = indexed(ledger.get("sources"), "source registry")
+    evidence = {}
+    for sid, s in sources.items():
+        url = s.get("url")
+        if not isinstance(url, str):
+            raise ValueError("Missing health source URL")
+        u = urlparse(url)
+        if (u.scheme != "https" or not u.hostname or u.username is not None
+                or u.password is not None or any(c.isspace() for c in url)):
+            raise ValueError("Unsafe health source URL")
+        fields = ("title", "publisher", "type", "source_location", "evidence_role")
+        if any(not isinstance(s.get(k), str) or not s[k].strip() for k in fields):
+            raise ValueError("Incomplete health source metadata")
+        evidence[sid] = {"source_id": sid, "url": url, **{k: s[k] for k in fields}}
+    claims = indexed(ledger.get("claims"), "claim ledger")
+    records, seen_paragraph_ids = {}, set()
+    mismatched = 0
+    for section_id, sec in indexed(module.get("sections"), "sections").items():
+        if not distinct(sec.get("emne_ids"), "section topics") <= emne:
+            raise ValueError("Health section escapes chapter topic scope")
+        sec_source = distinct(sec.get("source_ids"), "section sources")
+        if not sec_source <= set(sources):
+            raise ValueError("Unknown health section sources")
+        paragraphs, bindings = sec.get("paragraphs"), sec.get("paragraphClaimIds")
+        paragraph_ids = sec.get("paragraphIds")
+        if (not isinstance(paragraphs, list) or not paragraphs or not isinstance(bindings, list)
+                or len(paragraphs) != len(bindings)):
+            raise ValueError("Health paragraph/claim alignment error")
+        if paragraph_ids is not None:
+            explicit = distinct(paragraph_ids, "paragraph IDs")
+            if len(paragraph_ids) != len(paragraphs) or seen_paragraph_ids & explicit:
+                raise ValueError("Duplicate or misaligned health paragraph IDs")
+            seen_paragraph_ids |= explicit
+        for i, (p, refs) in enumerate(zip(paragraphs, bindings)):
+            if not isinstance(p, str) or not plain(p):
+                raise ValueError("Empty health paragraph")
+            ref_ids = distinct(refs, "paragraph claim refs")
+            if not ref_ids <= set(claims):
+                raise ValueError("Unknown health paragraph claim")
+            bound = []
+            for claim_id in sorted(ref_ids):
+                c = claims[claim_id]
+                if c.get("status") != "verified" or not plain(c.get("claim")):
+                    raise ValueError("Invalid upstream health claim")
+                source_ids = distinct(c.get("source_ids"), "claim source IDs")
+                if not source_ids <= set(sources):
+                    raise ValueError("Unknown health claim source")
+                outside = sorted(source_ids - sec_source)
+                issues = ["independent_factual_and_clinical_scope_review_required",
+                          "canonical_identity_not_approved", "rights_not_approved"]
+                if outside:
+                    issues.append("claim_sources_absent_from_section_scope")
+                    mismatched += 1
+                bound.append({"claim_id": claim_id, "claim_sha256": hashlib.sha256(plain(c["claim"]).encode()).hexdigest(),
+                              "upstream_classification": c.get("classification"),
+                              "sources": [evidence[s] for s in sorted(source_ids)],
+                              "section_declared_source_ids": sorted(sec_source),
+                              "source_ids_outside_section_scope": outside, "issues": issues})
+            key = f"{section_id}:p{i+1}"
+            records[key] = {
+                "candidate_trace": {"type": "health_claim_bound_paragraph", "source_claim_ids": sorted(ref_ids),
+                                    "text_sha256": hashlib.sha256(plain(p).encode()).hexdigest(),
+                                    "source_paragraph_id": paragraph_ids[i] if paragraph_ids is not None else None},
+                "pending_claim_sources": bound,
+                "safety_scope": "general_non_individualizing_review_only",
+            }
+    descriptor = {"schema": HEALTH_MODULE_SCHEMA, "revision": revision, "chapter_id": cid,
+                  "claim_ledger": {"path": ledger_path, "sha256": hashlib.sha256(registry_raw).hexdigest()},
+                  "chapter_descriptor": {"path": chapter_path, "sha256": hashlib.sha256(chapter_descriptor_raw).hexdigest()},
+                  "safety_contract": {"path": HEALTH_SAFETY_PATH, "sha256": hashlib.sha256(safety_raw).hexdigest()},
+                  "paragraph_count": len(records), "claim_source_scope_mismatches": mismatched,
+                  "scope": "pending_general_health_education_review_only"}
+    return descriptor, records
+
+
 PHILOSOPHY_ARTICLE_SCHEMA = "history_go_fagverk_filosofi_article_v1"
 PHILOSOPHY_ARTICLE_INDEX = "data/fagverk/filosofi/filosofi_article_registry_v1.json"
 PHILOSOPHY_SOURCE_REGISTRY = "data/fagverk/filosofi/filosofi_sources_v1.json"
@@ -663,6 +809,8 @@ def pending_registry_chain(raw, path, revision, registry_raw, source_registry_ra
 
 def export(raw, review, registry_raw=None, *, local_retrieval=False, source_registry_raw=None):
     parsed=json.loads(raw)
+    if is_health_source_path(review.get("path")) or (isinstance(parsed,dict) and parsed.get("schema")==HEALTH_MODULE_SCHEMA):
+        raise ValueError("Health education inventory is not an approved corpus")
     if is_literature_module_path(review.get("path")) or (isinstance(parsed,dict) and parsed.get("schema")==LITERATURE_MODULE_SCHEMA):
         raise ValueError("Literature foundation module inventory is not an approved corpus")
     if isinstance(parsed,dict) and parsed.get("schema")==STRICT_BIOLOGY_SCHEMA:

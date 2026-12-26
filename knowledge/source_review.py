@@ -71,6 +71,14 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
         raise ValueError("Claim registry applies only to Fagverk")
     if registry_path is not None and kind!="fagverk":
         raise ValueError("Explicit area ledger path applies only to religion articles")
+    if kind=="fagverk" and historygo_text.is_health_source_path(path):
+        if registry_path is not None or canonical_snapshot is not None or academic_index_raw is not None:
+            raise ValueError("Health requires pinned chapter, ledger and safety contract")
+        descriptor,records=historygo_text.health_module_pending(raw,path,revision,registry_raw,source_registry_raw,chapter_descriptor_raw)
+        return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
+                "path":path,"sha256":sha(raw),"layout":layout,"health_module_review":descriptor,
+                "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
+                "excluded_candidates":0}
     if kind=="fagverk" and historygo_text.is_literature_module_path(path):
         if source_registry_raw is not None or registry_path is not None or canonical_snapshot is not None:
             raise ValueError("Literature module review requires its own canonical chapter and index")
@@ -95,6 +103,8 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                 "start_line":start+1,"end_line":end,"passage_sha256":sha(excerpt.encode("utf-8"))}
     else:
         doc=json.loads(raw)
+        if kind=="fagverk" and doc.get("schema")==historygo_text.HEALTH_MODULE_SCHEMA:
+            raise ValueError("Health module path and pinned safety review required")
         if kind=="fagverk" and doc.get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:
             if registry_raw is None or source_registry_raw is not None or registry_path is not None:
                 raise ValueError("Strict Biology review requires exactly its pinned subject source registry")
@@ -211,6 +221,9 @@ def approved_export(raw,review,registry_raw=None):
     _,export,field,layout=ADAPTERS[kind]
     if "literature_module_review" in review or historygo_text.is_literature_module_path(review.get("path")) or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.LITERATURE_MODULE_SCHEMA):
         raise ValueError("Literature module review is pending; no corpus import")
+    if ("health_module_review" in review or historygo_text.is_health_source_path(review.get("path"))
+            or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.HEALTH_MODULE_SCHEMA)):
+        raise ValueError("Health education review is pending; no corpus import")
     if "philosophy_article_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA):
         raise ValueError("Philosophy article review is pending; no corpus import")
     if "religion_article_review" in review or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA):
@@ -296,6 +309,9 @@ def batch_local_retrieval(jobs,out):
             raise ValueError("Unsupported local retrieval review")
         if "literature_module_review" in review or historygo_text.is_literature_module_path(review.get("path")) or json.loads(raw).get("schema")==historygo_text.LITERATURE_MODULE_SCHEMA:
             raise ValueError("Literature module pending review cannot activate local retrieval")
+        if ("health_module_review" in review or historygo_text.is_health_source_path(review.get("path"))
+                or json.loads(raw).get("schema")==historygo_text.HEALTH_MODULE_SCHEMA):
+            raise ValueError("Health education pending review cannot activate local retrieval")
         if "philosophy_article_review" in review or json.loads(raw).get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA:
             raise ValueError("Philosophy article pending review cannot activate local retrieval")
         if "religion_article_review" in review or json.loads(raw).get("schema")==historygo_text.RELIGION_ARTICLE_SCHEMA:

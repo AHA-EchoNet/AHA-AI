@@ -641,3 +641,42 @@ definisjonene, holdes utenfor godkjent tekstimport inntil en faktisk
 faglig, rettighetsmessig og kanonisk vurdering. Ingen ny ID, trening,
 lokal svaraktivering eller produksjonsaktivering. Strippet metadata og
 forfalskede godkjenningsflagg omgår ikke schema-porten.
+
+### Medisinuniversitetet / Helse – kildegransking med eksisterende sikkerhetskontrakt (26. desember)
+
+På History-Go `5b6c435606a6ba66d2e4e7a2466407e923142b36` ble 85 faktiske
+Git-blobs etterkontrollert: tolv kapitteldeskriptorer, tolv claim-ledgere,
+48 moduler, tolv spørsmålsregistre og den eksisterende blokkerende
+`data/fag/helse/clinical_safety_contract_helse_v1.json`.
+Det er 384 tekstparagrafer og 384 unike kapittelbundne claims, 172
+kilderegistreringer og 96 spørsmål merket general_non_individualizing.
+Alle tekstparagrafer har eksplisitt claim-referanse, men 64 fra eldre
+moduler har ingen egen paragraphId. Behold da seksjons-ID og posisjon som
+kildelokator, ikke opprett en kanonisk avsnitts-ID. 68/384 claimbindinger
+refererer en kilde som ikke også står i den aktuelle seksjonens source_ids.
+Dette er et konkret kildesporingsavvik, ikke i seg selv en motbevist
+påstand. Kildenes faglige støtte og sikker avgrensning må granskes.
+
+Bruk eksisterende `source_review prepare --adapter fagverk` på Helse-moduler
+med `--claim-registry` (kapittelets eksisterende ledger),
+`--source-registry` (den eksisterende blokkerende sikkerhetskontrakten)
+og `--chapter-descriptor`. Valider kapittel-/moduleierskap, emner,
+claim-/avsnittslister, kildelokatorer, HTTPS, kildeforhold og
+sikkerhetskontrakten. Svarobjektet er metadata-only med uavhengig
+faglig/klinisk avgrensningsreview, rettigheter og kanonisk identitet som
+gjenstående porter. Ingen rå helseprosa eller quizoppgaver importeres.
+Eksplisitt schema- og stipassasje sperrer både vanlig og lokal eksport
+selv om noen fjerner review-markøren eller forsøker å sette godkjenningsflagg.
+Ingen individuell diagnose, prognose, triage eller behandlingsråd.
+96 spørsmål holdes utenfor dette kildeinntaket.
+
+En separat privat redaksjonell revisjon av alle åtte avvik i
+epidemiologikapitlet skiller data, design, assosiasjon, årsak og statistisk
+signifikans. Den gamle 2. januar 2024 Harvard-PDF-lenken returnerte en
+forfatters profil ved kontroll; oppdatert forfatterhostet bokutgave og
+primær metodologisk publikasjon er forslag til versjonert kildeproveniens.
+ASA-prinsippene avgrenser p-verdi fra effektstørrelse. Åtte eksisterende
+claim-ID-er gjenbrukes, alle 32 i kapitlet bevart, 387→666 ord i de åtte
+reviderte avsnittene; eksisterende vurderings-ID-er og svaralternativer
+bevart. Ingen kildealiaser registrert og ingen faglige porter frigitt
+uten uavhengig review.
