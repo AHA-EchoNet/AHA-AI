@@ -52,6 +52,63 @@ class ReviewedQuestionsTest(unittest.TestCase):
             self.assertEqual(ask(out,cid,question,local_retrieval=True)["answer"],r["answer"])
         for question in ["Hva beviste den fiktive Byplanstudien?","Hva undersøkte den fiktive Byplanstudien i 2025?","Hva undersøkte den andre fiktive Byplanstudien?"]:
             self.assertIsNone(ask(out,cid,question,local_retrieval=True)["answer"])
+    def test_claim_bound_editorial_case_is_not_a_concept(self):
+        from role_find import reviewed_concept_definition, reviewed_local_paragraph
+        row=fixture("document","Fiktiv verkstedlogg","Hva dokumenterer den fiktive verkstedloggen?")
+        claim=row["canonical_fact_ids"][0]
+        row["origin"].update(record_key="logg:document",trace_type="claim_supported",claim_ids=[claim])
+        limit="Loggen fastslår ikke hva som skjedde neste dag."
+        row["content"]["text"]="Loggen beskriver en levering i verkstedet. "+limit
+        note=row["origin"]["local_editorial_summary"]
+        note.update(reviewed_paragraph=True,reviewed_limit=limit)
+        normalized=normalize(row,local_retrieval=True)
+        q=note["reviewed_questions"][0]
+        self.assertFalse(reviewed_concept_definition(normalized))
+        self.assertTrue(reviewed_local_paragraph(normalized))
+        self.assertTrue(reviewed_question_match(normalized,q))
+        for label, mutate in (
+            ("empty claims",lambda r:r["evidence"][0]["origin"].update(claim_ids=[])),
+            ("wrong claim",lambda r:r["evidence"][0]["origin"].update(claim_ids=["synthetic:other"])),
+            ("unreviewed",lambda r:r["evidence"][0]["origin"]["local_editorial_summary"].update(reviewed_paragraph=False)),
+            ("wrong anchor",lambda r:r["evidence"][0]["origin"]["local_editorial_summary"].update(source_claim_reference="synthetic:other")),
+            ("missing locator",lambda r:r["evidence"][0]["origin"]["local_editorial_summary"].update(source_locator="")),
+            ("nonlocal",lambda r:r.update(use_scope="production")),
+            ("training",lambda r:r["authorization"].update(training_approved=True)),
+            ("mixed provenance",lambda r:r["evidence"].append(normalize(fixture(),local_retrieval=True)["evidence"][0])),
+        ):
+            with self.subTest(label=label):
+                altered=copy.deepcopy(normalized);mutate(altered)
+                self.assertFalse(reviewed_question_match(altered,q))
+                self.assertFalse(reviewed_local_paragraph(altered))
+        out,cid=self.corpus([row])
+        direct=ask(out,cid,q,local_retrieval=True)
+        self.assertEqual(direct["answer"],row["content"]["text"])
+        self.assertEqual(direct["grounded"]["method"],REVIEWED_QUESTION_SELECTOR)
+        self.assertTrue(direct["answer_audit"]["extraction_replayed"])
+        self.assertIsNone(ask(out,cid,"Hvorfor kom leveringen neste dag?",local_retrieval=True)["answer"])
+        server=make_server(out,cid,port=0,local_retrieval=True)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        def post(question,ctx=None):
+            conn=http.client.HTTPConnection("127.0.0.1",server.server_port,timeout=5)
+            try:
+                conn.request("POST","/api/ask",json.dumps({"question":question,"dialogue":ctx or {}}),
+                    headers={"Content-Type":"application/json","X-AHA-Request":"1"})
+                r=conn.getresponse();self.assertEqual(r.status,200);return json.loads(r.read())
+            finally:conn.close()
+        try:
+            first=post(q)
+            self.assertEqual(first["answer"],row["content"]["text"])
+            self.assertEqual(post("Vis kildene",first["dialogue"])["evidence"],first["evidence"])
+            self.assertEqual(post("Hva kan kilden ikke fastslå?",first["dialogue"])["answer"],limit)
+            bad=copy.deepcopy(first["dialogue"]);bad["grounded_context"]["evidence_sha256"]="0"*64
+            self.assertFalse(post("Hva kan kilden ikke fastslå?",bad)["evidence"])
+        finally:server.shutdown();server.server_close();thread.join()
+        other=copy.deepcopy(row);other["id"]="synthetic:second-document";other["title"]="Annen fiktiv verkstedlogg"
+        other["content"]["text"]="Loggen beskriver en forsinkelse i verkstedet. "+limit
+        other["origin"]["record_key"]="logg:second-document"
+        out,cid=self.corpus([row,other],"ambiguous-document")
+        self.assertEqual(ask(out,cid,q,local_retrieval=True)["status"],"ambiguous")
+
     def test_alias_collision_fails_closed(self):
         out,cid=self.corpus([fixture(),fixture("two","En annen fiktiv studie")])
         r=ask(out,cid,QUESTION,local_retrieval=True)

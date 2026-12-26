@@ -57,7 +57,7 @@ PURPOSE_FOLLOWUP = re.compile(
 DESCRIPTION_FOLLOWUPS={"forklar mer","fortell mer","hva vet vi","hva vet vi om dette","hva vet vi om det"}
 MECHANISM_FOLLOWUPS={"hvorfor","hvorfor skjer det","hvordan skjer det","hvordan virker det"}
 SOURCE_FOLLOWUPS={"hva bygger du det på","hva er kilden","vis kilden","hvem sier det"}
-LIMIT_FOLLOWUPS={"hva er begrensningen","hva er begrensningene","hva kan vi ikke slutte av det","hva kan vi ikke slutte av dette","hva beviser det ikke","hva beviser dette ikke"}
+LIMIT_FOLLOWUPS={"hva er begrensningen","hva er begrensningene","hva kan vi ikke slutte av det","hva kan vi ikke slutte av dette","hva beviser det ikke","hva beviser dette ikke","hva kan kilden ikke fastslå"}
 
 
 def _grounded_context(question,result):

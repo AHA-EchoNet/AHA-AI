@@ -206,6 +206,41 @@ def reviewed_concept_definition(row):
     return True
 
 
+def reviewed_local_editorial_anchor(row):
+    """Allow explicit claim-bound editorial notes as well as concept notes.
+
+    Only the local-only reviewed question/paragraph callers may use this
+    gate. A claim-supported record does not become a concept definition.
+    Every source binding must identify the same registered fact scope.
+    """
+    if reviewed_concept_definition(row):
+        return True
+    refs = citations(row)
+    fact_ids = row.get("canonical_fact_ids", [])
+    if not refs or not isinstance(fact_ids, list) or not fact_ids:
+        return False
+    anchors = set()
+    for ref in refs:
+        origin = ref.get("origin", {})
+        key = origin.get("record_key")
+        note = origin.get("local_editorial_summary")
+        claims = origin.get("claim_ids")
+        if (origin.get("trace_type") != "claim_supported"
+                or not isinstance(key, str) or not key.strip() or key.startswith("concept:")
+                or not isinstance(note, dict)
+                or note.get("note_type") != "original_editorial_summary"
+                or note.get("reviewed_paragraph") is not True
+                or not isinstance(note.get("source_locator"), str)
+                or not note["source_locator"].strip()
+                or not isinstance(claims, list)):
+            return False
+        anchor = note.get("source_claim_reference")
+        if not isinstance(anchor, str) or anchor not in fact_ids or anchor not in claims:
+            return False
+        anchors.add(anchor)
+    return len(anchors) == 1
+
+
 REVIEWED_QUESTION_SELECTOR = "exact-reviewed-local-question-v1"
 
 def reviewed_question_key(question):
@@ -220,7 +255,7 @@ def reviewed_question_match(row,question):
             or row.get("use_scope")!=LOCAL_RETRIEVAL_SCOPE
             or not isinstance(auth,dict) or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
             or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())
-            or not reviewed_concept_definition(row)):
+            or not reviewed_local_editorial_anchor(row)):
         return False
     key=reviewed_question_key(question)
     if not key:
@@ -241,7 +276,7 @@ def reviewed_local_paragraph(row):
             or row.get("use_scope")!=LOCAL_RETRIEVAL_SCOPE
             or not isinstance(auth,dict) or set(auth)!=set(LOCAL_RETRIEVAL_AUTH)
             or any(auth.get(k) is not v for k,v in LOCAL_RETRIEVAL_AUTH.items())
-            or not reviewed_concept_definition(row)):
+            or not reviewed_local_editorial_anchor(row)):
         return False
     refs=citations(row)
     return bool(refs) and all(
