@@ -35,3 +35,25 @@ def summarize_case(case):
                 review_sha256=fingerprint(reviews),
                 independent_verification=False, production_ready=False,
                 training_authorized=False)
+
+
+def summarize_exam(cases):
+    """Aggregate one blinded arm; no proof of reviewer independence."""
+    require(isinstance(cases, list) and len(cases) == 48)
+    rows = [summarize_case(c) for c in cases]
+    require(len({r["id"].strip() for r in rows}) == 48)
+    def aggregate(group):
+        n = len(group)
+        return dict(cases=n, mean_total=sum(r["total"] for r in group)/n,
+                    dimensions={k:sum(r["scores"][k] for r in group)/n for k in DIMENSIONS},
+                    critical_cases=sum(any(r["critical"].values()) for r in group),
+                    critical_counts={k:sum(r["critical"][k] for r in group) for k in CRITICAL},
+                    anchors=sum(r["anchor"] for r in group),
+                    disagreements=sum(r["disagreement"] for r in group))
+    groups = {k:[r for r in rows if r["category"] == k] for k in sorted(CATEGORIES)}
+    require(all(len(g) == 6 for g in groups.values()))
+    return dict(format="aha-writing-editorial-summary-v1",
+                overall=aggregate(rows), categories={k:aggregate(g) for k,g in groups.items()},
+                review_sha256=fingerprint(sorted(rows,key=lambda r:r["id"])),
+                independent_verification=False, production_ready=False,
+                training_authorized=False)
