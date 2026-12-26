@@ -1,4 +1,4 @@
-name: AHA Micro writing capacity comparison 3.9
+name: AHA Micro writing capacity comparison 3.10
 on:
   pull_request:
     paths:
@@ -19,8 +19,9 @@ jobs:
       fail-fast: false
       matrix:
         seed: [42, 73]
+        steps: [500, 1000, 2000]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,9 +34,9 @@ jobs:
         working-directory: experiments/micro-1.0
         run: python -m unittest test_writing_scale_training -v
       - name: Compare equal token budgets
-        run: python experiments/micro-1.0/writing_capacity_training.py --allow-demo --seed ${{ matrix.seed }} --steps 160 --out /tmp/writing-capacity
+        run: python experiments/micro-1.0/writing_capacity_training.py --allow-demo --seed ${{ matrix.seed }} --steps ${{ matrix.steps }} --out /tmp/writing-capacity
       - uses: actions/upload-artifact@v4
         with:
-          name: writing-capacity-3-9-${{ matrix.seed }}
+          name: writing-capacity-3-10-${{ matrix.seed }}-${{ matrix.steps }}
           path: /tmp/writing-capacity/
           retention-days: 14
