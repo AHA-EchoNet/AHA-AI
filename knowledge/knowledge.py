@@ -499,6 +499,24 @@ def normalize(row, *, local_retrieval=False):
     if not isinstance(fact_ids, list):
         raise ValueError('canonical_fact_ids must be a list of reviewed IDs')
     fact_ids = sorted({clean(fact_id) for fact_id in fact_ids})
+    # A chapter's bare claim ID is a source locator, not a global fact ID.
+    # Keep the existing origin metadata (registry path, revision, claim IDs)
+    # and require an independently reviewed fact identity instead of silently
+    # merging different chapters' claim_001. Cover legacy rows even when no
+    # registry descriptor was supplied; the exact pinned source URL identifies
+    # their chapter module. An explicit existing KU reference is not rewritten.
+    if (kind == 'subject' and parsed.hostname == 'github.com'
+            and re.fullmatch(r'/Paradispartiet/History-Go/blob/[0-9a-f]{40}/data/fagverk/[^/]+/[^/]+/[^/]+\.json',
+                             parsed.path)):
+        local_ids = set(origin.get('claim_ids', []))
+        invalid_facts = {fact_id for fact_id in fact_ids
+                         if re.fullmatch(r'claim_[0-9]+', fact_id, re.IGNORECASE)
+                         or (fact_id in local_ids and not fact_id.startswith('ku_')
+                             and ('local_editorial_summary' not in origin
+                                  or ':' not in fact_id))}
+        if invalid_facts:
+            raise ValueError('Chapter-local source claim IDs are not canonical fact IDs: '
+                             + ', '.join(sorted(invalid_facts)))
     if local_retrieval and not fact_ids: raise ValueError('Local retrieval requires reviewed canonical fact IDs')
     if len(body) > 100000: raise ValueError('Split overly large documents before import')
     return {'id': clean(row['id']), 'kind': kind, 'language': language, 'title': title,

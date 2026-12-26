@@ -147,6 +147,45 @@ class FagverkRegistryTests(unittest.TestCase):
         q=self.queue();self.approve(q,"concept:x")
         self.assertNotIn("claim_registry",approved_export(self.raw(),q,self.reg())[0]["origin"])
 
+    def test_registered_local_claim_identity_not_promoted_to_fact(self):
+        from knowledge import normalize
+        import copy
+        q=self.queue();self.approve(q)
+        accepted=approved_export(self.raw(),q,self.reg())[0]
+        self.assertEqual(accepted["canonical_fact_ids"],["fact:1"])
+        for fact in ("c1","c2","claim_001"):
+            attacked=copy.deepcopy(accepted)
+            attacked["canonical_fact_ids"]=[fact]
+            with self.subTest(fact=fact),self.assertRaisesRegex(ValueError,"Chapter-local source claim"):
+                normalize(attacked)
+            q["records"]["s:p1"]["canonical_fact_ids"]=[fact]
+            with self.subTest(fact=fact),self.assertRaisesRegex(ValueError,"Chapter-local source claim"):
+                approved_export(self.raw(),q,self.reg())
+        q["records"]["s:p1"]["canonical_fact_ids"]=["ku_fixture_existing_fact"]
+        row=approved_export(self.raw(),q,self.reg())[0]
+        self.assertEqual(row["canonical_fact_ids"],["ku_fixture_existing_fact"])
+        self.assertEqual(row["origin"]["claim_ids"],["c1","c2"])
+        self.assertEqual(row["origin"]["claim_registry"],q["claim_registry"])
+        mixed=copy.deepcopy(row)
+        mixed["canonical_fact_ids"]=["ku_fixture_existing_fact","claim_001"]
+        with self.assertRaisesRegex(ValueError,"Chapter-local source claim"):
+            normalize(mixed)
+
+    def test_old_review_without_registry_rejects_bare_chapter_claim(self):
+        q=prepare(self.raw(),"fagverk",self.repo,REV,self.path)
+        self.approve(q)
+        q["records"]["s:p1"]["canonical_fact_ids"]=["c1"]
+        with self.assertRaisesRegex(ValueError,"Chapter-local source claim"):
+            approved_export(self.raw(),q)
+        from knowledge import normalize
+        q["records"]["s:p1"]["canonical_fact_ids"]=["fact:1"]
+        valid=approved_export(self.raw(),q)[0]
+        # Keep old review shapes outside the exact pinned chapter-local URL.
+        for url in ("https://example.invalid/Paradispartiet/History-Go/blob/"+REV+"/data/fagverk/test/chapter/01.json",
+                    "https://github.com/Paradispartiet/History-Go/blob/"+REV+"/data/fagverk/test/monolithic.json"):
+            row={**valid,"source":{**valid["source"],"url":url},"canonical_fact_ids":["c1"]}
+            self.assertEqual(normalize(row)["canonical_fact_ids"],["c1"])
+
     def test_registry_missing_stale_and_tampered_review(self):
         q=self.queue();self.approve(q)
         with self.assertRaises(ValueError):
