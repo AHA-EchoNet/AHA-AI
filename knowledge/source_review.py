@@ -95,8 +95,14 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                 "path":path,"sha256":sha(raw),"layout":layout,"literature_module_review":descriptor,
                 "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
                 "excluded_candidates":descriptor["worked_examples_and_misconceptions_held"]}
-    if chapter_descriptor_raw is not None or academic_index_raw is not None:
-        raise ValueError("Chapter descriptor and academic index apply only to canonical literature or Film modules")
+    # Older Philosophy calls did not supply the chapter summary. Accept an
+    # explicit pinned descriptor for the existing article-identity review,
+    # without allowing any other adapter to attach unrelated metadata.
+    phi_descriptor = (kind=="fagverk" and chapter_descriptor_raw is not None
+                      and re.fullmatch(r"data/fagverk/filosofi/articles/em_filosofi_[a-z0-9_]+\.json",path)
+                      and json.loads(raw).get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA)
+    if academic_index_raw is not None or (chapter_descriptor_raw is not None and not phi_descriptor):
+        raise ValueError("Chapter descriptor and academic index do not match supported source review")
     if kind=="writing":
         lines=raw.decode("utf-8").splitlines()
         # Suggest nonoverlapping heading-delimited ranges, not approved text.
@@ -146,7 +152,7 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
         if kind=="fagverk" and doc.get("schema")==historygo_text.PHILOSOPHY_ARTICLE_SCHEMA:
             if canonical_snapshot is not None or registry_path is not None:
                 raise ValueError("Philosophy requires its pinned article index and source registry")
-            descriptor,records=historygo_text.philosophy_article_pending(raw,path,revision,registry_raw,source_registry_raw)
+            descriptor,records=historygo_text.philosophy_article_pending(raw,path,revision,registry_raw,source_registry_raw,chapter_descriptor_raw)
             return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
                     "path":path,"sha256":sha(raw),"layout":layout,"philosophy_article_review":descriptor,
                     "records":{key:{**pending(),**record} for key,record in sorted(records.items())},

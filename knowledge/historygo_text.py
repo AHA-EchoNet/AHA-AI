@@ -332,7 +332,7 @@ PHILOSOPHY_ARTICLE_INDEX = "data/fagverk/filosofi/filosofi_article_registry_v1.j
 PHILOSOPHY_SOURCE_REGISTRY = "data/fagverk/filosofi/filosofi_sources_v1.json"
 
 
-def philosophy_article_pending(raw, path, revision, registry_raw, source_registry_raw):
+def philosophy_article_pending(raw, path, revision, registry_raw, source_registry_raw, chapter_descriptor_raw=None):
     """Preserve existing philosophy claim identities, without importing argument prose.
 
     The article index provides identity and source scope, not claim-specific
@@ -426,6 +426,33 @@ def philosophy_article_pending(raw, path, revision, registry_raw, source_registr
                 "issues": ["claim_specific_locator_required", "independent_factual_or_argument_review_required",
                            "canonical_identity_not_approved", "rights_not_approved"]}],
         }
+    area_alignment = {"status": "not_checked", "reason": "pinned_chapter_descriptor_not_supplied"}
+    if chapter_descriptor_raw is not None:
+        chapter = json.loads(chapter_descriptor_raw)
+        owner = owners[0]
+        owner_path = "data/fagverk/filosofi/chapters/" + owner["id"] + ".json"
+        if (not isinstance(chapter, dict)
+                or chapter.get("schema") != "history_go_fagverk_filosofi_chapter_v1"
+                or chapter.get("subject_id") != "filosofi" or chapter.get("id") != owner["id"]
+                or owner.get("file") != owner_path or chapter.get("domain_id") != article.get("domain_id")
+                or unique_ids(chapter.get("article_ids"), "chapter article IDs") != unique_ids(owner.get("article_ids"), "indexed chapter article IDs")
+                or unique_ids(chapter.get("emne_ids"), "chapter topic IDs") != unique_ids(owner.get("emne_ids"), "indexed chapter topic IDs")):
+            raise ValueError("Philosophy chapter descriptor identity mismatch")
+        area_ids = unique_ids(chapter.get("claim_ids"), "chapter claim IDs")
+        prefix = article_id + "_claim_"
+        scoped = {c for c in area_ids if c.startswith(prefix)}
+        article_only = sorted(set(claims) - scoped)
+        chapter_only = sorted(scoped - set(claims))
+        area_alignment = {
+            "status": "discrepancy_pending_resolution" if article_only or chapter_only else "exact_id_alignment",
+            "chapter": {"path": owner_path, "sha256": hashlib.sha256(chapter_descriptor_raw).hexdigest()},
+            "article_only_claim_ids": article_only, "chapter_only_claim_ids": chapter_only,
+            "exact_shared_claim_ids": sorted(scoped & set(claims)),
+            "alias_allocated": False, "canonical_write": False}
+        for cid, record in records.items():
+            record["area_claim_binding"] = "present" if cid in scoped else "article_only_pending_review"
+            if cid not in scoped:
+                record["pending_claim_sources"][0]["issues"].append("chapter_claim_reference_mismatch")
     sections = indexed(article.get("sections"), "sections")
     paragraph_count = 0
     for s in sections.values():
@@ -440,6 +467,7 @@ def philosophy_article_pending(raw, path, revision, registry_raw, source_registr
                                     "sha256": hashlib.sha256(registry_raw).hexdigest()},
                   "source_registry": {"path": PHILOSOPHY_SOURCE_REGISTRY,
                                       "sha256": hashlib.sha256(source_registry_raw).hexdigest()},
+                  "area_claim_alignment": area_alignment,
                   "claim_count": len(records), "paragraphs_held_without_explicit_claim_binding": paragraph_count,
                   "all_claims_share_one_source_bundle": len(bundles) == 1,
                   "canonical_definition_held": True, "upstream_editorial_status": article.get("editorial_quality"),
@@ -801,7 +829,7 @@ def film_module_pending(raw, path, revision, registry_raw, chapter_descriptor_ra
                     "plan_resolution": claim.get("plan_resolution"),
                     "sources": [provenance[t] for t in sorted(srcs)],
                     "issues": ["independent_factual_review_required", "rights_not_approved",
-                               "canonical_identity_not_approved"] + (["indexed_topic_binding_missing"] if index_topics_missing else [])})
+                               "canonical_identity_not_approved"]})
                 used.add(claim_id)
             result[sid + ":p" + str(i+1)] = {
                 "title": clean(section["title"]), "source_chapter_id": cid, "source_topic_ids": topic_ids,
@@ -819,6 +847,7 @@ def film_module_pending(raw, path, revision, registry_raw, chapter_descriptor_ra
         "paragraph_count": len(result), "scoped_claim_count": len(used),
         "scalar_reference_count": scalar_count, "other_learning_items_held": held,
         "indexed_topic_binding_missing": index_topics_missing,
+        "topic_owner_resolution": "canonical_chapter_fallback" if index_topics_missing else "registry_and_chapter",
         "review_only": True, "training_allowed": False, "local_retrieval_allowed": False, "canonical_write": False}
     return descriptor, result
 

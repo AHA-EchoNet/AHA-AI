@@ -70,7 +70,8 @@ class FilmModuleReviewTests(unittest.TestCase):
                           primaryDomainId=self.owner.pop("primary_domain_id"))
         r=self.prepare()
         self.assertTrue(r["film_module_review"]["indexed_topic_binding_missing"])
-        self.assertIn("indexed_topic_binding_missing",r["records"]["section:p1"]["pending_claim_sources"][0]["issues"])
+        self.assertEqual(r["film_module_review"]["topic_owner_resolution"],"canonical_chapter_fallback")
+        self.assertNotIn("indexed_topic_binding_missing",r["records"]["section:p1"]["pending_claim_sources"][0]["issues"])
     def test_cross_section_and_unverified_plan_rejected(self):
         self.ledger["claims"][0]["used_in"]=["other"]
         with self.assertRaisesRegex(ValueError,"another section"): self.prepare()

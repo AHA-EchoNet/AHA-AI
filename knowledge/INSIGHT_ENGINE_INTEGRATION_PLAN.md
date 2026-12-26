@@ -712,3 +712,29 @@ History Go #8165 beholdes adskilt fra denne kildeverifikasjonen.
 All vanlig eksport og lokal svaraktivering sperrer Film-pending
 både på kildesti og gjenkjennelig kildestruktur. Godkjenningsflagg
 kan ikke omgå sperren, og gamle sekjsoner gis ikke oppdiktede emne-ID-er.
+
+#### Samordning med eksisterende kapittelregistre
+
+Filmkulturarvets hovedregisterrad bruker med hensikt kapittelfil som
+emneoppløsning: `scripts/audit-film-tv-holistic-completion-v1.mjs`
+løser slike rader via det kanoniske kapitteldokumentet når emne_ids ikke
+gjentas i hovedregisteret. AHAs Film-review bevarer en eksplisitt
+`topic_owner_resolution=canonical_chapter_fallback` når eksakt kapittel,
+moduleFiles og kildebrief stemmer. Dette er en dokumentert kompatibilitet,
+ikke et hull på 12 emner eller en ekstra faglig sperre.
+
+Filosofi: de 20 faktiske kapitteldokumentene og 68 artiklene fra samme
+pinnede HG-revisjon er sammenholdt. 54 artikler har ulike claim-ID-er i
+artikkel og kapittelsammendrag; 112 artikkel-ID-er savnes i summen av
+tilhørende kapitler, mens 106 eldre kapittelsammendrags-ID-er ikke finnes
+blant de nåværende artikkelclaimene. 14 artikler har eksakt samsvar.
+Eksisterende artikkelregister og 428 artikkelclaim-ID-er beholdes.
+`source_review.prepare(..., chapter_descriptor_raw=...)` utvider
+den samme redaksjonelle artikkelgjennomgangen med eksplisitt
+kapittelfingeravtrykk, eierskapskontroll, samsvarende ID-er og differanser.
+I den enkelte artikkel vises claim som present eller article-only,
+og gamle kapittel-ID-er beholdes i separat diagnoseliste uten alias.
+Eldre kall uten kapitteldokument merkes not_checked, ikke bestått.
+Ingen automatiske erstatninger av method/limit med distinction/reply,
+ingen kanoniske ID-er allokeres eller slettes. Samordning må undersøke
+tidligere semantikk og referanser før eventuelle aliaser.

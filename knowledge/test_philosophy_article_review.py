@@ -74,6 +74,26 @@ class PhilosophyArticleReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Unsafe Philosophy source"):self.prepare(sources=b)
         b=copy.deepcopy(self.article);b["source_ids"]=["s1","other"]
         with self.assertRaisesRegex(ValueError,"source scope mismatch"):self.prepare(article=b)
+    def test_chapter_alignment_reports_actual_id_discrepancy_without_alias(self):
+        self.index["chapters"][0]["file"]="data/fagverk/filosofi/chapters/filosofi-fixture.json"
+        obsolete=self.aid+"_claim_method"
+        chapter={"schema":"history_go_fagverk_filosofi_chapter_v1","subject_id":"filosofi",
+                 "id":"filosofi-fixture","domain_id":"fixture",
+                 "article_ids":[self.aid],"emne_ids":[self.aid],"claim_ids":[obsolete]}
+        def prepare():
+            return source_review.prepare(raw(self.article),"fagverk","Paradispartiet/History-Go",self.rev,self.path,
+                raw(self.index),raw(self.sources),chapter_descriptor_raw=raw(chapter))
+        review=prepare();d=review["philosophy_article_review"]["area_claim_alignment"]
+        self.assertEqual(d["status"],"discrepancy_pending_resolution")
+        self.assertEqual(d["article_only_claim_ids"],[self.cid])
+        self.assertEqual(d["chapter_only_claim_ids"],[obsolete])
+        self.assertFalse(d["alias_allocated"])
+        self.assertIn("chapter_claim_reference_mismatch",review["records"][self.cid]["pending_claim_sources"][0]["issues"])
+        chapter["claim_ids"]=[self.cid]
+        self.assertEqual(prepare()["philosophy_article_review"]["area_claim_alignment"]["status"],"exact_id_alignment")
+        chapter["article_ids"]=["foreign"]
+        with self.assertRaisesRegex(ValueError,"chapter descriptor identity mismatch"):prepare()
+
     def test_no_import_even_if_flags_forged_or_descriptor_removed(self):
         r=self.prepare()
         for c in r["records"].values():
