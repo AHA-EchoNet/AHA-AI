@@ -71,6 +71,14 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
         raise ValueError("Claim registry applies only to Fagverk")
     if registry_path is not None and kind!="fagverk":
         raise ValueError("Explicit area ledger path applies only to religion articles")
+    if kind=="fagverk" and historygo_text.is_film_source_path(path):
+        if source_registry_raw is not None or registry_path is not None or canonical_snapshot is not None:
+            raise ValueError("Film review requires the existing chapter ledger and Fagverket index")
+        descriptor,records=historygo_text.film_module_pending(raw,path,revision,registry_raw,chapter_descriptor_raw,academic_index_raw)
+        return {"format":"aha-pending-review-v1","adapter":kind,"repository":repo,"revision":revision,
+                "path":path,"sha256":sha(raw),"layout":layout,"film_module_review":descriptor,
+                "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
+                "excluded_candidates":descriptor["other_learning_items_held"]}
     if kind=="fagverk" and historygo_text.is_health_source_path(path):
         if registry_path is not None or canonical_snapshot is not None or academic_index_raw is not None:
             raise ValueError("Health requires pinned chapter, ledger and safety contract")
@@ -88,7 +96,7 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                 "records":{key:{**pending(),**record} for key,record in sorted(records.items())},
                 "excluded_candidates":descriptor["worked_examples_and_misconceptions_held"]}
     if chapter_descriptor_raw is not None or academic_index_raw is not None:
-        raise ValueError("Chapter descriptor and academic index apply only to canonical literature modules")
+        raise ValueError("Chapter descriptor and academic index apply only to canonical literature or Film modules")
     if kind=="writing":
         lines=raw.decode("utf-8").splitlines()
         # Suggest nonoverlapping heading-delimited ranges, not approved text.
@@ -103,6 +111,8 @@ def prepare(raw,kind,repo,revision,path,registry_raw=None,source_registry_raw=No
                 "start_line":start+1,"end_line":end,"passage_sha256":sha(excerpt.encode("utf-8"))}
     else:
         doc=json.loads(raw)
+        if kind=="fagverk" and historygo_text.is_film_module_document(doc):
+            raise ValueError("Film module path and pinned source review required")
         if kind=="fagverk" and doc.get("schema")==historygo_text.HEALTH_MODULE_SCHEMA:
             raise ValueError("Health module path and pinned safety review required")
         if kind=="fagverk" and doc.get("schema")==historygo_text.STRICT_BIOLOGY_SCHEMA:
@@ -219,6 +229,9 @@ def approved_export(raw,review,registry_raw=None):
     if review["format"]!="aha-pending-review-v1" or sha(raw)!=review["sha256"]:
         raise ValueError("Review source mismatch")
     _,export,field,layout=ADAPTERS[kind]
+    if kind=="fagverk" and ("film_module_review" in review or historygo_text.is_film_source_path(review.get("path"))
+                            or historygo_text.is_film_module_document(json.loads(raw))):
+        raise ValueError("Film Fagverket review is pending; no corpus import")
     if "literature_module_review" in review or historygo_text.is_literature_module_path(review.get("path")) or (kind=="fagverk" and json.loads(raw).get("schema")==historygo_text.LITERATURE_MODULE_SCHEMA):
         raise ValueError("Literature module review is pending; no corpus import")
     if ("health_module_review" in review or historygo_text.is_health_source_path(review.get("path"))
@@ -307,6 +320,9 @@ def batch_local_retrieval(jobs,out):
         if (review.get("format")!="aha-pending-review-v1" or review.get("adapter")!="fagverk"
                 or review.get("layout")!="fagverk" or review.get("sha256")!=sha(raw)):
             raise ValueError("Unsupported local retrieval review")
+        if ("film_module_review" in review or historygo_text.is_film_source_path(review.get("path"))
+                or historygo_text.is_film_module_document(json.loads(raw))):
+            raise ValueError("Film Fagverket pending review cannot activate local retrieval")
         if "literature_module_review" in review or historygo_text.is_literature_module_path(review.get("path")) or json.loads(raw).get("schema")==historygo_text.LITERATURE_MODULE_SCHEMA:
             raise ValueError("Literature module pending review cannot activate local retrieval")
         if ("health_module_review" in review or historygo_text.is_health_source_path(review.get("path"))
@@ -357,8 +373,8 @@ def main():
     q.add_argument("--claim-registry",type=Path)
     q.add_argument("--claim-registry-path",help="Canonical repository path of the pinned religion area ledger")
     q.add_argument("--source-registry",type=Path)
-    q.add_argument("--chapter-descriptor",type=Path,help="Pinned canonical literature chapter descriptor")
-    q.add_argument("--academic-index",type=Path,help="Pinned literature academic package index")
+    q.add_argument("--chapter-descriptor",type=Path,help="Pinned canonical chapter descriptor")
+    q.add_argument("--academic-index",type=Path,help="Pinned literature or Film Fagverket index")
     q.add_argument("--canonical-snapshot",type=Path)
     q.add_argument("--canonical-lock",type=Path)
     b=sub.add_parser("import")

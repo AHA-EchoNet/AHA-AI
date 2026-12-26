@@ -680,3 +680,35 @@ claim-ID-er gjenbrukes, alle 32 i kapitlet bevart, 387→666 ord i de åtte
 reviderte avsnittene; eksisterende vurderings-ID-er og svaralternativer
 bevart. Ingen kildealiaser registrert og ingen faglige porter frigitt
 uten uavhengig review.
+
+### Film & TV – faktisk Fagverk-kobling (26. desember 2026)
+
+Ved kildecommit 5b6c435606a6ba66d2e4e7a2466407e923142b36 er
+17 kapitler, 63 moduler, 172 seksjoner, 666 avsnitt, 663
+claim-identiteter og 416 kildeoppføringer kontrollert mot de faktiske
+kildedokumentene. De to eldre kapitlene dekker 38 emner på kapittelnivå
+uten eksplisitte seksjonsemne-ID-er. De 15 nyere kapitlene dekker 154
+emner på seksjonsnivå. Dette gir 192, ikke 180, emner. 92 avsnitt i
+stedsetikk- og arkivkapitlene bruker en enkelt streng som claim-referanse;
+den beholdes som kildeformat og tolkes som én ID. Alle 663 claim-ID-er
+har direkte avsnittskoblinger, verifisert upstream-status og registrerte
+kilder. Det er ikke en uavhengig godkjenning av sannhet eller rettigheter.
+
+Gjenbruk `source_review.prepare` og `historygo_text.film_module_pending`
+med `--adapter fagverk --claim-registry --chapter-descriptor --academic-index`.
+Kapittel- og moduleierskap bindes mot eksisterende Fagverket-register
+og claim-ledger; seksjon/emne, claim-plan, brukt-i, original
+tekstfingeravtrykk og kildeproveniens kontrolleres. 418 øvrige
+læringselementer holdes utenfor denne avgrensede gjennomgangen.
+Det siste kulturarvkapitlet er registrert med moduleFiles og primaryDomainId,
+men mangler emne_ids i selve hovedregisteret. De 12 ID-ene i
+kapitteldokumentet er dokumenterte, men indeksavviket får eksplisitt
+hold i alle fire berørte moduler inntil det kanoniske registeret
+samordnes. Ikke opprett nytt fagregister.
+
+Denne forbindelsen gir en gjennomlysbar redaksjonell kø, ikke nye
+Knowledge-ID-er eller godkjente treningsdata. Film-kandidatene fra
+History Go #8165 beholdes adskilt fra denne kildeverifikasjonen.
+All vanlig eksport og lokal svaraktivering sperrer Film-pending
+både på kildesti og gjenkjennelig kildestruktur. Godkjenningsflagg
+kan ikke omgå sperren, og gamle sekjsoner gis ikke oppdiktede emne-ID-er.

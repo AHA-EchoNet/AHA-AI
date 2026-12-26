@@ -644,6 +644,185 @@ def literature_module_pending(raw,path,revision,registry_raw,chapter_descriptor_
     return descriptor,result
 
 
+FILM_ROOT = "data/fagverk/film_tv/"
+FILM_INDEX = "data/fagverk/fagverk_registry.json"
+FILM_LEGACY_ANCHORS = {"kinoer-visningssteder-og-publikum", "produksjon-studio-og-filmarbeid"}
+FILM_SINGLE_REF_CHAPTERS = {"location-produksjon-og-stedsetikk", "arkiv-bevaring-tilgang-og-autentisitet"}
+FILM_RESOLUTIONS = {"verified_as_planned", "verified_after_scope_rewrite",
+                    "verified_after_scope_narrowing", "verified_after_case_narrowing"}
+
+
+def is_film_source_path(path):
+    return isinstance(path, str) and path.startswith(FILM_ROOT)
+
+
+def is_film_module_document(doc):
+    """Recognize the actual Film module shape even when the review marker is absent."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("sections"), list):
+        return False
+    if doc.get("subject_id") == "film_tv":
+        return True
+    return any(isinstance(s, dict) and (
+        str(s.get("id", "")).startswith(("ftv-kvp-", "ftv-psf-"))
+        or (isinstance(s.get("emne_ids"), list)
+            and any(isinstance(t, str) and t.startswith("em_film_tv_") for t in s["emne_ids"])))
+        for s in doc["sections"])
+
+
+def film_module_pending(raw, path, revision, registry_raw, chapter_descriptor_raw, index_raw):
+    """Review authentic Film & TV Fagverket modules from the existing register.
+
+    Legacy anchors have no section-topic tags. Two later chapters use one
+    scalar claim reference per paragraph. Neither shape implies a missing
+    topic or creates an approved Knowledge identity. No prose is exported.
+    """
+    parts = PurePosixPath(path).parts
+    if (not is_film_source_path(path) or len(parts) != 5
+            or parts[:3] != ("data", "fagverk", "film_tv")
+            or not re.fullmatch(r"[0-9]{2}-[a-z0-9-]+\.json", parts[-1])
+            or not re.fullmatch(r"[0-9a-f]{40}", revision)
+            or registry_raw is None or chapter_descriptor_raw is None or index_raw is None):
+        raise ValueError("Pinned Film module, chapter, claim ledger and Fagverket index required")
+    module, chapter, ledger, index = [json.loads(x) for x in
+        (raw, chapter_descriptor_raw, registry_raw, index_raw)]
+    if not all(isinstance(x, dict) for x in (module, chapter, ledger, index)):
+        raise ValueError("Expected Film objects")
+    cid = parts[3]
+    chapter_path = FILM_ROOT + cid + ".json"
+    ledger_path = FILM_ROOT + cid + "/claims.json"
+    if (chapter.get("schema") != "history_go_fagverk_chapter_v1"
+            or chapter.get("subject_id") != "film_tv" or chapter.get("id") != cid
+            or chapter.get("chapter_id", cid) != cid or chapter.get("claimsFile") != ledger_path
+            or ledger.get("schema") != "history_go_fagverk_chapter_claims_v1"
+            or ledger.get("subject_id") != "film_tv" or ledger.get("chapter_id") != cid
+            or module.get("subject_id", "film_tv") != "film_tv"
+            or module.get("chapter_id", cid) != cid
+            or index.get("schema") != "history_go_fagverk_registry_v1"):
+        raise ValueError("Film module/chapter/ledger identity mismatch")
+
+    def ids(values, label):
+        if (not isinstance(values, list) or not values or
+                any(not isinstance(x, str) or not x or x.strip() != x for x in values)
+                or len(values) != len(set(values))):
+            raise ValueError("Invalid or duplicate Film " + label)
+        return values
+
+    def rows(values, label):
+        if not isinstance(values, list) or not values or any(not isinstance(r, dict) for r in values):
+            raise ValueError("Invalid Film " + label + " rows")
+        keys = ids([r.get("id") for r in values], label + " IDs")
+        return dict(zip(keys, values))
+
+    subject = index.get("subjects", {}).get("film_tv", {})
+    registered = rows(subject.get("chapters"), "registered chapters")
+    owner = registered.get(cid, {})
+    topics = set(ids(chapter.get("emne_ids"), "chapter topics"))
+    if (owner.get("file") != chapter_path or owner.get("claimsFile") != ledger_path
+            or owner.get("primary_domain_id", owner.get("primaryDomainId")) != chapter.get("primary_domain_id")
+            or any(not t.startswith("em_film_tv_") for t in topics)):
+        raise ValueError("Film chapter is not the indexed owner")
+    paths = ids(chapter.get("moduleFiles"), "chapter module paths")
+    index_topics_missing = "emne_ids" not in owner
+    if index_topics_missing:
+        # Authentic last chapter is indexed by exact module paths and the
+        # camelCase domain field, but its 12 topic IDs are absent in the index.
+        # Preserve the discrepancy rather than manufacturing index evidence.
+        if (cid != "kulturarv-kanon-stjerner-og-minne"
+                or ids(owner.get("moduleFiles"), "indexed module paths") != paths
+                or owner.get("sourceBriefFile") != ledger.get("sourceBriefFile")):
+            raise ValueError("Film indexed topic ownership is missing")
+    elif set(ids(owner.get("emne_ids"), "indexed chapter topics")) != topics:
+        raise ValueError("Film indexed topic ownership mismatch")
+    if path not in paths or any(PurePosixPath(x).parent.as_posix() != FILM_ROOT + cid
+                              or not re.fullmatch(r"[0-9]{2}-[a-z0-9-]+\.json", PurePosixPath(x).name)
+                              for x in paths):
+        raise ValueError("Film module is not owned by chapter")
+
+    anchor = cid in FILM_LEGACY_ANCHORS
+    if anchor and chapter.get("legacyAliasReaudit", {}).get("status") != "complete":
+        raise ValueError("Film legacy anchor has no completed re-audit")
+    if not anchor:
+        brief = ledger.get("sourceBriefFile")
+        if (not isinstance(brief, str) or not re.fullmatch(r"data/fag/TV_og_Film/[a-zA-Z0-9_-]+\.json", brief)
+                or chapter.get("sourceBriefFile", brief) != brief):
+            raise ValueError("Film planned chapter brief mismatch")
+    claims = rows(ledger.get("claims"), "claims")
+    sources = rows(ledger.get("sources"), "sources")
+    provenance = {}
+    for sid, row in sources.items():
+        url = row.get("url")
+        fields = ("label", "publisher", "type", "source_location")
+        if not isinstance(url, str):
+            raise ValueError("Missing Film source URL")
+        parsed = urlparse(url)
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+                or parsed.password is not None or any(c.isspace() for c in url)
+                or any(not isinstance(row.get(k), str) or not row[k].strip() for k in fields)):
+            raise ValueError("Unsafe or incomplete Film source provenance")
+        provenance[sid] = {"source_id": sid, "url": url, **{k: row[k] for k in fields}}
+    sections = rows(module.get("sections"), "sections")
+    result, used, seen_topics = {}, set(), set()
+    scalar_count = 0
+    def digest(value):
+        # Preserve the actual Unicode text bytes, not normalized reconstructions.
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Empty Film text")
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+    for sid, section in sections.items():
+        topic_ids = section.get("emne_ids", [])
+        if topic_ids or not anchor:
+            topic_ids = ids(topic_ids, "section topics")
+            if set(topic_ids) - topics or set(topic_ids) & seen_topics:
+                raise ValueError("Film section has a foreign or duplicate topic")
+            seen_topics.update(topic_ids)
+        paragraphs, references = section.get("paragraphs"), section.get("paragraphClaimIds")
+        if (not isinstance(paragraphs, list) or not paragraphs or not isinstance(references, list)
+                or len(paragraphs) != len(references)):
+            raise ValueError("Film paragraph/claim alignment")
+        for i, (paragraph, refs) in enumerate(zip(paragraphs, references)):
+            if isinstance(refs, str):
+                if cid not in FILM_SINGLE_REF_CHAPTERS:
+                    raise ValueError("Unexpected Film scalar reference")
+                refs = [refs]
+                scalar_count += 1
+            refs = ids(refs, "paragraph claim IDs")
+            evidence = []
+            for claim_id in refs:
+                claim = claims.get(claim_id)
+                if (not claim or claim.get("status") != "verified"
+                        or sid not in ids(claim.get("used_in"), "claim section bindings")
+                        or (not anchor and claim.get("plan_resolution") not in FILM_RESOLUTIONS)):
+                    raise ValueError("Film claim is unresolved or belongs to another section: " + claim_id)
+                srcs = ids(claim.get("source_ids"), "claim source IDs")
+                if set(srcs) - set(provenance):
+                    raise ValueError("Unknown Film claim source")
+                evidence.append({"claim_id": claim_id, "claim_sha256": digest(claim.get("claim")),
+                    "scoped_claim_key": cid + ":" + claim_id,
+                    "plan_resolution": claim.get("plan_resolution"),
+                    "sources": [provenance[t] for t in sorted(srcs)],
+                    "issues": ["independent_factual_review_required", "rights_not_approved",
+                               "canonical_identity_not_approved"] + (["indexed_topic_binding_missing"] if index_topics_missing else [])})
+                used.add(claim_id)
+            result[sid + ":p" + str(i+1)] = {
+                "title": clean(section["title"]), "source_chapter_id": cid, "source_topic_ids": topic_ids,
+                "candidate_trace": {"type": "film_fagverk_paragraph", "source_claim_ids": refs,
+                                   "source_section_id": sid, "paragraph_index": i,
+                                   "paragraph_sha256": digest(paragraph)},
+                "pending_claim_sources": evidence}
+    held = sum(len(module.get(k, [])) for k in
+               ("concepts", "workedExamples", "selfCheck", "commonMisconceptions", "applicationTasks", "protocols"))
+    descriptor = {
+        "chapter_id": cid, "revision": revision, "anchor_without_fabricated_topic_ids": anchor,
+        "chapter_descriptor": {"path": chapter_path, "sha256": hashlib.sha256(chapter_descriptor_raw).hexdigest()},
+        "area_ledger": {"path": ledger_path, "sha256": hashlib.sha256(registry_raw).hexdigest()},
+        "academic_index": {"path": FILM_INDEX, "sha256": hashlib.sha256(index_raw).hexdigest()},
+        "paragraph_count": len(result), "scoped_claim_count": len(used),
+        "scalar_reference_count": scalar_count, "other_learning_items_held": held,
+        "indexed_topic_binding_missing": index_topics_missing,
+        "review_only": True, "training_allowed": False, "local_retrieval_allowed": False, "canonical_write": False}
+    return descriptor, result
+
+
 def registered_claim_chain(raw, path, revision, registry_raw):
     """Resolve only source-local claim references in the pinned chapter registry.
 
@@ -809,6 +988,8 @@ def pending_registry_chain(raw, path, revision, registry_raw, source_registry_ra
 
 def export(raw, review, registry_raw=None, *, local_retrieval=False, source_registry_raw=None):
     parsed=json.loads(raw)
+    if is_film_source_path(review.get("path")) or is_film_module_document(parsed):
+        raise ValueError("Film Fagverket review is pending; no corpus or retrieval")
     if is_health_source_path(review.get("path")) or (isinstance(parsed,dict) and parsed.get("schema")==HEALTH_MODULE_SCHEMA):
         raise ValueError("Health education inventory is not an approved corpus")
     if is_literature_module_path(review.get("path")) or (isinstance(parsed,dict) and parsed.get("schema")==LITERATURE_MODULE_SCHEMA):
