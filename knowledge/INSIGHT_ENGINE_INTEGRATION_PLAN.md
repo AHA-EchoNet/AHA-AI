@@ -981,3 +981,38 @@ Local named/numeric/year report suite: 20 passed; complete local Micro web
 suite: 163 tests, 161 passed and two skipped. Browser execution and GitHub
 checks must be verified separately. No production activation or training
 approval is implied.
+
+### Local source aliases are not global document identities (2026-12-26)
+
+An exact-byte audit of 53 History Go quiz-set files (1,478 questions) and
+six pinned canonical Knowledge registries (13,857 units) found that at
+least six historical generator source IDs carry unrelated exact URLs
+when resolved against each quiz file's own source mapping. The original
+audit matched 499 local label bindings and identified 95 affected
+bindings across 79 unique questions. For example, the generic
+`oslo_statue` label is used for two different monuments. Keeping a
+common artist identity does not make their source documents or claims
+identical.
+
+The existing canonical preflight now exposes explicitly matched
+source-to-quiz bindings, restricted to the exact pinned revision, local
+quiz path and source label. It preserves upstream source IDs, exposes
+the unchanged exact URL and hashes the binding and URL separately.
+Two different URLs never become one document solely because an
+upstream label is shared; two equal URLs can be a review clue, not
+proof of independent evidence. Missing source mappings, ambiguous
+or invalid URLs, conflicting explicit URL values and missing
+canonical reference associations remain reported as pending.
+
+This is a review-only metadata extension. It does not retrieve or
+authenticate the sources, settle factual claims, change Knowledge
+IDs, rewrite quiz answers, or approve redistribution / training. The
+existing identity and editorial holds remain unchanged.
+
+Actual pinned replay: 53/53 files, 1,478/1,478 questions, 790 exact
+bindings; 598 questions resolved for source review, 761 with pending
+source resolution, 119 without explicit quiz source declarations.
+861 unresolved binding entries (not unique source documents) require
+review. All 95 earlier colliding-label bindings were replayed with
+separate exact-URL identities, and all 57 canonical bare-answer holds
+were retained. Existing source ID conflicts are not rewritten.

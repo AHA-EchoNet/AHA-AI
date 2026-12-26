@@ -5,7 +5,7 @@ import json
 import re
 import unicodedata
 from pathlib import Path, PurePosixPath
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from collections import Counter, defaultdict
 
 from knowledge import clean, normalize
@@ -281,6 +281,80 @@ def quiz_editorial_scope(doc, layout):
     return out
 
 
+def _exact_public_url(value):
+    # Keep the original URL bytes: query strings and fragments can identify
+    # different documents or locators. Do not follow redirects or infer rights.
+    if not isinstance(value,str) or not value or len(value)>2048 or any(c.isspace() or ord(c)<32 for c in value):
+        return None
+    try:
+        p=urlsplit(value)
+        if p.scheme not in ("http","https") or not p.hostname or p.username or p.password:
+            return None
+        _=p.port
+    except ValueError:
+        return None
+    return value
+
+
+def _source_binding_digest(value):
+    return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+
+def quiz_source_resolution(q,doc,found,path,revision):
+    """Resolve only explicit local source labels in the exact locked quiz.
+
+    Generator source_id values can be repeated across unrelated local source
+    maps. Preserve them as upstream labels, never as global document identity.
+    Exact URL equality is only a review hint, not proof of independence,
+    rights, source retrieval, claim support or canonical approval.
+    """
+    declared=q.get("source",[])
+    if isinstance(declared,str):
+        declared=[declared]
+    if not isinstance(declared,list) or any(not isinstance(a,str) or not a for a in declared):
+        return {"status":"pending","bindings":[],"unresolved":[{"reason":"malformed_quiz_source_inventory"}],
+                "factual_review_approved":False,"training_approved":False}
+    if not declared:
+        return None
+    local=doc.get("sources",{})
+    bindings=[];unresolved=[]
+    for label in sorted(set(declared)):
+        mapped=local.get(label) if isinstance(local,dict) and label in local else None
+        direct=_exact_public_url(label)
+        url=_exact_public_url(mapped) if mapped is not None else direct
+        if mapped is not None and (url is None or (direct is not None and direct!=url)):
+            unresolved.append({"label":label,"reason":"invalid_or_conflicting_local_source_mapping"})
+            continue
+        matched=[]
+        for uid,(unit,_) in found.items():
+            for ref in unit.get("sources",[]) if isinstance(unit.get("sources"),list) else []:
+                if not isinstance(ref,dict): continue
+                explicit=_exact_public_url(ref.get("url"))
+                if ref.get("title")!=label and not (url and explicit==url):
+                    continue
+                matched.append((uid,ref,explicit))
+        if not matched:
+            unresolved.append({"label":label,"reason":"no_explicit_matching_canonical_source_reference"})
+            continue
+        for uid,ref,explicit in matched:
+            sid=ref.get("source_id")
+            base={"label":label,"knowledge_unit_id":uid,"upstream_source_id":sid if isinstance(sid,str) else None}
+            if ("url" in ref and explicit is None) or (url and explicit and url!=explicit):
+                unresolved.append({**base,"reason":"invalid_or_conflicting_canonical_source_url"})
+                continue
+            resolved=url or explicit or _exact_public_url(ref.get("title"))
+            if not resolved:
+                unresolved.append({**base,"reason":"source_alias_has_no_explicit_url"})
+                continue
+            binding={"revision":revision,"quiz_path":path,"source_label":label,"exact_url":resolved}
+            bindings.append({**base,**binding,"scoped_binding_sha256":_source_binding_digest(binding),
+                             "exact_url_sha256":hashlib.sha256(resolved.encode()).hexdigest()})
+    return {"status":"pending" if unresolved or not bindings else "resolved_for_review",
+            "bindings":bindings,"unresolved":unresolved,"upstream_source_id_is_global_identity":False,
+            "source_retrieved":False,"factual_review_approved":False,"independence_verified":False,
+            "training_approved":False}
+
+
 def canonical_review_preflight(raw, path, revision, snapshot):
     """Metadata only; flags describe identity integrity, never factual or training approval."""
     if snapshot["revision"] != revision or path not in snapshot["quiz_files"]:
@@ -328,12 +402,14 @@ def canonical_review_preflight(raw, path, revision, snapshot):
         fragments=[uid for uid,(u,_) in found.items() if answer_fragment_requires_context(u,q)]
         if fragments:
             reasons.append("canonical_answer_fragment_requires_question_context")
+        source_review=quiz_source_resolution(q,doc,found,path,revision)
         out[key] = {"quiz_id": quiz_id, "primary_knowledge_unit_id": primary,
                     "source_knowledge_unit_ids": ids,
                     "resolved_units": [{"knowledge_unit_id": uid, "registry_path": reg, "upstream_status": u.get("status")}
                                        for uid, (u, reg) in found.items()],
                     "missing_unit_ids": missing, "identity_status": "hold" if reasons else "ready_for_factual_review",
                     "hold_reasons": reasons,
+                    **({"source_resolution_review":source_review} if source_review is not None else {}),
                     **({"answer_fragment_review":{"unit_ids":fragments,"academic_import_approved":False}}
                        if fragments else {}),
                     **({"editorial_scope_review": {"question_flags": delivery_flags.get(key, []),
