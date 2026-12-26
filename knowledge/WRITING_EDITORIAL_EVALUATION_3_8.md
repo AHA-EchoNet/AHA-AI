@@ -25,3 +25,9 @@ Samme oppgave og kildegrunnlag for frosset eksisterende modell, uendret tekst og
 ## Status
 
 Ingen nye oppgaver frosset, ingen vurderere rekruttert, ingen ny trening eller kvalitetsresultater. Ingen råtekster eller modellvekter publisert. Neste steg er å koble eksisterende overlappsrevisjon til den private prøvepakken og få uavhengige oppgaver.
+
+## Registrering av svar (samordnet Academy 16.1)
+
+`response_metadata` beregner SHA-256 lokalt og registrerer svarstatus; den returnerer aldri svarteksten. For nye vurderinger brukes `response` (status og SHA-256) på alle 48 saker i hver arm. Blanke svar skal være med i nevneren, ha null på alle dimensjoner og aldri registreres som bevart anker. Begrunnet avståelse markeres separat og vurderes på samme rubrikk. Kildetrohet inkluderer kalibrert usikkerhet; avståelse er ikke automatisk et godt svar. Historiske rapporter uten svarmetadata vises som `unrecorded`, ikke som null blanke svar. Sammenligning av armer med ulik eller delvis metadataregistrering avvises. Hash og status er registrerte opplysninger, ikke bevis for uavhengighet eller ekte modellgenerering; den private frosne prøvepakken må fortsatt verifiseres.
+
+Lokalt: 22/22 aggregatortester, inkludert ni nye regresjonstester for svarregistrering, nevner, blanke svar, avståelse og sammenligning. Ingen faktisk redaksjonell prøve er gjennomført.

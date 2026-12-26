@@ -17,3 +17,11 @@ Status: utviklingsbeslutning, ikke produksjonsgodkjenning. Inventar på ecc2c9b8
 - Frys modellhash, dekodingsinnstillinger, kildehash, rettighetsstatus og rubrikk før kjøring. Registrer tomme svar som feil; ingen utelatelse eller ny generering etter vurdering. Samme oppgaver og tilgjengelige kilder for alle sammenlignbare modeller.
 - Rubrikk 0–2 per dimensjon: mening, kildetrohet, språkflyt, bevart anker, kalibrert usikkerhet. 0 = vesentlig svikt, 1 = delvis, 2 = tilfredsstillende. To uavhengige blindede vurderere; tredje ved uenighet. Rapporter hver dimensjon, tomme svar, kildefeil og uenighet separat. Ingen produksjonsgodkjenning ved alvorlige kildefeil. Ikke velg treningsoppsett på denne prøven og kall samme prøve blind senere.
 - Publiser kun aggregerte målinger, metode, kode og tillatte modellartefakter etter memoriseringskontroll. Råtekster, skjermede oppgaver og individuelle svar holdes utenfor Git. Ingen ny modell eller parallell reviewer i denne puljen.
+
+## Samordning etter nye commits (26. desember)
+
+På `9be365bdfeb5d7d507e5e12242f692f62e4d98aa` har fellesløpet videreført evalueringen som Skrivemotor 3.8. Protokollen i `WRITING_EDITORIAL_EVALUATION_3_8.md` erstatter den foreløpige fordelingen og poengskalaen ovenfor: 48 oppgaver, seks i hver av åtte eksisterende kategorier, fem dimensjoner på 0–4 og separat anker- og kritisk-avvikskontroll. Ingen egen Academy-variant av prøven. Bruk #5-overlappsrevisjonen og uavhengige oppgaveforfattere; foreløpig ingen frosset prøve.
+
+Kapasitetsforsøk 3.9 er gjennomført på syntetiske data: 165 632 mot 924 416 parametere, to frø og 160 oppdateringer per arm. Den større modellen hadde høyere utviklingsperpleksitet ved dette budsjettet. 3.10 utvider eksisterende forsøk til 500, 1000 og 2000 oppdateringer; GitHub-kjøringen 51943554609 var køet ved gjennomgangen. Ikke start en parallell kapasitetsserie. Separat fra Academy 16.0-tegnmodellen.
+
+Den eksisterende 3.8-aggregatoren registrerer nå blanke svar, avståelser og uregistrerte svar separat. Se protokollen for detaljer. Dette er teknisk evalueringsstøtte, ikke test av språkkompetanse. Ingen råtekst, skjermet oppgave, individuelle svar eller nye modellvekter i denne endringen.
