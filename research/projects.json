@@ -196,12 +196,20 @@
           "sources": "research/studies/AHA-0009/sources.json",
           "analysis": "research/studies/AHA-0009/evidence-matrix-v06.json",
           "manuscript": "research/studies/AHA-0009/paradisavisa-article.md",
-          "remaining": "Uavhengig medisinsk vurdering og publiseringsbeslutning gjenstår. Kartleggingen er eksplorativ. Norsk innleggelsesstatistikk er ikke verifisert.",
+          "remaining": "Ingen uavhengig medisinsk vurdering. Eksplorativ kartlegging. Norsk innleggelsesstatistikk ikke verifisert.",
           "additionalSource": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10856837/"
         }
       ],
-      "publications": [],
-      "publicationStatus": "not_eligible",
+      "publications": [
+        {
+          "outlet": "Paradisavisa",
+          "url": "https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-27-hva-skjer-med-kroppen-nar-kjottet-forsvinner.html",
+          "date": "2026-12-27",
+          "version": "1.1",
+          "commit": "5cb9a8df945bc1c5708c148d2b2c1bb3668f09e0"
+        }
+      ],
+      "publicationStatus": "published",
       "editorialDrafts": [
         {
           "outlet": "Paradisavisa",
@@ -210,7 +218,7 @@
         },
         {
           "outlet": "Paradisavisa",
-          "status": "not_published",
+          "status": "published",
           "path": "research/studies/AHA-0009/paradisavisa-article.md",
           "version": "1.1",
           "manuscriptStatus": "accepted_by_commissioner",
