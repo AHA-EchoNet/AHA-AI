@@ -206,7 +206,8 @@
           "url": "https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-27-hva-skjer-med-kroppen-nar-kjottet-forsvinner.html",
           "date": "2026-12-27",
           "version": "1.1",
-          "commit": "5cb9a8df945bc1c5708c148d2b2c1bb3668f09e0"
+          "commit": "5cb9a8df945bc1c5708c148d2b2c1bb3668f09e0",
+          "title": "Hva skjer med kroppen når kjøttet forsvinner?"
         }
       ],
       "publicationStatus": "published",
@@ -226,5 +227,47 @@
         }
       ]
     }
-  ]
+  ],
+  "publicationArchive": {
+    "source": "https://paradispartiet.github.io/Paradisavisa/Forskningshjul.json",
+    "date": "2026-12-28",
+    "articles": [
+      {
+        "title": "Tvunget inn i konsumerismen",
+        "url": "artikler/2026-12-27-tvunget-inn-i-konsumerismen.html",
+        "date": "2026-12-27",
+        "forskningsid": "pa-on-003"
+      },
+      {
+        "title": "Hva skjer med kroppen når kjøttet forsvinner?",
+        "url": "artikler/2026-12-27-hva-skjer-med-kroppen-nar-kjottet-forsvinner.html",
+        "date": "2026-12-27",
+        "forskningsid": "aha-0009"
+      },
+      {
+        "title": "Det standardiserte livet",
+        "url": "artikler/2026-12-27-det-standardiserte-livet.html",
+        "date": "2026-12-27",
+        "forskningsid": "aha-ksa-standardisering"
+      },
+      {
+        "title": "Når kunnskapen blir underholdning",
+        "url": "artikler/2026-12-26-nar-kunnskapen-blir-underholdning.html",
+        "date": "2026-12-26",
+        "forskningsid": "aha-ksa-erkjennelse"
+      },
+      {
+        "title": "Hvem bestemmer rytmen i livet ditt?",
+        "url": "artikler/2026-12-26-hvem-bestemmer-rytmen-i-livet-ditt.html",
+        "date": "2026-12-26",
+        "forskningsid": "aha-ksa-monotoni"
+      },
+      {
+        "title": "Overflodens fattigdom",
+        "url": "artikler/2026-12-22-overflodens-fattigdom.html",
+        "date": "2026-12-22",
+        "forskningsid": "aha-ksa-forbruk"
+      }
+    ]
+  }
 }

@@ -5,11 +5,25 @@
 <script>
 const $=s=>document.querySelector(s),get=async path=>{let r=await fetch(path);if(!r.ok)throw Error(path);return r.json()},esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),link=(url,label)=>'<a href="'+esc(url)+'">'+esc(label)+'</a>',file=(path,label)=>link(path.replace(/^research\//,''),label),status=p=>p.publications.length?'Publisert':p.status==='in_progress'?'Pågår':'Planlagt';
 async function start(){
-let [{projects},refs,manifest,data]=await Promise.all(['projects.json','studies/AHA-0009/sources.json','studies/AHA-0002/sources.json','studies/AHA-0002/results.json'].map(get));
+let [{projects,publicationArchive},refs,manifest,data]=await Promise.all(['projects.json','studies/AHA-0009/sources.json','studies/AHA-0002/sources.json','studies/AHA-0002/results.json'].map(get));
 let mode=0,labels=['Prosjekter','Kilder','Publikasjoner'],sources=refs.sources.map(s=>[refs.researchId+' · '+s.sourceId,s.design,s.summary,s.url]);
 for(let p of projects)for(let u of new Set(p.results.map(r=>r.additionalSource).filter(Boolean)))sources.push([p.id,'Tilleggskilde','Intervjuer om veganeres erfaringer med allmennleger i Østerrike',u]);
 for(let f of manifest.files)sources.push([manifest.researchId+' · HistoryGo',f.path,f.role,'https://github.com/'+manifest.repository+'/blob/'+manifest.commit+'/'+f.path]);
-let pubs=projects.flatMap(p=>p.publications.map(a=>[p.id+' · '+a.date,a.outlet,p.id==='AHA-0009'?'Hva skjer med kroppen når kjøttet forsvinner?':p.question,a.url]));
+const registered=projects.flatMap(p=>p.publications.map(a=>[p.id+' · '+a.date,a.outlet,a.title||p.question,a.url]));
+function publications(items){
+ const list=new Map(registered.map(row=>[row[3],row]));
+ for(const a of items){
+  if(!/^artikler\/[a-z0-9-]+\.html$/.test(a.url)||!a.title||!a.forskningsid||!/^\d{4}-\d\d-\d\d$/.test(a.date))continue;
+  const url=new URL(a.url,publicationArchive.source).href;
+  if(!list.has(url))list.set(url,[a.forskningsid+' · '+a.date,'Paradisavisa',a.title,url]);
+ }
+ return Array.from(list.values()).sort((a,b)=>b[0].slice(-10).localeCompare(a[0].slice(-10),'nb'));
+}
+let pubs=publications(publicationArchive.articles),archiveLabel='Arkiv fra '+publicationArchive.date;
+get(publicationArchive.source).then(items=>{
+ if(!Array.isArray(items)||!items.length)return;
+ pubs=publications(items);archiveLabel='Fra Paradisavisas forskningsarkiv';if(mode===2)draw();
+}).catch(()=>{ /* Den lokale arkivkopien er allerede vist. */ });
 const types={simulation:'Simulering',secondary_analysis:'Sekundæranalyse',knowledge_review:'Kunnskapsoversikt'};
 function project(p){
 let r=p.results.at(-1),links=[[p.protocol,'Protokoll'],[r?.report,'Rapport'],[r?.data,'Resultater'],[r?.analysis,'Analyse'],[r?.sources,'Kilderegister'],[p.datasets[0]?.manifest,'Datagrunnlag'],[r?.manuscript,'Manus']].filter(x=>x[0]).map(x=>file(...x));
@@ -17,7 +31,7 @@ return '<details><summary>'+esc(p.app)+' · '+status(p)+'<h2>'+esc(p.question)+'
 function draw(){
 let q=$('input').value.toLowerCase().trim(),s=$('select');s.hidden=mode!==0;
 let rows=(mode===0?projects.slice().reverse():mode===1?sources:pubs).filter(x=>(mode||!s.selectedIndex||status(x)===s.value)&&JSON.stringify(x).toLowerCase().includes(q));
-$('#count').textContent=rows.length+' treff';$('section').innerHTML=rows.map(x=>'<article>'+(mode?'<small>'+esc(x[0])+' · '+esc(x[1])+'</small><p>'+link(x[3],x[2])+'</p>':project(x))+'</article>').join('')||'Prøv et annet søk eller endre filteret.';
+$('#count').textContent=rows.length+' treff'+(mode===2?' · '+archiveLabel:'');$('section').innerHTML=rows.map(x=>'<article>'+(mode?'<small>'+esc(x[0])+' · '+esc(x[1])+'</small><p>'+link(x[3],x[2])+'</p>':project(x))+'</article>').join('')||'Prøv et annet søk eller endre filteret.';
 }
 labels.forEach((l,i)=>{let b=document.createElement('button');b.textContent=l;b.onclick=()=>{mode=i;$('input').value='';$('h1').textContent=['Forskningsregister','Kildebibliotek','Publikasjoner'][i];for(let n of $('nav').children)n.setAttribute('aria-pressed',n===b);draw()};$('nav').append(b)});$('input').oninput=draw;$('select').onchange=draw;$('nav button').click()
 }start().catch(()=>{$('section').textContent='Kunne ikke laste forskningsdata. Åpne portalen via en webserver og prøv igjen.'})
