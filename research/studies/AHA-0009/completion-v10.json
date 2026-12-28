@@ -1,0 +1,20 @@
+{
+  "researchId": "AHA-0009",
+  "version": "1.0",
+  "date": "2026-12-26",
+  "manuscriptStatus": "complete_not_published",
+  "checks": {
+    "sourceCount": 54,
+    "uniqueSourceIds": 54,
+    "outcomeCount": 19,
+    "articleCitationCount": 22,
+    "allExternalCitationsInRegistry": true,
+    "publicationGatePreserved": true,
+    "finalManuscriptRegistered": true
+  },
+  "limitations": [
+    "exploratory review; not exhaustive",
+    "independent medical and editorial review pending",
+    "Norwegian Rikshospitalet admission rates unverified"
+  ]
+}

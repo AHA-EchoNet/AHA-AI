@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 1,
+  "researchId": "AHA-0009",
+  "retrievedOn": "2026-12-22",
+  "scope": "Eksplorativ kartlegging v0.6; syntese av v0.1–0.5 med målrettet oppdatering 26.12.2026; ikke uttømmende systematisk review.",
+  "sources": [
+    {
+      "sourceId": "S01",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35010904/",
+      "design": "Systematic review, 141 studies (2022)",
+      "summary": "Nutrient intake/status: B12, D, iron, zinc, iodine and calcium generally lower in plant-based groups; average protein intake within reference recommendations; other potential shortfalls among meat-eaters too.",
+      "fullTextCheck": {
+        "url": "https://www.mdpi.com/2072-6643/14/1/29",
+        "sections": "2.4–2.5, 3.3.3, funding, conflicts",
+        "note": "Descriptive study means, not pooled national prevalence; both authors employed by Unilever."
+      }
+    },
+    {
+      "sourceId": "S02",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27880062/",
+      "design": "Systematic review and meta-analysis (2018)",
+      "summary": "30 studies in review; 24 cross-sectional studies pooled; ferritin mean difference −29.71 µg/L (95% CI −39.69 to −19.73). Observational association, not anemia or causal effect."
+    },
+    {
+      "sourceId": "S03",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39813010/",
+      "design": "Meta-analysis of randomized trials (2025)",
+      "summary": "Muscle mass: SMD -0.20, 95% CI -0.37 to -0.03 for plant vs animal protein; 30 trials. Soy vs milk: no significant difference; strength and performance: no significant difference.",
+      "fullTextCheck": {
+        "url": "https://academic.oup.com/nutritionreviews/article/83/7/e1581/7954494",
+        "note": "43 RCTs included, 30 pooled for mass; 15 low risk, 27 some concerns, 1 high risk; older-adult lower-body strength subgroup SMD −0.38 (95% CI −0.71 to −0.05); no trials tested clinical sarcopenia."
+      }
+    },
+    {
+      "sourceId": "S04",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41994089/",
+      "design": "Meta-analysis of long-term supplementation RCTs (2026)",
+      "summary": "18 trials, 1,893 participants; predominantly soy protein vs animal protein; no statistically significant differences in lean mass, fat mass, strength or physical function.",
+      "fullTextCheck": {
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13078973/",
+        "note": "At least six months of protein supplementation, not whole-diet comparison; APC supported by Danone research and innovation."
+      }
+    },
+    {
+      "sourceId": "S05",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37869973/",
+      "design": "Systematic review and meta-analysis (2024)",
+      "summary": "No significant overall athletic performance difference; aerobic estimate favored plant-based diets; strength/power estimate was inconclusive."
+    },
+    {
+      "sourceId": "S06",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33222682/",
+      "design": "EPIC-Oxford prospective cohort (2020)",
+      "summary": "Hip fracture adjusted HR: vegetarians 1.25 (1.04–1.50); vegans 2.31 (1.66–3.22); absolute excess per 1000 over 10 years: 2.9 (0.9–5.2) and 14.9 (7.9–24.5)."
+    },
+    {
+      "sourceId": "S07",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40819279/",
+      "design": "ESPGHAN position paper with systematic search (2025)",
+      "summary": "10 studies, approximately 1500 vegan children: evidence inconclusive regarding normal growth; no significant height or BMI z-score differences; monitoring recommended."
+    },
+    {
+      "sourceId": "S08",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42179288/",
+      "design": "Systematic review (2026)",
+      "summary": "31 articles; restrictive diets in complementary feeding linked to deficiencies and growth/development risks; findings vary by age and supplementation; lacto-ovo vegetarian preschoolers showed normal growth."
+    },
+    {
+      "sourceId": "S09",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35439713/",
+      "design": "Norwegian infant case-control study (2022)",
+      "summary": "85 clinically diagnosed B12-deficient infants, 252 controls; none of case mothers were vegetarian. Multiple risk factors, not a vegetarian hospitalization rate."
+    },
+    {
+      "sourceId": "S11",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39430429/",
+      "design": "Umbrella review (2024)",
+      "summary": "21 reviews; cardiovascular disease incidence RR 0.85 (0.79–0.92), cardiovascular mortality HR 0.92 (0.85–0.99), primarily observational."
+    },
+    {
+      "sourceId": "S12",
+      "url": "https://www.helsenorge.no/sykdom/blod-og-lymfe/jernmangelanemi/",
+      "design": "Norwegian clinical information",
+      "summary": "Pallor, fatigue and impaired exertion are possible anemia symptoms; not a dietary diagnosis by appearance."
+    },
+    {
+      "sourceId": "S13",
+      "url": "https://www.helsenorge.no/kosthold-og-ernaring/vegetarisk-kosthold/pass-pa-naringsstoffer-vegetar/",
+      "design": "Norwegian guidance",
+      "summary": "B12, iodine, D and particular vulnerability in pregnancy, lactation and early childhood; nutritional adequacy requires planning."
+    },
+    {
+      "sourceId": "S14",
+      "url": "https://ous-research.no/home/nsm/Projects/26453",
+      "design": "Oslo University Hospital research group",
+      "summary": "Describes infant B12 deficiency collaborative case-control investigation; does not establish vegetarian organ failure incidence."
+    },
+    {
+      "sourceId": "S15",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/28478387/",
+      "design": "Clinical case report (Portugal, 2017)",
+      "summary": "Severe B12 deficiency in a patient on strict vegetarian diet; pancytopenia, vision loss and multiple organ failure. Visual recovery after five months. Abstract and affiliations verified; whole case history not verified."
+    },
+    {
+      "sourceId": "S16",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/15982440/",
+      "design": "Clinical case report (2005)",
+      "summary": "Infant of strict vegan mother developed respiratory failure, profound anemia and neurological injury attributable to dietary B12 deprivation; persistent developmental delay at three years."
+    },
+    {
+      "sourceId": "S17",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36259002/",
+      "design": "Clinical case report (2022)",
+      "summary": "Adult with strict vegan diet without B12 supplements for 20 years; severe anemia, pancytopenia and neurological symptoms; rapid improvement after treatment."
+    },
+    {
+      "sourceId": "S18",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26320356/",
+      "design": "Clinical case report (Denmark, 2015)",
+      "summary": "Adult vegan with macrocytic anemia from B12 deficiency and secondary hyperparathyroidism from severe vitamin D deficiency."
+    },
+    {
+      "sourceId": "S19",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19852900/",
+      "design": "Two clinical cases (Denmark, 2009)",
+      "summary": "Two infants with B12 deficiency, anemia and developmental delay after maternal strict vegan diets. Danish Rigshospitalet in affiliation, not Norwegian Rikshospitalet."
+    },
+    {
+      "sourceId": "S20",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33803700/",
+      "design": "Norwegian cross-sectional study (2021)",
+      "summary": "191 adults: 106 vegan, 54 vegetarian, 31 pescatarian. Median iron markers in reference range; 8% of women low ferritin; no meat-eating controls. Overall diet-group comparison no significant difference."
+    },
+    {
+      "sourceId": "S21",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36165126/",
+      "design": "Norwegian cross-sectional study (2023)",
+      "summary": "115 vegan, 90 vegetarian; 14% below serum B12 221 pmol/L, none depleted by combined cB12; supplement use predicted higher B12; no meat-eating control."
+    },
+    {
+      "sourceId": "S22",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29868910/",
+      "design": "UK Biobank cross-sectional study (2018)",
+      "summary": "Six white diet groups (418,749 participants), two British Indian groups (4,508); vegan vs regular meat-eater lower absolute lean mass (women −1.6 kg, men −3.5 kg) and fat percentage (−4.5, −4.1 percentage points); age-adjusted; BIA; only 378 white vegans."
+    },
+    {
+      "sourceId": "S23",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41643473/",
+      "design": "Matched cross-sectional study (2026)",
+      "summary": "Lightly active young women, 19 vegan reference participants; vegan group reported 44% lower protein intake, 8% lower DXA lean mass and 14–15% lower some leg-strength measures, similar grip strength; residual confounding, selection; no competing interests declared."
+    },
+    {
+      "sourceId": "S24",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33599941/",
+      "design": "Nonrandomized controlled exercise intervention (2021)",
+      "summary": "19 habitual vegan and 19 omnivorous young men; 12 weeks supervised resistance training and matched protein intake with soy/whey; leg lean mass +1.2 kg in both; no detectable between-group differences in measured training outcomes; retrospectively registered."
+    },
+    {
+      "sourceId": "S25",
+      "url": "https://doi.org/10.1186/s40798-025-00852-7",
+      "design": "Meta-analysis of 8 whole-diet RCTs (2025)",
+      "summary": "188 participants; interventions 10 days–12 weeks; upper strength SMD −0.12 (−0.50, 0.27), lower 0.18 (−0.31, 0.67), overall 0.21 (−0.16, 0.58). Four low risk, two some concerns and two high risk."
+    },
+    {
+      "sourceId": "S26",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39823484/",
+      "design": "Norwegian cross-sectional study (2025)",
+      "summary": "Agder, 165 youth aged 16–24; mean protein energy percentage vegan 13, lacto-ovo vegetarian 14, omnivore 17; group mean macronutrient proportions within NNR2023 ranges; no muscle or fatigue outcome; self-report."
+    },
+    {
+      "sourceId": "S27",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7613518/",
+      "design": "Narrative cohort-evidence review (EPIC-Oxford)",
+      "summary": "Baseline BMI lower in vegetarians (~1 kg/m²) and vegans (~2 kg/m²) than meat eaters; five-year weight change not direct evidence about lean mass or undernutrition."
+    },
+    {
+      "sourceId": "S28",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42030574/",
+      "design": "Nonrandomized four-arm intervention (2026)",
+      "summary": "16-week resistance exercise in adults with habitual vegan or omnivorous diets; strength improved in both, no significant musculoskeletal mass changes. Nonrandomized; not equivalence proof."
+    },
+    {
+      "sourceId": "S29",
+      "url": "https://www.nice.org.uk/guidance/ng239/chapter/recommendations",
+      "design": "Clinical guideline NICE NG239 (2024)",
+      "summary": "B12 deficiency may cause fatigue, cognitive difficulty, neuropathy and psychiatric symptoms; may occur without anemia; signs nonspecific and causes include intake and absorption."
+    },
+    {
+      "sourceId": "S30",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32483598/",
+      "design": "Systematic review/meta-analysis (2021)",
+      "summary": "13 studies, 17,809 total; depression categorical OR 2.142 (1.105–4.148), no significant continuous depression, cognitive impairment, well-being or stress differences; lower anxiety score overall, heterogeneous."
+    },
+    {
+      "sourceId": "S31",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32885996/",
+      "design": "Observational meta-analysis (2022)",
+      "summary": "13 publications, 4 cohorts and 9 cross-sectional; depression pooled effect 1.02 (0.84–1.25), anxiety 1.09 (0.71–1.68); no significant associations."
+    },
+    {
+      "sourceId": "S32",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40577090/",
+      "design": "Umbrella review (2026 volume; online earlier)",
+      "summary": "Nine eligible reviews; conflicting results, overlapping primary studies, heterogeneity, imprecise measures and observational confounding; AMSTAR2 assessment."
+    },
+    {
+      "sourceId": "S33",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/22676203/",
+      "design": "German representative survey (2012)",
+      "summary": "54 fully and 190 predominantly vegetarian, 3,872 nonvegetarians; higher psychiatric disorder prevalence, but reported diet adoption often followed disorder onset; retrospective timing."
+    },
+    {
+      "sourceId": "S34",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33805124/",
+      "design": "Taiwan Tzu Chi prospective cohort (2021)",
+      "summary": "10,577 participants, 284 incident depression diagnoses; adjusted HR 0.70 (0.52–0.93) for vegetarians; selected Buddhist cohort, residual confounding."
+    },
+    {
+      "sourceId": "S35",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35276947/",
+      "design": "Taiwan Tzu Chi prospective cohort (2022)",
+      "summary": "5,710 participants, 121 dementia diagnoses; adjusted HR 0.671 (0.452–0.996); observational, mostly lacto-ovo; overlap with S34 cohort."
+    },
+    {
+      "sourceId": "S36",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37255548/",
+      "design": "Taiwan older adult longitudinal study (2023)",
+      "summary": "1,285 participants; vegetarian diet associated with higher incident dementia, HR 1.68 (1.03–2.75); sensitivity model 1.95 (1.12–4.30); selected older population, observational."
+    },
+    {
+      "sourceId": "S37",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/41109432/",
+      "design": "Cognitive outcome systematic review/meta-analysis (2025)",
+      "summary": "22 studies; each prospective pooled analysis based on two cohorts. Dementia HR for overall PDI 1.03 (0.91–1.17), healthful PDI 0.85 (0.75–0.97), unhealthful PDI 1.17 (1.03–1.33); indices do not require meat exclusion. One author disclosed dairy-industry relationships."
+    },
+    {
+      "sourceId": "S38",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/34412570/",
+      "design": "Exploratory Adventist Health Study-2 (2021)",
+      "summary": "132 older adults; no detectable differences in cognitive domains, vegetarian category includes pescatarians; dietary stability associated with memory/language."
+    },
+    {
+      "sourceId": "S39",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20389060/",
+      "design": "Worksite controlled intervention (2010)",
+      "summary": "113 employees with BMI ≥25 and/or type 2 diabetes, 22 weeks; SF-36 vitality improved in vegan instruction arm vs no instruction (p=.004). Self-reported, intervention package, not chronic fatigue diagnosis or representative sample."
+    },
+    {
+      "sourceId": "S40",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8000524/",
+      "design": "RCT systematic review/meta-analysis (2021)",
+      "summary": "16 RCTs, 6,276 participants without overt B12 deficiency or advanced neurological disorders; no evidence of cognitive or depression benefit from B12/B-complex; just one idiopathic fatigue trial."
+    },
+    {
+      "sourceId": "S41",
+      "url": "https://www.helsedirektoratet.no/rapporter/vegetar-og-vegankost-ekspertuttalelse-fra-nasjonalt-rad-for-ernaering/hva-slags-kosttilskudd-bor-gis-til-spedbarn-og-barn-som-har-et-vegetarisk-eller-vegansk-kosthold",
+      "design": "Norwegian expert guidance",
+      "summary": "B12, iodine and DHA in infancy and lactation require special attention with restrictive diets; not direct evidence of cognitive differences by diet."
+    },
+    {
+      "sourceId": "S42",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26657045/",
+      "design": "UK pooled prospective cohorts (2016)",
+      "summary": "60,310 participants; all-cause mortality HR 1.02 (0.94–1.10) for vegetarians including vegans vs regular meat eaters; no significant difference."
+    },
+    {
+      "sourceId": "S43",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23836264/",
+      "design": "Adventist Health Study-2 (2013)",
+      "summary": "73,308; all vegetarian patterns combined HR 0.88 (0.80–0.97) for all-cause mortality; vegan HR 0.85 (0.73–1.01); combined category includes fish and semi-vegetarian patterns; superseded in follow-up by S44."
+    },
+    {
+      "sourceId": "S44",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/39098708/",
+      "design": "AHS-2 follow-up (2024)",
+      "summary": "88,400 participants, 12,515 deaths; age-specific vegetarian vs nonvegetarian mortality HR at 65/85: all-cause 0.89 (0.83–0.95)/0.98 (0.91–1.04); infection 0.57 (0.40–0.82)/0.90 (0.70–1.17); stroke at 85 1.17 (1.02–1.33). Overlaps S43."
+    },
+    {
+      "sourceId": "S45",
+      "url": "https://www.bmj.com/content/366/bmj.l4897",
+      "design": "EPIC-Oxford prospective cohort (2019)",
+      "summary": "48,188; vegetarian including vegan vs meat: ischemic heart disease HR 0.78 (0.70–0.87), 10 fewer per 1000 over 10 years; stroke HR 1.20 (1.02–1.40), 3 more per 1000 over 10 years."
+    },
+    {
+      "sourceId": "S46",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/36030329/",
+      "design": "Prospective cohort meta-analysis (2023)",
+      "summary": "13 cohorts, 844,175; vegetarian CVD RR 0.85 (0.79–0.92), IHD 0.79 (0.71–0.88), stroke 0.90 (0.77–1.05); vegan IHD 0.82 (0.68–1.00). Moderate or serious study bias; no registered protocol."
+    },
+    {
+      "sourceId": "S47",
+      "url": "https://www.nature.com/articles/s41416-025-03327-4",
+      "design": "Cancer Risk in Vegetarians Consortium (2026), pooled prospective cohorts",
+      "summary": "Nine cohorts, 1,817,477 participants, median 16 years; vegetarian esophageal SCC HR 1.93 (1.30–2.87), vegan colorectal HR 1.40 (1.12–1.75); vegetarian colorectal HR 1.03 (0.94–1.13); other site estimates in report; 31 and 93 cases for increased risks respectively. Corrected article checked."
+    },
+    {
+      "sourceId": "S48",
+      "url": "https://www.nature.com/articles/s41416-026-03446-6",
+      "design": "Correction to S47 (April 2026)",
+      "summary": "Clarifies multiplicity procedure across 16 cancer sites and breast cancer FDR significance among vegetarians; not independent evidence."
+    },
+    {
+      "sourceId": "S49",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38291301/",
+      "design": "NIH randomized-order crossover trial, post hoc analysis (2024)",
+      "summary": "20 participants, two weeks each of vegan and ketogenic diet; different innate/adaptive immune pathways, no established clinical infection protection or impairment."
+    },
+    {
+      "sourceId": "S50",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37836549/",
+      "design": "ARIC prospective diet index study (2023)",
+      "summary": "Healthy PDI and respiratory hospitalization HR 0.86 (0.75–0.99), any infection 0.87 (0.78–0.97), highest versus lowest quintile; PDI not equivalent to vegetarian status."
+    },
+    {
+      "sourceId": "S51",
+      "url": "https://doi.org/10.1093/eurheartj/ehad211",
+      "design": "Meta-analysis of 30 RCTs (2023)",
+      "summary": "Vegetarian/vegan vs omnivorous diets, LDL difference −0.30 mmol/L (−0.40 to −0.19); biomarker not clinical event."
+    },
+    {
+      "sourceId": "S52",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6389979/",
+      "design": "EPIC-Oxford prospective study (2019)",
+      "summary": "45,314 adults; vegan diabetes hospitalization/death HR 0.53 (0.36–0.79), BMI-adjusted 0.99 (0.66–1.48); ascertainment does not capture all diabetes."
+    },
+    {
+      "sourceId": "S53",
+      "url": "https://doi.org/10.1186/s12916-022-02468-0",
+      "design": "UK Women's Cohort Study (2022), prospective",
+      "summary": "26,318 women, 822 hip fractures, median 22.3 years; vegetarian vs regular meat eater HR 1.33 (1.03–1.71); no separate vegan estimate."
+    },
+    {
+      "sourceId": "S54",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37501206/",
+      "design": "UK Biobank prospective cohort (2023)",
+      "summary": "413,914 adults, 3,503 hip fractures, median 12.5 years; vegetarian HR 1.50 (1.18–1.91); modelled absolute excess 3.2 (1.2–5.8) per 1000 over 10 years; no separate vegan estimate."
+    },
+    {
+      "sourceId": "S55",
+      "url": "https://www.helsedirektoratet.no/rapporter/vegetar-og-vegankost-ekspertuttalelse-fra-nasjonalt-rad-for-ernaering/hva-er-helseeffekten-av-vegetarisk-eller-vegansk-kosthold",
+      "design": "Norwegian expert statement on health effects",
+      "summary": "Discusses health outcomes, lifestyle confounding and adequacy of well-planned diets; contextual guidance, not independent cohort."
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "method": "Exploratory catalog coverage, not municipality census or population inference",
+  "districtsNotValidated": true,
+  "totalManifestPaths": 1552,
+  "totalIndexRecords": 1538,
+  "missingManifestPaths": 14,
+  "missingAllExplicitlyDisabled": true,
+  "indexUnknownSourcePaths": 0,
+  "duplicateManifestPaths": 0,
+  "duplicateIndexSourcePaths": 0,
+  "indexDisabledIds": 0,
+  "reference": {
+    "id": "oslo_s",
+    "lat": 59.91087480164096,
+    "lon": 10.750736725832216
+  },
+  "strict": {
+    "records": 565,
+    "uniqueIds": 565,
+    "validCoordinates": 565,
+    "verifiedCoordinateStatus": 554,
+    "categories": {
+      "historie": 98,
+      "by": 97,
+      "natur": 80,
+      "naeringsliv": 55,
+      "kunst": 42,
+      "litteratur": 42,
+      "vitenskap": 29,
+      "politikk": 25,
+      "scenekunst": 25,
+      "subkultur": 24,
+      "religion": 17,
+      "musikk": 10,
+      "media": 7,
+      "sport": 4,
+      "film_tv": 3,
+      "helse": 3,
+      "psykologi": 3,
+      "utdanning": 1
+    },
+    "coordinateStatuses": {
+      "verified": 315,
+      "verified_geometry": 218,
+      "verified_historical_source": 21,
+      "candidate": 4,
+      "needs_source": 4,
+      "needs_manual_visual_qa": 3
+    },
+    "distanceBands": {
+      "1–<3 km": 216,
+      "0–<1 km": 175,
+      "3–<5 km": 92,
+      "5+ km": 82
+    },
+    "verifiedDistanceBands": {
+      "1–<3 km": 215,
+      "0–<1 km": 175,
+      "3–<5 km": 86,
+      "5+ km": 78
+    }
+  },
+  "expanded": {
+    "records": 592,
+    "uniqueIds": 592,
+    "validCoordinates": 592,
+    "verifiedCoordinateStatus": 581,
+    "categories": {
+      "historie": 98,
+      "by": 97,
+      "natur": 80,
+      "naeringsliv": 55,
+      "kunst": 42,
+      "litteratur": 42,
+      "sport": 31,
+      "vitenskap": 29,
+      "politikk": 25,
+      "scenekunst": 25,
+      "subkultur": 24,
+      "religion": 17,
+      "musikk": 10,
+      "media": 7,
+      "film_tv": 3,
+      "helse": 3,
+      "psykologi": 3,
+      "utdanning": 1
+    },
+    "coordinateStatuses": {
+      "verified": 326,
+      "verified_geometry": 234,
+      "verified_historical_source": 21,
+      "candidate": 4,
+      "needs_source": 4,
+      "needs_manual_visual_qa": 3
+    },
+    "distanceBands": {
+      "1–<3 km": 228,
+      "0–<1 km": 176,
+      "3–<5 km": 99,
+      "5+ km": 89
+    },
+    "verifiedDistanceBands": {
+      "1–<3 km": 227,
+      "0–<1 km": 176,
+      "3–<5 km": 93,
+      "5+ km": 85
+    }
+  },
+  "expandedManifestPaths": 606,
+  "scopeAdditional": 27
+}

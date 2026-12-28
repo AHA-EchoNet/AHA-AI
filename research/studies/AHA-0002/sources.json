@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "researchId": "AHA-0002",
+  "datasetVersion": "historygo-catalog-exploratory-v1",
+  "repository": "Paradispartiet/History-Go",
+  "commit": "77ec59e222b050d3976a3c42b85558043430c071",
+  "retrievedOn": "2026-12-18",
+  "files": [
+    {
+      "role": "manifest",
+      "path": "data/places/manifest.json",
+      "blobSha": "66017df472d03f72beb4793e2b6bd17b141e23b8",
+      "url": "https://github.com/Paradispartiet/History-Go/blob/77ec59e222b050d3976a3c42b85558043430c071/data/places/manifest.json"
+    },
+    {
+      "role": "index",
+      "path": "data/places/places_index.json",
+      "blobSha": "65b6537875664ebaa449226bba0be545e39a3db8",
+      "url": "https://github.com/Paradispartiet/History-Go/blob/77ec59e222b050d3976a3c42b85558043430c071/data/places/places_index.json"
+    },
+    {
+      "role": "exclusions",
+      "path": "data/places/place_exclusions.json",
+      "blobSha": "6d82699bbcf3fab4446a1b5d30259f418ae16c86",
+      "url": "https://github.com/Paradispartiet/History-Go/blob/77ec59e222b050d3976a3c42b85558043430c071/data/places/place_exclusions.json"
+    },
+    {
+      "role": "builder",
+      "path": "tools/build_places_index.mts",
+      "blobSha": "8923baa6be6bb31188073a68ff70ce4c1314576a",
+      "url": "https://github.com/Paradispartiet/History-Go/blob/77ec59e222b050d3976a3c42b85558043430c071/tools/build_places_index.mts"
+    }
+  ],
+  "excludedSources": [
+    {
+      "path": "places/natur/oslo/places_oslo_natur_hovedsteder/alnaelva_hovedsteder.json",
+      "id": "alnaelva_hovedsteder",
+      "disabled": true,
+      "sha": "a2fab6239dbd2aefc39e398e8b0b193108a62caf"
+    },
+    {
+      "path": "places/natur/oslo/places_oslo_natur_ostensjovannet/ostensjovannet_sivbelte.json",
+      "id": "ostensjovannet_sivbelte",
+      "disabled": true,
+      "sha": "ad2e65990e21593a9aeeb7d9eea51dfd46e73271"
+    },
+    {
+      "path": "places/natur/oslo/places_oslo_natur_salamanderdammer/bygdoy_kongsgard_salamanderdam.json",
+      "id": "bygdoy_kongsgard_salamanderdam",
+      "disabled": true,
+      "sha": "2b07226b1f85c86ac83fbeaed36c1425c4fe5847"
+    },
+    {
+      "path": "places/natur/oslo/places_oslo_natur_salamanderdammer/bantjern_salamanderlokalitet.json",
+      "id": "bantjern_salamanderlokalitet",
+      "disabled": true,
+      "sha": "434806d5b1d3f5e48ec0d60427434220658d8748"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/bla.json",
+      "id": "bla",
+      "disabled": true,
+      "sha": "32f080c05720c1708c386d409409c016d0234649"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/vulkan_murvegger.json",
+      "id": "vulkan_murvegger",
+      "disabled": true,
+      "sha": "d95b4fc14aa986c62461db3a905a06371a4a6b7a"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/hausmannsgate_aksen.json",
+      "id": "hausmannsgate_aksen",
+      "disabled": true,
+      "sha": "869fc03419e74a0f188b79a3516979bd99f407c4"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/kolstadgata_toyen_vegger.json",
+      "id": "kolstadgata_toyen_vegger",
+      "disabled": true,
+      "sha": "129ee190dbcacda9b94ca5dc8ce10a388cf17c6c"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/gronland_underganger.json",
+      "id": "gronland_underganger",
+      "disabled": true,
+      "sha": "7d442b644f5ea352bf9055a97fc33e89a85c0ab4"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/nybrua_pilarrom.json",
+      "id": "nybrua_pilarrom",
+      "disabled": true,
+      "sha": "f75648f6ee915de898ccb86f5316486b091f3085"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/schweigaards_gate_lodalen.json",
+      "id": "schweigaards_gate_lodalen",
+      "disabled": true,
+      "sha": "83003173c9b12979f421b2b83e8538b60b156c01"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/kuba_akselpassasjer.json",
+      "id": "kuba_akselpassasjer",
+      "disabled": true,
+      "sha": "b128574a62110c1e3ad0e0939c2bcfc12bcb948d"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/grunerlokka_bakgardsvegger.json",
+      "id": "grunerlokka_bakgardsvegger",
+      "disabled": true,
+      "sha": "db2d620b71ebded4a4cfc5996f53fbce7791f256"
+    },
+    {
+      "path": "places/subkultur/oslo/places_subkultur/brenneriveien_ingens_gate.json",
+      "id": "brenneriveien_ingens_gate",
+      "disabled": true,
+      "sha": "159433aa484825a88ced53447ce214e98d633b4e"
+    }
+  ],
+  "unit": "one indexed place ID",
+  "scope": "sourceFile ^places/[^/]+/oslo/ plus ^places/sport/europa/norway/(oslo_sport|places_oslo_[^/]+)/; not validated municipal boundaries",
+  "reference": "oslo_s anchor from index; great-circle distance using 6371.0088 km radius",
+  "privacy": "Public place catalog only; no user data",
+  "limitations": "Index is generated output, source coverage checked by manifest path and explicitly disabled IDs, not complete per-file content parity; no borough geocoding."
+}

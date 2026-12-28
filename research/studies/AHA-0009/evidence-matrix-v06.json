@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "researchId": "AHA-0009",
+  "version": "0.6",
+  "date": "2026-12-26",
+  "method": "Exploratory evidence map, not GRADE, no new pooled estimates, no independent clinical review",
+  "statusLegend": {
+    "observed_difference": "Målt gruppeforskjell, ikke årsaksbevis",
+    "conditional_risk": "Risiko avhenger av næringsdekning/livsfase",
+    "case_documented": "Kliniske enkelttilfeller, ukjent frekvens",
+    "unverified": "Konkrete påstanden ikke verifisert",
+    "repeated_association": "Assosiasjon gjentas i flere datasett/oversikter",
+    "mixed": "Ulike resultater eller delgrupper",
+    "limited": "Begrenset direkte evidens"
+  },
+  "outcomes": [
+    {
+      "id": "E01",
+      "outcome": "Jernlager",
+      "finding": "Lavere gjennomsnittlig ferritin i vegetargrupper; norske data med normal median og enkelte lave verdier.",
+      "status": "observed_difference",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S20"
+      ],
+      "limitation": "Ferritin er ikke anemi; tverrsnitt, ingen norsk kjøttkontroll."
+    },
+    {
+      "id": "E02",
+      "outcome": "Klinisk anemi",
+      "finding": "Beskrivende forskjeller i litteraturoversikt, men gjennomsnittlig hemoglobin adekvat i alle grupper.",
+      "status": "limited",
+      "sourceIds": [
+        "S01",
+        "S02",
+        "S12",
+        "S20"
+      ],
+      "limitation": "Ikke nasjonal prevalens; symptom eller utseende er ikke diagnose."
+    },
+    {
+      "id": "E03",
+      "outcome": "B12-status",
+      "finding": "Risiko ved utilstrekkelig næringsdekning; norske data viser adekvat kombinert B12-status på gruppenivå.",
+      "status": "conditional_risk",
+      "sourceIds": [
+        "S01",
+        "S13",
+        "S21",
+        "S29"
+      ],
+      "limitation": "Tilskudd, beriking, opptak og andre sykdommer påvirker status."
+    },
+    {
+      "id": "E04",
+      "outcome": "Alvorlig organsvikt og nevrologisk skade",
+      "finding": "Alvorlige kliniske enkelttilfeller publisert, blant annet multiorgansvikt i Portugal.",
+      "status": "case_documented",
+      "sourceIds": [
+        "S15",
+        "S16",
+        "S17",
+        "S18",
+        "S19",
+        "S29"
+      ],
+      "limitation": "Ingen nevner, ikke befolkningsrisiko."
+    },
+    {
+      "id": "E05",
+      "outcome": "Rikshospitalet i Oslo",
+      "finding": "Den konkrete påstanden om kostrelatert organsvikt ikke verifisert.",
+      "status": "unverified",
+      "sourceIds": [
+        "S09",
+        "S14",
+        "S15",
+        "S19"
+      ],
+      "limitation": "Norsk spedbarnsstudie er et annet utfall; dansk Rigshospitalet er ikke Oslo."
+    },
+    {
+      "id": "E06",
+      "outcome": "Barns vekst og utvikling",
+      "finding": "Risiko ved restriktiv kost og utilstrekkelige næringsstoffer; vekstevidens for streng vegankost fortsatt usikker.",
+      "status": "conditional_risk",
+      "sourceIds": [
+        "S07",
+        "S08",
+        "S09",
+        "S16",
+        "S41"
+      ],
+      "limitation": "Livsfase, tilskudd og kosttype avgjør; ingen generell utviklingsdiagnose."
+    },
+    {
+      "id": "E07",
+      "outcome": "Muskelmasse",
+      "finding": "Kontrollerte proteinsammenligninger viser liten fordel for animalsk protein samlet; soya og lengre forsøk ingen tydelig forskjell.",
+      "status": "mixed",
+      "sourceIds": [
+        "S03",
+        "S04",
+        "S23",
+        "S24",
+        "S28"
+      ],
+      "limitation": "Proteinkilde er ikke hele kostholdet; DXA-fettfri masse ikke ren muskel."
+    },
+    {
+      "id": "E08",
+      "outcome": "Styrke og fysisk funksjon",
+      "finding": "Ingen tydelig samlet forskjell i forsøk; enkelte styrkeutfall hos eldre og tverrsnitt viser forskjell.",
+      "status": "mixed",
+      "sourceIds": [
+        "S03",
+        "S04",
+        "S05",
+        "S23",
+        "S24",
+        "S25",
+        "S28"
+      ],
+      "limitation": "Kortvarige forsøk, overlapp, ingen etablert generell svakhet."
+    },
+    {
+      "id": "E09",
+      "outcome": "Fettmasse og energi",
+      "finding": "Lavere absolutt fettfri masse og fettprosent i UK Biobank; norske ungdomsdata viser forskjellig proteinandel.",
+      "status": "observed_difference",
+      "sourceIds": [
+        "S04",
+        "S22",
+        "S23",
+        "S26",
+        "S27"
+      ],
+      "limitation": "Kroppssammensetning og energiinntak er ikke direkte sykdomsmål."
+    },
+    {
+      "id": "E10",
+      "outcome": "Hoftebrudd",
+      "finding": "Høyere observert rate for vegetarianere i tre britiske kohorter; separat veganestimat høyere i EPIC-Oxford.",
+      "status": "repeated_association",
+      "sourceIds": [
+        "S06",
+        "S53",
+        "S54"
+      ],
+      "limitation": "Kohortdata, ikke årsaksbevis; ikke slå sammen med alle brudd."
+    },
+    {
+      "id": "E11",
+      "outcome": "Kronisk tretthet",
+      "finding": "B12-/jernmangel kan gi tretthet; direkte langtidsdata etter kostgruppe utilstrekkelige.",
+      "status": "limited",
+      "sourceIds": [
+        "S12",
+        "S29",
+        "S39",
+        "S40"
+      ],
+      "limitation": "Vitalitet, idrettsprestasjon og klinisk fatigue er forskjellige."
+    },
+    {
+      "id": "E12",
+      "outcome": "Depresjon og angst",
+      "finding": "Motstridende oversikter og kohorter; mulig omvendt årsaksretning.",
+      "status": "mixed",
+      "sourceIds": [
+        "S30",
+        "S31",
+        "S32",
+        "S33",
+        "S34"
+      ],
+      "limitation": "Ulike mål og overlappende studier; ingen etablert årsak."
+    },
+    {
+      "id": "E13",
+      "outcome": "Hukommelse og demens",
+      "finding": "Motsatte kohortresultater; liten studie av kognitive tester ingen tydelig forskjell.",
+      "status": "mixed",
+      "sourceIds": [
+        "S35",
+        "S36",
+        "S37",
+        "S38"
+      ],
+      "limitation": "Planteindeks ikke kjøttfri kost; kliniske diagnoser ikke testskår."
+    },
+    {
+      "id": "E14",
+      "outcome": "Iskemisk hjertesykdom og lipider",
+      "finding": "Lavere observert rate i kohorter; LDL lavere i randomiserte kostforsøk.",
+      "status": "repeated_association",
+      "sourceIds": [
+        "S11",
+        "S45",
+        "S46",
+        "S51",
+        "S55"
+      ],
+      "limitation": "Biomarkør og hendelser separat; ulike justeringer."
+    },
+    {
+      "id": "E15",
+      "outcome": "Hjerneslag",
+      "finding": "Økt rate i EPIC-Oxford, ikke i samlet kohortoversikt.",
+      "status": "mixed",
+      "sourceIds": [
+        "S44",
+        "S45",
+        "S46"
+      ],
+      "limitation": "Slagdødelighet og insidens ulike utfall; undertyper."
+    },
+    {
+      "id": "E16",
+      "outcome": "Kreft",
+      "finding": "Lavere rater for flere kreftformer, høyere spiserørsplateepitelkreft i vegetargruppen og tarmkreft i vegangruppen.",
+      "status": "mixed",
+      "sourceIds": [
+        "S47",
+        "S48"
+      ],
+      "limitation": "93 veganske tarmkrefttilfeller; svekket etter eksklusjon av første 4 år; multiple tester."
+    },
+    {
+      "id": "E17",
+      "outcome": "Totaldødelighet",
+      "finding": "Britiske kohorter viser ingen tydelig forskjell; AHS-2 lavere rate særlig ved yngre alder.",
+      "status": "mixed",
+      "sourceIds": [
+        "S42",
+        "S43",
+        "S44",
+        "S55"
+      ],
+      "limitation": "Samlegruppe kan inkludere fiskespisere og semivegetarianere; ikke levealder i år."
+    },
+    {
+      "id": "E18",
+      "outcome": "Immunforsvar og infeksjoner",
+      "finding": "Immunmarkører endres under kortvarig kostforsøk; kliniske data viser ikke generell svekkelse.",
+      "status": "limited",
+      "sourceIds": [
+        "S44",
+        "S49",
+        "S50"
+      ],
+      "limitation": "Indeks og immunmarkør ikke direkte mål på infeksjonsrisiko hos veganere."
+    },
+    {
+      "id": "E19",
+      "outcome": "Diabetes",
+      "finding": "Lavere observert diabetesrelatert innleggelse/død i veganere før BMI-justering; ingen tydelig forskjell etter.",
+      "status": "mixed",
+      "sourceIds": [
+        "S44",
+        "S52"
+      ],
+      "limitation": "BMI kan være mediator; ikke alle diabetesdiagnoser."
+    }
+  ],
+  "overlapWarnings": [
+    {
+      "family": "EPIC-Oxford",
+      "sources": [
+        "S06",
+        "S27",
+        "S42",
+        "S45",
+        "S47",
+        "S52"
+      ],
+      "note": "Samme/overlappende kohortopphav; ikke tell deltakere flere ganger."
+    },
+    {
+      "family": "AHS-2",
+      "sources": [
+        "S38",
+        "S43",
+        "S44",
+        "S47"
+      ],
+      "note": "S44 oppdaterer S43; S47 konsortium kan inneholde samme kohort."
+    },
+    {
+      "family": "UK Biobank",
+      "sources": [
+        "S22",
+        "S47",
+        "S54"
+      ],
+      "note": "Felles dataopphav; kroppsmål og brudd er ulike utfall."
+    },
+    {
+      "family": "Tzu Chi",
+      "sources": [
+        "S34",
+        "S35",
+        "S47"
+      ],
+      "note": "Overlappende kohortopphav eller mulig konsortiumoverlapp; må avstemmes mot supplement."
+    },
+    {
+      "family": "Reviews",
+      "sources": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S07",
+        "S08",
+        "S11",
+        "S25",
+        "S30",
+        "S31",
+        "S32",
+        "S37",
+        "S46",
+        "S51"
+      ],
+      "note": "Primærstudier kan overlappe; ingen pooling på tvers."
+    },
+    {
+      "family": "Correction",
+      "sources": [
+        "S47",
+        "S48"
+      ],
+      "note": "S48 er rettelse, ikke egen studie."
+    }
+  ]
+}

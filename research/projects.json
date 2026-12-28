@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "id": "AHA-0001",
+      "app": "Fysen",
+      "question": "Hvordan har restaurantprisene utviklet seg i nordiske storbyer?",
+      "design": "secondary_analysis",
+      "dataRequirement": "Versjonerte menypriser, valuta, dato og sammenlignbare retter",
+      "status": "proposed",
+      "protocol": "research/protocols/v1.md",
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0002",
+      "app": "HistoryGo",
+      "question": "Hvordan er Oslos kulturminner geografisk fordelt?",
+      "design": "secondary_analysis",
+      "dataRequirement": "Stedsregister, geografiske koordinater, kategorier og eksternt referansegrunnlag",
+      "status": "in_progress",
+      "protocol": "research/protocols/AHA-0002.md",
+      "datasets": [
+        {
+          "id": "historygo-catalog-exploratory-v1",
+          "manifest": "research/studies/AHA-0002/sources.json",
+          "commit": "77ec59e222b050d3976a3c42b85558043430c071"
+        }
+      ],
+      "results": [
+        {
+          "version": "0.1",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0002/report.md",
+          "data": "research/studies/AHA-0002/results.json",
+          "analysis": "research/studies/AHA-0002/analyze.mjs",
+          "remaining": "bydelsgrenser, ekstern referanse, faglig/redaksjonell godkjenning"
+        }
+      ],
+      "publications": [],
+      "publicationStatus": "not_eligible",
+      "editorialDrafts": [
+        {
+          "outlet": "Paradisavisa",
+          "status": "not_published",
+          "path": "research/studies/AHA-0002/paradisavisa-draft.md"
+        }
+      ]
+    },
+    {
+      "id": "AHA-0003",
+      "app": "Religionsatlaset",
+      "question": "Hvilke religiøse motiver er dokumentert i flere tradisjoner?",
+      "design": "knowledge_review",
+      "dataRequirement": "Kildebelagte motivregistreringer og uavhengighetsvurdering",
+      "status": "proposed",
+      "protocol": "research/protocols/v1.md",
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0004",
+      "app": "FootballManager",
+      "question": "Hvordan samvarierer taktiske formasjoner med fotballresultater?",
+      "design": "secondary_analysis",
+      "dataRequirement": "Kampdata, formasjoner, motstanderstyrke og kontekst",
+      "status": "proposed",
+      "protocol": "research/protocols/v1.md",
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0005",
+      "app": "Civication AI",
+      "question": "Hvordan oppstår økonomisk ulikhet under alternative simuleringsregler?",
+      "design": "simulation",
+      "dataRequirement": "Versjonert motor, parametere, frø og resultatlogger",
+      "status": "proposed",
+      "protocol": "research/protocols/v1.md",
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0006",
+      "app": "Dikotomiatlaset",
+      "question": "Hvilke begrepsmotsetninger går igjen på tvers av disipliner?",
+      "design": "knowledge_review",
+      "dataRequirement": "Begrepsregister, definisjoner og fagkilder",
+      "status": "proposed",
+      "protocol": "research/protocols/v1.md",
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0007",
+      "app": "Finn Fauna / Finn Flora",
+      "question": "Hvordan fordeler registrerte norske arter seg mellom naturtyper?",
+      "design": "secondary_analysis",
+      "dataRequirement": "Artsregister og eksterne naturtype-/forekomstdata",
+      "status": "proposed",
+      "protocol": "research/protocols/v1.md",
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0008",
+      "app": "Paradispartiet",
+      "question": "Hvordan kan alternative boligpolitiske modeller påvirke økonomisk ulikhet?",
+      "design": "simulation",
+      "dataRequirement": "Eksplisitt modell, offentlige statistikker, følsomhetsanalyse",
+      "status": "proposed",
+      "protocol": "research/protocols/v1.md",
+      "datasets": [],
+      "results": [],
+      "publications": [],
+      "publicationStatus": "not_eligible"
+    },
+    {
+      "id": "AHA-0009",
+      "app": "AHA Research / Paradisavisa",
+      "question": "Hvordan påvirker vegetarisk og vegansk kost ernæringsstatus, kroppssammensetning, fysisk funksjon og kliniske helseutfall?",
+      "design": "knowledge_review",
+      "dataRequirement": "Publiserte forskningsoversikter, kohortstudier, kliniske forsøk, kliniske kasus og anonymiserte aggregater ved eventuell tilgang",
+      "status": "in_progress",
+      "protocol": "research/protocols/AHA-0009.md",
+      "datasets": [],
+      "results": [
+        {
+          "version": "0.1",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/report.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Fulltekstsjekk, systematisk screening og uavhengig medisinsk/redaksjonell vurdering"
+        },
+        {
+          "version": "0.2",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/clinical-evidence-v02.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Komplett screening, fulltekster og uavhengig medisinsk/redaksjonell vurdering; norsk innleggelsesstatistikk ikke verifisert"
+        },
+        {
+          "version": "0.3",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/muscle-evidence-v03.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Direkte tretthetsmål, nevrologi, klinisk sarkopeni, systematisk screening og uavhengig medisinsk/redaksjonell kontroll"
+        },
+        {
+          "version": "0.4",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/neuro-evidence-v04.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Langtidsutfall, fullstendig screening, direkte fatigue-data og kontroll av modeller, uavhengig medisinsk/redaksjonell vurdering"
+        },
+        {
+          "version": "0.5",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/long-term-evidence-v05.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "remaining": "Samlet evidensmatrise, fulltekster og systematisk screening, overlapp og rettelser, uavhengig medisinsk/redaksjonell kontroll"
+        },
+        {
+          "version": "0.6",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/synthesis-v06.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "analysis": "research/studies/AHA-0009/evidence-matrix-v06.json",
+          "remaining": "Uttømmende screening, fulltekst- og biasvurdering, uavhengig medisinsk og redaksjonell godkjenning"
+        },
+        {
+          "version": "1.0",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/synthesis-v06.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "analysis": "research/studies/AHA-0009/evidence-matrix-v06.json",
+          "manuscript": "research/studies/AHA-0009/paradisavisa-article.md",
+          "remaining": "Uavhengig medisinsk og redaksjonell godkjenning; full systematisk gjennomgang ikke utført; norsk innleggelsesstatistikk ikke verifisert"
+        },
+        {
+          "version": "1.1",
+          "status": "exploratory_not_peer_reviewed",
+          "report": "research/studies/AHA-0009/synthesis-v06.md",
+          "sources": "research/studies/AHA-0009/sources.json",
+          "analysis": "research/studies/AHA-0009/evidence-matrix-v06.json",
+          "manuscript": "research/studies/AHA-0009/paradisavisa-article.md",
+          "remaining": "Ingen uavhengig medisinsk vurdering. Eksplorativ kartlegging. Norsk innleggelsesstatistikk ikke verifisert.",
+          "additionalSource": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10856837/"
+        }
+      ],
+      "publications": [
+        {
+          "outlet": "Paradisavisa",
+          "url": "https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-27-hva-skjer-med-kroppen-nar-kjottet-forsvinner.html",
+          "date": "2026-12-27",
+          "version": "1.1",
+          "commit": "5cb9a8df945bc1c5708c148d2b2c1bb3668f09e0",
+          "title": "Hva skjer med kroppen når kjøttet forsvinner?"
+        }
+      ],
+      "publicationStatus": "published",
+      "editorialDrafts": [
+        {
+          "outlet": "Paradisavisa",
+          "status": "not_published",
+          "path": "research/studies/AHA-0009/paradisavisa-draft.md"
+        },
+        {
+          "outlet": "Paradisavisa",
+          "status": "published",
+          "path": "research/studies/AHA-0009/paradisavisa-article.md",
+          "version": "1.1",
+          "manuscriptStatus": "accepted_by_commissioner",
+          "acceptedOn": "2026-12-27"
+        }
+      ]
+    }
+  ],
+  "publicationArchive": {
+    "source": "https://paradispartiet.github.io/Paradisavisa/Forskningshjul.json",
+    "date": "2026-12-28",
+    "articles": [
+      {
+        "title": "Tvunget inn i konsumerismen",
+        "url": "artikler/2026-12-27-tvunget-inn-i-konsumerismen.html",
+        "date": "2026-12-27",
+        "forskningsid": "pa-on-003"
+      },
+      {
+        "title": "Hva skjer med kroppen når kjøttet forsvinner?",
+        "url": "artikler/2026-12-27-hva-skjer-med-kroppen-nar-kjottet-forsvinner.html",
+        "date": "2026-12-27",
+        "forskningsid": "aha-0009"
+      },
+      {
+        "title": "Det standardiserte livet",
+        "url": "artikler/2026-12-27-det-standardiserte-livet.html",
+        "date": "2026-12-27",
+        "forskningsid": "aha-ksa-standardisering"
+      },
+      {
+        "title": "Når kunnskapen blir underholdning",
+        "url": "artikler/2026-12-26-nar-kunnskapen-blir-underholdning.html",
+        "date": "2026-12-26",
+        "forskningsid": "aha-ksa-erkjennelse"
+      },
+      {
+        "title": "Hvem bestemmer rytmen i livet ditt?",
+        "url": "artikler/2026-12-26-hvem-bestemmer-rytmen-i-livet-ditt.html",
+        "date": "2026-12-26",
+        "forskningsid": "aha-ksa-monotoni"
+      },
+      {
+        "title": "Overflodens fattigdom",
+        "url": "artikler/2026-12-22-overflodens-fattigdom.html",
+        "date": "2026-12-22",
+        "forskningsid": "aha-ksa-forbruk"
+      }
+    ]
+  }
+}
