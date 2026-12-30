@@ -97,10 +97,26 @@
       "question": "Hvordan oppstår økonomisk ulikhet under alternative simuleringsregler?",
       "design": "simulation",
       "dataRequirement": "Versjonert motor, parametere, frø og resultatlogger",
-      "status": "proposed",
-      "protocol": "research/protocols/v1.md",
-      "datasets": [],
-      "results": [],
+      "status": "in_progress",
+      "protocol": "research/protocols/AHA-0005.md",
+      "datasets": [
+        {
+          "id": "civication-household-inequality-pilot-v1",
+          "manifest": "research/studies/AHA-0005/sources.json",
+          "commit": "c4a8978f6d7572e0d33802baea3ffdfddd8249a3"
+        }
+      ],
+      "results": [
+        {
+          "version": "0.1",
+          "status": "exploratory_not_peer_reviewed",
+          "summary": "Tre deterministiske 30-dagers scenarioer med 12 syntetiske aktører. Med støttetak 20 eller 70 kr/dag ble kontant-Gini 0 ved månedsoppgjøret, men alle hadde ubetalte regninger; 70-kr-varianten hadde 92 280 kr samlet restanse. Ingen norsk samfunnsstatistikk.",
+          "report": "research/studies/AHA-0005/report.md",
+          "data": "research/studies/AHA-0005/results.json",
+          "analysis": "research/studies/AHA-0005/analyze.mjs",
+          "remaining": "Utvid til flere måneder, jobbmuligheter, forbruk og finansiert offentlig budsjett; uavhengig metodevalidering. Ingen produksjonsaktivering."
+        }
+      ],
       "publications": [],
       "publicationStatus": "not_eligible"
     },
