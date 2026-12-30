@@ -20,7 +20,7 @@ AHA Research er et tverrgående forskningsregister og en forskningsfunksjon for 
 - Ingen automatiske appskriv, synkronisering, persondataimport eller publisering aktiveres av denne piloten.
 
 ## Status
-Ni pilotspørsmål har protokollutkast. AHA-0009 har ferdigstilt et [redaksjonelt manus v1.1](studies/AHA-0009/paradisavisa-article.md) basert på en eksplorativ litteraturkartlegging av helseutfall ved vegetarisk og vegansk kost. Uttømmende systematisk gjennomgang er ikke utført; [artikkelen](https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-27-hva-skjer-med-kroppen-nar-kjottet-forsvinner.html) ble publisert 27. desember 2026 uten uavhengig medisinsk vurdering. AHA-0002 har en eksplorativ, ikke fagfellevurdert kataloganalyse med låst datagrunnlag og redaksjonelt utkast; hele bydelssammenligningen og godkjenning gjenstår. Øvrige undersøkelser er forslag.
+Ti prosjekter er registrert. AHA-0009 har ferdigstilt et [redaksjonelt manus v1.1](studies/AHA-0009/paradisavisa-article.md) basert på en eksplorativ litteraturkartlegging av helseutfall ved vegetarisk og vegansk kost. Uttømmende systematisk gjennomgang er ikke utført; [artikkelen](https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-27-hva-skjer-med-kroppen-nar-kjottet-forsvinner.html) ble publisert 27. desember 2026 uten uavhengig medisinsk vurdering. AHA-0002 har en eksplorativ, ikke fagfellevurdert kataloganalyse med låst datagrunnlag og redaksjonelt utkast; hele bydelssammenligningen og godkjenning gjenstår. AHA-0010 registrerer det pågående programmet Kunstens samfunnsanalyse med fire allerede publiserte teoretiske analyser, uten å påstå utførte feltmålinger. Øvrige undersøkelser er forslag.
 
 Se [forskningsregister](projects.json), [protokoller](protocols/v1.md) og [første delstudie](studies/AHA-0002/report.md).
 
@@ -36,3 +36,5 @@ Portalen på <https://aha-research.onrender.com/> gir hver app en filtrert visni
 Det offentlige registeret kan leses som JSON på <https://aha-research.onrender.com/projects.json>. Ved maskinell integrering skal klienten kontrollere `schemaVersion`, bruke `id` som nøkkel og aldri tolke `publicationStatus: published` som fagfellevurdering eller avsluttet forskning. Artikkelarkivet kan også inneholde redaksjonelle forsknings-ID-er som ennå ikke har en prosjektoppføring.
 
 Dette er lesetilgang og direkte lenker; appene har ennå ingen automatiske tilbakeskriv eller dataimport. Ingen persondata skal overføres gjennom dette offentlige registeret.
+
+Paradisavisas forskningsseksjon kan åpne [publikasjonsoversikten](https://aha-research.onrender.com/?view=publications) og [Kunstens samfunnsanalyse](https://aha-research.onrender.com/?project=AHA-0010). Arkivkopien oppdatert 30. desember 2026 inneholder ni artikler.
