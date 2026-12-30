@@ -1,0 +1,381 @@
+{
+  "researchId": "AHA-0011",
+  "version": "0.1",
+  "design": "deterministic_model_analysis",
+  "sourceCommit": "58dc75d4d58a021f8aae31bd3152f4fab61f932c",
+  "formations": 46,
+  "knowledgeProfiles": 46,
+  "baseShapes": 24,
+  "directedComparisons": 2070,
+  "unorderedComparisons": 1035,
+  "selfComparisonsExcluded": true,
+  "counts": {
+    "favourable": 288,
+    "balanced": 1494,
+    "risky": 288
+  },
+  "thresholds": {
+    "1": {
+      "favourable": 724,
+      "balanced": 622,
+      "risky": 724
+    },
+    "2": {
+      "favourable": 288,
+      "balanced": 1494,
+      "risky": 288
+    },
+    "3": {
+      "favourable": 81,
+      "balanced": 1908,
+      "risky": 81
+    }
+  },
+  "systemsWithBothFavourableAndRisky": 27,
+  "systemsWithoutFavourable": 16,
+  "sameShape": {
+    "pairs": 47,
+    "differentParameterProfile": 46,
+    "differentScoreAgainstAtLeastOneThirdSystem": 45,
+    "differentLeanAgainstAtLeastOneThirdSystem": 44
+  },
+  "example": {
+    "systems": [
+      "wm_3223",
+      "wm_counter_3223"
+    ],
+    "thirdSystems": 44,
+    "differentLean": 13
+  },
+  "structuralChecks": 6210,
+  "reverseScoreChecks": 1035,
+  "rows": [
+    {
+      "formationId": "rush_118",
+      "baseShape": "1-1-8",
+      "favourable": 3,
+      "balanced": 40,
+      "risky": 2
+    },
+    {
+      "formationId": "rush_127",
+      "baseShape": "1-2-7",
+      "favourable": 3,
+      "balanced": 40,
+      "risky": 2
+    },
+    {
+      "formationId": "early_balance_226",
+      "baseShape": "2-2-6",
+      "favourable": 0,
+      "balanced": 37,
+      "risky": 8
+    },
+    {
+      "formationId": "pyramid_235",
+      "baseShape": "2-3-5",
+      "favourable": 0,
+      "balanced": 38,
+      "risky": 7
+    },
+    {
+      "formationId": "scottish_combination_235",
+      "baseShape": "2-3-5",
+      "favourable": 0,
+      "balanced": 37,
+      "risky": 8
+    },
+    {
+      "formationId": "direct_english_235",
+      "baseShape": "2-3-5",
+      "favourable": 0,
+      "balanced": 37,
+      "risky": 8
+    },
+    {
+      "formationId": "metodo_2323",
+      "baseShape": "2-3-2-3",
+      "favourable": 11,
+      "balanced": 33,
+      "risky": 1
+    },
+    {
+      "formationId": "danubian_2323",
+      "baseShape": "2-3-2-3",
+      "favourable": 1,
+      "balanced": 35,
+      "risky": 9
+    },
+    {
+      "formationId": "early_false_nine_235",
+      "baseShape": "2-3-5",
+      "favourable": 0,
+      "balanced": 36,
+      "risky": 9
+    },
+    {
+      "formationId": "wm_3223",
+      "baseShape": "3-2-2-3",
+      "favourable": 0,
+      "balanced": 33,
+      "risky": 12
+    },
+    {
+      "formationId": "wm_counter_3223",
+      "baseShape": "3-2-2-3",
+      "favourable": 2,
+      "balanced": 42,
+      "risky": 1
+    },
+    {
+      "formationId": "wm_midfield_variant_3232",
+      "baseShape": "3-2-3-2",
+      "favourable": 0,
+      "balanced": 36,
+      "risky": 9
+    },
+    {
+      "formationId": "hungarian_mm_3232",
+      "baseShape": "3-2-3-2",
+      "favourable": 3,
+      "balanced": 39,
+      "risky": 3
+    },
+    {
+      "formationId": "brazil_424",
+      "baseShape": "4-2-4",
+      "favourable": 3,
+      "balanced": 42,
+      "risky": 0
+    },
+    {
+      "formationId": "early_433",
+      "baseShape": "4-3-3",
+      "favourable": 0,
+      "balanced": 36,
+      "risky": 9
+    },
+    {
+      "formationId": "verrou_1333",
+      "baseShape": "1-3-3-3",
+      "favourable": 0,
+      "balanced": 37,
+      "risky": 8
+    },
+    {
+      "formationId": "catenaccio_1432",
+      "baseShape": "1-4-3-2",
+      "favourable": 1,
+      "balanced": 42,
+      "risky": 2
+    },
+    {
+      "formationId": "catenaccio_532",
+      "baseShape": "5-3-2",
+      "favourable": 9,
+      "balanced": 36,
+      "risky": 0
+    },
+    {
+      "formationId": "low_block_541",
+      "baseShape": "5-4-1",
+      "favourable": 0,
+      "balanced": 37,
+      "risky": 8
+    },
+    {
+      "formationId": "libero_352",
+      "baseShape": "3-5-2",
+      "favourable": 0,
+      "balanced": 31,
+      "risky": 14
+    },
+    {
+      "formationId": "defensive_532",
+      "baseShape": "5-3-2",
+      "favourable": 0,
+      "balanced": 36,
+      "risky": 9
+    },
+    {
+      "formationId": "creator_3412",
+      "baseShape": "3-4-1-2",
+      "favourable": 0,
+      "balanced": 36,
+      "risky": 9
+    },
+    {
+      "formationId": "attacking_343",
+      "baseShape": "3-4-3",
+      "favourable": 4,
+      "balanced": 40,
+      "risky": 1
+    },
+    {
+      "formationId": "total_433",
+      "baseShape": "4-3-3",
+      "favourable": 24,
+      "balanced": 18,
+      "risky": 3
+    },
+    {
+      "formationId": "total_343",
+      "baseShape": "3-4-3",
+      "favourable": 32,
+      "balanced": 10,
+      "risky": 3
+    },
+    {
+      "formationId": "ajax_diamond_343",
+      "baseShape": "3-4-3",
+      "favourable": 19,
+      "balanced": 20,
+      "risky": 6
+    },
+    {
+      "formationId": "classic_442",
+      "baseShape": "4-4-2",
+      "favourable": 0,
+      "balanced": 30,
+      "risky": 15
+    },
+    {
+      "formationId": "english_direct_442",
+      "baseShape": "4-4-2",
+      "favourable": 0,
+      "balanced": 23,
+      "risky": 22
+    },
+    {
+      "formationId": "pressing_442",
+      "baseShape": "4-4-2",
+      "favourable": 2,
+      "balanced": 40,
+      "risky": 3
+    },
+    {
+      "formationId": "diamond_41212",
+      "baseShape": "4-1-2-1-2",
+      "favourable": 1,
+      "balanced": 35,
+      "risky": 9
+    },
+    {
+      "formationId": "second_striker_4411",
+      "baseShape": "4-4-1-1",
+      "favourable": 0,
+      "balanced": 36,
+      "risky": 9
+    },
+    {
+      "formationId": "defensive_451",
+      "baseShape": "4-5-1",
+      "favourable": 1,
+      "balanced": 35,
+      "risky": 9
+    },
+    {
+      "formationId": "modern_4231",
+      "baseShape": "4-2-3-1",
+      "favourable": 6,
+      "balanced": 39,
+      "risky": 0
+    },
+    {
+      "formationId": "modern_433",
+      "baseShape": "4-3-3",
+      "favourable": 25,
+      "balanced": 17,
+      "risky": 3
+    },
+    {
+      "formationId": "possession_433",
+      "baseShape": "4-3-3",
+      "favourable": 28,
+      "balanced": 13,
+      "risky": 4
+    },
+    {
+      "formationId": "gegen_4222",
+      "baseShape": "4-2-2-2",
+      "favourable": 25,
+      "balanced": 18,
+      "risky": 2
+    },
+    {
+      "formationId": "narrow_4312_press",
+      "baseShape": "4-3-1-2",
+      "favourable": 20,
+      "balanced": 21,
+      "risky": 4
+    },
+    {
+      "formationId": "modern_442_press",
+      "baseShape": "4-4-2",
+      "favourable": 2,
+      "balanced": 40,
+      "risky": 3
+    },
+    {
+      "formationId": "conte_343",
+      "baseShape": "3-4-3",
+      "favourable": 2,
+      "balanced": 34,
+      "risky": 9
+    },
+    {
+      "formationId": "modern_3421",
+      "baseShape": "3-4-2-1",
+      "favourable": 21,
+      "balanced": 21,
+      "risky": 3
+    },
+    {
+      "formationId": "alonso_3421",
+      "baseShape": "3-4-2-1",
+      "favourable": 4,
+      "balanced": 34,
+      "risky": 7
+    },
+    {
+      "formationId": "positional_325",
+      "baseShape": "4-3-3",
+      "favourable": 24,
+      "balanced": 18,
+      "risky": 3
+    },
+    {
+      "formationId": "inverted_fullback_235",
+      "baseShape": "4-3-3",
+      "favourable": 5,
+      "balanced": 33,
+      "risky": 7
+    },
+    {
+      "formationId": "box_midfield_3223",
+      "baseShape": "4-2-3-1",
+      "favourable": 1,
+      "balanced": 35,
+      "risky": 9
+    },
+    {
+      "formationId": "modern_3241",
+      "baseShape": "4-3-3",
+      "favourable": 1,
+      "balanced": 35,
+      "risky": 9
+    },
+    {
+      "formationId": "modern_rest_235",
+      "baseShape": "4-2-3-1",
+      "favourable": 5,
+      "balanced": 33,
+      "risky": 7
+    }
+  ],
+  "limitations": [
+    "Curated inputs and deterministic score model; no actual match results.",
+    "No causal inference, predictive validation or estimated win probabilities.",
+    "Counts are directional model outputs, not independent observations."
+  ]
+}

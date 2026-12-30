@@ -272,6 +272,35 @@
         }
       ],
       "publicationStatus": "published"
+    },
+    {
+      "id": "AHA-0011",
+      "app": "FootballManager",
+      "question": "Hvor mye varierer formasjonsmotorens vurderinger mellom taktiske systemer med samme grunnform?",
+      "design": "simulation",
+      "dataRequirement": "Versjonert formasjonsbibliotek, taktiske parameterprofiler og eksisterende matchup-motor. Ingen virkelige kampresultater i denne delstudien.",
+      "status": "in_progress",
+      "protocol": "research/protocols/AHA-0011.md",
+      "datasets": [
+        {
+          "id": "hgfm-formation-matchup-v1",
+          "manifest": "research/studies/AHA-0011/sources.json",
+          "commit": "58dc75d4d58a021f8aae31bd3152f4fab61f932c"
+        }
+      ],
+      "results": [
+        {
+          "version": "0.1",
+          "status": "exploratory_not_peer_reviewed",
+          "summary": "46 taktiske systemer, 2 070 retningsbestemte modellberegninger. 44 av 47 systempar med samme grunnform får ulik modellklassifisering mot minst én tredje formasjon. Ingen faktiske kampresultater er analysert.",
+          "report": "research/studies/AHA-0011/report.md",
+          "data": "research/studies/AHA-0011/results.json",
+          "analysis": "research/studies/AHA-0011/analyze.mjs",
+          "remaining": "Uavhengig faglig vurdering av kuraterte profiler og ekstern validering mot faktiske kampdata. Ingen prediksjonsvaliditet er etablert."
+        }
+      ],
+      "publications": [],
+      "publicationStatus": "not_eligible"
     }
   ],
   "publicationArchive": {
