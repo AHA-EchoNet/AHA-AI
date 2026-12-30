@@ -1,0 +1,22 @@
+{
+  "researchId": "AHA-0011",
+  "repository": "Paradispartiet/HistoryGo-FootballManager",
+  "commit": "58dc75d4d58a021f8aae31bd3152f4fab61f932c",
+  "files": [
+    {
+      "path": "data/hgFootball/formations.json",
+      "blobSha": "c371b04deb83268f0c9603591f6e62c6147d63e7",
+      "role": "Canonical formasjonsbibliotek"
+    },
+    {
+      "path": "data/hgFootball/formationKnowledge.json",
+      "blobSha": "8ac123a10735ee3647be58aa8d1d85b1eb99eb5e",
+      "role": "Kuraterte taktiske systemprofiler"
+    },
+    {
+      "path": "src/engine/evaluateFormationMatchup.ts",
+      "blobSha": "ed0e26e50ff2b20b7dfc261e86944c8c8c146978",
+      "role": "Eksisterende deterministisk matchup-motor"
+    }
+  ]
+}
