@@ -124,6 +124,15 @@
           "data": "research/studies/AHA-0005/v0.2/results.json",
           "analysis": "research/studies/AHA-0005/v0.2/analyze.mjs",
           "remaining": "Full 90-dagers sensitivitet med finansierte behovsaktiviteter, arbeidstid, jobbprofiler og offentlig budsjett. Uavhengig validering."
+        },
+        {
+          "version": "0.3",
+          "status": "exploratory_not_peer_reviewed",
+          "summary": "Tre 30-dagers scenarioer med 4 syntetiske aktører. Med skattesats 20 %, betalte modellmåltider og likviditetsbegrenset støtte økte registrert forbruk, men restansene var 18 800 kr i alle scenarioer. Kassen ble aldri negativ; ulik støtte mellom ellers like aktører krever rekkefølgetest.",
+          "report": "research/studies/AHA-0005/v0.3/report.md",
+          "data": "research/studies/AHA-0005/v0.3/results.json",
+          "analysis": "research/studies/AHA-0005/v0.3/analyze.mjs",
+          "remaining": "Permuter aktørrekkefølge, replikér 90 dager, kalibrer behovsaktiviteter og finansier arbeidsgivere og offentlige tjenester. Uavhengig validering."
         }
       ],
       "publications": [],
