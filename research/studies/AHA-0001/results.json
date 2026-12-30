@@ -1,0 +1,111 @@
+{
+  "researchId": "AHA-0001",
+  "version": "0.1",
+  "sourceCommit": "db39352171b24ba18c78429b84ba7ddf9ec07e62",
+  "sourceStatus": "open_nonproduction_candidate",
+  "sturehof": {
+    "snapshots": [
+      {
+        "date": "2026-12-07",
+        "rows": 51
+      },
+      {
+        "date": "2026-12-10",
+        "rows": 52
+      },
+      {
+        "date": "2026-12-12",
+        "rows": 56
+      },
+      {
+        "date": "2026-12-13",
+        "rows": 54
+      }
+    ],
+    "totalRows": 213,
+    "distinctIdentities": 68,
+    "stableAcrossAll": 39,
+    "adjacent": [
+      {
+        "from": "2026-12-07",
+        "to": "2026-12-10",
+        "before": 51,
+        "after": 52,
+        "matched": 46,
+        "unchanged": 46,
+        "up": 0,
+        "down": 0,
+        "removed": 5,
+        "added": 6,
+        "medianChangePct": 0
+      },
+      {
+        "from": "2026-12-10",
+        "to": "2026-12-12",
+        "before": 52,
+        "after": 56,
+        "matched": 47,
+        "unchanged": 46,
+        "up": 0,
+        "down": 1,
+        "removed": 5,
+        "added": 9,
+        "medianChangePct": 0
+      },
+      {
+        "from": "2026-12-12",
+        "to": "2026-12-13",
+        "before": 56,
+        "after": 54,
+        "matched": 51,
+        "unchanged": 51,
+        "up": 0,
+        "down": 0,
+        "removed": 5,
+        "added": 3,
+        "medianChangePct": 0
+      }
+    ],
+    "adjacentTotals": {
+      "matched": 144,
+      "unchanged": 143,
+      "up": 0,
+      "down": 1,
+      "removed": 15,
+      "added": 18
+    },
+    "firstLast": {
+      "before": 51,
+      "after": 54,
+      "matched": 40,
+      "unchanged": 40,
+      "up": 0,
+      "down": 0,
+      "removed": 11,
+      "added": 14,
+      "medianChangePct": 0
+    }
+  },
+  "oldIceland": {
+    "from": "2026-12-01",
+    "to": "2026-12-15",
+    "baseline": 16,
+    "unchanged": 13,
+    "replacementIdentities": 3,
+    "priceConflictRows": 1
+  },
+  "borgmastarn": {
+    "from": "2026-12-01",
+    "to": "2026-12-13",
+    "baseline": 24,
+    "ordinaryAmountMatches": 20,
+    "unresolvedUnits": 2,
+    "absentSecondAmounts": 2,
+    "bilingualAmountMatches": 22
+  },
+  "limits": [
+    "Selected restaurants, short window, manual candidate observations; no production promotion or independent source validation",
+    "No raw menu offers or prices exported",
+    "No inference to citywide price trends"
+  ]
+}
