@@ -115,6 +115,15 @@
           "data": "research/studies/AHA-0005/results.json",
           "analysis": "research/studies/AHA-0005/analyze.mjs",
           "remaining": "Utvid til flere måneder, jobbmuligheter, forbruk og finansiert offentlig budsjett; uavhengig metodevalidering. Ingen produksjonsaktivering."
+        },
+        {
+          "version": "0.2",
+          "status": "exploratory_not_peer_reviewed",
+          "summary": "Fire 90-dagers karrierescenarioer og én syvdagers behovsdiagnostikk. Kombinert 12 studieplasser og 12 jobber fra dag 30 ga 41 040 kr mindre restanse enn 6/6. Gratis mat/hvile i diagnostikken fjernet den vedvarende kvalifikasjonsflaskehalsen; ikke virkelige samfunnsdata.",
+          "report": "research/studies/AHA-0005/v0.2/report.md",
+          "data": "research/studies/AHA-0005/v0.2/results.json",
+          "analysis": "research/studies/AHA-0005/v0.2/analyze.mjs",
+          "remaining": "Full 90-dagers sensitivitet med finansierte behovsaktiviteter, arbeidstid, jobbprofiler og offentlig budsjett. Uavhengig validering."
         }
       ],
       "publications": [],
