@@ -1,0 +1,109 @@
+{
+  "researchId": "AHA-0005",
+  "repository": "Paradispartiet/History-Go",
+  "commit": "c4a8978f6d7572e0d33802baea3ffdfddd8249a3",
+  "sourcePr": 7985,
+  "sourceStatus": "open_nonproduction_candidate",
+  "files": [
+    {
+      "path": "js/Civication/ai/autonomous-pilot.mjs",
+      "blobSha": "6c0527fa33902e055516513e8f23f1078f58fc55",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/business-freight.mjs",
+      "blobSha": "0029c92255ce3fc758bb4e08078039f99c41c9fc",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/calendar-engine.mjs",
+      "blobSha": "24d9489c9a58aefc44257c903233366ace62abd7",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/career-education.mjs",
+      "blobSha": "4759b7fdcf60ba10e13502650a2842900d8f644a",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/culture-invitations.mjs",
+      "blobSha": "c1998c7f8811938b07d1fdfa52f4f5b7e9e89d59",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/freight-batch.mjs",
+      "blobSha": "b5b9f704ccbc433d436c9780e3d853c119588535",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/freight-ledger.mjs",
+      "blobSha": "f5f871aee2abece199a8665ce528905a2ff6b91f",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/group-dynamics.mjs",
+      "blobSha": "06b3b5cfb80934ca94b0bd754f433319e2fb1735",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/household-economy.mjs",
+      "blobSha": "bcaf27913f1e0aca7dc1dc4868936d10cc75e8dc",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/market-price-review.mjs",
+      "blobSha": "ddae659b29e38dbf3ebeb9c51ef833186e54993f",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/municipal-capacity-replay.mjs",
+      "blobSha": "9dc4ed43330fa1a30c2165ad39e92f4eb75074ed",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/municipal-capital-ledger.mjs",
+      "blobSha": "005397092fcc510396e34fca7a8ed8d3f1d23f0f",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/municipal-infrastructure.mjs",
+      "blobSha": "ea844df46c7f5958658aa166e783795c290b3987",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/municipal-investment.mjs",
+      "blobSha": "f493f1421dae92342605a815a34dcc5302a285fd",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/municipal-service-capacity.mjs",
+      "blobSha": "c637b88d92f526b10ba823852807ebec5e3fda1c",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/operating-cash.mjs",
+      "blobSha": "942a836889bbce75205db6c166c45892a57cc70e",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/production-supply-planner.mjs",
+      "blobSha": "74bfa3b584e1054a948681c26d08ad1dff0083a1",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/restaurant-intelligence.mjs",
+      "blobSha": "7e65b0fbb366685b67eeda4f89bc1158ca42dcba",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/social-psychology.mjs",
+      "blobSha": "d4b21769404ed7cfd3cce9420490506373c30a80",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    },
+    {
+      "path": "js/Civication/ai/society-metrics.mjs",
+      "blobSha": "56479e721ba9cbd6b74791d2078761e396dc6c8d",
+      "role": "Versjonslåst simuleringsmotor / direkte eller transitiv import"
+    }
+  ]
+}
