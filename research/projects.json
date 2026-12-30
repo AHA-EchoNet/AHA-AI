@@ -226,47 +226,120 @@
           "acceptedOn": "2026-12-27"
         }
       ]
+    },
+    {
+      "id": "AHA-0010",
+      "app": "AHA Research / Paradisavisa",
+      "question": "Hvordan former materielle omgivelser, standardisering og kulturelle praksiser menneskers hverdagsliv?",
+      "design": "theoretical_analysis",
+      "dataRequirement": "Kunstverk, faglitteratur, historiske eksempler og senere undersøkelser; skill fortolkning, hypoteser og empiriske funn.",
+      "status": "in_progress",
+      "protocol": "research/protocols/AHA-0010.md",
+      "datasets": [],
+      "results": [],
+      "publications": [
+        {
+          "outlet": "Paradisavisa",
+          "url": "https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-27-det-standardiserte-livet.html",
+          "date": "2026-12-27",
+          "title": "Det standardiserte livet",
+          "researchArticleId": "aha-ksa-standardisering",
+          "type": "analyse"
+        },
+        {
+          "outlet": "Paradisavisa",
+          "url": "https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-26-nar-kunnskapen-blir-underholdning.html",
+          "date": "2026-12-26",
+          "title": "Når kunnskapen blir underholdning",
+          "researchArticleId": "aha-ksa-erkjennelse",
+          "type": "analyse"
+        },
+        {
+          "outlet": "Paradisavisa",
+          "url": "https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-26-hvem-bestemmer-rytmen-i-livet-ditt.html",
+          "date": "2026-12-26",
+          "title": "Hvem bestemmer rytmen i livet ditt?",
+          "researchArticleId": "aha-ksa-monotoni",
+          "type": "analyse"
+        },
+        {
+          "outlet": "Paradisavisa",
+          "url": "https://paradispartiet.github.io/Paradisavisa/artikler/2026-12-22-overflodens-fattigdom.html",
+          "date": "2026-12-22",
+          "title": "Overflodens fattigdom",
+          "researchArticleId": "aha-ksa-forbruk",
+          "type": "analyse"
+        }
+      ],
+      "publicationStatus": "published"
     }
   ],
   "publicationArchive": {
     "source": "https://paradispartiet.github.io/Paradisavisa/Forskningshjul.json",
-    "date": "2026-12-28",
+    "date": "2026-12-30",
     "articles": [
+      {
+        "title": "Det historieløse individet",
+        "url": "artikler/2026-12-28-det-historielose-individet.html",
+        "date": "2026-12-28",
+        "forskningsid": "pa-on-004",
+        "forskningstype": "analyse"
+      },
+      {
+        "title": "Tingenes sosiale kapasitet",
+        "url": "artikler/2026-12-28-tingenes-sosiale-kapasitet.html",
+        "date": "2026-12-28",
+        "forskningsid": "pa-on-002",
+        "forskningstype": "analyse"
+      },
+      {
+        "title": "Kapitalismen og familien",
+        "url": "artikler/2026-12-28-kapitalismen-og-familien.html",
+        "date": "2026-12-28",
+        "forskningsid": "pa-on-001",
+        "forskningstype": "analyse"
+      },
       {
         "title": "Tvunget inn i konsumerismen",
         "url": "artikler/2026-12-27-tvunget-inn-i-konsumerismen.html",
         "date": "2026-12-27",
-        "forskningsid": "pa-on-003"
+        "forskningsid": "pa-on-003",
+        "forskningstype": "analyse"
       },
       {
         "title": "Hva skjer med kroppen når kjøttet forsvinner?",
         "url": "artikler/2026-12-27-hva-skjer-med-kroppen-nar-kjottet-forsvinner.html",
         "date": "2026-12-27",
-        "forskningsid": "aha-0009"
+        "forskningsid": "aha-0009",
+        "forskningstype": "forskningsformidling"
       },
       {
         "title": "Det standardiserte livet",
         "url": "artikler/2026-12-27-det-standardiserte-livet.html",
         "date": "2026-12-27",
-        "forskningsid": "aha-ksa-standardisering"
+        "forskningsid": "aha-ksa-standardisering",
+        "forskningstype": "analyse"
       },
       {
         "title": "Når kunnskapen blir underholdning",
         "url": "artikler/2026-12-26-nar-kunnskapen-blir-underholdning.html",
         "date": "2026-12-26",
-        "forskningsid": "aha-ksa-erkjennelse"
+        "forskningsid": "aha-ksa-erkjennelse",
+        "forskningstype": "analyse"
       },
       {
         "title": "Hvem bestemmer rytmen i livet ditt?",
         "url": "artikler/2026-12-26-hvem-bestemmer-rytmen-i-livet-ditt.html",
         "date": "2026-12-26",
-        "forskningsid": "aha-ksa-monotoni"
+        "forskningsid": "aha-ksa-monotoni",
+        "forskningstype": "analyse"
       },
       {
         "title": "Overflodens fattigdom",
         "url": "artikler/2026-12-22-overflodens-fattigdom.html",
         "date": "2026-12-22",
-        "forskningsid": "aha-ksa-forbruk"
+        "forskningsid": "aha-ksa-forbruk",
+        "forskningstype": "analyse"
       }
     ]
   }
