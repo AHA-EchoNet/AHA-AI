@@ -7,10 +7,26 @@
       "question": "Hvordan har restaurantprisene utviklet seg i nordiske storbyer?",
       "design": "secondary_analysis",
       "dataRequirement": "Versjonerte menypriser, valuta, dato og sammenlignbare retter",
-      "status": "proposed",
-      "protocol": "research/protocols/v1.md",
-      "datasets": [],
-      "results": [],
+      "status": "in_progress",
+      "protocol": "research/protocols/AHA-0001.md",
+      "datasets": [
+        {
+          "id": "fysen-nordic-dated-review-pilot-v1",
+          "manifest": "research/studies/AHA-0001/sources.json",
+          "commit": "db39352171b24ba18c78429b84ba7ddf9ec07e62"
+        }
+      ],
+      "results": [
+        {
+          "version": "0.1",
+          "status": "exploratory_not_peer_reviewed",
+          "summary": "Tre restauranter i Stockholm og Reykjavík. I fire daterte Sturehof-menyer var 143 av 144 matchede prisintervaller uendret, ett lavere. 33 inn-/utgående rad-hendelser; ikke et estimat av nordisk prisutvikling.",
+          "report": "research/studies/AHA-0001/report.md",
+          "data": "research/studies/AHA-0001/results.json",
+          "analysis": "research/studies/AHA-0001/analyze.mjs",
+          "remaining": "Utvid tidsrom og representativt utvalg, valider kildeobservasjoner uavhengig og avklar enheter, prisbetingelser og sammenlignbare tilbud. Ingen produksjonsaktivering."
+        }
+      ],
       "publications": [],
       "publicationStatus": "not_eligible"
     },

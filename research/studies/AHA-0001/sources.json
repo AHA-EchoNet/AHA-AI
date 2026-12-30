@@ -1,0 +1,49 @@
+{
+  "researchId": "AHA-0001",
+  "repository": "fysenApp/fysen",
+  "commit": "db39352171b24ba18c78429b84ba7ddf9ec07e62",
+  "sourcePr": 1554,
+  "sourceStatus": "open_nonproduction_candidate",
+  "files": [
+    {
+      "path": "docs/nordic-wave-6-sturehof-review-2026-12-07.json",
+      "blobSha": "c02c9f2430fc5ef0ecbc7ec995b30d83c09706cd",
+      "role": "Datert Sturehof-observasjon"
+    },
+    {
+      "path": "docs/nordic-sturehof-daily-revision-2026-12-10.json",
+      "blobSha": "f6a6cf177fdbda56dbdaac4dc5c31b6997a0fb4d",
+      "role": "Datert Sturehof-observasjon"
+    },
+    {
+      "path": "docs/nordic-sturehof-dated-web-observation-2026-12-12.json",
+      "blobSha": "702b4fe67bf7d4aeecaa2ff68fc50805004ea9a1",
+      "role": "Datert Sturehof-observasjon"
+    },
+    {
+      "path": "docs/nordic-sturehof-daily-revision-2026-12-13.json",
+      "blobSha": "ec7bc18ee08a50127174a54ae3fc2de9c6308b8b",
+      "role": "Datert Sturehof-observasjon"
+    },
+    {
+      "path": "docs/nordic-wave-3-food-rows-2026-12-01.json",
+      "blobSha": "490ebbd41905e4f71e0441cdf1d9f94ddb589006",
+      "role": "Old Iceland historisk sammenligning"
+    },
+    {
+      "path": "docs/nordic-old-iceland-menu-revision-2026-12-15.json",
+      "blobSha": "515df06f33c47948cfdd7c1e59039cff21113fa0",
+      "role": "Old Iceland historisk sammenligning"
+    },
+    {
+      "path": "docs/nordic-wave-5-food-review-2026-12-01.json",
+      "blobSha": "553849124de831dacdc19abfc00a8ff612c6be6f",
+      "role": "Borgmästar’n historisk priskontroll"
+    },
+    {
+      "path": "docs/nordic-borgmastarn-bilingual-recheck-2026-12-13.json",
+      "blobSha": "d757e97e0a733212a7f4e5dafa3ae4cec3bf4d24",
+      "role": "Borgmästar’n historisk priskontroll"
+    }
+  ]
+}
