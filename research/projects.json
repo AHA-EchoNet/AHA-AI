@@ -142,6 +142,15 @@
           "data": "research/studies/AHA-0005/v0.4/results.json",
           "analysis": "research/studies/AHA-0005/v0.4/analyze.mjs",
           "remaining": "Test proporsjonal fordeling over flere perioder, roterende øre-restprioritet, samtidige lønns-/støtte-/forbruksstrømmer og uavhengig validering. Ingen produksjonsaktivering."
+        },
+        {
+          "version": "0.5",
+          "status": "exploratory_not_peer_reviewed",
+          "summary": "Åtte 90-dagers forløp med faktisk kalender- og husholdningsoppgjør. Sekvensiell støtte ga 1 440 eller 1 240 kr differanse mellom to ellers like aktører uten jobb; ombytting reverserte differansen. Proporsjonal kandidat ga null differanse, men samme samlede restanser på 56 400 kr. Ingen norsk samfunnsstatistikk.",
+          "report": "research/studies/AHA-0005/v0.5/report.md",
+          "data": "research/studies/AHA-0005/v0.5/results.json",
+          "analysis": "research/studies/AHA-0005/v0.5/analyze.mjs",
+          "remaining": "Heterogene arbeidsprofiler, finansiert arbeidsmarked, autonom forbruksmodell, offentlige tjenester og uavhengig validering; ingen produksjonsaktivering."
         }
       ],
       "publications": [],
