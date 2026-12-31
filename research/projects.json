@@ -133,6 +133,15 @@
           "data": "research/studies/AHA-0005/v0.3/results.json",
           "analysis": "research/studies/AHA-0005/v0.3/analyze.mjs",
           "remaining": "Permuter aktørrekkefølge, replikér 90 dager, kalibrer behovsaktiviteter og finansier arbeidsgivere og offentlige tjenester. Uavhengig validering."
+        },
+        {
+          "version": "0.4",
+          "status": "exploratory_not_peer_reviewed",
+          "summary": "672 isolerte dagsoppgjør: 2 kravprofiler, 7 budsjetter og alle 24 kontorekkefølger for to regler. Med fire like krav à 300 kr og budsjett 600 kr ga motoren 0–300 kr per aktør; proporsjonal kandidat ga 150 kr til hver med samme totalbudsjett. Rekkefølgeeffekt bekreftet i ett oppgjør, ikke full samfunnssimulering.",
+          "report": "research/studies/AHA-0005/v0.4/report.md",
+          "data": "research/studies/AHA-0005/v0.4/results.json",
+          "analysis": "research/studies/AHA-0005/v0.4/analyze.mjs",
+          "remaining": "Test proporsjonal fordeling over flere perioder, roterende øre-restprioritet, samtidige lønns-/støtte-/forbruksstrømmer og uavhengig validering. Ingen produksjonsaktivering."
         }
       ],
       "publications": [],
