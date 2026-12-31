@@ -1,0 +1,79 @@
+{
+  "revision": "5cbba94b6ad41370f9cffda53435038a32897f94",
+  "training": false,
+  "backend": "numpy",
+  "seeds": {
+    "42": {
+      "sha256": "b89a1f62eeceb8bdc9907d4502738a22672530cc89d22142bb35314779790f54",
+      "unchanged": 4,
+      "banks": {
+        "train": {
+          "n": 16,
+          "yes": 16,
+          "correct": 8,
+          "pairs": 0
+        },
+        "test": {
+          "n": 12,
+          "yes": 12,
+          "correct": 6,
+          "pairs": 0
+        },
+        "control": {
+          "n": 12,
+          "yes": 9,
+          "correct": 5,
+          "pairs": 1
+        }
+      }
+    },
+    "43": {
+      "sha256": "999563fbe27ee4fae6e271c2a934750dd5fc43a4215c9d0be74333e098d54d1b",
+      "unchanged": 4,
+      "banks": {
+        "train": {
+          "n": 16,
+          "yes": 16,
+          "correct": 8,
+          "pairs": 0
+        },
+        "test": {
+          "n": 12,
+          "yes": 12,
+          "correct": 6,
+          "pairs": 0
+        },
+        "control": {
+          "n": 12,
+          "yes": 12,
+          "correct": 6,
+          "pairs": 0
+        }
+      }
+    },
+    "44": {
+      "sha256": "2eba48ba2c41f3532dd0002c4c012dabc79a650a9760521febaeda14751a091f",
+      "unchanged": 4,
+      "banks": {
+        "train": {
+          "n": 16,
+          "yes": 16,
+          "correct": 8,
+          "pairs": 0
+        },
+        "test": {
+          "n": 12,
+          "yes": 12,
+          "correct": 6,
+          "pairs": 0
+        },
+        "control": {
+          "n": 12,
+          "yes": 12,
+          "correct": 6,
+          "pairs": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+<!doctype html><html lang="nb"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AHA AI · 10.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% -10%,#193b43,transparent 48%),#091417;color:#ecf7f5;font:16px/1.5 system-ui,sans-serif;min-height:100vh}main{max-width:760px;margin:auto;padding:26px 22px 54px}header,.row,form,.bar{display:flex;align-items:center;gap:9px}header,.bar{justify-content:space-between}header{border-bottom:1px solid #ffffff20;padding-bottom:19px}b{letter-spacing:-1px;font-size:24px}small,.note{color:#adc5c5;font-size:13px}header span{color:#8df4d3;font-size:13px}h1{font-weight:540;font-size:clamp(31px,6vw,48px);line-height:1.08;letter-spacing:-1.6px;margin:32px 0 10px}p{margin:6px 0 18px;color:#c3d6d6}button,select,input{border:1px solid #375254;background:#102427;color:inherit;font:inherit;border-radius:12px;padding:10px;min-width:0}button,select{cursor:pointer}button:hover,select:hover{border-color:#7aebc6}button:disabled{opacity:.45}button:focus-visible,input:focus,select:focus{outline:2px solid #8df4d3}select{flex:1;width:30%;padding:10px 4px;font-size:15px}.row{margin:8px 0}label,.bar strong{font-size:13px;color:#afe1d8;font-weight:600}#shuffle{border:0;background:none;color:#8df4d3;font-size:14px}#source{margin:14px 0 22px;border-left:2px solid #76e7c4;padding-left:12px;font-size:15px}#chat{border-top:1px solid #ffffff21;min-height:96px;padding:14px 0;max-height:35vh;overflow:auto}#chat div{max-width:88%;width:fit-content;padding:10px 15px;border-radius:16px;margin:6px 0;overflow-wrap:anywhere}.you{margin-left:auto!important;background:#21504c}.bot{background:#172b31}.bot:before{content:"AHA  ·  ";color:#8df4d3;font-size:12px;font-weight:bold}.notice{color:#ffcb94;font-size:14px}#chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}#chips button{border-radius:22px;font-size:13px;padding:7px 11px;color:#c6efea}input{flex:1;padding:14px}form button{background:#8df4d3;color:#062520;font-weight:700;padding:14px 20px}details{font-size:14px;color:#acc5c4;margin-top:18px}summary{cursor:pointer}#intro{font-size:15px} @media(max-width:440px){main{padding:18px 13px}h1{margin-top:23px}.row{gap:5px}select{font-size:14px}form button{padding:14px}header{padding-bottom:12px}}
+</style>
+<main>
+<header><b>AHA <span>AI 10.0</span></b><span>● &nbsp; Kjøres lokalt</span></header>
+<h1>Spør AHA</h1>
+<p id="intro">Velg to fiktive personer. Spør om yrke og bosted, eller skriv «Fortell om Ada».</p>
+<div class="bar"><strong>TEKSTEN MODELLEN LESER</strong><button id="shuffle">↻ &nbsp; Nye personer</button></div>
+<section id="people"></section><p id="source"></p>
+<div id="chat" role="log" aria-live="polite"></div>
+<div id="chips"></div>
+<form><input aria-label="Spørsmål" placeholder="Skriv et spørsmål …" maxlength="140" required autocomplete="off"><button>Spør ↑</button></form>
+<details><summary>Om modellen og begrensningene</summary>
+<p>Dette er en liten norsk forsøksmodell med 1 275 200 parametere og lukket ordforråd. Den lager ett ord om gangen og kan blande personer eller gjette feil. Programmet markerer siste navn fra spørsmålet i kildeteksten. Ved én oppfølging får modellen også forrige spørsmål. Gamle svar inngår ikke i modellen.</p>
+<p>Prøv «Hvilken by bor Ada i?» eller «Hvilket yrke har Mats?» Velg navnene i menyene. De korte svarene er modellens egne. Knapper, stor forbokstav og hjelpetekst styres av programmet. Ingenting sendes ut av nettleseren.</p></details>
+</main>
+<script>
+const vocab=__VOCAB__,names=__NAMES__,cities=__CITIES__,jobs=__JOBS__;
+__ENGINE__
+const W=unpack(__WEIGHTS__);
+const focusNames=__FOCUS__;
+const el=s=>document.querySelector(s), cap=s=>s[0].toUpperCase()+s.slice(1);
+let previous='';
+const fields=[], chat=el('#chat'), input=el('input'), form=el('form');
+function message(text,kind){
+  const row=document.createElement('div');
+  row.className=kind;row.textContent=text;chat.append(row);chat.scrollTop=chat.scrollHeight;
+}
+function refresh(){
+  previous='';
+  let [a,b,c,d,e,f]=fields.map(s=>s.value);
+  if(a===d){fields[3].value=names.find(n=>n!==a);d=fields[3].value}
+  el('#source').textContent=cap(a)+' bor i '+cap(b)+' og er '+c+'. '+cap(d)+' bor i '+cap(e)+' og er '+f+'.';
+  chat.replaceChildren();el('#chips').replaceChildren();
+  message('Prøv «Hvor bor '+cap(a)+'?» og følg opp med «Og '+cap(d)+'?» Svarene kan være feil.','note');
+  for(const name of [a,d]){
+    for(const q of ['Hvor bor '+cap(name)+'?','Hva jobber '+cap(name)+' som?']){
+      let btn=document.createElement('button');btn.textContent=q;btn.onclick=()=>{input.value=q;form.requestSubmit()};el('#chips').append(btn)
+    }
+  }
+}
+for(let i=0;i<2;i++){
+  const row=document.createElement('div');row.className='row';el('#people').append(row);
+  for(const [j,arr] of [names,cities,jobs].entries()){
+    const select=document.createElement('select');
+    select.setAttribute('aria-label',['Navn','By','Yrke'][j]+' '+(i+1));
+    for(const s of arr) select.add(new Option(cap(s),s));
+    select.value=['ada','bergen','lærer','mats','oslo','baker'][fields.length];
+    fields.push(select);row.append(select);
+    select.onchange=()=>{if(fields[0].value===fields[3].value)fields[i?0:3].value=names.find(n=>n!==select.value);refresh()}
+  }
+}
+el('#shuffle').onclick=()=>{for(let s of fields)s.selectedIndex=Math.floor(Math.random()*s.length);refresh()};
+form.onsubmit=event=>{
+  event.preventDefault();
+  let q=input.value.trim();if(!q)return;
+  if(!q.endsWith('?'))q+='?';
+  message(q,'you');input.value='';
+  const follow=/^og /i.test(q);
+  if(follow&&!previous){message('Still først et spørsmål om bosted eller yrke.','note');return}
+  if(!/^(fortell om |og |kan du si meg hvor |hvor bor |hvilken by bor |hva jobber |hvilket yrke har |hva arbeider |i hvilken by bor |hva er )/i.test(q)){
+    message('Her kan du spørre om bosted eller yrke. Prøv et av spørsmålene under.','note');return
+  }
+  try{
+    const words=decode(el('#source').textContent,follow?previous+' '+q:q);
+    previous=follow||/^fortell/i.test(q)?'':q;
+    const answer=words.map(w=>names.includes(w)||cities.includes(w)?cap(w):w).join(' ').replace(/ \./g,'.');
+    message(cap(answer),'bot')
+  }catch(err){message(err.message,'notice')}
+};
+refresh();
+</script></html>

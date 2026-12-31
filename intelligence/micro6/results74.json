@@ -1,0 +1,309 @@
+{
+  "train": 256,
+  "test": 256,
+  "seeds": {
+    "42": {
+      "training": {
+        "active": {
+          "correct": 98,
+          "yes": 70,
+          "flips": 38,
+          "both": 36,
+          "complete": 9
+        },
+        "passive": {
+          "correct": 108,
+          "yes": 62,
+          "flips": 44,
+          "both": 44,
+          "complete": 17
+        },
+        "agree": 82,
+        "both": 80,
+        "all_eight": 6
+      },
+      "known_verb": {
+        "original": {
+          "active": {
+            "correct": 32,
+            "yes": 52,
+            "flips": 8,
+            "both": 4,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 35,
+            "yes": 55,
+            "flips": 7,
+            "both": 5,
+            "complete": 0
+          },
+          "agree": 47,
+          "both": 25,
+          "all_eight": 0
+        },
+        "trained": {
+          "active": {
+            "correct": 33,
+            "yes": 33,
+            "flips": 9,
+            "both": 5,
+            "complete": 1
+          },
+          "passive": {
+            "correct": 27,
+            "yes": 43,
+            "flips": 19,
+            "both": 7,
+            "complete": 0
+          },
+          "agree": 38,
+          "both": 17,
+          "all_eight": 0
+        }
+      },
+      "new_verb": {
+        "original": {
+          "active": {
+            "correct": 39,
+            "yes": 45,
+            "flips": 13,
+            "both": 10,
+            "complete": 3
+          },
+          "passive": {
+            "correct": 34,
+            "yes": 38,
+            "flips": 18,
+            "both": 10,
+            "complete": 0
+          },
+          "agree": 35,
+          "both": 22,
+          "all_eight": 0
+        },
+        "trained": {
+          "active": {
+            "correct": 32,
+            "yes": 54,
+            "flips": 8,
+            "both": 4,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 30,
+            "yes": 50,
+            "flips": 14,
+            "both": 6,
+            "complete": 0
+          },
+          "agree": 42,
+          "both": 20,
+          "all_eight": 0
+        }
+      }
+    },
+    "43": {
+      "training": {
+        "active": {
+          "correct": 98,
+          "yes": 62,
+          "flips": 46,
+          "both": 40,
+          "complete": 12
+        },
+        "passive": {
+          "correct": 102,
+          "yes": 64,
+          "flips": 52,
+          "both": 45,
+          "complete": 16
+        },
+        "agree": 94,
+        "both": 83,
+        "all_eight": 9
+      },
+      "known_verb": {
+        "original": {
+          "active": {
+            "correct": 32,
+            "yes": 64,
+            "flips": 0,
+            "both": 0,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 32,
+            "yes": 64,
+            "flips": 0,
+            "both": 0,
+            "complete": 0
+          },
+          "agree": 64,
+          "both": 32,
+          "all_eight": 0
+        },
+        "trained": {
+          "active": {
+            "correct": 31,
+            "yes": 23,
+            "flips": 13,
+            "both": 6,
+            "complete": 1
+          },
+          "passive": {
+            "correct": 27,
+            "yes": 23,
+            "flips": 13,
+            "both": 4,
+            "complete": 0
+          },
+          "agree": 36,
+          "both": 15,
+          "all_eight": 0
+        }
+      },
+      "new_verb": {
+        "original": {
+          "active": {
+            "correct": 32,
+            "yes": 64,
+            "flips": 0,
+            "both": 0,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 32,
+            "yes": 64,
+            "flips": 0,
+            "both": 0,
+            "complete": 0
+          },
+          "agree": 64,
+          "both": 32,
+          "all_eight": 0
+        },
+        "trained": {
+          "active": {
+            "correct": 32,
+            "yes": 20,
+            "flips": 10,
+            "both": 5,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 31,
+            "yes": 23,
+            "flips": 17,
+            "both": 8,
+            "complete": 0
+          },
+          "agree": 37,
+          "both": 18,
+          "all_eight": 0
+        }
+      }
+    },
+    "44": {
+      "training": {
+        "active": {
+          "correct": 99,
+          "yes": 59,
+          "flips": 45,
+          "both": 40,
+          "complete": 11
+        },
+        "passive": {
+          "correct": 93,
+          "yes": 61,
+          "flips": 41,
+          "both": 35,
+          "complete": 15
+        },
+        "agree": 84,
+        "both": 74,
+        "all_eight": 7
+      },
+      "known_verb": {
+        "original": {
+          "active": {
+            "correct": 32,
+            "yes": 64,
+            "flips": 0,
+            "both": 0,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 32,
+            "yes": 64,
+            "flips": 0,
+            "both": 0,
+            "complete": 0
+          },
+          "agree": 64,
+          "both": 32,
+          "all_eight": 0
+        },
+        "trained": {
+          "active": {
+            "correct": 33,
+            "yes": 17,
+            "flips": 11,
+            "both": 6,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 31,
+            "yes": 31,
+            "flips": 19,
+            "both": 9,
+            "complete": 0
+          },
+          "agree": 40,
+          "both": 20,
+          "all_eight": 0
+        }
+      },
+      "new_verb": {
+        "original": {
+          "active": {
+            "correct": 32,
+            "yes": 64,
+            "flips": 0,
+            "both": 0,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 32,
+            "yes": 64,
+            "flips": 0,
+            "both": 0,
+            "complete": 0
+          },
+          "agree": 64,
+          "both": 32,
+          "all_eight": 0
+        },
+        "trained": {
+          "active": {
+            "correct": 32,
+            "yes": 28,
+            "flips": 8,
+            "both": 4,
+            "complete": 0
+          },
+          "passive": {
+            "correct": 29,
+            "yes": 31,
+            "flips": 15,
+            "both": 6,
+            "complete": 0
+          },
+          "agree": 37,
+          "both": 17,
+          "all_eight": 0
+        }
+      }
+    }
+  }
+}

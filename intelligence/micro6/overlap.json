@@ -1,0 +1,211 @@
+{
+  "order": [
+    "subjects",
+    "places",
+    "people",
+    "quiz",
+    "academy",
+    "local_meanings",
+    "library_meanings"
+  ],
+  "banks": {
+    "subjects": {
+      "raw": 385742,
+      "partial_same": 118595,
+      "partial_other": 0,
+      "remaining": 266766,
+      "same": 381
+    },
+    "places": {
+      "raw": 319689,
+      "partial_same": 3967,
+      "partial_other": 13,
+      "remaining": 315419,
+      "same": 290
+    },
+    "people": {
+      "raw": 93206,
+      "partial_same": 2109,
+      "partial_other": 120,
+      "remaining": 90742,
+      "same": 235
+    },
+    "quiz": {
+      "raw": 99614,
+      "partial_same": 297,
+      "partial_other": 0,
+      "remaining": 98184,
+      "same": 1133
+    },
+    "academy": {
+      "raw": 94539,
+      "partial_same": 559,
+      "partial_other": 0,
+      "remaining": 93538,
+      "same": 442
+    },
+    "local_meanings": {
+      "raw": 5546,
+      "partial_same": 0,
+      "partial_other": 0,
+      "remaining": 5527,
+      "same": 19
+    },
+    "library_meanings": {
+      "raw": 20074,
+      "partial_same": 24,
+      "partial_other": 0,
+      "remaining": 20050
+    }
+  },
+  "total": {
+    "raw": 1018410,
+    "partial_same": 125551,
+    "remaining": 890226,
+    "same": 2500,
+    "partial_other": 133
+  },
+  "subject_detail": {
+    "order": [
+      "by",
+      "kunst",
+      "media",
+      "vitenskap",
+      "politikk",
+      "psykologi",
+      "historie",
+      "naeringsliv",
+      "natur",
+      "subkultur",
+      "musikk",
+      "scenekunst",
+      "sport",
+      "filosofi",
+      "film_tv",
+      "helse",
+      "utdanning",
+      "litteratur"
+    ],
+    "banks": {
+      "by": {
+        "raw": 19033,
+        "partial_same": 52,
+        "partial_other": 0,
+        "remaining": 18981
+      },
+      "kunst": {
+        "raw": 5877,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 5877
+      },
+      "media": {
+        "raw": 5360,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 5360
+      },
+      "vitenskap": {
+        "raw": 19239,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 19239
+      },
+      "politikk": {
+        "raw": 15550,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 15550
+      },
+      "psykologi": {
+        "raw": 7749,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 7749
+      },
+      "historie": {
+        "raw": 101545,
+        "partial_same": 48885,
+        "partial_other": 0,
+        "remaining": 52660
+      },
+      "naeringsliv": {
+        "raw": 16829,
+        "partial_same": 5314,
+        "partial_other": 0,
+        "remaining": 11308,
+        "same": 207
+      },
+      "natur": {
+        "raw": 5185,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 5185
+      },
+      "subkultur": {
+        "raw": 5442,
+        "partial_same": 1984,
+        "partial_other": 0,
+        "remaining": 3458
+      },
+      "musikk": {
+        "raw": 6213,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 6213
+      },
+      "scenekunst": {
+        "raw": 3578,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 3578
+      },
+      "sport": {
+        "raw": 2608,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 2608
+      },
+      "filosofi": {
+        "raw": 6883,
+        "partial_same": 2861,
+        "partial_other": 0,
+        "remaining": 3848,
+        "same": 174
+      },
+      "film_tv": {
+        "raw": 126862,
+        "partial_same": 59484,
+        "partial_other": 0,
+        "remaining": 67378
+      },
+      "helse": {
+        "raw": 17045,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 17045
+      },
+      "utdanning": {
+        "raw": 19438,
+        "partial_same": 15,
+        "partial_other": 0,
+        "remaining": 19423
+      },
+      "litteratur": {
+        "raw": 1306,
+        "partial_same": 0,
+        "partial_other": 0,
+        "remaining": 1306
+      }
+    },
+    "total": {
+      "raw": 385742,
+      "partial_same": 118595,
+      "remaining": 266766,
+      "same": 381
+    }
+  },
+  "history_go": "de1a5f7420c50c0215ee3cd96c09122121aa4b32",
+  "aha_echonet": "f083da18d7529e02abaf500cedd846fd71ad5441",
+  "training": false
+}

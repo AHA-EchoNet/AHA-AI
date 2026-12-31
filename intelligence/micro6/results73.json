@@ -1,0 +1,96 @@
+{
+  "train": 128,
+  "test": 64,
+  "seeds": {
+    "42": {
+      "original": {
+        "correct": 28,
+        "yes": 48,
+        "flips": 10,
+        "both": 3,
+        "complete": 0
+      },
+      "probe_train": {
+        "correct": 113,
+        "yes": 61,
+        "flips": 51,
+        "both": 50,
+        "complete": 20
+      },
+      "probe_test": {
+        "correct": 31,
+        "yes": 27,
+        "flips": 7,
+        "both": 3,
+        "complete": 0
+      },
+      "question_only": {
+        "correct": 32,
+        "yes": 58,
+        "flips": 0,
+        "both": 0,
+        "complete": 0
+      }
+    },
+    "43": {
+      "original": {
+        "correct": 32,
+        "yes": 64,
+        "flips": 0,
+        "both": 0,
+        "complete": 0
+      },
+      "probe_train": {
+        "correct": 105,
+        "yes": 65,
+        "flips": 55,
+        "both": 48,
+        "complete": 18
+      },
+      "probe_test": {
+        "correct": 31,
+        "yes": 23,
+        "flips": 17,
+        "both": 8,
+        "complete": 0
+      },
+      "question_only": {
+        "correct": 32,
+        "yes": 54,
+        "flips": 0,
+        "both": 0,
+        "complete": 0
+      }
+    },
+    "44": {
+      "original": {
+        "correct": 32,
+        "yes": 64,
+        "flips": 0,
+        "both": 0,
+        "complete": 0
+      },
+      "probe_train": {
+        "correct": 108,
+        "yes": 66,
+        "flips": 50,
+        "both": 47,
+        "complete": 18
+      },
+      "probe_test": {
+        "correct": 29,
+        "yes": 27,
+        "flips": 19,
+        "both": 8,
+        "complete": 0
+      },
+      "question_only": {
+        "correct": 32,
+        "yes": 64,
+        "flips": 0,
+        "both": 0,
+        "complete": 0
+      }
+    }
+  }
+}

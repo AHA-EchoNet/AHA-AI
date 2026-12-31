@@ -1,0 +1,285 @@
+{
+  "source": "Paradispartiet/History-Go",
+  "sample": true,
+  "subjects": {
+    "by": {
+      "count": 17,
+      "files": [
+        {
+          "chapter": "data/fagverk/by/byliv-offentlige-rom.json",
+          "file": "data/fagverk/by/byliv-offentlige-rom/01-grunnlag.json",
+          "words": 426,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "5290490bc9562944c3f51131ac8fd24adf2de89601aa69a7bc72ab1676812a58",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "kunst": {
+      "count": 6,
+      "files": [
+        {
+          "chapter": "data/fagverk/kunst/felt-og-institusjon.json",
+          "file": "data/fagverk/kunst/felt-og-institusjon/01-grunnlag.json",
+          "words": 390,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "572d7d514237da9ebd91dc6c3ec8bf7927173e6a8ba683c6bed9fa0b0384ddcd",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "media": {
+      "count": 6,
+      "files": [
+        {
+          "chapter": "data/fagverk/media/presse-redaksjoner-og-avishus.json",
+          "file": "data/fagverk/media/presse-redaksjoner-og-avishus/01-grunnlag.json",
+          "words": 308,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "996fa9cc3306b26f417c57eefcf11ba4feb1a8618f20bc1cbc2ea3a654b9d2e1",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "vitenskap": {
+      "count": 5,
+      "files": [
+        {
+          "chapter": "data/fagverk/vitenskap/vitenskap-fra-observasjon-til-etterprovbar-kunnskap.json",
+          "file": "data/fagverk/vitenskap/vitenskap-fra-observasjon-til-etterprovbar-kunnskap/01-grunnlag.json",
+          "words": 525,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "4062b653ac620bbc53ed71387ff9414e680e770cf8d8cc8c01bfb02e764d9c26",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "religion": {
+      "count": 0,
+      "files": []
+    },
+    "politikk": {
+      "count": 13,
+      "files": [
+        {
+          "chapter": "data/fagverk/politikk/forvaltning.json",
+          "file": "data/fagverk/politikk/forvaltning/01-grunnlag.json",
+          "words": 312,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "e9e1f4731a78ce711127aec093a873e524ab2acc46504c44ab33789ef44cb06b",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "psykologi": {
+      "count": 6,
+      "files": [
+        {
+          "chapter": "data/fagverk/psykologi/psykisk-helse-institusjoner-og-behandling.json",
+          "file": "data/fagverk/psykologi/psykisk-helse-institusjoner-og-behandling/01-grunnlag.json",
+          "words": 397,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "83355520e6af47323e46c1609862c5e5f82108f24c5d7e9ce1c9c51e9f0667a2",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "historie": {
+      "count": 23,
+      "files": [
+        {
+          "chapter": "data/fagverk/historie/historisk_tid_periodisering.json",
+          "file": "data/fagverk/historie/historisk_tid_periodisering/01-grunnlag.json",
+          "words": 493,
+          "paragraphs": 12,
+          "linked": 0,
+          "sha256": "3a78e9ba413b0a7293a8d8b318573074b8a242361a2c08538be1522f7fa80309",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "naeringsliv": {
+      "count": 12,
+      "files": [
+        {
+          "chapter": "data/fagverk/naeringsliv/arbeid-produksjon-verdiskaping.json",
+          "file": "data/fagverk/naeringsliv/arbeid-produksjon-verdiskaping/01-grunnlag.json",
+          "words": 432,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "9408136e7334ffb3b7e08dd4ea1c14bdaefb3e8fc73029242437d3dd80bef0c4",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "natur": {
+      "count": 12,
+      "files": [
+        {
+          "chapter": "data/fagverk/natur/okosystem_mangfold_habitat.json",
+          "file": "data/fagverk/natur/okosystem_mangfold_habitat.json",
+          "words": 499,
+          "paragraphs": 15,
+          "linked": 0,
+          "sha256": "85c67484fb50c7ba5654252bb312c80e0455d1427b4bad93310d9818dcb66e38",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "subkultur": {
+      "count": 8,
+      "files": [
+        {
+          "chapter": "data/fagverk/subkultur/subkulturteori_feltgrenser.json",
+          "file": "data/fagverk/subkultur/subkulturteori_feltgrenser/01-grunnlag.json",
+          "words": 241,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "0151c08954f852d3beeb8789615849babdd33016b875799069871adcf9c50583",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "musikk": {
+      "count": 8,
+      "files": [
+        {
+          "chapter": "data/fagverk/musikk/musikalsk-analyse-lyd-struktur.json",
+          "file": "data/fagverk/musikk/musikalsk-analyse-lyd-struktur/01-objekt-observasjon-evidens.json",
+          "words": 255,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "5c1e18f40443a0066c53c9961e4ece52d83de33f50b0d6e4087f3fedc8d60554",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "scenekunst": {
+      "count": 4,
+      "files": [
+        {
+          "chapter": "data/fagverk/scenekunst/institusjon-historie-produksjonsfelt.json",
+          "file": "data/fagverk/scenekunst/institusjon-historie-produksjonsfelt/01-fulltekst.json",
+          "words": 885,
+          "paragraphs": 15,
+          "linked": 15,
+          "sha256": "51bc051474eee74e315f421035df916a4c82dff36e74139895e71965be1ab640",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "sport": {
+      "count": 6,
+      "files": [
+        {
+          "chapter": "data/fagverk/sport/arenaer-steder-groundhopper.json",
+          "file": "data/fagverk/sport/arenaer-steder-groundhopper/01-sted-arena-groundhopper.json",
+          "words": 40,
+          "paragraphs": 3,
+          "linked": 3,
+          "sha256": "30dcc3934101535285f7c18898042a6906ceb480eb504e1d8ff19d2efe427750",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "filosofi": {
+      "count": 20,
+      "files": [
+        {
+          "chapter": "data/fagverk/filosofi/chapters/filosofi-argumentasjon-logikk.json",
+          "file": "data/fagverk/filosofi/chapters/filosofi-argumentasjon-logikk.json",
+          "words": 344,
+          "paragraphs": 10,
+          "linked": 0,
+          "sha256": "1194e59dbfa2d9c4ac320968df7c03c08bcad8148dc4b8d9b83afa14f924eb0f",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "film_tv": {
+      "count": 17,
+      "files": [
+        {
+          "chapter": "data/fagverk/film_tv/kinoer-visningssteder-og-publikum.json",
+          "file": "data/fagverk/film_tv/kinoer-visningssteder-og-publikum/01-grunnlag.json",
+          "words": 323,
+          "paragraphs": 9,
+          "linked": 9,
+          "sha256": "06e407bf40af4df965da3300ec265b7a651045cd0d5b4b94135d5e876f324a93",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "helse": {
+      "count": 12,
+      "files": [
+        {
+          "chapter": "data/fagverk/helse/medisinsk-etikk-evidens-og-ansvarlig-beslutning.json",
+          "file": "data/fagverk/helse/medisinsk-etikk-evidens-og-ansvarlig-beslutning/01-autonomi-samtykke-og-stotte.json",
+          "words": 274,
+          "paragraphs": 8,
+          "linked": 8,
+          "sha256": "894c635b6f13eb3585a111e76624131260b5bffec5174329ee3a29cc8f8c34fc",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "utdanning": {
+      "count": 14,
+      "files": [
+        {
+          "chapter": "data/fagverk/utdanning/pedagogikk-laeringsteori-laering-kunnskap-motivasjon-og-selvregulering.json",
+          "file": "data/fagverk/utdanning/pedagogikk-laeringsteori-laering-kunnskap-motivasjon-og-selvregulering/01-laering-og-kunnskap.json",
+          "words": 370,
+          "paragraphs": 8,
+          "linked": 8,
+          "sha256": "141678663d864c270e2645b6c5fe75a775c620b4f6eefd40b9a8441e7e40dd09",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    },
+    "litteratur": {
+      "count": 2,
+      "files": [
+        {
+          "chapter": "data/fagverk/litteratur/lesekultur_bokdeling_offentlighet.json",
+          "file": "data/fagverk/litteratur/lesekultur_bokdeling_offentlighet.json",
+          "words": 468,
+          "paragraphs": 15,
+          "linked": 0,
+          "sha256": "c71d02caabd7a1335bc3a2f1482f3760c93245bf3730771aad5be7eec2285452",
+          "rights": "review",
+          "training": false
+        }
+      ]
+    }
+  },
+  "chapters": 191,
+  "paragraphs": 176,
+  "words": 6982,
+  "linked": 124,
+  "duplicates": 0
+}

@@ -1,0 +1,95 @@
+{
+  "test": 64,
+  "alignment": {
+    "train": 80,
+    "correct": 64,
+    "exact": 64,
+    "by_label": {
+      "yes": 16,
+      "no": 16,
+      "unknown": 16,
+      "conflict": 16
+    },
+    "challenge_exact": 2
+  },
+  "seeds": {
+    "42": {
+      "frozen": {
+        "train": 80,
+        "correct": 20,
+        "exact": 0,
+        "by_label": {
+          "yes": 0,
+          "no": 0,
+          "unknown": 0,
+          "conflict": 0
+        },
+        "challenge_exact": 4
+      },
+      "hybrid": {
+        "train": 80,
+        "correct": 64,
+        "exact": 64,
+        "by_label": {
+          "yes": 16,
+          "no": 16,
+          "unknown": 16,
+          "conflict": 16
+        },
+        "challenge_exact": 2
+      }
+    },
+    "43": {
+      "frozen": {
+        "train": 80,
+        "correct": 16,
+        "exact": 7,
+        "by_label": {
+          "yes": 0,
+          "no": 0,
+          "unknown": 7,
+          "conflict": 0
+        },
+        "challenge_exact": 0
+      },
+      "hybrid": {
+        "train": 80,
+        "correct": 64,
+        "exact": 64,
+        "by_label": {
+          "yes": 16,
+          "no": 16,
+          "unknown": 16,
+          "conflict": 16
+        },
+        "challenge_exact": 2
+      }
+    },
+    "44": {
+      "frozen": {
+        "train": 80,
+        "correct": 18,
+        "exact": 0,
+        "by_label": {
+          "yes": 0,
+          "no": 0,
+          "unknown": 0,
+          "conflict": 0
+        },
+        "challenge_exact": 0
+      },
+      "hybrid": {
+        "train": 80,
+        "correct": 64,
+        "exact": 64,
+        "by_label": {
+          "yes": 16,
+          "no": 16,
+          "unknown": 16,
+          "conflict": 16
+        },
+        "challenge_exact": 2
+      }
+    }
+  }
+}

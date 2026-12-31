@@ -1,0 +1,796 @@
+{
+  "revision": "de1a5f7420c50c0215ee3cd96c09122121aa4b32",
+  "training": false,
+  "places": [
+    [
+      0,
+      "bitraf"
+    ],
+    [
+      0,
+      "radionette_fodested_bygdoy_alle_67"
+    ],
+    [
+      0,
+      "sintef_minalab"
+    ],
+    [
+      0,
+      "stk_pex_kabeltarnet"
+    ],
+    [
+      0,
+      "tandbergs_radiofabrikk_kjelsas"
+    ],
+    [
+      33,
+      "bohus_festning_bagaholmen"
+    ],
+    [
+      33,
+      "kalvskinnet_slagsted"
+    ],
+    [
+      34,
+      "bratsberg_gard"
+    ],
+    [
+      34,
+      "giske_kyrkje"
+    ],
+    [
+      35,
+      "audunborg_hegrenes"
+    ],
+    [
+      36,
+      "frostatinget_logtun"
+    ],
+    [
+      37,
+      "kalmar_slott"
+    ],
+    [
+      38,
+      "hjorungavag"
+    ],
+    [
+      38,
+      "vagar_lofoten_storvagan"
+    ],
+    [
+      38,
+      "varteig_kirke"
+    ],
+    [
+      39,
+      "elgeseter_kloster"
+    ],
+    [
+      39,
+      "fitjar_hakonarparken"
+    ],
+    [
+      39,
+      "sekken_slagsted"
+    ],
+    [
+      39,
+      "talgje_kyrkje"
+    ],
+    [
+      40,
+      "rimol_melhus"
+    ],
+    [
+      41,
+      "hakonshella_bauta"
+    ],
+    [
+      41,
+      "york_jorvik"
+    ],
+    [
+      42,
+      "gardermoen_raceway"
+    ],
+    [
+      42,
+      "nidaros_erkebispegarden"
+    ],
+    [
+      43,
+      "finnskogbanen"
+    ],
+    [
+      44,
+      "kristkirken_bergenhus"
+    ],
+    [
+      44,
+      "oyer_kirke"
+    ],
+    [
+      45,
+      "gardermoen_motorpark"
+    ],
+    [
+      45,
+      "kongsberg_motorsenter"
+    ],
+    [
+      47,
+      "egge_gard_steinkjer"
+    ],
+    [
+      47,
+      "gulatinget_flolid"
+    ],
+    [
+      47,
+      "kvikne_kirke"
+    ],
+    [
+      47,
+      "tretten_kirke"
+    ],
+    [
+      47,
+      "varna_kartring"
+    ],
+    [
+      48,
+      "bjarkoy_tore_hund"
+    ],
+    [
+      48,
+      "naf_gokartsenter_andebu"
+    ],
+    [
+      48,
+      "re_slagsted_ramnes"
+    ],
+    [
+      49,
+      "grenland_motorsportsenter"
+    ],
+    [
+      49,
+      "nordnes_bergen"
+    ],
+    [
+      49,
+      "valerbanen"
+    ],
+    [
+      50,
+      "dombas_krigsminne_1940"
+    ],
+    [
+      50,
+      "lyngdal_kirke"
+    ],
+    [
+      50,
+      "momarken_bilbane"
+    ],
+    [
+      50,
+      "stamford_bridge_battlefield"
+    ],
+    [
+      50,
+      "tvedestrand_byhistorie_og_havn"
+    ],
+    [
+      51,
+      "boylefoss_kraftverk_froland"
+    ],
+    [
+      51,
+      "fimreite_slagsted"
+    ],
+    [
+      51,
+      "munkeliv_kloster"
+    ],
+    [
+      52,
+      "holmengra_hvaler"
+    ],
+    [
+      52,
+      "jelling_kongsgard"
+    ],
+    [
+      53,
+      "bergenhus_haakonshallen"
+    ],
+    [
+      53,
+      "downpatrick_magnus_berrfott"
+    ],
+    [
+      53,
+      "homborsund_fyr_grimstad"
+    ],
+    [
+      53,
+      "riksscenen"
+    ],
+    [
+      54,
+      "kristiansand_katedralskole"
+    ],
+    [
+      54,
+      "rudskogen_motorsenter"
+    ],
+    [
+      55,
+      "ringebu_prestegard"
+    ],
+    [
+      56,
+      "bredalsholmen_dokk_kristiansand"
+    ],
+    [
+      56,
+      "dampskipet_bjoren_bygland"
+    ],
+    [
+      56,
+      "frette_kapell"
+    ],
+    [
+      56,
+      "haegebostad_kirke"
+    ],
+    [
+      56,
+      "hidra_kirke_flekkefjord"
+    ],
+    [
+      56,
+      "hornnes_kirke"
+    ],
+    [
+      56,
+      "kristiansand_gamle_tollbod"
+    ],
+    [
+      56,
+      "laudal_kraftverk_lindesnes"
+    ],
+    [
+      56,
+      "setesdal_mineralpark_evje"
+    ],
+    [
+      57,
+      "akershus_slott_bakeriet"
+    ],
+    [
+      57,
+      "fullriggeren_sorlandet_kristiansand"
+    ],
+    [
+      57,
+      "gronningen_fyr_kristiansand"
+    ],
+    [
+      57,
+      "hunsfos_fabrikker_vennesla"
+    ],
+    [
+      57,
+      "moster_gamle_kyrkje"
+    ],
+    [
+      57,
+      "mykland_kirke_froland"
+    ],
+    [
+      57,
+      "posebyen_kristiansand_trehusby"
+    ],
+    [
+      57,
+      "skanevik_kyrkje"
+    ],
+    [
+      57,
+      "vegarshei_kirke"
+    ],
+    [
+      58,
+      "avaldsnes_kongsgard"
+    ],
+    [
+      58,
+      "boen_gard_kristiansand"
+    ],
+    [
+      58,
+      "bragdoya_kystkultursenter"
+    ],
+    [
+      58,
+      "kristiansand_kanonmuseum_movik"
+    ],
+    [
+      58,
+      "landvik_kirke_grimstad"
+    ],
+    [
+      58,
+      "orkney_birsay"
+    ],
+    [
+      58,
+      "ostensjovannet_sivbelte"
+    ],
+    [
+      58,
+      "sondeled_kirke_risor"
+    ],
+    [
+      59,
+      "amli_kirke"
+    ],
+    [
+      59,
+      "arendal_sjofartsmuseum"
+    ],
+    [
+      59,
+      "audnedal_stasjon_lyngdal"
+    ],
+    [
+      59,
+      "bakke_kirke_flekkefjord"
+    ],
+    [
+      59,
+      "brokke_kraftverk_valle"
+    ],
+    [
+      59,
+      "flekkefjord_hollenderbyen"
+    ],
+    [
+      59,
+      "kilden_teater_konserthus_kristiansand"
+    ],
+    [
+      59,
+      "lillesand_by_og_sjofartsmuseum"
+    ]
+  ],
+  "repeats": {
+    "film_tv": [
+      {
+        "digest": "0f18ea944df3f4ea57b1b56a2b82ecfc",
+        "paragraphs": 53,
+        "shared_windows": 72,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/arkiv-bevaring-tilgang-og-autentisitet/01-institusjoner-bevaring-og-digital-varighet.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 557,
+            "offset": 51
+          },
+          {
+            "file": "data/fagverk/film_tv/arkiv-bevaring-tilgang-og-autentisitet/01-institusjoner-bevaring-og-digital-varighet.json",
+            "section": 0,
+            "paragraph": 1,
+            "paragraph_id": 558,
+            "offset": 53
+          }
+        ]
+      },
+      {
+        "digest": "2c4269dc90b4154a51192125875bd72c",
+        "paragraphs": 52,
+        "shared_windows": 39,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/skjermsteder-identitet-og-sirkulasjon/01-by-bolig-og-urban-skala.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 466,
+            "offset": 320
+          },
+          {
+            "file": "data/fagverk/film_tv/skjermsteder-identitet-og-sirkulasjon/01-by-bolig-og-urban-skala.json",
+            "section": 0,
+            "paragraph": 1,
+            "paragraph_id": 467,
+            "offset": 280
+          }
+        ]
+      },
+      {
+        "digest": "a31f89f996e994565952b9f294c81a54",
+        "paragraphs": 39,
+        "shared_windows": 32,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/location-produksjon-og-stedsetikk/01-locationvalg-og-offentlig-rom.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 518,
+            "offset": 44
+          },
+          {
+            "file": "data/fagverk/film_tv/location-produksjon-og-stedsetikk/01-locationvalg-og-offentlig-rom.json",
+            "section": 0,
+            "paragraph": 1,
+            "paragraph_id": 519,
+            "offset": 38
+          }
+        ]
+      },
+      {
+        "digest": "8b3be323015cd6d92e8cd9753c546f02",
+        "paragraphs": 31,
+        "shared_windows": 6,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/kulturarv-kanon-stjerner-og-minne/01-kulturarv-kanon-og-motarkiv.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 610,
+            "offset": 206
+          },
+          {
+            "file": "data/fagverk/film_tv/kulturarv-kanon-stjerner-og-minne/01-kulturarv-kanon-og-motarkiv.json",
+            "section": 0,
+            "paragraph": 1,
+            "paragraph_id": 611,
+            "offset": 198
+          }
+        ]
+      },
+      {
+        "digest": "e7f4e7af7298cce141978ca1b9a4a85b",
+        "paragraphs": 28,
+        "shared_windows": 5,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/kulturarv-kanon-stjerner-og-minne/01-kulturarv-kanon-og-motarkiv.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 610,
+            "offset": 71
+          },
+          {
+            "file": "data/fagverk/film_tv/kulturarv-kanon-stjerner-og-minne/01-kulturarv-kanon-og-motarkiv.json",
+            "section": 0,
+            "paragraph": 2,
+            "paragraph_id": 612,
+            "offset": 69
+          }
+        ]
+      },
+      {
+        "digest": "5c408e02272c578308265476ce3f4455",
+        "paragraphs": 24,
+        "shared_windows": 8,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/kulturarv-kanon-stjerner-og-minne/01-kulturarv-kanon-og-motarkiv.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 610,
+            "offset": 223
+          },
+          {
+            "file": "data/fagverk/film_tv/kulturarv-kanon-stjerner-og-minne/01-kulturarv-kanon-og-motarkiv.json",
+            "section": 0,
+            "paragraph": 1,
+            "paragraph_id": 611,
+            "offset": 215
+          }
+        ]
+      },
+      {
+        "digest": "dc81b1f0465f0ea42adeb34a296a7476",
+        "paragraphs": 23,
+        "shared_windows": 4,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/arkiv-bevaring-tilgang-og-autentisitet/01-institusjoner-bevaring-og-digital-varighet.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 557,
+            "offset": 202
+          },
+          {
+            "file": "data/fagverk/film_tv/arkiv-bevaring-tilgang-og-autentisitet/01-institusjoner-bevaring-og-digital-varighet.json",
+            "section": 0,
+            "paragraph": 1,
+            "paragraph_id": 558,
+            "offset": 73
+          }
+        ]
+      },
+      {
+        "digest": "ffeec809025e9fbe56311c9c681335b7",
+        "paragraphs": 19,
+        "shared_windows": 8,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/kulturarv-kanon-stjerner-og-minne/01-kulturarv-kanon-og-motarkiv.json",
+            "section": 1,
+            "paragraph": 0,
+            "paragraph_id": 615,
+            "offset": 228
+          },
+          {
+            "file": "data/fagverk/film_tv/kulturarv-kanon-stjerner-og-minne/01-kulturarv-kanon-og-motarkiv.json",
+            "section": 1,
+            "paragraph": 1,
+            "paragraph_id": 616,
+            "offset": 35
+          }
+        ]
+      },
+      {
+        "digest": "94ab233d84b2c2bdad35ea4bbe8afc60",
+        "paragraphs": 18,
+        "shared_windows": 1,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/skjermsteder-identitet-og-sirkulasjon/01-by-bolig-og-urban-skala.json",
+            "section": 0,
+            "paragraph": 2,
+            "paragraph_id": 468,
+            "offset": 260
+          },
+          {
+            "file": "data/fagverk/film_tv/skjermsteder-identitet-og-sirkulasjon/01-by-bolig-og-urban-skala.json",
+            "section": 2,
+            "paragraph": 1,
+            "paragraph_id": 476,
+            "offset": 256
+          }
+        ]
+      },
+      {
+        "digest": "0e364c52ba7015693cb3a334b5e0eef1",
+        "paragraphs": 17,
+        "shared_windows": 1,
+        "examples": [
+          {
+            "file": "data/fagverk/film_tv/arkiv-bevaring-tilgang-og-autentisitet/01-institusjoner-bevaring-og-digital-varighet.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 557,
+            "offset": 60
+          },
+          {
+            "file": "data/fagverk/film_tv/arkiv-bevaring-tilgang-og-autentisitet/01-institusjoner-bevaring-og-digital-varighet.json",
+            "section": 1,
+            "paragraph": 0,
+            "paragraph_id": 562,
+            "offset": 50
+          }
+        ]
+      }
+    ],
+    "historie": [
+      {
+        "digest": "f5be9834bf49a64f95996299aa78383f",
+        "paragraphs": 149,
+        "shared_windows": 7,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/01-grunnlag.json",
+            "section": 0,
+            "paragraph": 0,
+            "paragraph_id": 164,
+            "offset": 15
+          },
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/01-grunnlag.json",
+            "section": 1,
+            "paragraph": 0,
+            "paragraph_id": 173,
+            "offset": 13
+          }
+        ]
+      },
+      {
+        "digest": "47b1cebe559a755af6cfb15a5b90e7b1",
+        "paragraphs": 149,
+        "shared_windows": 4,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/01-grunnlag.json",
+            "section": 0,
+            "paragraph": 1,
+            "paragraph_id": 165,
+            "offset": 26
+          },
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/01-grunnlag.json",
+            "section": 1,
+            "paragraph": 1,
+            "paragraph_id": 174,
+            "offset": 24
+          }
+        ]
+      },
+      {
+        "digest": "5df256a282ec391ef7ebb72690c18002",
+        "paragraphs": 35,
+        "shared_windows": 1,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/01-grunnlag.json",
+            "section": 3,
+            "paragraph": 1,
+            "paragraph_id": 188,
+            "offset": 30
+          },
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/03-anvendelse.json",
+            "section": 1,
+            "paragraph": 1,
+            "paragraph_id": 233,
+            "offset": 28
+          }
+        ]
+      },
+      {
+        "digest": "83d949611e9544c371bbffc59df13e78",
+        "paragraphs": 26,
+        "shared_windows": 2,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/02-fordypning.json",
+            "section": 0,
+            "paragraph": 6,
+            "paragraph_id": 202,
+            "offset": 29
+          },
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/02-fordypning.json",
+            "section": 0,
+            "paragraph": 7,
+            "paragraph_id": 203,
+            "offset": 29
+          }
+        ]
+      },
+      {
+        "digest": "63917bed9b7b05fd5f10f290adfd9e58",
+        "paragraphs": 22,
+        "shared_windows": 6,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/migrasjon_minoritet_tilhorighet/01-grunnlag.json",
+            "section": 0,
+            "paragraph": 5,
+            "paragraph_id": 414,
+            "offset": 37
+          },
+          {
+            "file": "data/fagverk/historie/migrasjon_minoritet_tilhorighet/01-grunnlag.json",
+            "section": 1,
+            "paragraph": 5,
+            "paragraph_id": 421,
+            "offset": 37
+          }
+        ]
+      },
+      {
+        "digest": "ca30b60fa7c8f33e5add01355a51f27f",
+        "paragraphs": 20,
+        "shared_windows": 17,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/forste_verdenskrig_mellomkrig/01-grunnlag.json",
+            "section": 0,
+            "paragraph": 2,
+            "paragraph_id": 1458,
+            "offset": 0
+          },
+          {
+            "file": "data/fagverk/historie/forste_verdenskrig_mellomkrig/01-grunnlag.json",
+            "section": 1,
+            "paragraph": 2,
+            "paragraph_id": 1465,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "digest": "e170497af0d9b884a3bc12a32fe43174",
+        "paragraphs": 20,
+        "shared_windows": 11,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/minne_kulturarv_historiebruk/02-fordypning.json",
+            "section": 1,
+            "paragraph": 3,
+            "paragraph_id": 540,
+            "offset": 25
+          },
+          {
+            "file": "data/fagverk/historie/minne_kulturarv_historiebruk/02-fordypning.json",
+            "section": 1,
+            "paragraph": 4,
+            "paragraph_id": 541,
+            "offset": 26
+          }
+        ]
+      },
+      {
+        "digest": "c4f9a5a31eaaf209f06c48a6e7de80fa",
+        "paragraphs": 20,
+        "shared_windows": 1,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/industri_arbeid_sosialhistorie/02-fordypning.json",
+            "section": 1,
+            "paragraph": 1,
+            "paragraph_id": 206,
+            "offset": 29
+          },
+          {
+            "file": "data/fagverk/historie/krig_okkupasjon_motstand/01-grunnlag.json",
+            "section": 1,
+            "paragraph": 1,
+            "paragraph_id": 257,
+            "offset": 27
+          }
+        ]
+      },
+      {
+        "digest": "c7b866a9f22fa7ea039013abf4877ce5",
+        "paragraphs": 20,
+        "shared_windows": 1,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/religion_reformasjon_livssyn/01-grunnlag.json",
+            "section": 0,
+            "paragraph": 6,
+            "paragraph_id": 905,
+            "offset": 55
+          },
+          {
+            "file": "data/fagverk/historie/religion_reformasjon_livssyn/01-grunnlag.json",
+            "section": 1,
+            "paragraph": 7,
+            "paragraph_id": 913,
+            "offset": 52
+          }
+        ]
+      },
+      {
+        "digest": "e72fd42c960e3631124b396bf1b8b158",
+        "paragraphs": 19,
+        "shared_windows": 3,
+        "examples": [
+          {
+            "file": "data/fagverk/historie/migrasjon_minoritet_tilhorighet/01-grunnlag.json",
+            "section": 0,
+            "paragraph": 3,
+            "paragraph_id": 412,
+            "offset": 47
+          },
+          {
+            "file": "data/fagverk/historie/migrasjon_minoritet_tilhorighet/01-grunnlag.json",
+            "section": 0,
+            "paragraph": 4,
+            "paragraph_id": 413,
+            "offset": 46
+          }
+        ]
+      }
+    ]
+  }
+}

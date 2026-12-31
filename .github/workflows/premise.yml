@@ -1,0 +1,40 @@
+name: Frozen Micro premise sensitivity
+on:
+  push:
+    branches: [architecture/intelligence-1-0]
+    paths: ['intelligence/premise/**', '.github/workflows/premise.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 368f76085defa5ca5f13fa1497e57ea6e69dce5e
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: micro-baseline
+          run-id: 49215564092
+          github-token: ${{ github.token }}
+          path: frozen
+      - run: |
+          python -m unittest discover -s intelligence
+          python -m unittest discover -s intelligence/premise
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          PYTHONPATH=intelligence:upstream/experiments/micro-1.0 python intelligence/premise/probe.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: premise-results
+          path: probe-*.json
+          retention-days: 30

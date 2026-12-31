@@ -1,0 +1,62 @@
+{
+  "aha_echonet": "f083da18d7529e02abaf500cedd846fd71ad5441",
+  "history_go": "de1a5f7420c50c0215ee3cd96c09122121aa4b32",
+  "language_library": {
+    "headwords": {
+      "distinct": 1420,
+      "distinct_words_sum": 2102,
+      "total": 1420
+    },
+    "records": 1420,
+    "status": {
+      "kandidat": 29,
+      "kildekontrollert": 1391
+    }
+  },
+  "local_language": {
+    "entries": 509,
+    "files": 120
+  },
+  "people": {
+    "files": 795,
+    "ids": 1457,
+    "paragraphs": {
+      "distinct": 2990,
+      "distinct_words_sum": 91218,
+      "total": 3008
+    },
+    "records": 1457
+  },
+  "quiz": {
+    "files": 494,
+    "questions": {
+      "distinct": 11442,
+      "distinct_words_sum": 96976,
+      "total": 11639
+    },
+    "references": 1184
+  },
+  "training": false,
+  "writing_academy": {
+    "fag": {
+      "files": 42,
+      "raw_tokens_whitespace": 21309
+    },
+    "fordypning": {
+      "files": 18,
+      "raw_tokens_whitespace": 24300
+    },
+    "kapittelverksted": {
+      "files": 7,
+      "raw_tokens_whitespace": 10336
+    },
+    "spesialist": {
+      "files": 44,
+      "raw_tokens_whitespace": 55919
+    },
+    "verksted": {
+      "files": 6,
+      "raw_tokens_whitespace": 2514
+    }
+  }
+}

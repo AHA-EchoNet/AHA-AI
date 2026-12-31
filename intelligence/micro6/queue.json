@@ -1,0 +1,100 @@
+{
+  "revision": "0729b78cd1cc468c5f4a7269ea32a57224430306",
+  "counts": {
+    "missing": 5,
+    "review_short": 86,
+    "review": 1461
+  },
+  "first": [
+    {
+      "id": "bitraf",
+      "path": "data/places/vitenskap/oslo/places_vitenskap/bitraf.json",
+      "words": 0,
+      "status": "missing"
+    },
+    {
+      "id": "radionette_fodested_bygdoy_alle_67",
+      "path": "data/places/vitenskap/oslo/places_vitenskap/radionette_fodested_bygdoy_alle_67.json",
+      "words": 0,
+      "status": "missing"
+    },
+    {
+      "id": "sintef_minalab",
+      "path": "data/places/vitenskap/oslo/places_vitenskap/sintef_minalab.json",
+      "words": 0,
+      "status": "missing"
+    },
+    {
+      "id": "stk_pex_kabeltarnet",
+      "path": "data/places/vitenskap/oslo/places_vitenskap/stk_pex_kabeltarnet.json",
+      "words": 0,
+      "status": "missing"
+    },
+    {
+      "id": "tandbergs_radiofabrikk_kjelsas",
+      "path": "data/places/vitenskap/oslo/places_vitenskap/tandbergs_radiofabrikk_kjelsas.json",
+      "words": 0,
+      "status": "missing"
+    },
+    {
+      "id": "bohus_festning_bagaholmen",
+      "path": "data/places/historie/norge/places_historie_norge_for_1500_batch3/bohus_festning_bagaholmen.json",
+      "words": 33,
+      "status": "review_short"
+    },
+    {
+      "id": "kalvskinnet_slagsted",
+      "path": "data/places/historie/norge/places_historie_norge_for_1500_batch3/kalvskinnet_slagsted.json",
+      "words": 33,
+      "status": "review_short"
+    },
+    {
+      "id": "bratsberg_gard",
+      "path": "data/places/historie/norge/places_historie_norge_for_1500_batch3/bratsberg_gard.json",
+      "words": 34,
+      "status": "review_short"
+    },
+    {
+      "id": "giske_kyrkje",
+      "path": "data/places/historie/norge/places_historie_norge_for_1500_batch2/giske_kyrkje.json",
+      "words": 34,
+      "status": "review_short"
+    },
+    {
+      "id": "audunborg_hegrenes",
+      "path": "data/places/historie/norge/places_historie_norge_for_1500_batch2/audunborg_hegrenes.json",
+      "words": 35,
+      "status": "review_short"
+    },
+    {
+      "id": "frostatinget_logtun",
+      "path": "data/places/politikk/trondelag/frostatinget_logtun/frostatinget_logtun.json",
+      "words": 36,
+      "status": "review_short"
+    },
+    {
+      "id": "kalmar_slott",
+      "path": "data/places/historie/norge/places_historie_norge_for_1500_batch3/kalmar_slott.json",
+      "words": 37,
+      "status": "review_short"
+    },
+    {
+      "id": "hjorungavag",
+      "path": "data/places/historie/norge/places_historie_norge_for_1500_batch2/hjorungavag.json",
+      "words": 38,
+      "status": "review_short"
+    },
+    {
+      "id": "vagar_lofoten_storvagan",
+      "path": "data/places/by/nordland/vagar_lofoten_storvagan/vagar_lofoten_storvagan.json",
+      "words": 38,
+      "status": "review_short"
+    },
+    {
+      "id": "varteig_kirke",
+      "path": "data/places/historie/norge/places_historie_norge_for_1500_batch2/varteig_kirke.json",
+      "words": 38,
+      "status": "review_short"
+    }
+  ]
+}

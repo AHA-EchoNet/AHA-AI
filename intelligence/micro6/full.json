@@ -1,0 +1,155 @@
+{
+  "source": "Paradispartiet/History-Go",
+  "revision": "0729b78cd1cc468c5f4a7269ea32a57224430306",
+  "training": false,
+  "subjects": {
+    "by": {
+      "chapters": 17,
+      "files": 51,
+      "paragraphs": 459,
+      "words": 18900,
+      "linked": 459
+    },
+    "kunst": {
+      "chapters": 6,
+      "files": 18,
+      "paragraphs": 162,
+      "words": 5845,
+      "linked": 162
+    },
+    "media": {
+      "chapters": 6,
+      "files": 18,
+      "paragraphs": 162,
+      "words": 5337,
+      "linked": 162
+    },
+    "vitenskap": {
+      "chapters": 5,
+      "files": 21,
+      "paragraphs": 261,
+      "words": 19128,
+      "linked": 261
+    },
+    "religion": {
+      "chapters": 0,
+      "files": 0,
+      "paragraphs": 0,
+      "words": 0,
+      "linked": 0
+    },
+    "politikk": {
+      "chapters": 13,
+      "files": 39,
+      "paragraphs": 361,
+      "words": 15503,
+      "linked": 361
+    },
+    "psykologi": {
+      "chapters": 6,
+      "files": 18,
+      "paragraphs": 162,
+      "words": 7712,
+      "linked": 162
+    },
+    "historie": {
+      "chapters": 23,
+      "files": 69,
+      "paragraphs": 1602,
+      "words": 100888,
+      "linked": 787
+    },
+    "naeringsliv": {
+      "chapters": 12,
+      "files": 36,
+      "paragraphs": 320,
+      "words": 16581,
+      "linked": 320
+    },
+    "natur": {
+      "chapters": 12,
+      "files": 12,
+      "paragraphs": 180,
+      "words": 5177,
+      "linked": 0
+    },
+    "subkultur": {
+      "chapters": 8,
+      "files": 24,
+      "paragraphs": 216,
+      "words": 5435,
+      "linked": 216
+    },
+    "musikk": {
+      "chapters": 8,
+      "files": 24,
+      "paragraphs": 216,
+      "words": 6049,
+      "linked": 216
+    },
+    "scenekunst": {
+      "chapters": 4,
+      "files": 4,
+      "paragraphs": 60,
+      "words": 3561,
+      "linked": 60
+    },
+    "sport": {
+      "chapters": 6,
+      "files": 8,
+      "paragraphs": 144,
+      "words": 2608,
+      "linked": 144
+    },
+    "filosofi": {
+      "chapters": 20,
+      "files": 20,
+      "paragraphs": 182,
+      "words": 6690,
+      "linked": 0
+    },
+    "film_tv": {
+      "chapters": 17,
+      "files": 63,
+      "paragraphs": 666,
+      "words": 122249,
+      "linked": 666
+    },
+    "helse": {
+      "chapters": 12,
+      "files": 48,
+      "paragraphs": 384,
+      "words": 16933,
+      "linked": 384
+    },
+    "utdanning": {
+      "chapters": 14,
+      "files": 56,
+      "paragraphs": 448,
+      "words": 19374,
+      "linked": 448
+    },
+    "litteratur": {
+      "chapters": 2,
+      "files": 2,
+      "paragraphs": 34,
+      "words": 1301,
+      "linked": 0
+    }
+  },
+  "totals": {
+    "chapters": 191,
+    "files": 531,
+    "paragraphs": 6019,
+    "words": 379271,
+    "linked": 4808
+  },
+  "duplicates": 10,
+  "repeated_texts": 5,
+  "cross_chapter_texts": 5,
+  "review_signals": {
+    "quotation_marks": 562,
+    "under_12_words": 6
+  },
+  "digest": "7a09b9015b47f143997ea2f33b717bc0efbaee32c8ad331340d7df0b5c44606b"
+}
